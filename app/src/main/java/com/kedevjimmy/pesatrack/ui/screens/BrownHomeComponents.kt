@@ -55,7 +55,7 @@ internal fun BrownHomeHero(available: String, onAccounts: () -> Unit, partial: B
             contentDescription = null,
             modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
         Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
-            0f to Color(0xCC1C0903), .52f to Color(0x551C0903),
+            0f to PremiumVisualTokens.coffee.copy(alpha = .94f), .52f to PremiumVisualTokens.coffee.copy(alpha = .54f),
             1f to Color.Transparent)))
         Column(
             Modifier.align(Alignment.CenterStart)
@@ -63,10 +63,10 @@ internal fun BrownHomeHero(available: String, onAccounts: () -> Unit, partial: B
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text("Your available money", color = Color.White,
-                fontFamily = FontFamily.Cursive, fontStyle = FontStyle.Italic,
+                fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium,
                 fontSize = 21.sp)
             Text(available, color = Color.White,
-                fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
                 fontSize = 27.sp, lineHeight = 30.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
@@ -196,7 +196,7 @@ internal fun BrownHomeUpcoming(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
-                    .background(Color(0xFFF2DBC4)), contentAlignment = Alignment.Center) {
+                    .background(PremiumVisualTokens.sand), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.CalendarMonth, null, Modifier.size(27.dp), tint = p.coffee)
                 }
                 Column(Modifier.weight(1f)) {
@@ -240,7 +240,7 @@ internal fun BrownHomeMonthlySnapshot(
             Text("MONTHLY SNAPSHOT", color = BrownHomePalette.coffee, fontSize = 10.sp,
                 fontWeight = FontWeight.Bold, letterSpacing = .4.sp)
             Text("${month.substringBefore(' ')} spending", color = BrownHomePalette.ink,
-                fontFamily = FontFamily.Serif, fontSize = 22.sp,
+                fontFamily = FontFamily.SansSerif, fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold, maxLines = 1)
             Text("$spending recorded", color = BrownHomePalette.ink, fontSize = 12.sp,
                 fontWeight = FontWeight.Medium)

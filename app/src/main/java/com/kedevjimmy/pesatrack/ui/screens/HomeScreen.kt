@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import com.kedevjimmy.pesatrack.domain.model.AccountType
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -869,7 +870,7 @@ fun HomeScreen(
         // A replacement loading treatment can be added once it is approved.
         Box(
             Modifier.fillMaxSize().padding(scaffoldPadding)
-                .background(MaterialTheme.colorScheme.background)
+                .sageAppBackground(MaterialTheme.colorScheme.background)
         ) {
             if (homeError) {
                 Column(Modifier.align(Alignment.Center).padding(16.dp),
@@ -1288,7 +1289,7 @@ fun HomeScreen(
     }.sortedWith(compareBy<ReferenceUpcomingEntry> { !it.isSalary })
     LazyColumn(
         modifier = Modifier.padding(scaffoldPadding)
-            .background(MaterialTheme.colorScheme.background),
+            .sageAppBackground(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {

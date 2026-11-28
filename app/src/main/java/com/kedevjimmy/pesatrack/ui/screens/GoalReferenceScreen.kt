@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import androidx.compose.material3.MaterialTheme
 
 import android.graphics.BitmapFactory
@@ -761,7 +762,7 @@ fun SavingGoalsScreen(
     }
 
     Column(Modifier.fillMaxSize().padding(scaffoldPadding)
-        .background(MaterialTheme.colorScheme.background)) {
+        .sageAppBackground(MaterialTheme.colorScheme.background)) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
             .testTag("saving-goals-header"), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {

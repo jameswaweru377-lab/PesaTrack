@@ -37,9 +37,9 @@ import java.util.Date
 @Composable
 internal fun BrownTransactionHeader(
     item: StoredTransaction, category: String, account: String,
-    onBack: () -> Unit, onChooseCategory: () -> Unit, onAddNote: () -> Unit,
+    onBack: () -> Unit, onChooseCategory: () -> Unit,
     onSplit: () -> Unit, splitEnabled: Boolean, insight: String,
-    hasReceipt: Boolean = false
+    details: @Composable ColumnScope.() -> Unit = {}
 ) {
     val p = approvedDetailColors()
     Column(Modifier.fillMaxWidth().testTag("transaction-sage-summary"),
@@ -56,7 +56,7 @@ internal fun BrownTransactionHeader(
         }
         ApprovedTransactionHero(item, category)
         ApprovedSpendingInsight(insight)
-        ApprovedTransactionFacts(item, category, account, hasReceipt, onChooseCategory, onAddNote)
+        ApprovedTransactionFacts(item, category, account, onChooseCategory, details)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Surface(onClick = onChooseCategory, modifier = Modifier.weight(1f).heightIn(min = DetailDimensions.actionHeight),
                 shape = CircleShape, color = p.paper, shadowElevation = DetailDimensions.cardElevation) {
@@ -90,16 +90,9 @@ private fun ApprovedTransactionHero(item: StoredTransaction, category: String) {
     }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (isGroceryHeroCategory(item.category, category)) {
-            Image(painterResource(R.drawable.transaction_grocery_hero), null,
-                Modifier.size(width = DetailDimensions.illustrationWidth, height = DetailDimensions.illustrationHeight), contentScale = ContentScale.Fit)
-        } else {
-            Surface(Modifier.size(DetailDimensions.fallbackTileSize), shape = RoundedCornerShape(32.dp), color = p.iconBackground) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(categoryIconVisual(category).icon, null, Modifier.size(DetailDimensions.fallbackIconSize), tint = p.icon)
-                }
-            }
-        }
+        Image(painterResource(transactionHeroResource(item.category, category)), null,
+            Modifier.size(width = DetailDimensions.illustrationWidth, height = DetailDimensions.illustrationHeight),
+            contentScale = ContentScale.Fit)
         Text(transactionPreviewName(item), color = p.ink, fontWeight = FontWeight.Bold,
             fontSize = DetailDimensions.merchantText, maxLines = 2, overflow = TextOverflow.Ellipsis,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
@@ -149,7 +142,7 @@ private fun ApprovedSpendingInsight(insight: String) {
 
 @Composable
 private fun ApprovedTransactionFacts(item: StoredTransaction, category: String, account: String,
-    hasReceipt: Boolean, onChooseCategory: () -> Unit, onAddNote: () -> Unit) {
+    onChooseCategory: () -> Unit, details: @Composable ColumnScope.() -> Unit) {
     val p = approvedDetailColors()
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(DetailDimensions.cardRadius), color = p.paper,
         shadowElevation = DetailDimensions.cardElevation) {
@@ -165,8 +158,7 @@ private fun ApprovedTransactionFacts(item: StoredTransaction, category: String, 
                 "MANUAL" -> "Manual entry"
                 else -> "Not identified"
             })
-            ApprovedFact(Icons.Rounded.ReceiptLong, "Receipt", if (hasReceipt) "Attached" else "Add note or receipt",
-                onAddNote, last = true)
+            details()
         }
     }
 }
@@ -198,7 +190,7 @@ private fun BrownTransactionFunding(item: StoredTransaction, account: String) {
     Row(verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(9.dp)) {
         Text(if (item.direction == MoneyDirection.EXPENSE.name) "Paid via $account" else account,
-            color = p.ink, fontFamily = FontFamily.Serif, fontSize = 14.sp)
+            color = p.ink, fontFamily = FontFamily.SansSerif, fontSize = 14.sp)
         if (portions != null) {
             Text("│", color = p.outline)
             Surface(shape = RoundedCornerShape(50), color = p.outline.copy(alpha = .27f)) {
@@ -229,9 +221,9 @@ private fun BrownTransactionFunding(item: StoredTransaction, account: String) {
 private fun BrownFundingPortion(title: String, minor: Long, modifier: Modifier) {
     val p = homeColors()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-        Text(title, color = p.ink, fontFamily = FontFamily.Serif, fontSize = 13.sp)
+        Text(title, color = p.ink, fontFamily = FontFamily.SansSerif, fontSize = 13.sp)
         Text(formatTransactionDetailMoney(minor), color = p.ink,
-            fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+            fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 17.sp)
     }
 }
 
@@ -248,7 +240,7 @@ internal fun BrownAddReceipt(onClick: () -> Unit, hasReceipt: Boolean) {
             }
             VerticalDivider(Modifier.height(32.dp), color = p.outline.copy(alpha = .7f))
             Text(if (hasReceipt) "View receipt" else "Add receipt", Modifier.weight(1f),
-                color = p.coffee, fontFamily = FontFamily.Serif,
+                color = p.coffee, fontFamily = FontFamily.SansSerif,
                 fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Icon(Icons.Rounded.ChevronRight, null, tint = p.coffee)
         }

@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 
 import androidx.activity.compose.BackHandler
@@ -149,7 +150,7 @@ internal fun StatementBankOverviewPage(
     val moneyIn = remember(visible) { visible.fold(0L) { sum, m -> Math.addExact(sum, m.moneyInMinor) } }
     val moneyOut = remember(visible) { visible.fold(0L) { sum, m -> Math.addExact(sum, m.moneyOutMinor) } }
 
-    LazyColumn(Modifier.fillMaxSize().background(p.canvas),
+    LazyColumn(Modifier.fillMaxSize().sageAppBackground(p.canvas),
         contentPadding = PaddingValues(start=16.dp,end=16.dp,top=6.dp,bottom=32.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)) {
         item {

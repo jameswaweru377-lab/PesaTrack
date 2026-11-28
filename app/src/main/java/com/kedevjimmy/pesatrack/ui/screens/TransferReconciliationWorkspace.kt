@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -116,7 +117,7 @@ private fun TransferReconciliationContent(year: Int, labels: Map<String, String>
                                           onConfirm: (TransferReconciliationPolicy.Pair) -> Unit,
                                           onReject: (TransferReconciliationPolicy.Pair) -> Unit,
                                           onUndo: (TransferReconciliationPolicy.Pair) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).testTag("transfer-reconciliation"),
+    LazyColumn(Modifier.fillMaxSize().sageAppBackground(MaterialTheme.colorScheme.background).testTag("transfer-reconciliation"),
         contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {

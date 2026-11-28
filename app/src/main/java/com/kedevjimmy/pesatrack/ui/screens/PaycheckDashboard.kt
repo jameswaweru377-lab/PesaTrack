@@ -44,10 +44,10 @@ import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 // Paycheck dashboard visuals are derived only from saved, user-reviewed payroll records.
 // Never use synthetic chart points or count a payslip as cash received.
 private val DashPurple = PremiumVisualTokens.coffee
-private val DashLilac = Color(0xFF996243)
+private val DashLilac = PremiumVisualTokens.forestMid
 private val DashPink = Color(0xFFC43C52)
 private val DashTeal = PremiumVisualTokens.leafReadable
-private val DashBlue = Color(0xFF80502B)
+private val DashBlue = PremiumVisualTokens.transfer
 private val DashGold = Color(0xFF895B13)
 
 private fun paycheckMoney(amount: Long): String {
@@ -390,7 +390,7 @@ private fun PaycheckImportAction(
         Modifier.fillMaxWidth().heightIn(min=68.dp)
             .clip(shape)
             .background(if(manual) Brush.linearGradient(listOf(background,background))
-            else Brush.horizontalGradient(listOf(Color(0xFF845236), PremiumVisualTokens.coffee)))
+            else Brush.horizontalGradient(listOf(PremiumVisualTokens.forestMid, PremiumVisualTokens.coffee)))
             .border(1.dp,if(manual) MaterialTheme.colorScheme.outlineVariant
                 else DashPurple.copy(alpha=.7f),shape)
             .clickable(enabled=enabled,onClick=onClick)

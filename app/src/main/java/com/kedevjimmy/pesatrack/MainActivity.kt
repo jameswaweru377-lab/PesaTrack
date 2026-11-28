@@ -23,7 +23,6 @@ import com.kedevjimmy.pesatrack.planning.ReviewAttentionReminders
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -188,16 +187,7 @@ class MainActivity : ComponentActivity() {
             val preferences = remember {
                 getSharedPreferences("pesatrack_preferences", MODE_PRIVATE)
             }
-            var themeMode by remember {
-                mutableStateOf(
-                    runCatching {
-                        ThemeMode.valueOf(
-                            preferences.getString("theme_mode", ThemeMode.SYSTEM.name)
-                                ?: ThemeMode.SYSTEM.name
-                        )
-                    }.getOrDefault(ThemeMode.SYSTEM)
-                )
-            }
+            val themeMode = ThemeMode.LIGHT
             var setupComplete by remember {
                 mutableStateOf(preferences.getBoolean("setup_complete", false))
             }
@@ -211,16 +201,11 @@ class MainActivity : ComponentActivity() {
                 showLaunchSplash = false
             }
 
-            // Follow the phone by default; an explicit app choice overrides the system.
-            val systemDark = isSystemInDarkTheme()
-            val useDark = when (themeMode) {
-                ThemeMode.SYSTEM -> systemDark
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
-            }
+            // The owner-approved light visual identity is active until dark mode is redesigned.
+            val useDark = false
 
             androidx.compose.runtime.SideEffect {
-                val darkSurface = showLaunchSplash || useDark || (appLocked && appLockManager.isEnabled()) || welcomeVisible
+                val darkSurface = (showLaunchSplash && !setupComplete) || useDark || (appLocked && appLockManager.isEnabled()) || welcomeVisible
                 val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
                 controller.isAppearanceLightStatusBars = !darkSurface
                 controller.isAppearanceLightNavigationBars = !darkSurface
@@ -265,10 +250,7 @@ class MainActivity : ComponentActivity() {
                     },
                             planningOpenRequest = if (appLocked || pinRecoveryAuthorized) 0 else planningOpenRequest, planningRoute = planningRoute,
                     themeMode = themeMode,
-                    onThemeModeChange = { newMode ->
-                        themeMode = newMode
-                        preferences.edit().putString("theme_mode", newMode.name).apply()
-                    },
+                    onThemeModeChange = {},
                     setupComplete = setupComplete,
                     onWelcomeVisibilityChange = { welcomeVisible = it },
                     onSetupComplete = {

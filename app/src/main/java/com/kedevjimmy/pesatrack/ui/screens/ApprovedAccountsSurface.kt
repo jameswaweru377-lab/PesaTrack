@@ -88,7 +88,7 @@ internal fun ApprovedBalanceHero(
                 fontWeight = FontWeight.SemiBold)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (hidden) "••••••" else total?.let(::formatKesAmount) ?: "Unavailable",
-                    color = MaterialTheme.colorScheme.primary, fontFamily = FontFamily.Serif,
+                    color = MaterialTheme.colorScheme.primary, fontFamily = FontFamily.SansSerif,
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold, maxLines = 1,
                     modifier = Modifier.weight(1f, fill = false))
@@ -217,7 +217,7 @@ private fun AccountSavingsBranches(savings: List<AccountDisplayLine>, hidden: Bo
                     .padding(horizontal = 10.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Icon(if (child.name.contains("lock", true)) Icons.Rounded.Lock else Icons.Rounded.Savings,
-                        null, Modifier.size(21.dp), tint = Color(0xFF9C5629))
+                        null, Modifier.size(21.dp), tint = PremiumVisualTokens.forestMid)
                     Text(child.name, Modifier.weight(1f).padding(start = 10.dp),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -324,7 +324,7 @@ internal fun investmentTicker(label: String): String = when {
 
 @Composable
 private fun AccountHeading(title: String, modifier: Modifier = Modifier) {
-    Text(title, modifier = modifier, fontFamily = FontFamily.Serif,
+    Text(title, modifier = modifier, fontFamily = FontFamily.SansSerif,
         fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
         style = MaterialTheme.typography.headlineSmall)
 }

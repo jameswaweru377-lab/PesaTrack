@@ -7,7 +7,7 @@ import androidx.compose.ui.graphics.Color
 
 // Brand
 val AuroraIndigo = PremiumVisualTokens.coffee
-val AuroraIndigoDeep = Color(0xFF4D2816)
+val AuroraIndigoDeep = PremiumVisualTokens.forestDeep
 val AuroraIndigoDark = PremiumVisualTokens.ink
 val AuroraViolet = PremiumVisualTokens.coffee
 val AuroraAqua = PremiumVisualTokens.leafReadable

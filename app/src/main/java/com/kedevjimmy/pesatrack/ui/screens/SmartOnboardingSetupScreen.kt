@@ -1820,7 +1820,7 @@ fun SmartOnboardingSetupScreen(
     }
     if (stage == SmartSetupStage.REVIEW) {
         androidx.compose.foundation.layout.Column(
-            Modifier.fillMaxSize().background(com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens.darkCanvas)
+            Modifier.fillMaxSize().background(com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens.cream)
                 .windowInsetsPadding(WindowInsets.safeDrawing)
                 .padding(scaffoldPadding)
                 .verticalScroll(androidx.compose.foundation.rememberScrollState())

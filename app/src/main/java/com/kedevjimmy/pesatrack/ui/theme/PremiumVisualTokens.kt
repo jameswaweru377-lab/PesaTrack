@@ -5,7 +5,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * The approved Profile editorial palette is now the single visual identity
+ * The approved sage and ivory palette is now the single visual identity
  * for PesaTrack's light, dark and nested screens. Green is decorative unless
  * the darker readable green is explicitly selected for foreground content.
  */
@@ -16,15 +16,19 @@ internal data class ApprovedDetailColors(
 )
 
 object PremiumVisualTokens {
-    val coffee = Color(0xFF6B381A)
-    val cream = Color(0xFFFCF0E7)
-    val card = Color(0xFFFFF8F3)
-    val sand = Color(0xFFF3E3D6)
-    val sandBorder = Color(0xFFE3D0C0)
-    val leaf = Color(0xFF94B95B)
-    val leafReadable = Color(0xFF436225)
-    val ink = Color(0xFF161310)
-    val muted = Color(0xFF625B55)
+    val sage = Color(0xFFD4E8C8)
+    val gold = Color(0xFFFFEBB0)
+    val forestMid = Color(0xFF315B3C)
+    val forestDeep = Color(0xFF183D29)
+    val coffee = Color(0xFF192B20)
+    val cream = Color(0xFFF8F5EE)
+    val card = Color(0xFFFFFFFF)
+    val sand = Color(0xFFF0F3E3)
+    val sandBorder = Color(0xFFDFE3D8)
+    val leaf = Color(0xFFA9C98C)
+    val leafReadable = Color(0xFF195B27)
+    val ink = Color(0xFF202121)
+    val muted = Color(0xFF62615D)
 
     // Semantic movement colors, shared across Home, Activity and Accounts.
     val moneyIn = leafReadable
@@ -52,9 +56,9 @@ object PremiumVisualTokens {
         Color(0xFF344636), Color(0xFFD1E8C5), Color(0xFF30442C), Color(0xFFC7E6B6)
     )
     internal val transactionDetailLight = ApprovedDetailColors(
-        Color(0xFFF8F5EE), Color(0xFFD4E8C8), Color(0xFFFFEBB0), Color(0xFFFFFFFF),
-        Color(0xFF202121), Color(0xFF62615D), Color(0xFF192B20), Color.White,
-        Color(0xFFF0F3E3), Color(0xFF183D29), Color(0xFFE7F1D6), Color(0xFF195B27)
+        cream, sage, gold, card,
+        ink, muted, coffee, Color.White,
+        sand, forestDeep, Color(0xFFE7F1D6), leafReadable
     )
 }
 

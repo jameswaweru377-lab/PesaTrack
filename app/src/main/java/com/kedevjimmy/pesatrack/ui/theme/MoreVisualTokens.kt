@@ -27,8 +27,8 @@ object MoreVisualTokens {
     val iconMintSoft = PremiumVisualTokens.sand
 
     val heroBase = PremiumVisualTokens.coffee
-    val heroBright = Color(0xFF845236)
-    val heroDeep = Color(0xFF482411)
+    val heroBright = PremiumVisualTokens.forestMid
+    val heroDeep = PremiumVisualTokens.forestDeep
     val heroBlue = PremiumVisualTokens.coffee
     val wavePurple = PremiumVisualTokens.sand
     val wavePink = PremiumVisualTokens.leaf

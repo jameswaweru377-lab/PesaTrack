@@ -36,7 +36,7 @@ internal fun OnboardingLocalProfilePage(onProceed: () -> Unit) {
     var error by remember { mutableStateOf<String?>(null) }
 
     Column(
-        Modifier.fillMaxSize().background(PremiumVisualTokens.darkCanvas)
+        Modifier.fillMaxSize().background(PremiumVisualTokens.cream)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .imePadding().verticalScroll(rememberScrollState())
             .padding(horizontal = 24.dp, vertical = 24.dp),
@@ -44,11 +44,11 @@ internal fun OnboardingLocalProfilePage(onProceed: () -> Unit) {
     ) {
         OnboardingBrandHeader()
         Spacer(Modifier.height(30.dp))
-        Text("Your money, your space", color = PremiumVisualTokens.darkText,
+        Text("Your money, your space", color = PremiumVisualTokens.ink,
             style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
             textAlign = TextAlign.Center)
         Text("Let's make this yours. Everything stays on this phone.",
-            Modifier.padding(top = 9.dp, bottom = 24.dp), color = PremiumVisualTokens.darkMuted,
+            Modifier.padding(top = 9.dp, bottom = 24.dp), color = PremiumVisualTokens.muted,
             textAlign = TextAlign.Center, style = MaterialTheme.typography.bodyMedium)
 
         DarkSetupField("Full name", fullName, { fullName = it.take(90); error = null },
@@ -69,19 +69,19 @@ internal fun OnboardingLocalProfilePage(onProceed: () -> Unit) {
         Spacer(Modifier.height(20.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = accepted, onCheckedChange = { accepted = it; error = null },
-                colors = CheckboxDefaults.colors(checkedColor = PremiumVisualTokens.darkCoffee,
-                    uncheckedColor = PremiumVisualTokens.darkMuted,
+                colors = CheckboxDefaults.colors(checkedColor = PremiumVisualTokens.coffee,
+                    uncheckedColor = PremiumVisualTokens.muted,
                     checkmarkColor = PremiumVisualTokens.ink))
             Text("I agree to PesaTrack checking SMS sender names and reading messages only from recognised or approved financial senders to find my transactions.",
-                color = PremiumVisualTokens.darkText, style = MaterialTheme.typography.bodySmall)
+                color = PremiumVisualTokens.ink, style = MaterialTheme.typography.bodySmall)
         }
         Text("You'll choose which accounts are yours after scanning. You can manage access in Android settings.",
             Modifier.fillMaxWidth().padding(start = 13.dp, top = 6.dp),
-            color = PremiumVisualTokens.darkMuted, style = MaterialTheme.typography.labelSmall)
+            color = PremiumVisualTokens.muted, style = MaterialTheme.typography.labelSmall)
 
         error?.let {
             Text(it, Modifier.fillMaxWidth().padding(top = 12.dp),
-                color = PremiumVisualTokens.darkMoneyOut, style = MaterialTheme.typography.bodySmall)
+                color = PremiumVisualTokens.moneyOut, style = MaterialTheme.typography.bodySmall)
         }
         Spacer(Modifier.height(24.dp))
         Button(
@@ -111,7 +111,7 @@ internal fun OnboardingLocalProfilePage(onProceed: () -> Unit) {
             modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
             shape = RoundedCornerShape(18.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = PremiumVisualTokens.darkCoffee,
+                containerColor = PremiumVisualTokens.coffee,
                 contentColor = PremiumVisualTokens.ink
             )
         ) { Text("Start scanning", fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
@@ -135,13 +135,13 @@ private fun DarkSetupField(
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
         shape = RoundedCornerShape(15.dp),
         colors = TextFieldDefaults.colors(
-            focusedContainerColor = PremiumVisualTokens.darkCard,
-            unfocusedContainerColor = PremiumVisualTokens.darkCard,
-            focusedTextColor = PremiumVisualTokens.darkText,
-            unfocusedTextColor = PremiumVisualTokens.darkText,
-            focusedLabelColor = PremiumVisualTokens.darkCoffee,
-            unfocusedLabelColor = PremiumVisualTokens.darkMuted,
-            cursorColor = PremiumVisualTokens.darkCoffee,
+            focusedContainerColor = PremiumVisualTokens.card,
+            unfocusedContainerColor = PremiumVisualTokens.card,
+            focusedTextColor = PremiumVisualTokens.ink,
+            unfocusedTextColor = PremiumVisualTokens.ink,
+            focusedLabelColor = PremiumVisualTokens.coffee,
+            unfocusedLabelColor = PremiumVisualTokens.muted,
+            cursorColor = PremiumVisualTokens.coffee,
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent
         )

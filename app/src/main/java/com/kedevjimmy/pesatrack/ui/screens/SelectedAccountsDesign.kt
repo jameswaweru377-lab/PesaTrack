@@ -78,20 +78,20 @@ internal fun SelectedAccountsCompass(
             Text(if (complete) "TOTAL ACROSS ACCOUNTS" else "KNOWN RECORDED BALANCES",
                 style = MaterialTheme.typography.labelMedium,
                 letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified,
-                color = Color(0xFF683E2D))
+                color = PremiumVisualTokens.forestDeep)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(if (hidden) "••••••" else total?.let(::formatKesAmount) ?: "Unavailable",
                     modifier = Modifier.weight(1f, fill = false),
                     style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold,
-                    color = Color(0xFF431A10), maxLines = 1)
+                    color = PremiumVisualTokens.ink, maxLines = 1)
                 IconButton(onClick = onToggleHidden) {
                     Icon(if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                         contentDescription = if (hidden) "Show balances" else "Hide balances",
-                        tint = Color(0xFF683E2D))
+                        tint = PremiumVisualTokens.forestDeep)
                 }
             }
             Text("Balances from ${accounts.count { it.balanceMinor != null }} recorded accounts",
-                style = MaterialTheme.typography.bodySmall, color = Color(0xFF785C4C))
+                style = MaterialTheme.typography.bodySmall, color = PremiumVisualTokens.muted)
         }
         BoxWithConstraints(Modifier.fillMaxWidth().height(224.dp)) {
             val width = maxWidth - 58.dp
@@ -133,14 +133,14 @@ internal fun SelectedAccountsCompass(
                 enabled = pager.currentPage > 0) { Text("‹", style = MaterialTheme.typography.headlineSmall) }
             cards.indices.forEach { index ->
                 Box(Modifier.padding(horizontal = 4.dp).size(if (index == pager.currentPage) 9.dp else 7.dp)
-                    .background(if (index == pager.currentPage) Color(0xFF7B3216) else Color(0xFFD2B6A4),
+                    .background(if (index == pager.currentPage) PremiumVisualTokens.coffee else PremiumVisualTokens.sandBorder,
                         RoundedCornerShape(50)))
             }
             TextButton(onClick = { scope.launch { pager.animateScrollToPage((pager.currentPage + 1).coerceAtMost(cards.lastIndex)) } },
                 enabled = pager.currentPage < cards.lastIndex) { Text("›", style = MaterialTheme.typography.headlineSmall) }
         }
         Text("Swipe to explore", modifier = Modifier.fillMaxWidth(),
-            style = MaterialTheme.typography.bodySmall, color = Color(0xFF785C4C),
+            style = MaterialTheme.typography.bodySmall, color = PremiumVisualTokens.muted,
             textAlign = TextAlign.Center)
         if (!complete) Text("${accounts.size - available.size} balance(s) unavailable; missing values are excluded.",
             style = MaterialTheme.typography.labelSmall,
@@ -162,10 +162,10 @@ private fun HeritageAccountCard(title: String, amount: String, subtitle: String,
         else -> R.drawable.accounts_card_emerald
     }
     val dark = index % 3 != 0
-    val ink = if (dark) Color.White else Color(0xFF54240F)
+    val ink = if (dark) Color.White else PremiumVisualTokens.ink
     Box(Modifier.fillMaxWidth().padding(start = 2.dp, end = 4.dp, top = 4.dp, bottom = 12.dp)
         .shadow(17.dp, RoundedCornerShape(27.dp), clip = false)
-        .clip(RoundedCornerShape(27.dp)).background(Color(0xFFFFEBD3))) {
+        .clip(RoundedCornerShape(27.dp)).background(PremiumVisualTokens.sand)) {
         Image(painterResource(art), contentDescription = null,
             contentScale = ContentScale.FillBounds, modifier = Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().padding(20.dp),
@@ -198,20 +198,20 @@ internal fun HeritageAccountList(lines: List<AccountDisplayLine>, savings: List<
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text("Your accounts", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold, color = Color(0xFF4C200F))
+                fontWeight = FontWeight.Bold, color = PremiumVisualTokens.ink)
             if (onAdd != null) OutlinedButton(onClick = onAdd,
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                border = BorderStroke(1.dp, Color(0xFF8D4B2B))) {
-                Text("Add account", color = Color(0xFF713316))
+                border = BorderStroke(1.dp, PremiumVisualTokens.forestMid)) {
+                Text("Add account", color = PremiumVisualTokens.coffee)
                 Spacer(Modifier.width(4.dp))
-                Icon(Icons.Rounded.Add, null, Modifier.size(17.dp), tint = Color(0xFF713316))
+                Icon(Icons.Rounded.Add, null, Modifier.size(17.dp), tint = PremiumVisualTokens.coffee)
             }
         }
         Surface(shape = RoundedCornerShape(23.dp), color = Color.White,
-            border = BorderStroke(1.dp, Color(0xFFEDD9C7))) {
+            border = BorderStroke(1.dp, PremiumVisualTokens.sandBorder)) {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 4.dp)) {
                 lines.forEachIndexed { index, line ->
-                    if (index > 0) HorizontalDivider(color = Color(0xFFF0DED3))
+                    if (index > 0) HorizontalDivider(color = PremiumVisualTokens.sandBorder)
                     Row(Modifier.fillMaxWidth().heightIn(min = 76.dp)
                         .clickable {
                             if (line.name.contains("M-Pesa", true) && savings.isNotEmpty()) expanded = !expanded
@@ -228,18 +228,18 @@ internal fun HeritageAccountList(lines: List<AccountDisplayLine>, savings: List<
                         Icon(if (line.name.contains("M-Pesa", true) && savings.isNotEmpty())
                                 Icons.Rounded.ExpandMore else Icons.Rounded.ChevronRight,
                             null, Modifier.padding(start = 5.dp).size(22.dp),
-                            tint = Color(0xFF713316))
+                            tint = PremiumVisualTokens.coffee)
                     }
                     if (line.name.contains("M-Pesa", true) && savings.isNotEmpty() && expanded) {
                         savings.forEach { child ->
                             Row(Modifier.fillMaxWidth().padding(start = 38.dp, bottom = 3.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(Color(0xFFFFF6EE))
+                                .background(PremiumVisualTokens.sand)
                                 .clickable { child.accountId?.let { onAccountClick?.invoke(it) } }
                                 .padding(horizontal = 12.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Rounded.Savings, null, Modifier.size(18.dp),
-                                    tint = Color(0xFFA35A2E))
+                                    tint = PremiumVisualTokens.forestMid)
                                 Text(child.name, Modifier.weight(1f).padding(start = 8.dp),
                                     style = MaterialTheme.typography.bodyMedium,
                                     maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -250,7 +250,7 @@ internal fun HeritageAccountList(lines: List<AccountDisplayLine>, savings: List<
                     }
                 }
                 if (!hasMobile) savings.forEach { child ->
-                    HorizontalDivider(color = Color(0xFFF0DED3))
+                    HorizontalDivider(color = PremiumVisualTokens.sandBorder)
                     Row(Modifier.fillMaxWidth().clickable { child.accountId?.let { onAccountClick?.invoke(it) } }
                         .padding(vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
                         AccountProviderMark(child.name)
@@ -267,11 +267,11 @@ internal fun HeritageAccountList(lines: List<AccountDisplayLine>, savings: List<
 internal fun HeritageInvestments(positions: List<ObservedInvestmentPosition>, onOpen: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Text("Investments", style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold, color = Color(0xFF4C200F))
+            fontWeight = FontWeight.Bold, color = PremiumVisualTokens.ink)
         Surface(onClick = onOpen, shape = RoundedCornerShape(19.dp), color = Color.White,
-            border = BorderStroke(1.dp, Color(0xFFEDD9C7))) {
+            border = BorderStroke(1.dp, PremiumVisualTokens.sandBorder)) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Rounded.TrendingUp, null, Modifier.size(31.dp), tint = Color(0xFF9D4A22))
+                Icon(Icons.Rounded.TrendingUp, null, Modifier.size(31.dp), tint = PremiumVisualTokens.forestMid)
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
                     Text(if (positions.isEmpty()) "Shares & investments" else
                         "${positions.size} observed investment position(s)",
@@ -280,8 +280,8 @@ internal fun HeritageInvestments(positions: List<ObservedInvestmentPosition>, on
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Text("View", color = Color(0xFF9D4A22), style = MaterialTheme.typography.labelMedium)
-                Icon(Icons.Rounded.ChevronRight, null, tint = Color(0xFF9D4A22))
+                Text("View", color = PremiumVisualTokens.forestMid, style = MaterialTheme.typography.labelMedium)
+                Icon(Icons.Rounded.ChevronRight, null, tint = PremiumVisualTokens.forestMid)
             }
         }
     }
@@ -292,22 +292,22 @@ internal fun HeritageRecentAccountActivity(rows: List<StoredTransaction>, hidden
     val locale = LocalConfiguration.current.locales[0]
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Text("Recent account activity", style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold, color = Color(0xFF4C200F))
+            fontWeight = FontWeight.Bold, color = PremiumVisualTokens.ink)
         Surface(shape = RoundedCornerShape(20.dp), color = Color.White,
-            border = BorderStroke(1.dp, Color(0xFFEDD9C7))) {
+            border = BorderStroke(1.dp, PremiumVisualTokens.sandBorder)) {
             Column(Modifier.padding(horizontal = 15.dp, vertical = 9.dp)) {
                 if (rows.isEmpty()) Text("No confirmed own-account transfers or salary receipts yet.",
                     modifier = Modifier.padding(vertical = 14.dp),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall)
                 rows.take(3).forEachIndexed { index, item ->
-                    if (index > 0) HorizontalDivider(color = Color(0xFFF0DED3))
+                    if (index > 0) HorizontalDivider(color = PremiumVisualTokens.sandBorder)
                     val salary = item.direction == "INCOME"
                     Row(Modifier.fillMaxWidth().padding(vertical = 14.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Icon(if (salary) Icons.Rounded.ArrowDownward else Icons.Rounded.SwapHoriz,
                             contentDescription = null, modifier = Modifier.size(31.dp),
-                            tint = if (salary) Color(0xFF395B20) else Color(0xFF9D4A22))
+                            tint = if (salary) Color(0xFF395B20) else PremiumVisualTokens.forestMid)
                         Column(Modifier.weight(1f).padding(start = 14.dp)) {
                             Text(if (salary) "Salary received" else "Own-account transfer",
                                 fontWeight = FontWeight.SemiBold)
