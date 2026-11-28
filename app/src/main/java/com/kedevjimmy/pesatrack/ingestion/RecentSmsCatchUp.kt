@@ -26,8 +26,6 @@ object RecentSmsCatchUp {
         "pesatrack_runtime_sync"
     private const val LAST_ATTEMPT =
         "recent_sms_last_attempt"
-    private const val LAST_SUCCESS =
-        "recent_sms_last_success"
     private const val MIN_ATTEMPT_GAP_MS =
         60_000L
     private const val START_DELAY_MS =
@@ -104,20 +102,13 @@ object RecentSmsCatchUp {
 
                     val syncNow =
                         System.currentTimeMillis()
-                    val lastSuccess =
-                        preferences.getLong(
-                            LAST_SUCCESS,
-                            0L
-                        ).takeIf { it > 0L }
                     val since =
                         ListenerHealthPolicy
                             .catchUpSinceEpochMs(
                                 now = syncNow,
                                 lastCatchUpSuccessAtEpochMs =
-                                    lastSuccess,
-                                lastListenerConnectedAtEpochMs =
                                     ListenerHealthStore
-                                        .lastConnectedAtEpochMs(
+                                        .lastCatchUpSuccessAtEpochMs(
                                             appContext
                                         ),
                                 lastListenerDisconnectedAtEpochMs =
@@ -149,12 +140,11 @@ object RecentSmsCatchUp {
                         ).rebuild()
                     }
 
-                    preferences.edit()
-                        .putLong(
-                            LAST_SUCCESS,
+                    ListenerHealthStore
+                        .recordCatchUpSuccess(
+                            appContext,
                             syncNow
                         )
-                        .apply()
                 } catch (
                     security:
                         SecurityException

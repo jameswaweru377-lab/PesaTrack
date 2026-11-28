@@ -306,7 +306,7 @@ private fun hasNotificationAccess(context: Context): Boolean =
 private fun currentGapWarning(context: Context): ListenerHealthPolicy.GapWarning =
     ListenerHealthPolicy.gapWarning(
         now = System.currentTimeMillis(),
-        lastListenerConnectedAtEpochMs = ListenerHealthStore.lastConnectedAtEpochMs(context),
+        lastCatchUpSuccessAtEpochMs = ListenerHealthStore.lastCatchUpSuccessAtEpochMs(context),
         lastListenerDisconnectedAtEpochMs = ListenerHealthStore.lastDisconnectedAtEpochMs(context),
         hasSmsCatchUpAccess = SmsAccessConsentStore.canRead(context)
     )
