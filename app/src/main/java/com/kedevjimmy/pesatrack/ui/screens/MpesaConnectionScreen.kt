@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.Notifications
 import androidx.compose.material.icons.rounded.Paid
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,6 +32,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,7 +44,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import com.kedevjimmy.pesatrack.data.local.LedgerSnapshot
+import com.kedevjimmy.pesatrack.data.local.SmsAccessConsentStore
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
+import com.kedevjimmy.pesatrack.ingestion.ListenerHealthPolicy
+import com.kedevjimmy.pesatrack.ingestion.ListenerHealthStore
 import com.kedevjimmy.pesatrack.ui.components.IconBubble
 import com.kedevjimmy.pesatrack.ui.components.PesaCard
 import com.kedevjimmy.pesatrack.ui.components.SectionHeader
@@ -54,15 +59,18 @@ import java.util.Locale
 @Composable
 fun MpesaConnectionScreen(
     scaffoldPadding: PaddingValues,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onImportHistoryClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var accessGranted by remember { mutableStateOf(hasNotificationAccess(context)) }
     var snapshot by remember { mutableStateOf(TransactionStore.get(context).snapshot()) }
+    var gapWarning by remember { mutableStateOf(currentGapWarning(context)) }
 
     fun refresh() {
         accessGranted = hasNotificationAccess(context)
         snapshot = TransactionStore.get(context).snapshot()
+        gapWarning = currentGapWarning(context)
     }
 
     val launcher = rememberLauncherForActivityResult(
@@ -95,6 +103,15 @@ fun MpesaConnectionScreen(
 
         item {
             ConnectionStatusCard(accessGranted)
+        }
+
+        if (gapWarning != ListenerHealthPolicy.GapWarning.NONE) {
+            item {
+                ListenerGapWarningCard(
+                    warning = gapWarning,
+                    onImportHistoryClick = onImportHistoryClick
+                )
+            }
         }
 
         item {
@@ -285,6 +302,71 @@ private fun DiagnosticRow(
 private fun hasNotificationAccess(context: Context): Boolean =
     NotificationManagerCompat.getEnabledListenerPackages(context)
         .contains(context.packageName)
+
+private fun currentGapWarning(context: Context): ListenerHealthPolicy.GapWarning {
+    val coverage = ListenerHealthStore.scanCoverage(context)
+    return ListenerHealthPolicy.gapWarning(
+        now = System.currentTimeMillis(),
+        lastCatchUpSuccessAtEpochMs = coverage?.through,
+        lastCatchUpCoveredSinceEpochMs = coverage?.since,
+        lastListenerConnectedAtEpochMs = ListenerHealthStore.lastConnectedAtEpochMs(context),
+        lastListenerDisconnectedAtEpochMs = ListenerHealthStore.lastDisconnectedAtEpochMs(context),
+        hasSmsCatchUpAccess = SmsAccessConsentStore.canRead(context)
+    )
+}
+
+@Composable
+private fun ListenerGapWarningCard(
+    warning: ListenerHealthPolicy.GapWarning,
+    onImportHistoryClick: () -> Unit
+) {
+    val (title, body) = when (warning) {
+        ListenerHealthPolicy.GapWarning.OUTAGE_BEYOND_LOOKBACK -> "Notification access has been off for a while" to
+            "PesaTrack could not confirm live capture was running recently, and the automatic catch-up only " +
+                "looks back so far. Some financial messages from that time may be missing. Use Import history " +
+                "to scan a specific date range, and check your phone's battery/auto-start settings for PesaTrack " +
+                "so MIUI does not keep switching notification access off in the background."
+        ListenerHealthPolicy.GapWarning.ACCESS_MISSING_DURING_OUTAGE -> "SMS access is off, so a gap cannot be checked" to
+            "Notification access appears to have been interrupted, and SMS access is currently off, so the " +
+                "automatic catch-up cannot confirm or cover any gap. Use Import history to grant SMS access " +
+                "and scan the affected period."
+        ListenerHealthPolicy.GapWarning.NONE -> return
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.tertiaryContainer
+    ) {
+        Column(Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.Top) {
+                Icon(
+                    Icons.Rounded.WarningAmber,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onTertiaryContainer
+                )
+                Column(Modifier.padding(start = 12.dp)) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                    Text(
+                        body,
+                        modifier = Modifier.padding(top = 4.dp),
+                        color = MaterialTheme.colorScheme.onTertiaryContainer
+                    )
+                }
+            }
+            TextButton(
+                onClick = onImportHistoryClick,
+                modifier = Modifier.padding(top = 4.dp)
+            ) {
+                Text("Open Import history")
+            }
+        }
+    }
+}
 
 private fun formatMoney(minor: Long): String {
     val formatter = NumberFormat.getNumberInstance(Locale.US).apply {

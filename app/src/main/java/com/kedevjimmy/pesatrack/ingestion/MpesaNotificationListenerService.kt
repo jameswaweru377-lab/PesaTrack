@@ -359,8 +359,23 @@ class MpesaNotificationListenerService :
         }
     }
 
+    override fun onListenerConnected() {
+        super.onListenerConnected()
+        // Timestamps only: lets the catch-up widen its look-back and the
+        // diagnostics screen warn the owner after a real outage, without
+        // ever recording message content.
+        ListenerHealthStore.recordConnected(
+            applicationContext,
+            System.currentTimeMillis()
+        )
+    }
+
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
+        ListenerHealthStore.recordDisconnected(
+            applicationContext,
+            System.currentTimeMillis()
+        )
         // Android/OEM battery management can disconnect notification access
         // while the app is backgrounded. Ask the system to reconnect the
         // listener instead of waiting for the user to reopen PesaTrack.

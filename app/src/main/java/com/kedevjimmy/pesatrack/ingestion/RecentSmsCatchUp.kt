@@ -11,7 +11,6 @@ import com.kedevjimmy.pesatrack.data.local.SmsAccessConsentStore
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.math.max
 
 /**
  * Lightweight foreground safety net for phones that delay or suspend
@@ -27,14 +26,8 @@ object RecentSmsCatchUp {
         "pesatrack_runtime_sync"
     private const val LAST_ATTEMPT =
         "recent_sms_last_attempt"
-    private const val LAST_SUCCESS =
-        "recent_sms_last_success"
     private const val MIN_ATTEMPT_GAP_MS =
         60_000L
-    private const val OVERLAP_MS =
-        5L * 60L * 1000L
-    private const val FIRST_WINDOW_MS =
-        2L * 24L * 60L * 60L * 1000L
     private const val START_DELAY_MS =
         700L
 
@@ -109,24 +102,26 @@ object RecentSmsCatchUp {
 
                     val syncNow =
                         System.currentTimeMillis()
-                    val lastSuccess =
-                        preferences.getLong(
-                            LAST_SUCCESS,
-                            0L
-                        )
-                    val oldestAllowed =
-                        syncNow -
-                            FIRST_WINDOW_MS
                     val since =
-                        if (lastSuccess > 0L) {
-                            max(
-                                oldestAllowed,
-                                lastSuccess -
-                                    OVERLAP_MS
+                        ListenerHealthPolicy
+                            .catchUpSinceEpochMs(
+                                now = syncNow,
+                                lastCatchUpSuccessAtEpochMs =
+                                    ListenerHealthStore
+                                        .lastCatchUpSuccessAtEpochMs(
+                                            appContext
+                                        ),
+                                lastListenerConnectedAtEpochMs =
+                                    ListenerHealthStore
+                                        .lastConnectedAtEpochMs(
+                                            appContext
+                                        ),
+                                lastListenerDisconnectedAtEpochMs =
+                                    ListenerHealthStore
+                                        .lastDisconnectedAtEpochMs(
+                                            appContext
+                                        )
                             )
-                        } else {
-                            oldestAllowed
-                        }
 
                     val result =
                         HistoricalSmsImporter(
@@ -150,12 +145,12 @@ object RecentSmsCatchUp {
                         ).rebuild()
                     }
 
-                    preferences.edit()
-                        .putLong(
-                            LAST_SUCCESS,
-                            syncNow
+                    if (!result.cancelled) ListenerHealthStore
+                        .recordCatchUpSuccess(
+                            appContext,
+                            finishedAtEpochMs = syncNow,
+                            coveredSinceEpochMs = since
                         )
-                        .apply()
                 } catch (
                     security:
                         SecurityException
