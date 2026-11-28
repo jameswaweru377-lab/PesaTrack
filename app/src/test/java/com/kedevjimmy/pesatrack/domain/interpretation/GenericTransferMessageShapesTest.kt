@@ -77,4 +77,47 @@ class GenericTransferMessageShapesTest {
         )
         assertFalse(result.events.any { it is TransferEventFact })
     }
+
+    /**
+     * Regression for a classification audit finding: "...transferred to
+     * account X" wording alone was enough to post a neutral TRANSFER even
+     * when X's ownership could not be confirmed, which could hide a real
+     * third-party payment from spending. The destination here ("998877")
+     * is not a recognized provider, so ownershipHint stays UNKNOWN; this
+     * must stay an uncertain movement rather than a confident TRANSFER
+     * (and must not silently become a confident PAYMENT either).
+     */
+    @Test fun transferToUnconfirmedAccountWordingStaysUncertainInsteadOfTransfer() {
+        val result = FinancialMessageInterpreter.interpret(
+            title = "Example Bank",
+            body = "KES 15,000 has been transferred to 998877 account " +
+                "on 28/11/2026. Reference ABC123XYZ9."
+        )
+        assertFalse(result.events.any { it is TransferEventFact })
+        assertFalse(result.events.any { it is PaymentEventFact })
+        val movement = result.events.single() as UnresolvedFinancialEventFact
+        assertEquals(1_500_000L, movement.amountMinor)
+        assertEquals(FinancialMovementDirectionHint.OUTGOING, movement.directionHint)
+        assertEquals(InterpretationConfidence.LOW, movement.confidence)
+        assertEquals("Example Bank", movement.observedAccount?.displayName)
+    }
+
+    /**
+     * Companion regression: a destination the registry *can* confirm as
+     * user-owned (M-Pesa here) must keep posting as a neutral TRANSFER, with
+     * no income or spending created, exactly as before this fix.
+     */
+    @Test fun transferToConfirmedOwnWalletStillPostsAsNeutralTransfer() {
+        val result = FinancialMessageInterpreter.interpret(
+            title = "Example Bank",
+            body = "KES 5,000 has been transferred to M-Pesa account " +
+                "on 28/11/2026. Reference ABC123XYZ9."
+        )
+        val transfer = result.events.single() as TransferEventFact
+        assertEquals(500_000L, transfer.amountMinor)
+        assertEquals("Example Bank", transfer.source.displayName)
+        assertEquals("SAFARICOM_MPESA", transfer.destination.providerKey)
+        assertEquals(AccountOwnershipHint.USER_OWNED, transfer.destination.ownershipHint)
+        assertEquals(InterpretationConfidence.HIGH, transfer.confidence)
+    }
 }
