@@ -336,7 +336,8 @@ fun PersonalReceivablesScreen(
 
 /** Transaction Details: user explicitly chooses if a payment was lent or a receipt repaid a loan. */
 @Composable
-internal fun PersonalReceivableTransactionAction(row: StoredTransaction, onChanged: () -> Unit, showCreateActions: Boolean = true) {
+internal fun PersonalReceivableTransactionAction(row: StoredTransaction, onChanged: () -> Unit,
+    showCreateActions: Boolean = true, showSplitBill: Boolean = false) {
     if (row.direction !in setOf(MoneyDirection.EXPENSE.name, MoneyDirection.INCOME.name) ||
         row.relationType != null || row.reversalOfCode != null ||
         row.reviewState in setOf(ReviewState.EXCLUDED.name, ReviewState.NEEDS_REVIEW.name)) return
@@ -375,15 +376,22 @@ internal fun PersonalReceivableTransactionAction(row: StoredTransaction, onChang
         if (hasCategorySplit) {
             Text("This payment has a saved category split. Remove it using Edit saved category split before recording a loan or shared bill.",
                 style = MaterialTheme.typography.bodySmall)
-        } else if (showCreateActions) {
-            OutlinedButton(onClick = { sharedBill = false; open = true },
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("record-money-lent")) {
-                Text(if (row.direction == MoneyDirection.EXPENSE.name) "Money lent" else "Received debt repayment")
+        } else {
+            if (showCreateActions) {
+                OutlinedButton(onClick = { sharedBill = false; open = true },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("record-money-lent")) {
+                    Text(if (row.direction == MoneyDirection.EXPENSE.name) "Money lent" else "Received debt repayment")
+                }
             }
-            if (row.direction == MoneyDirection.EXPENSE.name) {
-                OutlinedButton(onClick = { sharedBill = true; open = true },
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("record-shared-bill")) {
-                    Text("Shared bill")
+            if (row.direction == MoneyDirection.EXPENSE.name && (showCreateActions || showSplitBill)) {
+                if (showSplitBill) {
+                    PreviewPrimaryButton("Split bill", { sharedBill = true; open = true },
+                        Modifier.fillMaxWidth().testTag("record-shared-bill"))
+                } else {
+                    OutlinedButton(onClick = { sharedBill = true; open = true },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("record-shared-bill")) {
+                        Text("Shared bill")
+                    }
                 }
             }
         }
@@ -462,11 +470,16 @@ internal fun ReceivableEntryDialog(
         (linkedTransaction == null || money <= linkedTransaction.amountMinor) &&
         (!sharedBill || (linkedTransaction != null && SharedBillPolicy.validAmount(linkedTransaction.amountMinor,money))) &&
         (existing != null || name.trim().length >= 2)
+    val preview = transactionPreviewColors()
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text(if (sharedBill) "Record shared bill" else if (kind == PersonalReceivableStore.LENT) "Record money lent" else "Record repayment") },
+        containerColor = if (sharedBill) preview.canvas else AlertDialogDefaults.containerColor,
+        titleContentColor = if (sharedBill) preview.ink else AlertDialogDefaults.titleContentColor,
+        textContentColor = if (sharedBill) preview.ink else AlertDialogDefaults.textContentColor,
+        title = { Text(if (sharedBill) "Split bill" else if (kind == PersonalReceivableStore.LENT) "Record money lent" else "Record repayment") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (sharedBill && linkedTransaction != null) PreviewBillSummary(linkedTransaction)
                 Text(if (sharedBill)
                     "Choose who shared this bill and enter their share. The payment recipient is the merchant, so no person is selected automatically."
                 else if (linkedTransaction == null)
@@ -513,9 +526,13 @@ internal fun ReceivableEntryDialog(
                     Text("Bill: " + receivableMoney(linkedTransaction.amountMinor) + " · " +
                         CategoryStore.get(context).labelFor(linkedTransaction.category),style = MaterialTheme.typography.bodySmall)
                     if (money != null && SharedBillPolicy.validAmount(linkedTransaction.amountMinor,money)) {
-                        Text("Owed to me: " + receivableMoney(money) + " • Your share: " +
-                            receivableMoney(SharedBillPolicy.ownShare(linkedTransaction.amountMinor,money)) + " • Fees stay separate",
-                            style = MaterialTheme.typography.bodySmall)
+                        Surface(color = preview.sage, shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)) {
+                            Column(Modifier.padding(12.dp)) {
+                                PreviewFact("Their share", receivableMoney(money))
+                                PreviewFact("Your share", receivableMoney(SharedBillPolicy.ownShare(linkedTransaction.amountMinor,money)))
+                                Text("Fees stay separate", color = preview.muted, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                     } else if (amount.isNotBlank()) Text("Enter a share greater than zero and less than the bill.",
                         color = MaterialTheme.colorScheme.error,style = MaterialTheme.typography.bodySmall)
                 }
@@ -543,7 +560,9 @@ internal fun ReceivableEntryDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = valid && !busy, onClick = {
+            TextButton(enabled = valid && !busy,
+                colors = ButtonDefaults.textButtonColors(contentColor = if (sharedBill) preview.action else MaterialTheme.colorScheme.primary),
+                onClick = {
                 busy = true; error = null
                 scope.launch {
                     try {
