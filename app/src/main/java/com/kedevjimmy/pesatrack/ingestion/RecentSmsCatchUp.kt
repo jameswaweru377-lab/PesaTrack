@@ -11,7 +11,6 @@ import com.kedevjimmy.pesatrack.data.local.SmsAccessConsentStore
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
-import kotlin.math.max
 
 /**
  * Lightweight foreground safety net for phones that delay or suspend
@@ -31,10 +30,6 @@ object RecentSmsCatchUp {
         "recent_sms_last_success"
     private const val MIN_ATTEMPT_GAP_MS =
         60_000L
-    private const val OVERLAP_MS =
-        5L * 60L * 1000L
-    private const val FIRST_WINDOW_MS =
-        2L * 24L * 60L * 60L * 1000L
     private const val START_DELAY_MS =
         700L
 
@@ -113,20 +108,24 @@ object RecentSmsCatchUp {
                         preferences.getLong(
                             LAST_SUCCESS,
                             0L
-                        )
-                    val oldestAllowed =
-                        syncNow -
-                            FIRST_WINDOW_MS
+                        ).takeIf { it > 0L }
                     val since =
-                        if (lastSuccess > 0L) {
-                            max(
-                                oldestAllowed,
-                                lastSuccess -
-                                    OVERLAP_MS
+                        ListenerHealthPolicy
+                            .catchUpSinceEpochMs(
+                                now = syncNow,
+                                lastCatchUpSuccessAtEpochMs =
+                                    lastSuccess,
+                                lastListenerConnectedAtEpochMs =
+                                    ListenerHealthStore
+                                        .lastConnectedAtEpochMs(
+                                            appContext
+                                        ),
+                                lastListenerDisconnectedAtEpochMs =
+                                    ListenerHealthStore
+                                        .lastDisconnectedAtEpochMs(
+                                            appContext
+                                        )
                             )
-                        } else {
-                            oldestAllowed
-                        }
 
                     val result =
                         HistoricalSmsImporter(

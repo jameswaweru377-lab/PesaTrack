@@ -859,7 +859,8 @@ fun PesaTrackApp(
             ) { padding ->
                 MoreMonochromeTheme { MpesaConnectionScreen(
                     scaffoldPadding = padding,
-                    onBack = { navController.popBackStack() }
+                    onBack = { navController.popBackStack() },
+                    onImportHistoryClick = { navController.navigate("historical-import") }
                 ) }
             }
         }
