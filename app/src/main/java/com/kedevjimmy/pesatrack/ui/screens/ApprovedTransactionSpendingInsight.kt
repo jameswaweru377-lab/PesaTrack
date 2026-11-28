@@ -22,7 +22,6 @@ internal fun approvedCategorySpendingInsight(context: Context, item: StoredTrans
         set(Calendar.SECOND, 0)
         set(Calendar.MILLISECOND, 0)
     }
-    val end = (month.clone() as Calendar).apply { add(Calendar.MONTH, 1) }
     val prior = (month.clone() as Calendar).apply { add(Calendar.MONTH, -1) }
     val store = TransactionStore.get(context)
     val categories = CategoryStore.get(context)
@@ -38,14 +37,17 @@ internal fun approvedCategorySpendingInsight(context: Context, item: StoredTrans
         receivableLent = { shares[it]?.lentMinor ?: 0L },
         allocations = { allocations[it].orEmpty() }
     )[id] ?: 0L
-    val current = total(month.timeInMillis, end.timeInMillis)
-    val previous = total(prior.timeInMillis, month.timeInMillis)
+    val currentEnd = now + 1L
+    val elapsed = currentEnd - month.timeInMillis
+    val previousEnd = minOf(prior.timeInMillis + elapsed, month.timeInMillis)
+    val current = total(month.timeInMillis, currentEnd)
+    val previous = total(prior.timeInMillis, previousEnd)
     val change = reportSpendingChangePercent(current, previous)
     val comparison = when {
-        change == null -> " No previous month spending to compare."
-        change == 0 -> " About the same as last month."
-        change < 0 -> " ${kotlin.math.abs(change.toLong())}% less than last month."
-        else -> " $change% more than last month."
+        change == null -> " No spending in the comparable period last month."
+        change == 0 -> " About the same as this point last month."
+        change < 0 -> " ${kotlin.math.abs(change.toLong())}% less than the comparable period last month."
+        else -> " $change% more than the comparable period last month."
     }
     return "You've spent ${formatTransactionDetailMoney(current)} on $label this month.$comparison"
 }
