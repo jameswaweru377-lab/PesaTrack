@@ -11,7 +11,7 @@ import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import java.util.Calendar
 
 /** Same canonical principal-only category projection as Reports; never invent sample totals. */
-internal fun approvedCategorySpendingInsight(context: Context, item: StoredTransaction, label: String): String {
+internal fun approvedCategorySpendingInsight(context: Context, item: StoredTransaction): String {
     if (item.direction != MoneyDirection.EXPENSE.name) return "Spending comparisons apply to expense transactions."
     val now = System.currentTimeMillis()
     val month = Calendar.getInstance().apply {
@@ -27,6 +27,7 @@ internal fun approvedCategorySpendingInsight(context: Context, item: StoredTrans
     val store = TransactionStore.get(context)
     val categories = CategoryStore.get(context)
     val id = categories.canonicalId(item.category)
+    val label = categories.labelFor(id)
     val shares = PersonalReceivableStore(context).linkedShares()
     val allocations = EverydayMoneyStore(context).allAllocations()
     fun total(start: Long, finish: Long): Long = BudgetSpendingProjection.calculate(

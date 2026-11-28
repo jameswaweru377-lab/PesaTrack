@@ -157,7 +157,13 @@ private fun ApprovedTransactionFacts(item: StoredTransaction, category: String, 
             ApprovedFact(Icons.Rounded.CreditCard, "Account", account)
             ApprovedFact(Icons.Rounded.LocationOn, "Location", "Not recorded")
             ApprovedFact(Icons.Rounded.Numbers, "Reference", item.transactionCode?.takeIf { it.isNotBlank() } ?: "Not provided")
-            ApprovedFact(Icons.Rounded.Contactless, "Payment method", transactionFactsChannel(account, item.sourceKind))
+            ApprovedFact(Icons.Rounded.Contactless, "Source", when (item.sourceKind.uppercase(java.util.Locale.ROOT)) {
+                "SMS" -> "SMS record"
+                "NOTIFICATION" -> "Notification"
+                "STATEMENT", "PDF_STATEMENT", "CSV_STATEMENT" -> "Statement"
+                "MANUAL" -> "Manual entry"
+                else -> "Not identified"
+            })
             ApprovedFact(Icons.Rounded.ReceiptLong, "Receipt", if (hasReceipt) "Attached" else "Add note or receipt",
                 onAddNote, last = true)
         }

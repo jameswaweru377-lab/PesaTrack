@@ -757,7 +757,7 @@ fun TransactionDetailScreen(
         val row = current ?: return@LaunchedEffect
         spendingInsight = try {
             withContext(Dispatchers.IO) {
-                approvedCategorySpendingInsight(context, row, categoryLabel)
+                approvedCategorySpendingInsight(context, row)
             }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (failure: Exception) {
