@@ -307,6 +307,7 @@ private fun currentGapWarning(context: Context): ListenerHealthPolicy.GapWarning
     ListenerHealthPolicy.gapWarning(
         now = System.currentTimeMillis(),
         lastCatchUpSuccessAtEpochMs = ListenerHealthStore.lastCatchUpSuccessAtEpochMs(context),
+        lastListenerConnectedAtEpochMs = ListenerHealthStore.lastConnectedAtEpochMs(context),
         lastListenerDisconnectedAtEpochMs = ListenerHealthStore.lastDisconnectedAtEpochMs(context),
         hasSmsCatchUpAccess = SmsAccessConsentStore.canRead(context)
     )
@@ -341,7 +342,7 @@ private fun ListenerGapWarningCard(
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onTertiaryContainer
                 )
-                Column(Modifier.padding(start = 10.dp)) {
+                Column(Modifier.padding(start = 12.dp)) {
                     Text(
                         title,
                         style = MaterialTheme.typography.titleMedium,

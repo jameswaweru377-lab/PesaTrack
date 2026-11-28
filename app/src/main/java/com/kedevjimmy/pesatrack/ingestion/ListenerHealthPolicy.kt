@@ -16,13 +16,17 @@ import kotlin.math.min
  * [ListenerHealthStore]; the decision of when to scan and when to warn lives
  * here so it can be tested without Android.
  *
- * Deliberately keyed off [lastCatchUpSuccessAtEpochMs] vs the disconnect time,
- * not the reconnect time: a reconnect by itself recovers nothing (the missed
- * SMS were never scanned), only a catch-up that actually ran past the
- * disconnect does. Keying off reconnect would both (a) silently drop an
- * outage's messages if the listener reconnects before the next foreground
- * catch-up, and (b) still re-scan the full outage range on every later
- * catch-up even after one of them already covered it.
+ * Two things that are deliberately *not* used to declare a gap "resolved":
+ * - A reconnect timestamp alone: the listener coming back does not recover
+ *   messages that arrived while it was down - only a catch-up that actually
+ *   scans past the disconnect does.
+ * - A past catch-up success while the listener is *still* disconnected: that
+ *   success only proves coverage up to itself. Anything after it, up to now,
+ *   is still unwatched for as long as the listener remains down, so each
+ *   later run must keep advancing from that last success - never falling
+ *   back to the narrow fresh-install default, which assumes live capture is
+ *   filling the gaps in between (true once reconnected, false while still
+ *   disconnected).
  */
 object ListenerHealthPolicy {
 
@@ -50,86 +54,94 @@ object ListenerHealthPolicy {
      * The epoch millis to scan the SMS inbox from.
      *
      * - Fresh install / no listener-health history: now - [FRESH_INSTALL_WINDOW_MS].
-     * - Routine case (no pending outage, see [outageStartEpochMs]): same narrow
-     *   rolling window as before, picking up from the last successful catch-up
-     *   with a short overlap.
-     * - Pending outage (listener disconnected, and no catch-up has run since):
-     *   widens back to that disconnect time so a gap longer than 2 days is not
-     *   silently dropped, but never further back than [MAX_LOOKBACK_MS]. This
-     *   stays true even if the listener has since reconnected — reconnecting
-     *   does not recover messages that were never scanned.
+     * - Listener currently disconnected (no reconnect on record since): always continue
+     *   from the last successful catch-up (or the disconnect time itself, if no catch-up
+     *   has run since), uncapped by the 2-day default, since nothing else is covering the
+     *   gap while the listener stays down. Still bounded below by [MAX_LOOKBACK_MS].
+     * - Listener connected (or never disconnected): the normal narrow rolling window,
+     *   picking up from the last successful catch-up with a short overlap - unless an
+     *   earlier disconnect was never covered by any catch-up, in which case it still
+     *   widens back to that disconnect time (reconnecting alone does not clear it).
      * - A timestamp that is zero, negative, or in the future (clock moved backwards,
      *   or corrupt state) is treated as "no usable signal" rather than trusted.
      */
     fun catchUpSinceEpochMs(
         now: Long,
         lastCatchUpSuccessAtEpochMs: Long?,
+        lastListenerConnectedAtEpochMs: Long?,
         lastListenerDisconnectedAtEpochMs: Long?
     ): Long {
         val floor = now - MAX_LOOKBACK_MS
         val freshDefault = now - FRESH_INSTALL_WINDOW_MS
         val lastSuccess = lastCatchUpSuccessAtEpochMs.takeIfUsable(now)
+        val disconnectedAt = lastListenerDisconnectedAtEpochMs.takeIfUsable(now)
 
-        val rollingSince = lastSuccess
-            ?.let { max(freshDefault, it - OVERLAP_MS) }
-            ?: freshDefault
+        val since = if (disconnectedAt != null && isCurrentlyDisconnected(
+                now, lastListenerConnectedAtEpochMs, disconnectedAt
+            )
+        ) {
+            val basis = if (lastSuccess != null && lastSuccess >= disconnectedAt) {
+                lastSuccess - OVERLAP_MS
+            } else {
+                disconnectedAt
+            }
+            max(floor, basis)
+        } else {
+            val rolling = lastSuccess?.let { max(freshDefault, it - OVERLAP_MS) } ?: freshDefault
+            val uncoveredOutageStart = disconnectedAt
+                ?.takeIf { lastSuccess == null || lastSuccess < it }
+                ?.let { max(floor, it) }
+            if (uncoveredOutageStart != null) min(rolling, uncoveredOutageStart) else rolling
+        }
 
-        val outageSince = outageStartEpochMs(
-            now = now,
-            lastCatchUpSuccessAtEpochMs = lastSuccess,
-            lastListenerDisconnectedAtEpochMs = lastListenerDisconnectedAtEpochMs
-        )?.let { max(floor, it) }
-
-        val since = if (outageSince != null) min(rollingSince, outageSince) else rollingSince
         return since.coerceIn(floor, now)
     }
 
     /** Whether the owner should be warned that a capture gap may exist right now. */
     enum class GapWarning {
-        /** No warning needed: either no pending outage, or a catch-up has already covered it. */
+        /** No warning needed: no outage on record, or it was fully covered after reconnecting. */
         NONE,
 
-        /** Listener disconnected, uncovered by any catch-up yet, longer than the window can reach. */
+        /** The gap since the listener disconnected (or since the last catch-up while still
+         *  disconnected) is wider than the catch-up can reliably scan in one pass. */
         OUTAGE_BEYOND_LOOKBACK,
 
-        /** Listener disconnected, uncovered by any catch-up yet, and SMS catch-up access is
-         *  missing too, so no automatic scan can confirm or cover the gap at all. */
+        /** The listener is (or was last known to be) disconnected with an uncovered gap,
+         *  and SMS catch-up access is missing too, so no automatic scan can confirm or
+         *  cover it at all. */
         ACCESS_MISSING_DURING_OUTAGE
     }
 
     fun gapWarning(
         now: Long,
         lastCatchUpSuccessAtEpochMs: Long?,
+        lastListenerConnectedAtEpochMs: Long?,
         lastListenerDisconnectedAtEpochMs: Long?,
         hasSmsCatchUpAccess: Boolean
     ): GapWarning {
-        val outageStart = outageStartEpochMs(
-            now = now,
-            lastCatchUpSuccessAtEpochMs = lastCatchUpSuccessAtEpochMs.takeIfUsable(now),
-            lastListenerDisconnectedAtEpochMs = lastListenerDisconnectedAtEpochMs
-        ) ?: return GapWarning.NONE
+        val disconnectedAt = lastListenerDisconnectedAtEpochMs.takeIfUsable(now) ?: return GapWarning.NONE
+        val lastSuccess = lastCatchUpSuccessAtEpochMs.takeIfUsable(now)
+        val disconnected = isCurrentlyDisconnected(now, lastListenerConnectedAtEpochMs, disconnectedAt)
+
+        val fullyCovered = !disconnected && lastSuccess != null && lastSuccess >= disconnectedAt
+        if (fullyCovered) return GapWarning.NONE
 
         if (!hasSmsCatchUpAccess) return GapWarning.ACCESS_MISSING_DURING_OUTAGE
 
-        val outageMs = now - outageStart
-        return if (outageMs > MAX_LOOKBACK_MS) GapWarning.OUTAGE_BEYOND_LOOKBACK else GapWarning.NONE
+        val basis = if (lastSuccess != null && lastSuccess >= disconnectedAt) lastSuccess else disconnectedAt
+        val uncoveredMs = now - basis
+        return if (uncoveredMs > MAX_LOOKBACK_MS) GapWarning.OUTAGE_BEYOND_LOOKBACK else GapWarning.NONE
     }
 
-    /**
-     * The start of a *pending* (not-yet-covered) outage: the listener disconnected at
-     * some point, and no catch-up has succeeded at or after that disconnect. Returns
-     * null once a catch-up's success timestamp reaches or passes the disconnect time
-     * (the gap has been scanned), regardless of whether the listener has reconnected,
-     * and null when there is no usable disconnect history at all.
-     */
-    private fun outageStartEpochMs(
+    /** True when the listener's last known event was a disconnect, i.e. there is no
+     *  record of it having reconnected since [disconnectedAtEpochMs]. */
+    private fun isCurrentlyDisconnected(
         now: Long,
-        lastCatchUpSuccessAtEpochMs: Long?,
-        lastListenerDisconnectedAtEpochMs: Long?
-    ): Long? {
-        val disconnectedAt = lastListenerDisconnectedAtEpochMs.takeIfUsable(now) ?: return null
-        if (lastCatchUpSuccessAtEpochMs != null && lastCatchUpSuccessAtEpochMs >= disconnectedAt) return null
-        return disconnectedAt
+        lastListenerConnectedAtEpochMs: Long?,
+        disconnectedAtEpochMs: Long
+    ): Boolean {
+        val connectedAt = lastListenerConnectedAtEpochMs.takeIfUsable(now)
+        return connectedAt == null || disconnectedAtEpochMs > connectedAt
     }
 
     private fun Long?.takeIfUsable(now: Long): Long? = this?.takeIf { it in 1..now }

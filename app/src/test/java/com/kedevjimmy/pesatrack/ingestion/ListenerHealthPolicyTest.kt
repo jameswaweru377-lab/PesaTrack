@@ -15,28 +15,31 @@ class ListenerHealthPolicyTest {
         val since = ListenerHealthPolicy.catchUpSinceEpochMs(
             now = now,
             lastCatchUpSuccessAtEpochMs = null,
+            lastListenerConnectedAtEpochMs = null,
             lastListenerDisconnectedAtEpochMs = null
         )
         assertEquals(now - ListenerHealthPolicy.FRESH_INSTALL_WINDOW_MS, since)
     }
 
     @Test fun normalShortOutageKeepsTheNarrowRollingWindow() {
-        // A short, already-covered blip: catch-up succeeded after the disconnect.
+        // Reconnected, and a catch-up already covered past the disconnect.
         val lastSuccess = now - 10L * minute
         val since = ListenerHealthPolicy.catchUpSinceEpochMs(
             now = now,
             lastCatchUpSuccessAtEpochMs = lastSuccess,
+            lastListenerConnectedAtEpochMs = now - 5L * minute,
             lastListenerDisconnectedAtEpochMs = now - 2L * hour
         )
         // 5-minute overlap behind the last success, same as the original behaviour.
         assertEquals(lastSuccess - 5L * minute, since)
     }
 
-    @Test fun longOutageWidensPastTwoDays() {
+    @Test fun longOutageWidensPastTwoDaysOnceReconnectedButUncovered() {
         val disconnectedAt = now - 6L * day
         val since = ListenerHealthPolicy.catchUpSinceEpochMs(
             now = now,
             lastCatchUpSuccessAtEpochMs = now - 20L * day, // stale, from before the outage
+            lastListenerConnectedAtEpochMs = now - hour, // reconnected, but nothing has scanned the gap
             lastListenerDisconnectedAtEpochMs = disconnectedAt
         )
         assertEquals(disconnectedAt, since)
@@ -47,6 +50,7 @@ class ListenerHealthPolicyTest {
         val since = ListenerHealthPolicy.catchUpSinceEpochMs(
             now = now,
             lastCatchUpSuccessAtEpochMs = null,
+            lastListenerConnectedAtEpochMs = null,
             lastListenerDisconnectedAtEpochMs = disconnectedAt
         )
         assertEquals(now - ListenerHealthPolicy.MAX_LOOKBACK_MS, since)
@@ -56,6 +60,7 @@ class ListenerHealthPolicyTest {
         val since = ListenerHealthPolicy.catchUpSinceEpochMs(
             now = now,
             lastCatchUpSuccessAtEpochMs = now + hour,
+            lastListenerConnectedAtEpochMs = now + day,
             lastListenerDisconnectedAtEpochMs = now + day
         )
         assertEquals(now - ListenerHealthPolicy.FRESH_INSTALL_WINDOW_MS, since)
@@ -65,35 +70,35 @@ class ListenerHealthPolicyTest {
         val since = ListenerHealthPolicy.catchUpSinceEpochMs(
             now = now,
             lastCatchUpSuccessAtEpochMs = 0L,
+            lastListenerConnectedAtEpochMs = 0L,
             lastListenerDisconnectedAtEpochMs = 0L
         )
         assertEquals(now - ListenerHealthPolicy.FRESH_INSTALL_WINDOW_MS, since)
         assertTrue(since in (now - ListenerHealthPolicy.MAX_LOOKBACK_MS)..now)
     }
 
-    @Test fun successfulCatchUpAfterOutageNarrowsTheWindowBackDown() {
-        // A catch-up has already run and succeeded at/after the disconnect: covered.
+    @Test fun successfulCatchUpAfterReconnectNarrowsTheWindowBackDown() {
         val lastSuccess = now - hour
         val since = ListenerHealthPolicy.catchUpSinceEpochMs(
             now = now,
             lastCatchUpSuccessAtEpochMs = lastSuccess,
+            lastListenerConnectedAtEpochMs = now - 90L * minute,
             lastListenerDisconnectedAtEpochMs = now - 6L * day
         )
         assertEquals(lastSuccess - 5L * minute, since)
     }
 
-    // Regression test for a reviewer finding: reconnecting alone must not be treated
+    // Regression test for reviewer finding #1: reconnecting alone must not be treated
     // as recovery. Before the fix this incorrectly used the *connect* timestamp and
     // cleared the outage the moment the listener reconnected, even though no catch-up
     // had scanned the missed window yet.
     @Test fun reconnectBeforeAnyCatchUpDoesNotDropTheOutage() {
         val disconnectedAt = now - 6L * day
-        // Listener reconnected 1 hour ago, but no catch-up has run since the outage
-        // started (last success is stale, from well before the disconnect).
         val since = ListenerHealthPolicy.catchUpSinceEpochMs(
             now = now,
-            lastCatchUpSuccessAtEpochMs = now - 20L * day,
-            lastListenerDisconnectedAtEpochMs = disconnectedAt
+            lastCatchUpSuccessAtEpochMs = now - 20L * day, // stale, from well before the outage
+            lastListenerConnectedAtEpochMs = now - hour, // reconnected...
+            lastListenerDisconnectedAtEpochMs = disconnectedAt // ...but nothing has scanned the gap yet
         )
         assertEquals(
             "Reconnecting must not discard an outage that has not actually been scanned",
@@ -101,31 +106,51 @@ class ListenerHealthPolicyTest {
             since
         )
 
-        // The outage is still "pending" for the warning check too (reconnecting alone
-        // doesn't clear it) - it just doesn't cross the warning threshold at 6 days.
+        // Still "pending" for the warning check too - it just doesn't cross the
+        // warning threshold at only 6 days.
         assertEquals(
             ListenerHealthPolicy.GapWarning.NONE,
             ListenerHealthPolicy.gapWarning(
                 now = now,
                 lastCatchUpSuccessAtEpochMs = now - 20L * day,
+                lastListenerConnectedAtEpochMs = now - hour,
                 lastListenerDisconnectedAtEpochMs = disconnectedAt,
                 hasSmsCatchUpAccess = true
             )
         )
     }
 
-    // Regression test for a second reviewer finding: once a catch-up actually covers
-    // the outage, later runs must advance past the old disconnect timestamp instead
-    // of re-requesting the full outage range (and re-ingesting up to 14 days) forever.
+    // Regression test for reviewer finding #2: once reconnected AND a catch-up has
+    // actually covered the outage, later runs must advance past the old disconnect
+    // timestamp instead of re-requesting the full outage range forever.
     @Test fun coveredOutageStopsBeingRescannedOnLaterRuns() {
         val disconnectedAt = now - 6L * day
         val coveringSuccess = now - 10L * minute // a catch-up ran and covered past the outage
         val since = ListenerHealthPolicy.catchUpSinceEpochMs(
             now = now,
             lastCatchUpSuccessAtEpochMs = coveringSuccess,
+            lastListenerConnectedAtEpochMs = now - 15L * minute, // reconnected before that scan
             lastListenerDisconnectedAtEpochMs = disconnectedAt
         )
         assertEquals(coveringSuccess - 5L * minute, since)
+    }
+
+    // Regression test for reviewer finding #3: a catch-up that succeeds *while the
+    // listener is still disconnected* must not reset back to the narrow 2-day default
+    // on the next run - nothing else is covering the gap while it stays down, so the
+    // window must keep advancing from that last success, however long ago it was.
+    @Test fun stillDisconnectedKeepsAdvancingFromLastSuccessNeverFallingBackToTwoDays() {
+        val disconnectedAt = now - 10L * day
+        val successWhileStillDisconnected = now - 4L * day // ran mid-outage, covered up to here
+        val since = ListenerHealthPolicy.catchUpSinceEpochMs(
+            now = now,
+            lastCatchUpSuccessAtEpochMs = successWhileStillDisconnected,
+            lastListenerConnectedAtEpochMs = null, // never reconnected
+            lastListenerDisconnectedAtEpochMs = disconnectedAt
+        )
+        // Must continue from the 4-day-old success, not clamp to "now - 2 days".
+        assertEquals(successWhileStillDisconnected - 5L * minute, since)
+        assertTrue(since < now - ListenerHealthPolicy.FRESH_INSTALL_WINDOW_MS)
     }
 
     // --- gapWarning ----------------------------------------------------------
@@ -136,6 +161,7 @@ class ListenerHealthPolicyTest {
             ListenerHealthPolicy.gapWarning(
                 now = now,
                 lastCatchUpSuccessAtEpochMs = now - hour,
+                lastListenerConnectedAtEpochMs = now - hour,
                 lastListenerDisconnectedAtEpochMs = null,
                 hasSmsCatchUpAccess = true
             )
@@ -148,6 +174,7 @@ class ListenerHealthPolicyTest {
             ListenerHealthPolicy.gapWarning(
                 now = now,
                 lastCatchUpSuccessAtEpochMs = now - 10L * day,
+                lastListenerConnectedAtEpochMs = null,
                 lastListenerDisconnectedAtEpochMs = now - 3L * day,
                 hasSmsCatchUpAccess = true
             )
@@ -160,6 +187,7 @@ class ListenerHealthPolicyTest {
             ListenerHealthPolicy.gapWarning(
                 now = now,
                 lastCatchUpSuccessAtEpochMs = now - 40L * day,
+                lastListenerConnectedAtEpochMs = null,
                 lastListenerDisconnectedAtEpochMs = now - 20L * day,
                 hasSmsCatchUpAccess = true
             )
@@ -172,6 +200,7 @@ class ListenerHealthPolicyTest {
             ListenerHealthPolicy.gapWarning(
                 now = now,
                 lastCatchUpSuccessAtEpochMs = now - 10L * day,
+                lastListenerConnectedAtEpochMs = null,
                 lastListenerDisconnectedAtEpochMs = now - 3L * day,
                 hasSmsCatchUpAccess = false
             )
@@ -184,19 +213,37 @@ class ListenerHealthPolicyTest {
             ListenerHealthPolicy.gapWarning(
                 now = now,
                 lastCatchUpSuccessAtEpochMs = null,
+                lastListenerConnectedAtEpochMs = null,
                 lastListenerDisconnectedAtEpochMs = null,
                 hasSmsCatchUpAccess = false
             )
         )
     }
 
-    @Test fun warningClearsOnceACatchUpCoversTheOutage() {
+    @Test fun warningClearsOnceReconnectedAndACatchUpCoversTheOutage() {
         assertEquals(
             ListenerHealthPolicy.GapWarning.NONE,
             ListenerHealthPolicy.gapWarning(
                 now = now,
                 lastCatchUpSuccessAtEpochMs = now - 10L * minute,
+                lastListenerConnectedAtEpochMs = now - 15L * minute,
                 lastListenerDisconnectedAtEpochMs = now - 20L * day,
+                hasSmsCatchUpAccess = true
+            )
+        )
+    }
+
+    @Test fun warningStaysWhileStillDisconnectedEvenAfterAPartialCatchUp() {
+        // Still disconnected, last scan covered up to 20 days ago (stale) - the
+        // uncovered portion since then exceeds the cap, so this must still warn,
+        // even though a catch-up did succeed at some point during the outage.
+        assertEquals(
+            ListenerHealthPolicy.GapWarning.OUTAGE_BEYOND_LOOKBACK,
+            ListenerHealthPolicy.gapWarning(
+                now = now,
+                lastCatchUpSuccessAtEpochMs = now - 20L * day,
+                lastListenerConnectedAtEpochMs = null,
+                lastListenerDisconnectedAtEpochMs = now - 25L * day,
                 hasSmsCatchUpAccess = true
             )
         )

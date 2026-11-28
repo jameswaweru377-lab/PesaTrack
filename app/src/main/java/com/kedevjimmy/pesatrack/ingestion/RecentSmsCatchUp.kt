@@ -111,6 +111,11 @@ object RecentSmsCatchUp {
                                         .lastCatchUpSuccessAtEpochMs(
                                             appContext
                                         ),
+                                lastListenerConnectedAtEpochMs =
+                                    ListenerHealthStore
+                                        .lastConnectedAtEpochMs(
+                                            appContext
+                                        ),
                                 lastListenerDisconnectedAtEpochMs =
                                     ListenerHealthStore
                                         .lastDisconnectedAtEpochMs(
