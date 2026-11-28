@@ -1,5 +1,8 @@
 # PesaTrack Current State
 
+_Approved transaction detail artwork (28 November 2026; proposed, phone acceptance pending):_
+The transaction screen follows the owner-approved centered grocery illustration, cream canvas with sage/yellow upper gradients, compact fact rows and pill-shaped Report issue / Split bill actions. Spending comparisons reuse the canonical category projection of recorded expenses; unknown locations are explicitly not recorded. Existing category corrections, receipt and debt links, saved category splits and collapsible details remain accessible. The illustration is shown only for groceries and produce. Receipt and split bill screens are unchanged. PR #722 overlaps this screen and must not overwrite this approved design.
+
 _Transaction detail sage preview (28 November 2026; Android CI and phone review pending):_
 Transaction Details now has a localized sage/warm-gold summary with source-backed facts, a dedicated receipt and annotation page, and the existing shared-bill flow exposed for eligible payments. Original message, linked evidence, merchant history and additional facts remain collapsible below the summary. No itemized receipt, payment requests, or financial data is invented; saved category splits, consent, debt eligibility and existing stores remain unchanged. Overlapping PR #722 must be reconciled before merging either design.
 
