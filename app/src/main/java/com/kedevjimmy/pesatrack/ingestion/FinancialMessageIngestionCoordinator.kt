@@ -263,7 +263,9 @@ class FinancialMessageIngestionCoordinator private constructor(
             }
         var pendingReviewEvents = 0
 
-        interpretation.events.map(transferRecipientRouting::route).forEach { event ->
+        interpretation.events.map {
+            transferRecipientRouting.route(it, occurredAtEpochMs)
+        }.forEach { event ->
             when (event) {
                 is TransferEventFact -> {
                     understandingStore.observeEntity(

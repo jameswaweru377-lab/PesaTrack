@@ -120,7 +120,9 @@ object FinancialEventClassifier {
                         confidence =
                             relationship.confidence,
                         evidence =
-                            relationship.evidence
+                            relationship.evidence,
+                        candidateAccount =
+                            relationship.candidateAccount
                     )
                 )
             is ResolvedFeeRelationship ->

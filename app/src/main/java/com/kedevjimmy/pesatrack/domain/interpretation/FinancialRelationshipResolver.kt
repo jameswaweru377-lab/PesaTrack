@@ -69,7 +69,12 @@ data class ResolvedUnresolvedMovementRelationship(
     val directionHint:
         FinancialMovementDirectionHint? = null,
     override val confidence: InterpretationConfidence,
-    override val evidence: List<FieldEvidence>
+    override val evidence: List<FieldEvidence>,
+    // The account whose wording-based ownership could not be confirmed
+    // here (see unresolvedOwnershipFallback). Kept so the ingestion layer
+    // can still recognize it as an own-account transfer if the user has
+    // separately confirmed it there, instead of losing that information.
+    val candidateAccount: FinancialAccountReference? = null
 ) : ResolvedFinancialRelationship
 
 data class ResolvedFeeRelationship(
@@ -1704,7 +1709,12 @@ object FinancialRelationshipResolver {
      * must not be hidden this way. Returns the existing uncertain/unresolved-
      * movement relationship when ownership of [candidateAccount] is not
      * confirmed, or null when the caller should proceed with its normal
-     * TRANSFER path.
+     * TRANSFER path. The unresolved relationship still carries
+     * [candidateAccount] itself: the registry only knows static,
+     * provider-level ownership, so the ingestion layer — which also has
+     * the user's own persisted confirmations — gets a chance to recognize
+     * this as a real own-account transfer after all, instead of that
+     * evidence being lost here.
      */
     private fun unresolvedOwnershipFallback(
         candidateAccount: FinancialAccountReference,
@@ -1730,7 +1740,8 @@ object FinancialRelationshipResolver {
                 confidence = InterpretationConfidence.LOW,
                 observedField = observedField,
                 fee = fee
-            )
+            ),
+            candidateAccount = candidateAccount
         )
     }
 

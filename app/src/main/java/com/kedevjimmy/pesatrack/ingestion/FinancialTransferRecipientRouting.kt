@@ -5,9 +5,11 @@ import com.kedevjimmy.pesatrack.data.local.AccountOwnershipConsentStore
 import com.kedevjimmy.pesatrack.data.local.AccountStore
 import com.kedevjimmy.pesatrack.data.local.FinancialUnderstandingStore
 import com.kedevjimmy.pesatrack.domain.interpretation.FinancialEventFact
+import com.kedevjimmy.pesatrack.domain.interpretation.FinancialMovementDirectionHint
 import com.kedevjimmy.pesatrack.domain.interpretation.PaymentEventFact
 import com.kedevjimmy.pesatrack.domain.interpretation.PaymentRouteHint
 import com.kedevjimmy.pesatrack.domain.interpretation.TransferEventFact
+import com.kedevjimmy.pesatrack.domain.interpretation.UnresolvedFinancialEventFact
 import com.kedevjimmy.pesatrack.domain.model.AccountType
 import com.kedevjimmy.pesatrack.domain.rules.OwnedTransferRecipientPolicy
 
@@ -18,7 +20,10 @@ internal class FinancialTransferRecipientRouting(context: Context) {
     private val consent = AccountOwnershipConsentStore(app)
     private val understanding = FinancialUnderstandingStore.get(app)
 
-    fun route(event: FinancialEventFact): FinancialEventFact {
+    fun route(event: FinancialEventFact, occurredAtEpochMs: Long): FinancialEventFact {
+        if (event is UnresolvedFinancialEventFact) {
+            return promoteIfAlreadyConfirmedOwnTransfer(event, occurredAtEpochMs)
+        }
         if (event !is TransferEventFact || !isBankToWallet(event)) return event
         val destinationId = understanding.accountIdFor(event.destination) ?: return event
         if (verdict(event, destinationId) != OwnedTransferRecipientPolicy.Verdict.EXTERNAL) return event
@@ -30,6 +35,46 @@ internal class FinancialTransferRecipientRouting(context: Context) {
             counterparty = event.recipientName ?: "M-Pesa recipient",
             counterpartyPhone = event.recipientPhone,
             routeHint = PaymentRouteHint.PERSON_TO_PERSON,
+            feeMinor = event.feeMinor,
+            confidence = event.confidence,
+            evidence = event.evidence
+        )
+    }
+
+    /**
+     * The domain layer can only see the static provider registry, so wording
+     * it cannot confirm ("...transferred to Nova Lock Savings") stays an
+     * uncertain movement there (see FinancialRelationshipResolver
+     * .unresolvedOwnershipFallback). But the user may have already confirmed
+     * that very account as their own through the app's normal "this account
+     * is mine" flow, which only this ingestion layer knows about. When that
+     * is true for both ends, this really is a self-transfer, not spending,
+     * so it is promoted back into a TransferEventFact and handled by the
+     * existing transfer routing (route/canApply) below.
+     */
+    private fun promoteIfAlreadyConfirmedOwnTransfer(
+        event: UnresolvedFinancialEventFact,
+        occurredAtEpochMs: Long
+    ): FinancialEventFact {
+        val observed = event.observedAccount ?: return event
+        val candidate = event.candidateAccount ?: return event
+        if (observed.entityKey == candidate.entityKey) return event
+        understanding.observeEntity(observed, occurredAtEpochMs)
+        understanding.observeEntity(candidate, occurredAtEpochMs)
+        if (!understanding.isUserOwned(observed.entityKey) ||
+            !understanding.isUserOwned(candidate.entityKey)
+        ) {
+            return event
+        }
+        val (source, destination) = when (event.directionHint) {
+            FinancialMovementDirectionHint.OUTGOING -> observed to candidate
+            FinancialMovementDirectionHint.INCOMING -> candidate to observed
+            null -> return event
+        }
+        return TransferEventFact(
+            amountMinor = event.amountMinor,
+            source = source,
+            destination = destination,
             feeMinor = event.feeMinor,
             confidence = event.confidence,
             evidence = event.evidence

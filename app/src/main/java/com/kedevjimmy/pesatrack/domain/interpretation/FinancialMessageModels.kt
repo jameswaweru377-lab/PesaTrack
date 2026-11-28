@@ -162,7 +162,13 @@ data class UnresolvedFinancialEventFact(
         FinancialMovementDirectionHint? = null,
     override val confidence: InterpretationConfidence =
         InterpretationConfidence.LOW,
-    val evidence: List<FieldEvidence> = emptyList()
+    val evidence: List<FieldEvidence> = emptyList(),
+    // Carries forward ResolvedUnresolvedMovementRelationship.candidateAccount:
+    // an account wording pointed at but whose ownership the domain layer
+    // could not confirm from the static provider registry alone. Lets the
+    // ingestion layer recognize an already user-confirmed account and
+    // promote this to a real transfer instead of losing that evidence.
+    val candidateAccount: FinancialAccountReference? = null
 ) : FinancialEventFact {
     override val genericIngestionReady: Boolean =
         true
