@@ -7,6 +7,12 @@ import androidx.compose.ui.graphics.Color
  * for PesaTrack's light, dark and nested screens. Green is decorative unless
  * the darker readable green is explicitly selected for foreground content.
  */
+internal data class ApprovedDetailColors(
+    val canvas: Color, val sage: Color, val gold: Color, val paper: Color,
+    val ink: Color, val muted: Color, val action: Color, val onAction: Color,
+    val iconBackground: Color, val icon: Color, val statusBackground: Color, val status: Color
+)
+
 object PremiumVisualTokens {
     val coffee = Color(0xFF6B381A)
     val cream = Color(0xFFFCF0E7)
@@ -35,4 +41,17 @@ object PremiumVisualTokens {
     val darkMoneyIn = Color(0xFFB5D58D)
     val darkMoneyOut = Color(0xFFFF9CA6)
     val darkTransfer = Color(0xFF9FCAFF)
+
+
+    // Owner-approved transaction detail variant, with matching light and dark tokens.
+    internal val transactionDetailDark = ApprovedDetailColors(
+        Color(0xFF171E19), Color(0xFF263B31), Color(0xFF3D3927), Color(0xFF222923),
+        Color(0xFFF2F3EB), Color(0xFFC5CEC3), Color(0xFFD1E8C5), Color(0xFF192719),
+        Color(0xFF344636), Color(0xFFD1E8C5), Color(0xFF30442C), Color(0xFFC7E6B6)
+    )
+    internal val transactionDetailLight = ApprovedDetailColors(
+        Color(0xFFF8F5EE), Color(0xFFD4E8C8), Color(0xFFFFEBB0), Color(0xFFFFFFFF),
+        Color(0xFF202121), Color(0xFF62615D), Color(0xFF192B20), Color.White,
+        Color(0xFFF0F3E3), Color(0xFF183D29), Color(0xFFE7F1D6), Color(0xFF195B27)
+    )
 }
