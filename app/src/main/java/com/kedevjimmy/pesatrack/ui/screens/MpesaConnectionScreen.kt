@@ -303,15 +303,17 @@ private fun hasNotificationAccess(context: Context): Boolean =
     NotificationManagerCompat.getEnabledListenerPackages(context)
         .contains(context.packageName)
 
-private fun currentGapWarning(context: Context): ListenerHealthPolicy.GapWarning =
-    ListenerHealthPolicy.gapWarning(
+private fun currentGapWarning(context: Context): ListenerHealthPolicy.GapWarning {
+    val coverage = ListenerHealthStore.scanCoverage(context)
+    return ListenerHealthPolicy.gapWarning(
         now = System.currentTimeMillis(),
-        lastCatchUpSuccessAtEpochMs = ListenerHealthStore.lastCatchUpSuccessAtEpochMs(context),
-        lastCatchUpCoveredSinceEpochMs = ListenerHealthStore.lastCatchUpCoveredSinceEpochMs(context),
+        lastCatchUpSuccessAtEpochMs = coverage?.through,
+        lastCatchUpCoveredSinceEpochMs = coverage?.since,
         lastListenerConnectedAtEpochMs = ListenerHealthStore.lastConnectedAtEpochMs(context),
         lastListenerDisconnectedAtEpochMs = ListenerHealthStore.lastDisconnectedAtEpochMs(context),
         hasSmsCatchUpAccess = SmsAccessConsentStore.canRead(context)
     )
+}
 
 @Composable
 private fun ListenerGapWarningCard(
