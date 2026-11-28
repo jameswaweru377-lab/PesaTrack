@@ -145,7 +145,7 @@ object RecentSmsCatchUp {
                         ).rebuild()
                     }
 
-                    ListenerHealthStore
+                    if (!result.cancelled) ListenerHealthStore
                         .recordCatchUpSuccess(
                             appContext,
                             finishedAtEpochMs = syncNow,
