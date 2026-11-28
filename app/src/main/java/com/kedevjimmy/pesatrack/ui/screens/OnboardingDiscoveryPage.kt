@@ -133,7 +133,7 @@ internal fun ReviewDiscoveryPage(
             shape = RoundedCornerShape(17.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = PremiumVisualTokens.coffee,
-                contentColor = PremiumVisualTokens.ink,
+                contentColor = PremiumVisualTokens.card,
                 disabledContainerColor = PremiumVisualTokens.sand,
                 disabledContentColor = PremiumVisualTokens.muted
             )

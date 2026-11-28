@@ -205,10 +205,9 @@ class MainActivity : ComponentActivity() {
             val useDark = false
 
             androidx.compose.runtime.SideEffect {
-                val darkSurface = (showLaunchSplash && !setupComplete) || useDark || (appLocked && appLockManager.isEnabled()) || welcomeVisible
                 val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
-                controller.isAppearanceLightStatusBars = !darkSurface
-                controller.isAppearanceLightNavigationBars = !darkSurface
+                controller.isAppearanceLightStatusBars = true
+                controller.isAppearanceLightNavigationBars = true
             }
             PesaTrackTheme(darkTheme = useDark) {
                 if (showLaunchSplash) {

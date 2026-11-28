@@ -71,7 +71,7 @@ internal fun OnboardingLocalProfilePage(onProceed: () -> Unit) {
             Checkbox(checked = accepted, onCheckedChange = { accepted = it; error = null },
                 colors = CheckboxDefaults.colors(checkedColor = PremiumVisualTokens.coffee,
                     uncheckedColor = PremiumVisualTokens.muted,
-                    checkmarkColor = PremiumVisualTokens.ink))
+                    checkmarkColor = PremiumVisualTokens.card))
             Text("I agree to PesaTrack checking SMS sender names and reading messages only from recognised or approved financial senders to find my transactions.",
                 color = PremiumVisualTokens.ink, style = MaterialTheme.typography.bodySmall)
         }
@@ -112,7 +112,7 @@ internal fun OnboardingLocalProfilePage(onProceed: () -> Unit) {
             shape = RoundedCornerShape(18.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = PremiumVisualTokens.coffee,
-                contentColor = PremiumVisualTokens.ink
+                contentColor = PremiumVisualTokens.card
             )
         ) { Text("Start scanning", fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
         Spacer(Modifier.height(12.dp))
