@@ -166,7 +166,25 @@ class TransactionDetailJourneyTest {
         list.performScrollToNode(hasTestTag("remember-category-action"))
         compose.onNodeWithText("Remember category in Activity and Statements").assertIsDisplayed()
         compose.onNodeWithTag("record-money-lent").assertDoesNotExist()
-        compose.onNodeWithTag("record-shared-bill").assertDoesNotExist()
+    }
+
+    @Test fun previewReceiptAndSplitRemainLocalAndDoNotChangeMoneyOnCancel() {
+        val payment = payment()
+        compose.setContent { PesaTrackTheme { TransactionDetailScreen(PaddingValues(), payment.id, {}) } }
+        val list = compose.onNodeWithTag("transaction-details-list")
+        list.performScrollToNode(hasTestTag("transaction-sage-summary"))
+        compose.onNodeWithTag("transaction-sage-summary").assertExists()
+        list.performScrollToNode(hasText("Add note or receipt"))
+        compose.onNodeWithText("Add note or receipt").performClick()
+        compose.onNodeWithTag("transaction-receipt-preview").assertExists()
+        compose.onNode(hasContentDescription("Back") and hasAnyAncestor(hasTestTag("transaction-receipt-preview"))).performClick()
+        list.performScrollToNode(hasText("Merchant history"))
+        list.performScrollToNode(hasText("Split bill"))
+        compose.onNodeWithTag("record-shared-bill").performClick()
+        compose.onNodeWithText("Split bill").assertIsDisplayed()
+        compose.onNodeWithText("Cancel").performClick()
+        assertEquals(payment.amountMinor, TransactionStore.get(context).getById(payment.id)!!.amountMinor)
+        assertNull(PersonalReceivableStore(context).eventForTransaction(payment.id))
     }
 
     @Test fun originalMessageExpandsAndReferenceCopiesInDarkTheme() {

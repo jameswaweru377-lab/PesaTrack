@@ -45,7 +45,7 @@ import java.nio.charset.CodingErrorAction
  LaunchedEffect(row.id,revision.revision) {try {savedParts=withContext(Dispatchers.IO){EverydayMoneyStore(c).allocations(row.id)}} catch(e:CancellationException){throw e} catch(e:Exception){android.util.Log.e("PesaTrackScreens", "Could not load split")}}
  if(savedParts.isEmpty())return
  var open by rememberSaveable(row.id){mutableStateOf(false)}
- OutlinedButton(onClick={open=true},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Icon(Icons.Rounded.CallSplit,null);Spacer(Modifier.width(8.dp));Text("Edit saved category split (${savedParts.size} categories)")}
+ OutlinedButton(onClick={open=true},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),colors=ButtonDefaults.outlinedButtonColors(contentColor=transactionPreviewColors().ink)){Icon(Icons.Rounded.CallSplit,null);Spacer(Modifier.width(8.dp));Text("Edit saved category split (${savedParts.size} categories)")}
  if(open)SplitPaymentSheet(row,{open=false},onChanged)
 }
 @Composable private fun SplitPaymentSheet(row:StoredTransaction,onDismiss:()->Unit,onChanged:()->Unit) {
@@ -54,7 +54,7 @@ import java.nio.charset.CodingErrorAction
  LaunchedEffect(row.id){try{val data=withContext(Dispatchers.IO){CategoryStore.get(c).budgetCategories() to store.allocations(row.id)};categories=data.first;hadSplit=data.second.isNotEmpty();parts.addAll(if(hadSplit)data.second.map {it.category to amountText(it.minor)} else listOf(row.category to "","" to ""));loaded=true}catch(e:CancellationException){throw e}catch(e:Exception){error="Could not load this payment."}}
  val summary=SplitAmountSummary.from(row.amountMinor,parts.toList())
  MoneyToolSheet("Edit saved category split","Edit this previously saved category split. Match the full amount to save. Fees stay separate; your account total stays the same.",busy,onDismiss){
-  item {Text("Payment: ${toolMoney(row.amountMinor)}",style=MaterialTheme.typography.titleLarge)}
+  item {PreviewBillSummary(row)}
   items(parts.size,key={it}){i->val p=parts[i];PesaCard{Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){ChoiceField("Category ${i+1}",categories.firstOrNull{it.id==p.first}?.label ?: "Choose category",categories.map {it.id to it.label},!busy){parts[i]=it to parts[i].second};MoneyAmount(p.second,enabled=!busy){parts[i]=parts[i].first to it};if(parts.size>2)TextButton(onClick={parts.removeAt(i)},enabled=!busy){Text("Remove part")}}}}
   if(parts.size<20)item{TextButton(onClick={parts.add("" to "")},enabled=!busy){Icon(Icons.Rounded.Add,null);Text("Add part")}}
   item {Column(verticalArrangement=Arrangement.spacedBy(4.dp)){Text("Allocated: KES ${java.math.BigDecimal(summary.allocatedMinor,2).toPlainString()}",style=MaterialTheme.typography.titleSmall);Text("Remaining: KES ${java.math.BigDecimal(summary.remainingMinor,2).toPlainString()}");if(!summary.canSave)Text("Use positive amounts in different categories that add up to the payment.",style=MaterialTheme.typography.bodySmall);ToolError(error)}}

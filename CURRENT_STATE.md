@@ -1,5 +1,8 @@
 # PesaTrack Current State
 
+_Transaction detail sage preview (28 November 2026; Android CI and phone review pending):_
+Transaction Details now has a localized sage/warm-gold summary with source-backed facts, a dedicated receipt and annotation page, and the existing shared-bill flow exposed for eligible payments. Original message, linked evidence, merchant history and additional facts remain collapsible below the summary. No itemized receipt, payment requests, or financial data is invented; saved category splits, consent, debt eligibility and existing stores remain unchanged. Overlapping PR #722 must be reconciled before merging either design.
+
 _Activity attention-card visual refinement (26 November 2026; phone review pending):_
 The unresolved-credit and pending-review notices retain their shared horizontal
 swipe slot, but now use the borderless Financial Insights card surface, copper
