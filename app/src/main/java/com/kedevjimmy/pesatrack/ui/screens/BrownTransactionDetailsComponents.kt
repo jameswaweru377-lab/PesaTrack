@@ -60,7 +60,7 @@ internal fun BrownTransactionHeader(
             Surface(onClick = onChooseCategory, modifier = Modifier.weight(1f).heightIn(min = 52.dp),
                 shape = CircleShape, color = p.paper, shadowElevation = 3.dp) {
                 Box(Modifier.padding(8.dp), contentAlignment = Alignment.Center) {
-                    Text("Report issue", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
+                    Text("Change category", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
                 }
             }
             Button(onClick = onSplit, enabled = splitEnabled,
