@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -352,7 +353,7 @@ private fun VibrantCycleHero(
     ) {
         Column(
             Modifier.fillMaxWidth().background(Brush.linearGradient(
-                listOf(Color(0xFF845236), PlanVibrant.violet, Color(0xFF402010))
+                listOf(PremiumVisualTokens.forestMid, PlanVibrant.violet, PremiumVisualTokens.coffee)
             )).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(13.dp)
         ) {

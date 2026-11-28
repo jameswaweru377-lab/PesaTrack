@@ -7,8 +7,8 @@ object ProfileVisualColors {
     val ink = PremiumVisualTokens.ink
     val muted = PremiumVisualTokens.muted
     val violet = PremiumVisualTokens.coffee
-    val violetBright = Color(0xFF845236)
-    val violetDeep = Color(0xFF482411)
+    val violetBright = PremiumVisualTokens.forestMid
+    val violetDeep = PremiumVisualTokens.forestDeep
     val lilac = PremiumVisualTokens.sand
     val canvas = PremiumVisualTokens.cream
     val outline = PremiumVisualTokens.sandBorder

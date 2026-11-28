@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import com.kedevjimmy.pesatrack.ui.components.pesaToneContent
 import com.kedevjimmy.pesatrack.ui.components.pesaToneContainer
 
@@ -788,7 +789,7 @@ fun BillsRemindersScreen(
     LazyColumn(
         modifier = Modifier
             .padding(scaffoldPadding)
-            .background(MaterialTheme.colorScheme.background),
+            .sageAppBackground(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(
             horizontal = 16.dp,
             vertical = 14.dp

@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
@@ -51,7 +52,7 @@ import com.kedevjimmy.pesatrack.ui.theme.ProfileVisualColors as C
 
 @Composable
 internal fun EverydayPage(title: String, padding: PaddingValues, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
-    LazyColumn(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(padding), contentPadding = PaddingValues(horizontal = com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens.screenHorizontalPadding, vertical = com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens.screenVerticalPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(Modifier.fillMaxSize().sageAppBackground(MaterialTheme.colorScheme.background).padding(padding), contentPadding = PaddingValues(horizontal = com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens.screenHorizontalPadding, vertical = com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens.screenVerticalPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item { Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
             Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -104,15 +105,12 @@ internal fun ChoiceSwitch(title: String, description: String, checked: Boolean, 
 @Composable
 internal fun AppearancePage(padding: PaddingValues, mode: ThemeMode, change: (ThemeMode) -> Unit, back: () -> Unit) {
     EverydayPage("Appearance", padding, back) {
-        item { Text("Choose a look that is comfortable for you.") }
-        items(ThemeMode.entries.size) { index -> val option = ThemeMode.entries[index]
-            PesaCard(Modifier.fillMaxWidth().clickable { change(option) }) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = option == mode, onClick = { change(option) })
-                    Column(Modifier.padding(start = 12.dp)) {
-                        Text(when(option) { ThemeMode.SYSTEM -> "Use phone setting"; ThemeMode.LIGHT -> "Light"; ThemeMode.DARK -> "Dark" }, style = MaterialTheme.typography.titleMedium)
-                        Text(when(option) { ThemeMode.SYSTEM -> "Changes with your phone's appearance"; ThemeMode.LIGHT -> "A bright background"; ThemeMode.DARK -> "A darker background" }, style = MaterialTheme.typography.bodyMedium)
-                    }
+        item {
+            PesaCard {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Light", style = MaterialTheme.typography.titleMedium)
+                    Text("Sage and ivory theme. Dark mode is temporarily unavailable.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }

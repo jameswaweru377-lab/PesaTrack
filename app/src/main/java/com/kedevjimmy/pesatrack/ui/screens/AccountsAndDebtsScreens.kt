@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -300,7 +301,7 @@ fun AccountsScreen(
     val accountNames = remember(presentations, archivedAccounts) {
         (presentations.flatMap { it.group.accounts } + archivedAccounts).associate { it.id to it.name }
     }
-    LazyColumn(modifier = Modifier.padding(scaffoldPadding).background(MaterialTheme.colorScheme.background),
+    LazyColumn(modifier = Modifier.padding(scaffoldPadding).sageAppBackground(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // An already-visible balance list must not jump down for an

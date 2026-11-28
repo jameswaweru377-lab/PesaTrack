@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.ApprovedDetailDimensions as DetailDimensions
 import androidx.compose.material3.MaterialTheme
 
 import androidx.compose.foundation.BorderStroke
@@ -285,19 +286,20 @@ internal fun RedesignDetailAccordion(
 ) {
     val p = homeColors()
     val rowContent: @Composable () -> Unit = {
-        Column(Modifier.padding(horizontal = 13.dp, vertical = 8.dp),
+        Column(Modifier.padding(vertical = DetailDimensions.factVerticalInset),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(Modifier.fillMaxWidth().clickable(onClick = onToggle).heightIn(min = 48.dp),
+            Row(Modifier.fillMaxWidth().clickable(onClick = onToggle).heightIn(min = DetailDimensions.minimumRowHeight),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(35.dp), contentAlignment = Alignment.Center) {
-                    Icon(icon, null, Modifier.size(24.dp), tint = p.coffee)
+                Surface(Modifier.size(32.dp), shape = RoundedCornerShape(12.dp), color = p.cream) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(icon, null, Modifier.size(DetailDimensions.factIconSize), tint = p.coffee)
+                    }
                 }
-                VerticalDivider(Modifier.height(32.dp), color = p.outline.copy(alpha = .7f))
                 Column(Modifier.weight(1f)) {
-                    Text(title, fontWeight = FontWeight.Bold, color = p.ink, fontSize = 16.sp)
+                    Text(title, fontWeight = FontWeight.SemiBold, color = p.ink, fontSize = DetailDimensions.bodyText)
                     if (!expanded && !supporting.isNullOrBlank()) {
-                        Text(supporting, fontSize = 12.sp,
+                        Text(supporting, fontSize = DetailDimensions.bodyText,
                             color = p.muted,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -350,7 +352,7 @@ private fun BrownSpecialClassification(
             verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Icon(icon, null, Modifier.size(24.dp),
                 tint = if (enabled) p.coffee else p.muted)
-            Text(label, fontFamily = FontFamily.Serif, fontWeight = FontWeight.SemiBold,
+            Text(label, fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.SemiBold,
                 fontSize = 12.sp, color = if (enabled) p.coffee else p.muted,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -390,7 +392,7 @@ private fun CategoryReferenceTile(
                     tint = v.tint)
                 Text(category.label, fontSize = if (compact) 12.sp else 13.sp,
                     color = if (selected) p.coffee else p.ink,
-                    fontFamily = FontFamily.Serif,
+                    fontFamily = FontFamily.SansSerif,
                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     maxLines = 2, minLines = 1, lineHeight = 14.sp,
@@ -532,7 +534,7 @@ internal fun TransactionCategoryChooser(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Column(Modifier.weight(1f)) {
                     Text("Choose a category", fontSize = 25.sp,
-                        fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, color = ink)
+                        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, color = ink)
                     Text("How should PesaTrack treat this payment?",
                         fontSize = 13.sp, color = muted, maxLines = 2)
                 }
@@ -570,7 +572,7 @@ internal fun TransactionCategoryChooser(
                     item {
                         Column {
                             Text("Other ways to classify", color = ink,
-                                fontFamily = FontFamily.Serif, fontSize = 18.sp,
+                                fontFamily = FontFamily.SansSerif, fontSize = 18.sp,
                                 fontWeight = FontWeight.Bold)
                             Text("Not regular spending categories", color = palette.coffee,
                                 fontSize = 12.sp)
@@ -594,7 +596,7 @@ internal fun TransactionCategoryChooser(
                 item {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text("Categories", modifier = Modifier.weight(1f),
-                            fontFamily = FontFamily.Serif,
+                            fontFamily = FontFamily.SansSerif,
                             fontWeight = FontWeight.Bold, color = ink, fontSize = 19.sp)
                         Text("Scroll for more  ⌄", color = palette.coffee, fontSize = 12.sp)
                     }
@@ -683,7 +685,7 @@ internal fun TransactionCategoryChooser(
                         colors = ButtonDefaults.buttonColors(
                             containerColor = palette.coffee, contentColor = Color.White)
                     ) {
-                        Text("Save category", fontFamily = FontFamily.Serif,
+                        Text("Save category", fontFamily = FontFamily.SansSerif,
                             fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     }
                 }

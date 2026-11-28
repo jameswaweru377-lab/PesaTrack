@@ -32,14 +32,14 @@ class CompactOnboardingContract(unittest.TestCase):
         self.assertIn("RequestPermission()", setup)
         self.assertNotIn("SmartSmsPermissionPage(", setup)
 
-    def test_all_history_with_full_black_ring_and_no_progress_card(self):
+    def test_all_history_with_light_ring_and_no_progress_card(self):
         setup = contents("SmartOnboardingSetupScreen.kt")
         scanning = contents("OnboardingDarkScanPage.kt")
         self.assertIn("ALL_HISTORY_SELECTION", setup)
         self.assertIn("sinceEpochMs = startEpochMs", setup)
         self.assertIn("CircularProgressIndicator", scanning)
         self.assertIn("Receipt", scanning)
-        self.assertIn("PremiumVisualTokens.darkCanvas", scanning)
+        self.assertIn("PremiumVisualTokens.cream", scanning)
         self.assertNotIn("OnboardingProgressPanel", scanning)
 
     def test_borderless_search_and_explicit_selection_to_home(self):

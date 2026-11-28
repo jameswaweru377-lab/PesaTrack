@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import android.app.DatePickerDialog
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -90,7 +91,7 @@ fun ReportsInsightsScreen(
         )
     }
     LazyColumn(
-        modifier = Modifier.padding(scaffoldPadding).background(MaterialTheme.colorScheme.background),
+        modifier = Modifier.padding(scaffoldPadding).sageAppBackground(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {

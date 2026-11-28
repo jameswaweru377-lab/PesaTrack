@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.sp
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 
 private val ConceptEmerald = PremiumVisualTokens.coffee
-private val ConceptEmeraldDeep = Color(0xFF482411)
+private val ConceptEmeraldDeep = PremiumVisualTokens.forestDeep
 private val ConceptEmeraldDarker = PremiumVisualTokens.ink
 private val ConceptMint = PremiumVisualTokens.leaf
 private val ConceptMintSoft = PremiumVisualTokens.sand
@@ -164,7 +164,7 @@ fun ConceptEmeraldHero(
                 .background(
                     Brush.linearGradient(
                         listOf(
-                            Color(0xFF845236),
+                            PremiumVisualTokens.forestMid,
                             PremiumVisualTokens.coffee,
                             ConceptEmeraldDeep
                         )

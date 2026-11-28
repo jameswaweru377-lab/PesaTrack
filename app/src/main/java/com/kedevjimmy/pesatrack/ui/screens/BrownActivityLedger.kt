@@ -56,7 +56,7 @@ internal fun BrownActivityDateHeader(dayEpochMs: Long, netMinor: Long?) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, Modifier.weight(1f), color = p.ink,
-                fontFamily = FontFamily.Serif, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                fontFamily = FontFamily.SansSerif, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             Text(brownActivityNetLabel(netMinor), color = p.coffee, fontSize = 12.sp,
                 fontWeight = FontWeight.SemiBold, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)

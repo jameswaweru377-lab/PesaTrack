@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -60,7 +61,7 @@ internal fun ProfilePremiumPage(
     back: () -> Unit,
     content: LazyListScope.() -> Unit
 ) {
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    Box(Modifier.fillMaxSize().sageAppBackground(MaterialTheme.colorScheme.background)) {
         if (MaterialTheme.colorScheme.background != PremiumVisualTokens.darkCanvas) {
             ProfileSoftWaves(Modifier.fillMaxWidth().height(280.dp))
         }

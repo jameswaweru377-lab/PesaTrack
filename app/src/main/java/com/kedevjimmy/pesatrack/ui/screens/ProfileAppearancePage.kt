@@ -81,36 +81,11 @@ internal fun ProfileAppearancePage(padding: PaddingValues, back: () -> Unit,
         item { ProfileSection("Theme") }
         item {
             PesaCard {
-                Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                    ThemeMode.entries.forEachIndexed { index, option ->
-                        Row(
-                            Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                                .clickable { onThemeModeChange(option) },
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            androidx.compose.material3.RadioButton(
-                                selected = themeMode == option,
-                                onClick = { onThemeModeChange(option) }
-                            )
-                            Column(Modifier.padding(start = 12.dp)) {
-                                Text(when (option) {
-                                    ThemeMode.SYSTEM -> "Use phone setting"
-                                    ThemeMode.LIGHT -> "Light"
-                                    ThemeMode.DARK -> "Dark"
-                                }, style = MaterialTheme.typography.titleSmall)
-                                Text(when (option) {
-                                    ThemeMode.SYSTEM -> "Changes with your phone"
-                                    ThemeMode.LIGHT -> "Cream background"
-                                    ThemeMode.DARK -> "Coffee-black background"
-                                }, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                        if (index != ThemeMode.entries.lastIndex) {
-                            androidx.compose.material3.HorizontalDivider(
-                                color = MaterialTheme.colorScheme.outlineVariant)
-                        }
-                    }
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text("Light", style = MaterialTheme.typography.titleMedium)
+                    Text("Sage, ivory and warm yellow. Dark mode will return in a future update.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall)
                 }
             }
         }

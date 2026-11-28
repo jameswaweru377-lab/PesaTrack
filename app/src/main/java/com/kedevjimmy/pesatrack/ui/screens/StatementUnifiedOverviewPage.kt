@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -132,7 +133,7 @@ internal fun StatementUnifiedOverviewPage(
     }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(p.canvas)
+        modifier = Modifier.fillMaxSize().sageAppBackground(p.canvas)
             .testTag("statements-unified-overview"),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
@@ -300,7 +301,7 @@ internal fun StatementUnifiedOverviewPage(
             item {
                 Surface(shape = RoundedCornerShape(22.dp), modifier = Modifier.fillMaxWidth()) {
                     Box(Modifier.fillMaxWidth().background(Brush.linearGradient(
-                        listOf(Color(0xFF845236), PremiumVisualTokens.coffee, Color(0xFF402010))))) {
+                        listOf(PremiumVisualTokens.forestMid, PremiumVisualTokens.coffee, PremiumVisualTokens.coffee)))) {
                         Canvas(Modifier.fillMaxWidth().height(218.dp)) {
                             drawCircle(PremiumVisualTokens.sandBorder.copy(alpha = .28f),
                                 radius = size.width * .28f,

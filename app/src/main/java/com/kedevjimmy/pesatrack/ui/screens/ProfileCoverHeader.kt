@@ -201,7 +201,7 @@ private fun ProfileAvatarArtwork(
                 if (avatarPhoto != null) Image(avatarPhoto.asImageBitmap(), "Profile photo",
                     Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 else Text(profileAvatarLabel(name, avatar), color = MaterialTheme.colorScheme.primary,
-                    fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
+                    fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
                     fontSize = 32.sp)
             }
         }
@@ -219,7 +219,7 @@ internal fun ProfileIdentityDetails(name: String, modifier: Modifier = Modifier)
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(name.ifBlank { "Your profile" }, modifier = Modifier.widthIn(max = 248.dp),
                 fontSize = 24.sp,
-                color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.Serif,
+                color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.SansSerif,
                 fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Icon(Icons.Outlined.VerifiedUser, "Profile stored on device",

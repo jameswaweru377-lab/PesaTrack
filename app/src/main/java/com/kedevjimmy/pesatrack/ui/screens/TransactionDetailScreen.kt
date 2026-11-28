@@ -807,11 +807,96 @@ fun TransactionDetailScreen(
                 account = accountLabel,
                 onBack = onBack,
                 onChooseCategory = { showCategoryPicker = true },
-                onAddNote = { showAnnotationDialog = true },
                 onSplit = { openPersonalLedger(shared = true) },
                 splitEnabled = canSplit && splitAvailable && receivableLinks[current.id] == null,
                 insight = spendingInsight,
-                hasReceipt = annotation.receiptUri != null
+                details = {
+                    RedesignDetailAccordion(
+                        title = "Original message",
+                        icon = Icons.Rounded.Sms,
+                        expanded = messageExpanded,
+                        onToggle = { messageExpanded = !messageExpanded },
+                        supporting = "View source SMS",
+                        grouped = true
+                    ) {
+                        TransactionOriginalMessage(messageEvidence, current.sourceKind)
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    RedesignDetailAccordion(
+                        title = "Linked evidence",
+                        icon = Icons.Rounded.AttachFile,
+                        expanded = evidenceExpanded,
+                        onToggle = { evidenceExpanded = !evidenceExpanded },
+                        supporting = if (availableSources.isEmpty()) "No attachment added"
+                            else availableSources.size.toString() + " connected source(s)",
+                        grouped = true
+                    ) {
+                        if (availableSources.isEmpty()) {
+                            Text("No additional transaction source has been matched.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        } else availableSources.forEach { source ->
+                            val name = when(source.sourceKind) {
+                                "STATEMENT" -> "Statement record"
+                                "NOTIFICATION" -> "Notification"
+                                "MANUAL" -> "Manual entry"
+                                else -> "SMS record"
+                            }
+                            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically) {
+                                Icon(Icons.Rounded.Link, null, Modifier.size(18.dp),
+                                    tint = MaterialTheme.colorScheme.primary)
+                                Column {
+                                    Text(name, style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurface)
+                                    Text(if (source.needsReview) "Needs recheck after correction"
+                                        else if (source.reason == "REFERENCE") "Matched by reference"
+                                        else "Source evidence recorded",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                        TextButton(onClick = { showAnnotationDialog = true }) {
+                            Text(if (annotation.receiptUri == null) "Manage notes and attachments" else "View notes and attachments")
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    Box(Modifier.testTag("transaction-merchant-history-card")) {
+                        RedesignDetailAccordion(
+                            title = "Merchant history",
+                            icon = Icons.Rounded.BarChart,
+                            expanded = merchantExpanded,
+                            onToggle = { merchantExpanded = !merchantExpanded },
+                            supporting = "View earlier payments",
+                            grouped = true
+                        ) {
+                            BrownMerchantHistory(
+                                merchant = current.counterparty ?: pretty(current.type),
+                                transactions = store.recent(250)
+                                    .filter { it.id != current.id && sameMerchant(current, it) }.take(12),
+                                categoryStore = categoryStore,
+                                onTransactionClick = onTransactionClick
+                            )
+                        }
+                    }
+
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    RedesignDetailAccordion(
+                        title = "More transaction facts",
+                        icon = Icons.AutoMirrored.Rounded.ReceiptLong,
+                        expanded = factsExpanded,
+                        onToggle = { factsExpanded = !factsExpanded },
+                        grouped = true
+                    ) {
+                        TransactionDetailFacts(
+                            item = current, accountLabel = accountLabel,
+                            onAccount = current.accountId?.let { id -> { onAccountClick(id) } },
+                            onCategory = { showCategoryPicker = true }
+                        )
+                    }
+                }
             )
         }
         if (!confirmedTransfer) {
@@ -826,112 +911,8 @@ fun TransactionDetailScreen(
         if (current.relationType == TransactionStore.RELATION_REFUND) {
             item { RefundLinkCard(current, linkedRefundOriginal) }
         }
-        item(key = "transaction-evidence-group") {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = homeColors().white,
-                shape = RoundedCornerShape(16.dp)
-            ) {
-            Column {
-            RedesignDetailAccordion(
-                title = "Original message",
-                icon = Icons.Rounded.Sms,
-                expanded = messageExpanded,
-                onToggle = { messageExpanded = !messageExpanded },
-                supporting = "View source SMS",
-                grouped = true
-            ) {
-                TransactionOriginalMessage(messageEvidence, current.sourceKind)
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            RedesignDetailAccordion(
-                title = "Linked evidence",
-                icon = Icons.Rounded.AttachFile,
-                expanded = evidenceExpanded,
-                onToggle = { evidenceExpanded = !evidenceExpanded },
-                supporting = if (availableSources.isEmpty()) "No attachment added"
-                    else availableSources.size.toString() + " connected source(s)",
-                grouped = true
-            ) {
-                if (availableSources.isEmpty()) {
-                    Text("No additional transaction source has been matched.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else availableSources.forEach { source ->
-                    val name = when(source.sourceKind) {
-                        "STATEMENT" -> "Statement record"
-                        "NOTIFICATION" -> "Notification"
-                        "MANUAL" -> "Manual entry"
-                        else -> "SMS record"
-                    }
-                    Row(Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.Link, null, Modifier.size(18.dp),
-                            tint = MaterialTheme.colorScheme.primary)
-                        Column {
-                            Text(name, style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurface)
-                            Text(if (source.needsReview) "Needs recheck after correction"
-                                else if (source.reason == "REFERENCE") "Matched by reference"
-                                else "Source evidence recorded",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Box(Modifier.testTag("transaction-merchant-history-card")) {
-                RedesignDetailAccordion(
-                    title = "Merchant history",
-                    icon = Icons.Rounded.BarChart,
-                    expanded = merchantExpanded,
-                    onToggle = { merchantExpanded = !merchantExpanded },
-                    supporting = "View earlier payments",
-                    grouped = true
-                ) {
-                    BrownMerchantHistory(
-                        merchant = current.counterparty ?: pretty(current.type),
-                        transactions = store.recent(250)
-                            .filter { it.id != current.id && sameMerchant(current, it) }.take(12),
-                        categoryStore = categoryStore,
-                        onTransactionClick = onTransactionClick
-                    )
-                }
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                .clickable { showAnnotationDialog = true }
-                .padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(Icons.Rounded.AttachFile, contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary)
-                Text(if (annotation.receiptUri == null) "Add receipt" else "View receipt",
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium)
-                Icon(Icons.Rounded.ChevronRight, contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary)
-            }
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            RedesignDetailAccordion(
-                title = "More transaction facts",
-                icon = Icons.AutoMirrored.Rounded.ReceiptLong,
-                expanded = factsExpanded,
-                onToggle = { factsExpanded = !factsExpanded },
-                grouped = true
-            ) {
-                TransactionDetailFacts(
-                    item = current, accountLabel = accountLabel,
-                    onAccount = current.accountId?.let { id -> { onAccountClick(id) } },
-                    onCategory = { showCategoryPicker = true }
-                )
-            }
-            }
-            }
-        }
-if (current.reviewState == ReviewState.USER_CLASSIFIED.name &&
+
+        if (current.reviewState == ReviewState.USER_CLASSIFIED.name &&
                 current.direction == MoneyDirection.EXPENSE.name &&
                 current.ruleId == null && current.relationType == null &&
                 !confirmedTransfer && canLearnIdentity(current) &&

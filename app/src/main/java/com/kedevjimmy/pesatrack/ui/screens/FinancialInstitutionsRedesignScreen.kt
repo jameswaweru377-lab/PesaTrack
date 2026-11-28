@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -137,7 +138,7 @@ fun FinancialInstitutionsRedesignScreen(scaffoldPadding: PaddingValues, onBack: 
     val chosen = options.filter { it.reference.providerKey in owned }
     val available = options.filterNot { it.reference.providerKey in owned }
 
-    LazyColumn(modifier = Modifier.padding(scaffoldPadding).background(MaterialTheme.colorScheme.background),
+    LazyColumn(modifier = Modifier.padding(scaffoldPadding).sageAppBackground(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(horizontal = PesaDesignTokens.screenHorizontalPadding,
             vertical = PesaDesignTokens.screenVerticalPadding),
         verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
@@ -185,7 +186,7 @@ fun FinancialInstitutionsRedesignScreen(scaffoldPadding: PaddingValues, onBack: 
         }
         if (!loading && chosen.isNotEmpty()) {
             item { Text("Selected accounts", style = MaterialTheme.typography.titleLarge,
-                fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary) }
             item { InstitutionOptionGroup(chosen, owned, saving, identifiers,
                 onToggle = { option, next -> persist(option, next, identifiers[option.reference.providerKey]) },
@@ -193,7 +194,7 @@ fun FinancialInstitutionsRedesignScreen(scaffoldPadding: PaddingValues, onBack: 
         }
         if (!loading && available.isNotEmpty()) {
             item { Text("More institutions", style = MaterialTheme.typography.titleLarge,
-                fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
+                fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary) }
             item { InstitutionOptionGroup(available, owned, saving, identifiers,
                 onToggle = { option, next -> persist(option, next, identifiers[option.reference.providerKey]) },
@@ -243,7 +244,7 @@ private fun InstitutionPickerHeader(busy: Boolean, onBack: () -> Unit) {
         }
         Text("Add account", modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Serif, color = MaterialTheme.colorScheme.primary)
+            fontFamily = FontFamily.SansSerif, color = MaterialTheme.colorScheme.primary)
         TextButton(onClick = onBack, enabled = !busy) {
             Text("Done", color = MaterialTheme.colorScheme.primary)
         }

@@ -70,8 +70,8 @@ fun SettingsScreen(scaffoldPadding: PaddingValues, themeMode: ThemeMode, onTheme
                     SettingsCompactRow(Icons.Rounded.Palette, "Theme",
                         when (themeMode) {
                             ThemeMode.SYSTEM -> "System default · follows your phone"
-                            ThemeMode.LIGHT -> "Light · always use the cream theme"
-                            ThemeMode.DARK -> "Dark · coffee and charcoal"
+                            ThemeMode.LIGHT -> "Light · sage and ivory theme"
+                            ThemeMode.DARK -> "Dark · temporarily unavailable"
                         }, tone = "brown") { page = "appearance" }
                 }
             }

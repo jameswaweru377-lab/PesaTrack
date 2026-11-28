@@ -29,15 +29,32 @@ def contrast_ratio(hex_a: str, hex_b: str) -> float:
 
 
 class PremiumUiContractTest(unittest.TestCase):
-    def test_one_reference_palette_owns_approved_profile_colours(self):
+    def test_one_reference_palette_owns_approved_sage_colours(self):
         self.assertTrue((THEME / "PremiumVisualTokens.kt").exists(), "PremiumVisualTokens.kt is missing")
         palette = source(THEME / "PremiumVisualTokens.kt")
-        for colour in ("0xFF6B381A", "0xFFFCF0E7", "0xFFFFF8F3", "0xFFF3E3D6", "0xFFE3D0C0", "0xFF94B95B"):
+        for colour in ("0xFF192B20", "0xFFF8F5EE", "0xFFFFFFFF", "0xFFF0F3E3", "0xFFDFE3D8", "0xFFD4E8C8", "0xFFFFEBB0"):
             with self.subTest(colour=colour):
                 self.assertIn(colour, palette)
         profile = source(THEME / "ProfileVisualColors.kt")
         self.assertIn("PremiumVisualTokens.coffee", profile)
         self.assertIn("PremiumVisualTokens.cream", profile)
+
+    def test_sage_text_contrast(self):
+        for fg, bg in (("202121", "F8F5EE"), ("62615D", "FFFFFF"), ("FFFFFF", "192B20"), ("195B27", "E7F1D6")):
+            self.assertGreaterEqual(contrast_ratio(fg, bg), 4.5)
+
+    def test_transaction_detail_has_single_evidence_group_and_local_images(self):
+        screen = source(SCREENS / "TransactionDetailScreen.kt")
+        self.assertNotIn('item(key = "transaction-evidence-group")', screen)
+        self.assertIn("details = {", screen)
+        for label in ("Original message", "Linked evidence", "Merchant history"):
+            self.assertIn(f'title = "{label}"', screen)
+        components = source(SCREENS / "BrownTransactionDetailsComponents.kt")
+        self.assertIn("transactionHeroResource(item.category, category)", components)
+        self.assertNotIn('"Receipt", if (hasReceipt)', components)
+        arts = ROOT / "app/src/main/res/drawable-nodpi"
+        self.assertEqual(len(list(arts.glob("transaction_hero_*.webp"))), 23)
+        self.assertTrue((arts / "transaction_grocery_hero.webp").exists())
 
     def test_material_light_theme_uses_shared_neutral_palette(self):
         theme = source(THEME / "Theme.kt")
@@ -110,8 +127,11 @@ class PremiumUiContractTest(unittest.TestCase):
 
     def test_appearance_page_uses_current_theme_options(self):
         appearance = source(SCREENS / "ProfileAppearancePage.kt")
-        self.assertIn("ThemeMode.entries.forEachIndexed", appearance)
-        self.assertIn("onThemeModeChange(option)", appearance)
+        self.assertIn('Text("Light",', appearance)
+        self.assertNotIn("ThemeMode.entries.forEachIndexed", appearance)
+        main = source(ROOT / "app/src/main/java/com/kedevjimmy/pesatrack/MainActivity.kt")
+        self.assertIn("val themeMode = ThemeMode.LIGHT", main)
+        self.assertIn("val useDark = false", main)
         self.assertIn('ProfileBanner("Make PesaTrack feel like yours"', appearance)
         self.assertNotIn(".background(Color(0xFF101310))", appearance)
 
@@ -167,7 +187,7 @@ class PremiumUiContractTest(unittest.TestCase):
         setup = source(SCREENS / "SmartOnboardingSetupScreen.kt")
         self.assertIn("CircularProgressIndicator(", scan)
         self.assertNotIn("progress =", scan)
-        self.assertIn("PremiumVisualTokens.darkCanvas", scan)
+        self.assertIn("PremiumVisualTokens.cream", scan)
         self.assertIn("Text(phase", scan)
         self.assertIn('"Checking for duplicates…"', setup)
 

@@ -64,9 +64,9 @@ internal fun ReviewDiscoveryPage(
         OnboardingBrandHeader()
         Spacer(Modifier.height(15.dp))
         Text("Which accounts are yours?", style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold, color = PremiumVisualTokens.darkText)
+            fontWeight = FontWeight.Bold, color = PremiumVisualTokens.ink)
         Text("Select only the services you personally use.",
-            style = MaterialTheme.typography.bodyMedium, color = PremiumVisualTokens.darkMuted)
+            style = MaterialTheme.typography.bodyMedium, color = PremiumVisualTokens.muted)
         TextField(
             value = query, onValueChange = { query = it.take(60) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp)
@@ -76,15 +76,15 @@ internal fun ReviewDiscoveryPage(
             singleLine = true, enabled = !applying && !selectionsLocked,
             shape = RoundedCornerShape(17.dp),
             colors = TextFieldDefaults.colors(
-                focusedContainerColor = PremiumVisualTokens.darkCard,
-                unfocusedContainerColor = PremiumVisualTokens.darkCard,
-                focusedTextColor = PremiumVisualTokens.darkText,
-                unfocusedTextColor = PremiumVisualTokens.darkText,
-                focusedPlaceholderColor = PremiumVisualTokens.darkMuted,
-                unfocusedPlaceholderColor = PremiumVisualTokens.darkMuted,
-                focusedLeadingIconColor = PremiumVisualTokens.darkMuted,
-                unfocusedLeadingIconColor = PremiumVisualTokens.darkMuted,
-                cursorColor = PremiumVisualTokens.darkCoffee,
+                focusedContainerColor = PremiumVisualTokens.card,
+                unfocusedContainerColor = PremiumVisualTokens.card,
+                focusedTextColor = PremiumVisualTokens.ink,
+                unfocusedTextColor = PremiumVisualTokens.ink,
+                focusedPlaceholderColor = PremiumVisualTokens.muted,
+                unfocusedPlaceholderColor = PremiumVisualTokens.muted,
+                focusedLeadingIconColor = PremiumVisualTokens.muted,
+                unfocusedLeadingIconColor = PremiumVisualTokens.muted,
+                cursorColor = PremiumVisualTokens.coffee,
                 focusedIndicatorColor = Color.Transparent,
                 unfocusedIndicatorColor = Color.Transparent
             )
@@ -115,27 +115,27 @@ internal fun ReviewDiscoveryPage(
         if (matchingDetected.isEmpty() && directory.isEmpty()) {
             Text(if (query.isBlank()) "No transaction sources found. Search for the bank or wallet you use."
                 else "No matching institution. Try another name.",
-                color = PremiumVisualTokens.darkMuted, textAlign = TextAlign.Center,
+                color = PremiumVisualTokens.muted, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp))
         }
         Text("${selectedOwnedKeys.size} selected · Only confirm accounts you use",
             Modifier.testTag("onboarding-selected-institution-count"),
-            style = MaterialTheme.typography.bodySmall, color = PremiumVisualTokens.darkMuted)
+            style = MaterialTheme.typography.bodySmall, color = PremiumVisualTokens.muted)
         if (selectionsLocked) {
             Text("Your account choices are saved. Finish importing messages or continue with accounts only.",
-                style = MaterialTheme.typography.bodySmall, color = PremiumVisualTokens.darkMuted)
+                style = MaterialTheme.typography.bodySmall, color = PremiumVisualTokens.muted)
         }
-        error?.let { Text(it, color = PremiumVisualTokens.darkMoneyOut,
+        error?.let { Text(it, color = PremiumVisualTokens.moneyOut,
             style = MaterialTheme.typography.bodySmall) }
         Button(
             onClick = onContinue, enabled = !applying && selectedOwnedKeys.isNotEmpty(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
             shape = RoundedCornerShape(17.dp),
             colors = ButtonDefaults.buttonColors(
-                containerColor = PremiumVisualTokens.darkCoffee,
-                contentColor = PremiumVisualTokens.ink,
-                disabledContainerColor = PremiumVisualTokens.darkSurface,
-                disabledContentColor = PremiumVisualTokens.darkMuted
+                containerColor = PremiumVisualTokens.coffee,
+                contentColor = PremiumVisualTokens.card,
+                disabledContainerColor = PremiumVisualTokens.sand,
+                disabledContentColor = PremiumVisualTokens.muted
             )
         ) { Text(if (applying) "Saving accounts…" else "Confirm my accounts", fontWeight = FontWeight.Bold) }
         if (onContinueWithAccountsOnly != null) {
@@ -163,7 +163,7 @@ private fun DetectedInstitutionCard(
 ) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 77.dp)
-            .background(if (checked) PremiumVisualTokens.darkSurface else PremiumVisualTokens.darkCard,
+            .background(if (checked) PremiumVisualTokens.sand else PremiumVisualTokens.card,
                 RoundedCornerShape(17.dp))
             .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChecked)
             .testTag("detected-account-$key")
@@ -171,23 +171,23 @@ private fun DetectedInstitutionCard(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Surface(Modifier.size(43.dp), shape = RoundedCornerShape(13.dp),
-            color = PremiumVisualTokens.darkCanvas) {
+            color = PremiumVisualTokens.cream) {
             Box(contentAlignment = Alignment.Center) {
                 Icon(if (type.contains("Bank", ignoreCase = true)) Icons.Rounded.AccountBalance
                     else Icons.Rounded.Wallet, null, Modifier.size(23.dp),
-                    tint = PremiumVisualTokens.darkCoffee)
+                    tint = PremiumVisualTokens.coffee)
             }
         }
         Column(Modifier.weight(1f).padding(start = 13.dp)) {
-            Text(onboardingShortBankName(name), color = PremiumVisualTokens.darkText,
+            Text(onboardingShortBankName(name), color = PremiumVisualTokens.ink,
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(listOfNotNull(type, messageCount?.let { "$it transactions found" }, identifierHint)
-                .joinToString(" · "), color = PremiumVisualTokens.darkMuted,
+                .joinToString(" · "), color = PremiumVisualTokens.muted,
                 style = MaterialTheme.typography.labelSmall)
         }
         Icon(if (checked) Icons.Rounded.RadioButtonChecked else Icons.Rounded.RadioButtonUnchecked,
-            contentDescription = null, tint = if (checked) PremiumVisualTokens.darkCoffee
-                else PremiumVisualTokens.darkMuted, modifier = Modifier.size(26.dp))
+            contentDescription = null, tint = if (checked) PremiumVisualTokens.coffee
+                else PremiumVisualTokens.muted, modifier = Modifier.size(26.dp))
     }
 }
 

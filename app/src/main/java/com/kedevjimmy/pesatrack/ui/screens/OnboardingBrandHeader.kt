@@ -19,14 +19,14 @@ import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 internal fun OnboardingBrandHeader() {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Box(Modifier.size(PesaDesignTokens.minimumTouchTarget)
-            .background(PremiumVisualTokens.darkSurface, RoundedCornerShape(PesaDesignTokens.sectionGap)),
+            .background(PremiumVisualTokens.sand, RoundedCornerShape(PesaDesignTokens.sectionGap)),
             contentAlignment = Alignment.Center) {
             PesaLogoMark(size = PesaDesignTokens.regularWordmarkLogoSize)
         }
         Spacer(Modifier.height(4.dp))
-        Text("PesaTrack", fontFamily = FontFamily.Serif, fontSize = 20.sp,
-            fontWeight = FontWeight.Bold, color = PremiumVisualTokens.darkText)
-        Text("YOUR MONEY, YOUR PLANS", color = PremiumVisualTokens.darkCoffee,
+        Text("PesaTrack", fontFamily = FontFamily.SansSerif, fontSize = 20.sp,
+            fontWeight = FontWeight.Bold, color = PremiumVisualTokens.ink)
+        Text("YOUR MONEY, YOUR PLANS", color = PremiumVisualTokens.coffee,
             fontSize = 8.sp, letterSpacing = 1.3.sp)
     }
 }

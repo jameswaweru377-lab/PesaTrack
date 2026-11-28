@@ -112,7 +112,7 @@ private fun LockBrandHeader() {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         PesaLogoMark(size = PesaDesignTokens.minimumTouchTarget)
         Text("PesaTrack", modifier = Modifier.padding(top = 8.dp),
-            color = PremiumVisualTokens.darkText, fontFamily = FontFamily.Serif,
+            color = PremiumVisualTokens.darkText, fontFamily = FontFamily.SansSerif,
             fontWeight = FontWeight.Bold, fontSize = 24.sp)
         Text("YOUR MONEY, YOUR PLANS", modifier = Modifier.padding(top = 4.dp),
             color = PremiumVisualTokens.darkCoffee, fontSize = 10.sp, letterSpacing = 2.sp)
@@ -126,7 +126,7 @@ private fun LockPinPrompt(
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text("Welcome back", color = PremiumVisualTokens.darkText,
-            fontFamily = FontFamily.Serif, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
+            fontFamily = FontFamily.SansSerif, fontSize = 24.sp, fontWeight = FontWeight.SemiBold)
         Text("Enter your PIN to continue", modifier = Modifier.padding(top = 8.dp),
             color = PremiumVisualTokens.darkMuted, fontSize = 14.sp)
         LockPinIndicators(enteredDigits, expectedDigits)

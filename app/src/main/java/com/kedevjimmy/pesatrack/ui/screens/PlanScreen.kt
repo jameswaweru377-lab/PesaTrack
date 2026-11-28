@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -253,7 +254,7 @@ fun PlanScreen(
     }
     if (!hasLoaded) {
         Box(Modifier.fillMaxSize().padding(scaffoldPadding)
-            .background(MaterialTheme.colorScheme.background)) {
+            .sageAppBackground(MaterialTheme.colorScheme.background)) {
             if (loadError != null) {
                 Column(Modifier.align(Alignment.Center).padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
@@ -351,7 +352,7 @@ fun PlanScreen(
     LazyColumn(
         modifier = Modifier
             .padding(scaffoldPadding)
-            .background(MaterialTheme.colorScheme.background),
+            .sageAppBackground(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {

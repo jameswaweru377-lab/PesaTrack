@@ -203,7 +203,7 @@ internal fun VibrantPlanHero(
         Modifier.fillMaxWidth().height(176.dp)
             .clip(RoundedCornerShape(22.dp))
             .background(Brush.linearGradient(listOf(
-                Color(0xFF794527), PremiumVisualTokens.coffee, Color(0xFF422211)
+                PremiumVisualTokens.forestMid, PremiumVisualTokens.coffee, PremiumVisualTokens.forestDeep
             )))
             .semantics {
                 contentDescription = "This pay cycle: $period. $available available after commitments. " +
@@ -213,7 +213,7 @@ internal fun VibrantPlanHero(
         Box(
             Modifier.align(Alignment.TopEnd).offset(x = 24.dp, y = (-76).dp).size(155.dp)
                 .background(Brush.linearGradient(listOf(
-                    Color(0xFFC5A282), Color(0xFF885433), PremiumVisualTokens.coffee
+                    PremiumVisualTokens.sage, PremiumVisualTokens.forestMid, PremiumVisualTokens.coffee
                 )), CircleShape)
         )
         Box(
@@ -508,7 +508,7 @@ internal fun VibrantRing(percent: Float, modifier: Modifier = Modifier,
             drawArc(PremiumVisualTokens.sandBorder, -90f, 360f, false, Offset(inset,inset),
                 arcSize, style=Stroke(width, cap=StrokeCap.Round))
             if (p > 0f) drawArc(Brush.sweepGradient(listOf(
-                PremiumVisualTokens.coffee, Color(0xFF885433), PremiumVisualTokens.leafReadable,
+                PremiumVisualTokens.coffee, PremiumVisualTokens.forestMid, PremiumVisualTokens.leafReadable,
                 PremiumVisualTokens.coffee)),
                 -90f, 360f*p, false, Offset(inset,inset),
                 arcSize, style=Stroke(width, cap=StrokeCap.Round))

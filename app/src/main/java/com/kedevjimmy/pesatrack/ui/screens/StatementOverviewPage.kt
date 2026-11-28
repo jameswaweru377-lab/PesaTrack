@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 
 import androidx.compose.foundation.background
@@ -58,7 +59,7 @@ internal fun StatementOverviewPage(
     var walletMenu by remember { mutableStateOf(false) }
 
     LazyColumn(
-        modifier = Modifier.fillMaxSize().background(p.canvas).testTag("statements-overview"),
+        modifier = Modifier.fillMaxSize().sageAppBackground(p.canvas).testTag("statements-overview"),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 30.dp),
         verticalArrangement = Arrangement.spacedBy(13.dp)
     ) {
@@ -173,7 +174,7 @@ internal fun StatementOverviewPage(
             Surface(shape = RoundedCornerShape(23.dp), color = p.purple,
                 modifier = Modifier.fillMaxWidth()) {
                 Box(Modifier.fillMaxWidth().background(Brush.linearGradient(
-                    listOf(Color(0xFF845236), PremiumVisualTokens.coffee, Color(0xFF402010))))) {
+                    listOf(PremiumVisualTokens.forestMid, PremiumVisualTokens.coffee, PremiumVisualTokens.coffee)))) {
                     androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(150.dp)) {
                         drawCircle(PremiumVisualTokens.leaf.copy(alpha = .37f),
                             radius = size.width * .28f,

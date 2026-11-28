@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -72,7 +73,7 @@ internal fun ApprovedCoffeePlanOverview(
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Plan your money", fontFamily = FontFamily.Serif,
+            Text("Plan your money", fontFamily = FontFamily.SansSerif,
                 fontWeight = FontWeight.Bold, fontSize = 19.sp, color = p.ink,
                 modifier = Modifier.weight(1f), maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
@@ -93,7 +94,7 @@ internal fun ApprovedCoffeePlanOverview(
         }
         ApprovedPlanMoneyCard(data, onDetails)
         ApprovedPlanWeek(data.week)
-        Text("Your plans", color = p.ink, fontFamily = FontFamily.Serif,
+        Text("Your plans", color = p.ink, fontFamily = FontFamily.SansSerif,
             fontWeight = FontWeight.Bold, fontSize = 22.sp)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ApprovedPlanProgress("Budget", data.budgetPercent, Icons.Rounded.Wallet,
@@ -169,7 +170,7 @@ private fun ApprovedPlanMoneyCard(data: PlanJourneyView, onDetails: () -> Unit) 
                     role = Role.Button, onClickLabel = "View Plan breakdown", onClick = onDetails),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(data.spendable ?: "Unavailable", modifier = Modifier.weight(1f),
-                        color = p.ink, fontFamily = FontFamily.Serif,
+                        color = p.ink, fontFamily = FontFamily.SansSerif,
                         fontWeight = FontWeight.Bold, fontSize = 29.sp, lineHeight = 32.sp,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = p.coffee,
@@ -263,7 +264,7 @@ internal fun ApprovedPlanComingUp(bills: List<PlanJourneyBill>, onBills: () -> U
     val locale = LocalConfiguration.current.locales[0]
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Coming up", color = p.ink, fontSize = 22.sp,
-            fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
+            fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold)
         if (bills.isEmpty()) Text("Nothing due soon", color = p.muted, fontSize = 13.sp)
         else bills.forEach { bill ->
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp)

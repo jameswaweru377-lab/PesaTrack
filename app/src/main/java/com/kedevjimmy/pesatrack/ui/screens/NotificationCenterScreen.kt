@@ -147,7 +147,7 @@ private fun NotificationInboxHeader(unreadCount: Int, onBack: () -> Unit,
         Spacer(Modifier.width(8.dp))
         Text("Notifications", Modifier.weight(1f), maxLines = 1,
             overflow = TextOverflow.Ellipsis, color = colors.onBackground,
-            fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+            fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 22.sp)
         if (unreadCount > 0) {
             Box(Modifier.size(8.dp).background(colors.primary, CircleShape))
             Spacer(Modifier.width(8.dp))
@@ -214,7 +214,7 @@ private fun FeaturedReviewNotice(notice: LocalInboxNotice, onClick: () -> Unit,
             NotificationIcon(Icons.Rounded.FactCheck, colors.primary, Modifier.size(48.dp))
             Box(Modifier.width(1.dp).height(48.dp).background(colors.primary.copy(alpha = .65f)))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(notice.title, color = colors.onSurface, fontFamily = FontFamily.Serif,
+                Text(notice.title, color = colors.onSurface, fontFamily = FontFamily.SansSerif,
                     fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium,
                     maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(notice.summary, color = colors.onSurfaceVariant,
@@ -239,7 +239,7 @@ private fun FeaturedReviewNotice(notice: LocalInboxNotice, onClick: () -> Unit,
 private fun InboxSectionTitle(label: String) {
     Text(label, modifier = Modifier.padding(top = 24.dp, bottom = 8.dp),
         style = MaterialTheme.typography.headlineSmall,
-        fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
+        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
         color = MaterialTheme.colorScheme.onBackground)
 }
 
@@ -336,7 +336,7 @@ private fun NotificationInboxEmpty(filter: NotificationInboxFilter, onAction: ()
         Spacer(Modifier.height(16.dp))
         Text(title,
             color = colors.onBackground, style = MaterialTheme.typography.titleLarge,
-            fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
+            fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(8.dp))
         Text(if (all) "Reminders from PesaTrack will appear here."
             else "You're all caught up in this section.",

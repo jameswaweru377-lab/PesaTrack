@@ -26,8 +26,8 @@ import java.text.NumberFormat
 import java.util.Locale
 
 internal val statementPalette = listOf(
-    PremiumVisualTokens.coffee, Color(0xFF8D5838), Color(0xFFB17A57),
-    PremiumVisualTokens.leafReadable, Color(0xFF947D65), Color(0xFFB69C77)
+    PremiumVisualTokens.coffee, PremiumVisualTokens.forestMid, PremiumVisualTokens.leaf,
+    PremiumVisualTokens.leafReadable, PremiumVisualTokens.muted, PremiumVisualTokens.gold
 )
 
 internal fun statementMoney(minor: Long): String =

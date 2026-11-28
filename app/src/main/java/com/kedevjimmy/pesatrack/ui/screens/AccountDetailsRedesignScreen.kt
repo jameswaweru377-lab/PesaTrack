@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -132,7 +133,7 @@ private fun AccountDetailsContent(
             else -> true
         }
     }.sortedByDescending { it.occurredAtEpochMs }
-    LazyColumn(modifier = Modifier.padding(padding).background(MaterialTheme.colorScheme.background),
+    LazyColumn(modifier = Modifier.padding(padding).sageAppBackground(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(horizontal = PesaDesignTokens.screenHorizontalPadding,
             vertical = PesaDesignTokens.screenVerticalPadding),
         verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {

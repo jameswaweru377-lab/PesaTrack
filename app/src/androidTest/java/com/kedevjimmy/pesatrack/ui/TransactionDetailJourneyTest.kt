@@ -76,8 +76,10 @@ class TransactionDetailJourneyTest {
             TransactionStore.get(context).getById(payment.id)?.category ==
                 CategoryStore.get(context).canonicalId(TransactionCategory.TRANSPORT.name)
         }
-        list.performScrollToNode(hasText("Add note or receipt"))
-        compose.onNodeWithText("Add note or receipt").performClick()
+        list.performScrollToNode(hasText("Linked evidence"))
+        compose.onNodeWithText("Linked evidence").performClick()
+        list.performScrollToNode(hasText("Manage notes and attachments"))
+        compose.onNodeWithText("Manage notes and attachments").performClick()
         compose.onNodeWithText("Personal note").performTextInput("Weekly shopping")
         compose.onNodeWithText("Save").performClick()
         compose.waitUntil(5000) { TransactionAnnotationStore.get(context).get(payment.id).note == "Weekly shopping" }
@@ -178,8 +180,10 @@ class TransactionDetailJourneyTest {
         compose.onNodeWithText("Spending insight").assertExists()
         list.performScrollToNode(hasText("Change category"))
         compose.onNodeWithText("Change category").assertExists()
-        list.performScrollToNode(hasText("Add note or receipt"))
-        compose.onNodeWithText("Add note or receipt").performClick()
+        list.performScrollToNode(hasText("Linked evidence"))
+        compose.onNodeWithText("Linked evidence").performClick()
+        list.performScrollToNode(hasText("Manage notes and attachments"))
+        compose.onNodeWithText("Manage notes and attachments").performClick()
         compose.onNodeWithTag("transaction-receipt-preview").assertExists()
         compose.onNode(hasContentDescription("Back") and hasAnyAncestor(hasTestTag("transaction-receipt-preview"))).performClick()
         list.performScrollToNode(hasText("Merchant history"))

@@ -99,7 +99,7 @@ fun AppScaffold(
             if (currentTab != null) {
                 Surface(
                     modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
-                    color = MaterialTheme.colorScheme.background
+                    color = MaterialTheme.colorScheme.surface
                 ) {
                     BrownHomeBottomBar(currentTab, onTabSelected, onProfileClick)
                 }

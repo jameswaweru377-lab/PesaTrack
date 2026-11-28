@@ -24,7 +24,7 @@ import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 /** Approved photographic welcome, with the message and button unobstructed. */
 @Composable
 internal fun PesaTrackWelcomePage(onGetStarted: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(PremiumVisualTokens.darkCanvas)) {
+    Box(Modifier.fillMaxSize().background(PremiumVisualTokens.cream)) {
         Image(
             painter = painterResource(R.drawable.onboarding_cafe_clean),
             contentDescription = null,
@@ -32,8 +32,8 @@ internal fun PesaTrackWelcomePage(onGetStarted: () -> Unit) {
             contentScale = ContentScale.Crop
         )
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
-            Color.Black.copy(alpha = .48f), Color.Transparent, Color.Black.copy(alpha = .1f),
-            Color.Black.copy(alpha = .84f)
+            PremiumVisualTokens.cream.copy(alpha = .92f), Color.Transparent, PremiumVisualTokens.cream.copy(alpha = .82f),
+            PremiumVisualTokens.cream
         ))))
         Column(
             Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
@@ -41,16 +41,16 @@ internal fun PesaTrackWelcomePage(onGetStarted: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Spacer(Modifier.weight(1f))
-            Text("YOUR MONEY.\nYOUR PLANS.", color = Color.White, fontSize = 40.sp,
+            Text("YOUR MONEY.\nYOUR PLANS.", color = PremiumVisualTokens.ink, fontSize = 40.sp,
                 lineHeight = 43.sp, fontWeight = FontWeight.Black, textAlign = TextAlign.Center)
             Text("Understand M-PESA, banks and transfers — privately.",
-                Modifier.padding(top = 12.dp, bottom = 25.dp), color = Color.White,
+                Modifier.padding(top = 12.dp, bottom = 25.dp), color = PremiumVisualTokens.ink,
                 fontSize = 16.sp, textAlign = TextAlign.Center)
             Button(onClick = onGetStarted,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
                 shape = RoundedCornerShape(20.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = PremiumVisualTokens.cream,
-                    contentColor = PremiumVisualTokens.coffee)) {
+                colors = ButtonDefaults.buttonColors(containerColor = PremiumVisualTokens.coffee,
+                    contentColor = PremiumVisualTokens.card)) {
                 Text("Get started", fontWeight = FontWeight.Bold, fontSize = 17.sp)
             }
         }

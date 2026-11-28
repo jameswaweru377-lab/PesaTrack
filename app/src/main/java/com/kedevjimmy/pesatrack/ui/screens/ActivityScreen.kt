@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -667,7 +668,7 @@ fun ActivityScreen(
         Column(
             modifier = Modifier.padding(scaffoldPadding)
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
+                .sageAppBackground(MaterialTheme.colorScheme.background)
                 .padding(horizontal = 12.dp, vertical = 6.dp)
         ) {
             if (activityError) {
@@ -861,7 +862,7 @@ fun ActivityScreen(
     Column(
         modifier = Modifier
             .padding(scaffoldPadding)
-            .background(MaterialTheme.colorScheme.background)
+            .sageAppBackground(MaterialTheme.colorScheme.background)
     ) {
         LazyColumn(
             state = activityListState,

@@ -85,7 +85,7 @@ internal fun BrownHomeHeader(onNotifications: () -> Unit) {
                 Image(painter = painterResource(R.drawable.ic_pesatrack_home_mark),
                     contentDescription = null, modifier = Modifier.size(36.dp))
             }
-            Text("PesaTrack", color = p.onBackground, fontFamily = FontFamily.Serif,
+            Text("PesaTrack", color = p.onBackground, fontFamily = FontFamily.SansSerif,
                 fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 23.sp)
             Text("YOUR MONEY, YOUR PLANS", color = p.primary, fontWeight = FontWeight.Bold,
                 letterSpacing = 1.2.sp, fontSize = 8.sp, lineHeight = 12.sp)
@@ -126,7 +126,7 @@ internal fun BrownCompactTabTitle(
         )
         Box(Modifier.width(1.dp).height(24.dp).background(palette.outline))
         Text(title, Modifier.weight(1f), color = palette.ink,
-            fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 26.sp)
+            fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 26.sp)
         actions()
     }
 }
@@ -138,7 +138,7 @@ internal fun BrownHomeBottomBar(
     onProfile: () -> Unit
 ) {
     val p = MaterialTheme.colorScheme
-    Surface(color = p.background, shadowElevation = 4.dp,
+    Surface(color = p.surface, shadowElevation = 4.dp,
         shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)) {
         Row(Modifier.fillMaxWidth().height(76.dp).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
@@ -171,10 +171,10 @@ private fun BrownNavTab(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center) {
         Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp))
-            .background(if (selected) p.primary else Color.Transparent),
+            .background(if (selected) p.primaryContainer else Color.Transparent),
             contentAlignment = Alignment.Center) {
             Icon(icon, label, Modifier.size(23.dp),
-                tint = if (selected) p.onPrimary else p.onBackground)
+                tint = if (selected) p.primary else p.onBackground)
         }
         Text(label, color = if (selected) p.primary else p.onBackground, fontSize = 11.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)

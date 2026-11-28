@@ -1,5 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
+import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import androidx.compose.material3.MaterialTheme
 
 import androidx.compose.foundation.Image
@@ -33,8 +35,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val brown = Color(0xFF552510)
-private val secondaryBrown = Color(0xFF846554)
+private val brown = PremiumVisualTokens.coffee
+private val secondaryBrown = PremiumVisualTokens.muted
 
 /** An unrecognised security gets a text fallback, never a guessed company logo. */
 internal fun investmentBrandDrawable(label: String): Int? = when {
@@ -59,7 +61,7 @@ internal fun InvestmentPortfolioContent(
     onBack: () -> Unit
 ) {
     LazyColumn(
-        modifier = Modifier.padding(padding).fillMaxSize().background(MaterialTheme.colorScheme.background),
+        modifier = Modifier.padding(padding).fillMaxSize().sageAppBackground(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -70,7 +72,7 @@ internal fun InvestmentPortfolioContent(
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Investments", style = MaterialTheme.typography.headlineMedium,
-                        fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                     Text("YOUR MONEY, YOUR PLANS", style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
@@ -87,7 +89,7 @@ internal fun InvestmentPortfolioContent(
         }
         item {
             Text("Your holdings", style = MaterialTheme.typography.headlineSmall,
-                fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
         }
         if (positions.isEmpty()) item {
             InvestmentNotice("No confirmed investment units found yet. Submitted orders and IPO applications are not holdings.")
@@ -97,7 +99,7 @@ internal fun InvestmentPortfolioContent(
         }
         item {
             Text("Investment history", style = MaterialTheme.typography.headlineSmall,
-                fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
         }
         if (events.isEmpty()) item {
             InvestmentNotice("Purchases and submitted orders will appear here when supported messages are recognised.")
@@ -127,10 +129,10 @@ private fun InvestmentGrowthHero() {
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
             Text("Value unavailable", color = Color.White,
                 style = MaterialTheme.typography.headlineMedium,
-                fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold)
+                fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold)
             Text("No live market connection", color = Color.White.copy(alpha = .9f),
                 style = MaterialTheme.typography.bodySmall)
-            Surface(color = Color(0xFF8C5031), shape = RoundedCornerShape(12.dp)) {
+            Surface(color = PremiumVisualTokens.forestMid, shape = RoundedCornerShape(12.dp)) {
                 Text("OFFLINE", Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                     color = Color.White, style = MaterialTheme.typography.labelSmall)
             }

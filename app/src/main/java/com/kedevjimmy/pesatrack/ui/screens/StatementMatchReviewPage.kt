@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -140,7 +141,7 @@ internal fun StatementMatchReviewContent(
                 onClick = { confirming = null; onDecision(candidate, null, StatementMatchDecisionStore.Decision.CONFIRMED, accountChecked) }) { Text("Confirm match") } },
             dismissButton = { TextButton(onClick = { confirming = null }) { Text("Cancel") } })
     }
-    LazyColumn(Modifier.fillMaxSize().background(p.canvas).testTag("statement-match-review"),
+    LazyColumn(Modifier.fillMaxSize().sageAppBackground(p.canvas).testTag("statement-match-review"),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {

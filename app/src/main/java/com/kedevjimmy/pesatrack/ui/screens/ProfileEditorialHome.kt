@@ -1,5 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
+import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -52,7 +54,7 @@ internal fun ProfileEditorialHome(
     privacy: () -> Unit,
     onMoneyHabits: () -> Unit
 ) {
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(padding)) {
+    Column(Modifier.fillMaxSize().sageAppBackground(MaterialTheme.colorScheme.background).padding(padding)) {
         Column(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -103,7 +105,7 @@ internal fun ProfileNairobiWellnessFeature(
                         color = C.cream, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
                 Text("Better\nmoney habits", color = Color.White, fontSize = 22.sp,
-                    fontFamily = FontFamily.Serif, lineHeight = 22.sp,
+                    fontFamily = FontFamily.SansSerif, lineHeight = 22.sp,
                     fontWeight = FontWeight.Bold)
                 Text("Make sense of your money", color = Color.White.copy(alpha = .94f),
                     fontSize = 11.sp, maxLines = 1)
@@ -148,7 +150,7 @@ private fun ProfileDevicePrivacy(onClick: () -> Unit) {
                 .background(MaterialTheme.colorScheme.primary.copy(alpha = .28f)))
             Column(Modifier.weight(1f)) {
                 Text("Only on this device", fontSize = 16.sp,
-                    fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+                    fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                 Text("Your personal details stay on this phone",
                     fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }

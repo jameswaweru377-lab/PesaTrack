@@ -169,11 +169,11 @@ internal fun BrownActivityMonthlyHero(
                     fontWeight = FontWeight.Bold,
                     letterSpacing = 1.sp, fontSize = 10.sp)
                 val expenses = totals.expensesMinor?.let(::activityKesLabel) ?: "Unavailable"
-                Text(expenses, color = p.ink, fontFamily = FontFamily.Serif,
+                Text(expenses, color = p.ink, fontFamily = FontFamily.SansSerif,
                     fontWeight = FontWeight.Bold,
                     fontSize = if (expenses.length > 16) 22.sp else 27.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("Total expenses", color = p.coffee, fontFamily = FontFamily.Serif,
+                Text("Total expenses", color = p.coffee, fontFamily = FontFamily.SansSerif,
                     fontStyle = FontStyle.Italic, fontSize = 13.sp)
             }
             Column(Modifier.fillMaxWidth().background(p.cream.copy(alpha = .86f))
@@ -269,7 +269,7 @@ internal fun BrownActivityTransactionsHeading(onShowAll: () -> Unit) {
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text("Transactions", Modifier.weight(1f), color = p.ink,
-            fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold, fontSize = 22.sp)
+            fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 22.sp)
         Surface(onClick = onShowAll, color = p.canvas,
             modifier = Modifier.heightIn(min = 48.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically,

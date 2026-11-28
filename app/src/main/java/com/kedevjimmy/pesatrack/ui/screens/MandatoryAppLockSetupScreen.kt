@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.background
@@ -64,7 +65,7 @@ fun MandatoryAppLockSetupScreen(onSecured: () -> Unit, recoveringExistingPin: Bo
 
     Column(
         modifier = Modifier.fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .sageAppBackground(MaterialTheme.colorScheme.background)
             .clickable(interactionSource = blockerInteraction, indication = null) {
                 /* Prevent taps from reaching financial controls behind this screen. */
             }
