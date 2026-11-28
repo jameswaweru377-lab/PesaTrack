@@ -76,9 +76,11 @@ object ListenerHealthPolicy {
         val lastSuccess = lastCatchUpSuccessAtEpochMs.takeIfUsable(now)
         val disconnectedAt = lastListenerDisconnectedAtEpochMs.takeIfUsable(now)
 
-        val since = if (disconnectedAt != null && isCurrentlyDisconnected(
-                now, lastListenerConnectedAtEpochMs, disconnectedAt
-            )
+        val connectedAt = lastListenerConnectedAtEpochMs.takeIfUsable(now)
+        val since = if (disconnectedAt != null &&
+            (isCurrentlyDisconnected(now, connectedAt, disconnectedAt) ||
+                (lastSuccess != null && lastSuccess >= disconnectedAt &&
+                    connectedAt != null && lastSuccess < connectedAt))
         ) {
             val basis = if (lastSuccess != null && lastSuccess >= disconnectedAt) {
                 lastSuccess - OVERLAP_MS
@@ -113,8 +115,8 @@ object ListenerHealthPolicy {
     }
 
     /**
-     * @param lastCatchUpSuccessAtEpochMs when the most recent successful catch-up finished.
-     * @param lastCatchUpCoveredSinceEpochMs the `since` that scan actually used. A scan
+     * @param lastCatchUpSuccessAtEpochMs the conservative end of confirmed scan coverage.
+     * @param lastCatchUpCoveredSinceEpochMs the start of confirmed scan coverage. A scan
      *   capped at [MAX_LOOKBACK_MS] (because the outage is older than the cap) still
      *   "succeeds" and still finishes just now - without this second timestamp, a merely
      *   recent *finish* time would look like full coverage even though the oldest part of
@@ -134,10 +136,11 @@ object ListenerHealthPolicy {
         val disconnected = isCurrentlyDisconnected(now, lastListenerConnectedAtEpochMs, disconnectedAt)
 
         // Fully resolved only once reconnected, AND the most recent successful scan both
-        // finished at/after this disconnect and started at/before it - i.e. its [since, now]
+        // reached at least the reconnect and started at/before the disconnect - i.e. its [since, now]
         // range actually contains the whole outage, not just a cap-truncated slice of it.
-        val fullyCovered = !disconnected &&
-            lastSuccess != null && lastSuccess >= disconnectedAt &&
+        val connectedAt = lastListenerConnectedAtEpochMs.takeIfUsable(now)
+        val fullyCovered = !disconnected && connectedAt != null &&
+            lastSuccess != null && lastSuccess >= connectedAt &&
             coveredSince != null && coveredSince <= disconnectedAt
         if (fullyCovered) return GapWarning.NONE
 
@@ -149,6 +152,28 @@ object ListenerHealthPolicy {
         // us whether automatic catch-up could ever reach all the way back to it.
         val outageMs = now - disconnectedAt
         return if (outageMs > MAX_LOOKBACK_MS) GapWarning.OUTAGE_BEYOND_LOOKBACK else GapWarning.NONE
+    }
+
+    /** Completed scan interval, using the conservative scan-start time as its end. */
+    data class ScanCoverage(val since: Long, val through: Long)
+
+    /** Join only overlapping intervals; never claim a gap between separate scans was read.
+     * Preserve a completed outage even when later incremental scans are disjoint.
+     */
+    fun combineCoverage(
+        previous: ScanCoverage?,
+        current: ScanCoverage,
+        disconnectedAt: Long?,
+        connectedAt: Long?
+    ): ScanCoverage {
+        if (previous == null) return current
+        if (previous.since <= current.through && current.since <= previous.through) {
+            return ScanCoverage(min(previous.since, current.since), max(previous.through, current.through))
+        }
+        if (disconnectedAt != null && connectedAt != null && connectedAt >= disconnectedAt &&
+            previous.since <= disconnectedAt && previous.through >= connectedAt
+        ) return previous
+        return if (current.through >= previous.through) current else previous
     }
 
     /** True when the listener's last known event was a disconnect, i.e. there is no
