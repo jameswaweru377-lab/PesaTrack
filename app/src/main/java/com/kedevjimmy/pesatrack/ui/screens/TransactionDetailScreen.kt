@@ -748,12 +748,47 @@ fun TransactionDetailScreen(
             ?: categoryStore.labelFor(categoryStore.canonicalId(it.category))
     } ?: "Needs review"
 
-    val previewColors = transactionPreviewColors()
-    val detailBackground = Brush.verticalGradient(listOf(previewColors.sage, previewColors.canvas))
+    val canSplit = current?.let { !confirmedTransfer && canMakePersonalDebtLink(it) } == true
+    var splitAvailable by remember(current?.id, ledgerUpdateState.revision, canSplit) {
+        mutableStateOf(false)
+    }
+    LaunchedEffect(current?.id, ledgerUpdateState.revision, canSplit) {
+        val row = current ?: return@LaunchedEffect
+        if (!canSplit) return@LaunchedEffect
+        splitAvailable = try {
+            withContext(Dispatchers.IO) {
+                com.kedevjimmy.pesatrack.data.local.EverydayMoneyStore(context)
+                    .allocations(row.id).isEmpty() &&
+                    com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore(context)
+                        .eventForTransaction(row.id) == null
+            }
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) {
+            android.util.Log.w("PesaTrackDetails", "Split eligibility unavailable")
+            false
+        }
+    }
+    val previewColors = approvedDetailColors()
+
+    var spendingInsight by remember(current?.id, current?.category) {
+        mutableStateOf("Loading category spending…")
+    }
+    LaunchedEffect(current?.id, current?.category, ledgerUpdateState.revision) {
+        val row = current ?: return@LaunchedEffect
+        spendingInsight = try {
+            withContext(Dispatchers.IO) {
+                approvedCategorySpendingInsight(context, row)
+            }
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) {
+            android.util.Log.w("PesaTrackDetails", "Category insight unavailable")
+            "Category spending is unavailable right now."
+        }
+    }
     LazyColumn(
         modifier = Modifier.testTag("transaction-details-list")
             .padding(scaffoldPadding)
-            .background(detailBackground),
+            .approvedDetailBackground(previewColors),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
@@ -773,6 +808,9 @@ fun TransactionDetailScreen(
                 onBack = onBack,
                 onChooseCategory = { showCategoryPicker = true },
                 onAddNote = { showAnnotationDialog = true },
+                onSplit = { openPersonalLedger(shared = true) },
+                splitEnabled = canSplit && splitAvailable && receivableLinks[current.id] == null,
+                insight = spendingInsight,
                 hasReceipt = annotation.receiptUri != null
             )
         }
@@ -782,7 +820,7 @@ fun TransactionDetailScreen(
             }
             item(key = "transaction-existing-debt") {
                 PersonalReceivableTransactionAction(current, onChanged = { refresh() },
-                    showCreateActions = false, showSplitBill = true)
+                    showCreateActions = false, showSplitBill = false)
             }
         }
         if (current.relationType == TransactionStore.RELATION_REFUND) {
