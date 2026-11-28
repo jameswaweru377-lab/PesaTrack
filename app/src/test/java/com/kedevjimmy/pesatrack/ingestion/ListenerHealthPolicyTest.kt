@@ -310,4 +310,41 @@ class ListenerHealthPolicyTest {
         )
         assertEquals(now - 3L * day, since)
     }
+
+    @Test fun preReconnectScanDoesNotClearWarning() {
+        assertEquals(
+            ListenerHealthPolicy.GapWarning.ACCESS_MISSING_DURING_OUTAGE,
+            ListenerHealthPolicy.gapWarning(now, now - 4L * day, now - 8L * day,
+                now - day, now - 8L * day, false)
+        )
+    }
+
+    @Test fun preReconnectScanDoesNotSkipUncoveredTail() {
+        assertEquals(now - 4L * day - 5L * minute,
+            ListenerHealthPolicy.catchUpSinceEpochMs(now, now - 4L * day,
+                now - day, now - 8L * day))
+    }
+
+    @Test fun fullManualCoverageClearsLongOutageAndSurvivesLaterScans() {
+        val disconnect = now - 30L * day
+        val reconnect = now - 3L * day
+        val manual = ListenerHealthPolicy.ScanCoverage(disconnect, now - day)
+        val later = ListenerHealthPolicy.ScanCoverage(now - 2L * hour, now - hour)
+        val coverage = ListenerHealthPolicy.combineCoverage(manual, later, disconnect, reconnect)
+        assertEquals(manual, coverage)
+        assertEquals(ListenerHealthPolicy.GapWarning.NONE,
+            ListenerHealthPolicy.gapWarning(now, coverage.through, coverage.since,
+                reconnect, disconnect, false))
+    }
+
+    @Test fun overlappingScansCoverOutageWithoutInventingCoverageAcrossGaps() {
+        val disconnect = now - 8L * day
+        val reconnect = now - day
+        val first = ListenerHealthPolicy.ScanCoverage(disconnect, now - 4L * day)
+        val second = ListenerHealthPolicy.ScanCoverage(now - 4L * day - minute, now)
+        val combined = ListenerHealthPolicy.combineCoverage(first, second, disconnect, reconnect)
+        assertEquals(ListenerHealthPolicy.ScanCoverage(disconnect, now), combined)
+        val truncated = ListenerHealthPolicy.ScanCoverage(now - 2L * day, now)
+        assertEquals(truncated, ListenerHealthPolicy.combineCoverage(first, truncated, disconnect, reconnect))
+    }
 }
