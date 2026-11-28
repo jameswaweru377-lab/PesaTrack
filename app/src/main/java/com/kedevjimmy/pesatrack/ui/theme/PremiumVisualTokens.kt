@@ -1,6 +1,8 @@
 package com.kedevjimmy.pesatrack.ui.theme
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * The approved Profile editorial palette is now the single visual identity
@@ -54,4 +56,34 @@ object PremiumVisualTokens {
         Color(0xFF202121), Color(0xFF62615D), Color(0xFF192B20), Color.White,
         Color(0xFFF0F3E3), Color(0xFF183D29), Color(0xFFE7F1D6), Color(0xFF195B27)
     )
+}
+
+/** Shared measurements for the approved transaction detail variant. */
+internal object ApprovedDetailDimensions {
+    val actionHeight = 52.dp
+    val illustrationWidth = 156.dp
+    val illustrationHeight = 116.dp
+    val fallbackTileSize = 108.dp
+    val statusInset = 6.dp
+    val statusIconSize = 17.dp
+    val cardRadius = 22.dp
+    val insightIconTileSize = 42.dp
+    val cardInset = 14.dp
+    val dividerInset = 44.dp
+    val factVerticalInset = 5.dp
+    val minimumRowHeight = 48.dp
+    val cardElevation = 3.dp
+    val factIconSize = 20.dp
+    val titleInset = 52.dp
+    val fallbackIconSize = 52.dp
+    val insightDividerHeight = 44.dp
+    val insightIconRadius = 14.dp
+    val backgroundRadius = 340.dp
+    val titleText = 17.sp
+    val actionText = 15.sp
+    val merchantText = 21.sp
+    val amountText = 34.sp
+    val bodyText = 13.sp
+    val insightTitleText = 14.sp
+    val insightLineHeight = 18.sp
 }
