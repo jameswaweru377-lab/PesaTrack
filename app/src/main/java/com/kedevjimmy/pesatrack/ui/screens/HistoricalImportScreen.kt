@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.ingestion.HistoricalImportProgress
 import com.kedevjimmy.pesatrack.ingestion.HistoricalImportResult
 import com.kedevjimmy.pesatrack.ingestion.HistoricalSmsImporter
+import com.kedevjimmy.pesatrack.ingestion.ListenerHealthStore
 import com.kedevjimmy.pesatrack.ui.components.IconBubble
 import com.kedevjimmy.pesatrack.ui.components.PesaCard
 import com.kedevjimmy.pesatrack.ui.components.SectionHeader
@@ -115,6 +116,7 @@ fun HistoricalImportScreen(
 
         executor.execute {
             val outcome = runCatching {
+                val scanStartedAt = System.currentTimeMillis()
                 HistoricalSmsImporter(
                     context.applicationContext
                 ).importSince(
@@ -129,7 +131,13 @@ fun HistoricalImportScreen(
                     },
                     resumeKey =
                         selectedWindow.name
-                )
+                ).also { imported ->
+                    if (!imported.cancelled) {
+                        ListenerHealthStore.recordImportCoverage(
+                            context.applicationContext, since, scanStartedAt
+                        )
+                    }
+                }
             }
 
             mainHandler.post {
