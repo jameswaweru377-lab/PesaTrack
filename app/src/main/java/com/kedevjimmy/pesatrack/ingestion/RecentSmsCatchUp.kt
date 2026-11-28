@@ -148,7 +148,8 @@ object RecentSmsCatchUp {
                     ListenerHealthStore
                         .recordCatchUpSuccess(
                             appContext,
-                            syncNow
+                            finishedAtEpochMs = syncNow,
+                            coveredSinceEpochMs = since
                         )
                 } catch (
                     security:

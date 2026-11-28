@@ -307,6 +307,7 @@ private fun currentGapWarning(context: Context): ListenerHealthPolicy.GapWarning
     ListenerHealthPolicy.gapWarning(
         now = System.currentTimeMillis(),
         lastCatchUpSuccessAtEpochMs = ListenerHealthStore.lastCatchUpSuccessAtEpochMs(context),
+        lastCatchUpCoveredSinceEpochMs = ListenerHealthStore.lastCatchUpCoveredSinceEpochMs(context),
         lastListenerConnectedAtEpochMs = ListenerHealthStore.lastConnectedAtEpochMs(context),
         lastListenerDisconnectedAtEpochMs = ListenerHealthStore.lastDisconnectedAtEpochMs(context),
         hasSmsCatchUpAccess = SmsAccessConsentStore.canRead(context)

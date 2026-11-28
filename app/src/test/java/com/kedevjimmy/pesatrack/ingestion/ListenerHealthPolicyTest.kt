@@ -113,6 +113,7 @@ class ListenerHealthPolicyTest {
             ListenerHealthPolicy.gapWarning(
                 now = now,
                 lastCatchUpSuccessAtEpochMs = now - 20L * day,
+                lastCatchUpCoveredSinceEpochMs = now - 21L * day,
                 lastListenerConnectedAtEpochMs = now - hour,
                 lastListenerDisconnectedAtEpochMs = disconnectedAt,
                 hasSmsCatchUpAccess = true
@@ -161,6 +162,7 @@ class ListenerHealthPolicyTest {
             ListenerHealthPolicy.gapWarning(
                 now = now,
                 lastCatchUpSuccessAtEpochMs = now - hour,
+                lastCatchUpCoveredSinceEpochMs = now - 2L * hour,
                 lastListenerConnectedAtEpochMs = now - hour,
                 lastListenerDisconnectedAtEpochMs = null,
                 hasSmsCatchUpAccess = true
@@ -174,6 +176,7 @@ class ListenerHealthPolicyTest {
             ListenerHealthPolicy.gapWarning(
                 now = now,
                 lastCatchUpSuccessAtEpochMs = now - 10L * day,
+                lastCatchUpCoveredSinceEpochMs = now - 12L * day,
                 lastListenerConnectedAtEpochMs = null,
                 lastListenerDisconnectedAtEpochMs = now - 3L * day,
                 hasSmsCatchUpAccess = true
@@ -187,6 +190,7 @@ class ListenerHealthPolicyTest {
             ListenerHealthPolicy.gapWarning(
                 now = now,
                 lastCatchUpSuccessAtEpochMs = now - 40L * day,
+                lastCatchUpCoveredSinceEpochMs = now - 50L * day,
                 lastListenerConnectedAtEpochMs = null,
                 lastListenerDisconnectedAtEpochMs = now - 20L * day,
                 hasSmsCatchUpAccess = true
@@ -200,6 +204,7 @@ class ListenerHealthPolicyTest {
             ListenerHealthPolicy.gapWarning(
                 now = now,
                 lastCatchUpSuccessAtEpochMs = now - 10L * day,
+                lastCatchUpCoveredSinceEpochMs = now - 12L * day,
                 lastListenerConnectedAtEpochMs = null,
                 lastListenerDisconnectedAtEpochMs = now - 3L * day,
                 hasSmsCatchUpAccess = false
@@ -213,6 +218,7 @@ class ListenerHealthPolicyTest {
             ListenerHealthPolicy.gapWarning(
                 now = now,
                 lastCatchUpSuccessAtEpochMs = null,
+                lastCatchUpCoveredSinceEpochMs = null,
                 lastListenerConnectedAtEpochMs = null,
                 lastListenerDisconnectedAtEpochMs = null,
                 hasSmsCatchUpAccess = false
@@ -220,14 +226,16 @@ class ListenerHealthPolicyTest {
         )
     }
 
-    @Test fun warningClearsOnceReconnectedAndACatchUpCoversTheOutage() {
+    @Test fun warningClearsOnceReconnectedAndACatchUpFullyCoversTheOutage() {
+        val disconnectedAt = now - 5L * day // within the cap, so a single scan can fully reach it
         assertEquals(
             ListenerHealthPolicy.GapWarning.NONE,
             ListenerHealthPolicy.gapWarning(
                 now = now,
-                lastCatchUpSuccessAtEpochMs = now - 10L * minute,
+                lastCatchUpSuccessAtEpochMs = now - 10L * minute, // finished recently...
+                lastCatchUpCoveredSinceEpochMs = disconnectedAt, // ...and started at the disconnect itself
                 lastListenerConnectedAtEpochMs = now - 15L * minute,
-                lastListenerDisconnectedAtEpochMs = now - 20L * day,
+                lastListenerDisconnectedAtEpochMs = disconnectedAt,
                 hasSmsCatchUpAccess = true
             )
         )
@@ -242,10 +250,64 @@ class ListenerHealthPolicyTest {
             ListenerHealthPolicy.gapWarning(
                 now = now,
                 lastCatchUpSuccessAtEpochMs = now - 20L * day,
+                lastCatchUpCoveredSinceEpochMs = now - 25L * day,
                 lastListenerConnectedAtEpochMs = null,
                 lastListenerDisconnectedAtEpochMs = now - 25L * day,
                 hasSmsCatchUpAccess = true
             )
         )
+    }
+
+    // Regression test for reviewer finding #4 (the P1 "preserve warnings after a
+    // cap-truncated scan" finding): when the outage is older than MAX_LOOKBACK_MS,
+    // RecentSmsCatchUp's scan is capped and its `since` never reaches the disconnect,
+    // yet it still records a "success" finishing just now. Before this fix, that
+    // recent *finish* timestamp alone (being after the disconnect) was read as full
+    // coverage and the warning cleared, even though the oldest part of the gap -
+    // everything older than the cap - was never scanned and never will be by routine
+    // catch-up. The warning must persist so the owner is told to use Import history.
+    @Test fun truncatedCapScanDoesNotFalselyClearTheWarning() {
+        val disconnectedAt = now - 20L * day // beyond the 14-day cap
+        val coveredSince = now - ListenerHealthPolicy.MAX_LOOKBACK_MS // what the scan actually reached
+        val finishedAt = now - minute // the scan "succeeded" just now
+
+        assertEquals(
+            ListenerHealthPolicy.GapWarning.OUTAGE_BEYOND_LOOKBACK,
+            ListenerHealthPolicy.gapWarning(
+                now = now,
+                lastCatchUpSuccessAtEpochMs = finishedAt,
+                lastCatchUpCoveredSinceEpochMs = coveredSince,
+                lastListenerConnectedAtEpochMs = now - 2L * minute, // reconnected just before the scan
+                lastListenerDisconnectedAtEpochMs = disconnectedAt,
+                hasSmsCatchUpAccess = true
+            )
+        )
+    }
+
+    // A stale success/coverage pair left over from a *previous, already-resolved*
+    // outage must not be mistaken for coverage of a brand-new disconnect: both the
+    // finish time and the covered-since watermark must be anchored to this outage.
+    @Test fun staleSuccessFromBeforeTheCurrentDisconnectDoesNotCountAsCoverage() {
+        assertEquals(
+            ListenerHealthPolicy.GapWarning.NONE, // within cap, so no warning either way here...
+            ListenerHealthPolicy.gapWarning(
+                now = now,
+                lastCatchUpSuccessAtEpochMs = now - 30L * day, // predates the new disconnect entirely
+                lastCatchUpCoveredSinceEpochMs = now - 32L * day,
+                lastListenerConnectedAtEpochMs = now - 29L * day,
+                lastListenerDisconnectedAtEpochMs = now - 3L * day, // a brand-new, short, uncovered outage
+                hasSmsCatchUpAccess = true
+            )
+        )
+        // ...but confirm it is "pending" rather than "fully covered", by checking the
+        // window logic still widens back to the new disconnect instead of trusting the
+        // old, irrelevant success.
+        val since = ListenerHealthPolicy.catchUpSinceEpochMs(
+            now = now,
+            lastCatchUpSuccessAtEpochMs = now - 30L * day,
+            lastListenerConnectedAtEpochMs = now - 29L * day,
+            lastListenerDisconnectedAtEpochMs = now - 3L * day
+        )
+        assertEquals(now - 3L * day, since)
     }
 }
