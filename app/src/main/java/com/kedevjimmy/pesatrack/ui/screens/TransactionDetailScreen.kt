@@ -697,8 +697,8 @@ fun TransactionDetailScreen(
     }
 
     if (current != null && showAnnotationDialog) {
-        TransactionAnnotationDialog(
-            transaction = current,
+        TransactionReceiptPreview(
+            item = current,
             annotation = annotation,
             onDismiss = {
                 showAnnotationDialog = false
@@ -748,9 +748,8 @@ fun TransactionDetailScreen(
             ?: categoryStore.labelFor(categoryStore.canonicalId(it.category))
     } ?: "Needs review"
 
-    val detailBackground = Brush.verticalGradient(listOf(
-        MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.background
-    ))
+    val previewColors = transactionPreviewColors()
+    val detailBackground = Brush.verticalGradient(listOf(previewColors.sage, previewColors.canvas))
     LazyColumn(
         modifier = Modifier.testTag("transaction-details-list")
             .padding(scaffoldPadding)
@@ -773,8 +772,18 @@ fun TransactionDetailScreen(
                 account = accountLabel,
                 onBack = onBack,
                 onChooseCategory = { showCategoryPicker = true },
-                onAddNote = { showAnnotationDialog = true }
+                onAddNote = { showAnnotationDialog = true },
+                hasReceipt = annotation.receiptUri != null
             )
+        }
+        if (!confirmedTransfer) {
+            item(key = "transaction-existing-split") {
+                SplitPaymentAction(current, onChanged = { refresh() })
+            }
+            item(key = "transaction-existing-debt") {
+                PersonalReceivableTransactionAction(current, onChanged = { refresh() },
+                    showCreateActions = false, showSplitBill = true)
+            }
         }
         if (current.relationType == TransactionStore.RELATION_REFUND) {
             item { RefundLinkCard(current, linkedRefundOriginal) }
@@ -951,15 +960,6 @@ if (current.reviewState == ReviewState.USER_CLASSIFIED.name &&
         if (confirmedTransfer) {
             item(key = "transaction-transfer-undo") {
                 OwnedTransferUndoAction(current.id, onChanged = { refresh() })
-            }
-        } else {
-            item(key = "transaction-existing-split") {
-                SplitPaymentAction(current, onChanged = { refresh() })
-            }
-            item(key = "transaction-existing-debt") {
-                PersonalReceivableTransactionAction(
-                    current, onChanged = { refresh() }, showCreateActions = false
-                )
             }
         }
             if (appliedRule != null) {
@@ -2294,208 +2294,6 @@ private fun TransactionActionCard(
             )
         }
     }
-}
-
-@Composable
-private fun TransactionAnnotationDialog(
-    transaction: StoredTransaction,
-    annotation: TransactionAnnotation,
-    onDismiss: () -> Unit,
-    onSaveNote: (String) -> Unit,
-    onAttachReceipt: () -> Unit,
-    onRemoveReceipt: () -> Unit
-) {
-    val context = LocalContext.current
-    val p = homeColors()
-    var note by remember(
-        transaction.id,
-        annotation.note
-    ) {
-        mutableStateOf(
-            annotation.note
-        )
-    }
-
-    AlertDialog(
-        onDismissRequest =
-            onDismiss,
-        containerColor = p.canvas,
-        titleContentColor = p.ink,
-        textContentColor = p.ink,
-        title = {
-            Text(
-                "Note or receipt"
-            )
-        },
-        text = {
-            Column(
-                verticalArrangement =
-                    Arrangement.spacedBy(
-                        12.dp
-                    )
-            ) {
-                OutlinedTextField(
-                    value = note,
-                    onValueChange = {
-                        note = it
-                    },
-                    modifier =
-                        Modifier.fillMaxWidth(),
-                    label = {
-                        Text(
-                            "Personal note"
-                        )
-                    },
-                    placeholder = {
-                        Text(
-                            "What was this payment for?"
-                        )
-                    },
-                    minLines = 3,
-                    maxLines = 5,
-                    colors = androidx.compose.material3.OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = p.coffee,
-                        unfocusedBorderColor = p.outline,
-                        focusedLabelColor = p.coffee,
-                        cursorColor = p.coffee
-                    )
-                )
-
-                if (
-                    annotation.receiptUri !=
-                    null
-                ) {
-                    Surface(
-                        modifier =
-                            Modifier.fillMaxWidth(),
-                        shape =
-                            RoundedCornerShape(
-                                14.dp
-                            ),
-                        color = p.cream
-                    ) {
-                        Row(
-                            modifier =
-                                Modifier.padding(
-                                    12.dp
-                                ),
-                            verticalAlignment =
-                                Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                Icons.Rounded
-                                    .AttachFile,
-                                contentDescription =
-                                    null
-                            )
-                            Text(
-                                "Receipt attached",
-                                modifier =
-                                    Modifier
-                                        .weight(1f)
-                                        .padding(
-                                            start = 8.dp
-                                        )
-                            )
-                            TextButton(
-                                onClick = {
-                                    runCatching {
-                                        context.startActivity(
-                                            Intent(
-                                                Intent.ACTION_VIEW,
-                                                android.net.Uri
-                                                    .parse(
-                                                        annotation
-                                                            .receiptUri
-                                                    )
-                                            ).apply {
-                                                addFlags(
-                                                    Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                                )
-                                            }
-                                        )
-                                    }
-                                },
-                                colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
-                                    contentColor = p.coffee)
-                            ) {
-                                Text("Open")
-                            }
-                            TextButton(
-                                onClick = onRemoveReceipt,
-                                colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
-                                    contentColor = p.coffee)
-                            ) {
-                                Text("Remove")
-                            }
-                        }
-                    }
-                }
-
-                OutlinedButton(
-                    onClick =
-                        onAttachReceipt,
-                    modifier =
-                        Modifier.fillMaxWidth(),
-                    border = BorderStroke(1.dp, p.outline),
-                    colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                        contentColor = p.coffee)
-                ) {
-                    Icon(
-                        Icons.Rounded
-                            .AttachFile,
-                        contentDescription =
-                            null
-                    )
-                    Text(
-                        if (
-                            annotation.receiptUri !=
-                            null
-                        ) {
-                            "Replace receipt"
-                        } else {
-                            "Attach receipt"
-                        },
-                        modifier =
-                            Modifier.padding(
-                                start = 8.dp
-                            )
-                    )
-                }
-
-                Text(
-                    "Notes and receipt links stay on this device with your PesaTrack data.",
-                    style =
-                        MaterialTheme
-                            .typography
-                            .bodySmall,
-                    color = p.muted
-                )
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                colors = androidx.compose.material3.ButtonDefaults.textButtonColors(
-                    contentColor = p.coffee)
-            ) {
-                Text("Cancel")
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onSaveNote(
-                        note
-                    )
-                },
-                colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                    containerColor = p.coffee)
-            ) {
-                Text("Save")
-            }
-        }
-    )
 }
 
 private fun sameMerchant(
