@@ -326,6 +326,10 @@ object FinancialMessageFixtureCorpus {
             )
         ),
         FinancialMessageFixture(
+            // "KCB ACCOUNT" has no confirmed ownership signal, so wording
+            // alone must not post this as a neutral TRANSFER (it would hide
+            // what may be a real third-party payment). It stays an uncertain
+            // movement awaiting review instead.
             id = "mpesa_transferred_to_unknown_account",
             title = "MPESA",
             body =
@@ -334,11 +338,11 @@ object FinancialMessageFixtureCorpus {
             transactionCode = "TST12ABC13",
             expectedKinds = listOf(
                 CanonicalFinancialRecordKind.BALANCE_OBSERVATION,
-                CanonicalFinancialRecordKind.TRANSFER
+                CanonicalFinancialRecordKind.UNRESOLVED_MOVEMENT
             ),
             targetKinds = listOf(
                 CanonicalFinancialRecordKind.BALANCE_OBSERVATION,
-                CanonicalFinancialRecordKind.TRANSFER
+                CanonicalFinancialRecordKind.UNRESOLVED_MOVEMENT
             ),
             expectedBalances = listOf(
                 ExpectedBalanceFixture(

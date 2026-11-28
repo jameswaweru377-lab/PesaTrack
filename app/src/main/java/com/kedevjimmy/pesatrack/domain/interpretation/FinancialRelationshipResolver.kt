@@ -69,7 +69,12 @@ data class ResolvedUnresolvedMovementRelationship(
     val directionHint:
         FinancialMovementDirectionHint? = null,
     override val confidence: InterpretationConfidence,
-    override val evidence: List<FieldEvidence>
+    override val evidence: List<FieldEvidence>,
+    // The account whose wording-based ownership could not be confirmed
+    // here (see unresolvedOwnershipFallback). Kept so the ingestion layer
+    // can still recognize it as an own-account transfer if the user has
+    // separately confirmed it there, instead of losing that information.
+    val candidateAccount: FinancialAccountReference? = null
 ) : ResolvedFinancialRelationship
 
 data class ResolvedFeeRelationship(
@@ -1369,6 +1374,13 @@ object FinancialRelationshipResolver {
                 fee = fee
             )
         }
+        // Note: unlike resolveTransferTo below, this does not additionally
+        // gate on source.ownershipHint. An unconfirmed source here is money
+        // arriving into the message's own known/observed account either way
+        // (see FinancialMessageInterpreterTest.
+        // unknownInstitutionIsUnderstoodWithoutPretendingOwnership), so
+        // accountRelationshipConfidence already downgrades it to MEDIUM
+        // instead of guessing a confident classification.
         val confidence =
             accountRelationshipConfidence(
                 source,
@@ -1382,11 +1394,9 @@ object FinancialRelationshipResolver {
             confidence = confidence,
             evidence = relationshipEvidence(
                 action = action,
-                accountField =
-                    FinancialField.SOURCE_ACCOUNT,
+                accountField = FinancialField.SOURCE_ACCOUNT,
                 confidence = confidence,
-                observedField =
-                    FinancialField.DESTINATION_ACCOUNT,
+                observedField = FinancialField.DESTINATION_ACCOUNT,
                 fee = fee
             )
         )
@@ -1425,6 +1435,15 @@ object FinancialRelationshipResolver {
                     PaymentRouteHint.PERSON_TO_PERSON
             )
         }
+        unresolvedOwnershipFallback(
+            candidateAccount = destination,
+            observedAccount = source,
+            action = action,
+            fee = fee,
+            directionHint = FinancialMovementDirectionHint.OUTGOING,
+            accountField = FinancialField.DESTINATION_ACCOUNT,
+            observedField = FinancialField.SOURCE_ACCOUNT
+        )?.let { return it }
         val confidence =
             accountRelationshipConfidence(
                 source,
@@ -1679,6 +1698,52 @@ object FinancialRelationshipResolver {
         } else {
             InterpretationConfidence.MEDIUM
         }
+
+    /**
+     * Wording that merely *looks* account-shaped ("...transferred to
+     * account X") is not proof that X is an account the user owns. Used by
+     * [resolveTransferTo]: when money is *leaving* the user's known account
+     * for an unconfirmed destination, treating that as a neutral TRANSFER
+     * (or silently as a confident PAYMENT) would guess at evidence that is
+     * still ambiguous, which AGENTS.md forbids — a real third-party expense
+     * must not be hidden this way. Returns the existing uncertain/unresolved-
+     * movement relationship when ownership of [candidateAccount] is not
+     * confirmed, or null when the caller should proceed with its normal
+     * TRANSFER path. The unresolved relationship still carries
+     * [candidateAccount] itself: the registry only knows static,
+     * provider-level ownership, so the ingestion layer — which also has
+     * the user's own persisted confirmations — gets a chance to recognize
+     * this as a real own-account transfer after all, instead of that
+     * evidence being lost here.
+     */
+    private fun unresolvedOwnershipFallback(
+        candidateAccount: FinancialAccountReference,
+        observedAccount: FinancialAccountReference,
+        action: FinancialActionCandidate,
+        fee: FeeCandidate?,
+        directionHint: FinancialMovementDirectionHint,
+        accountField: FinancialField,
+        observedField: FinancialField
+    ): ResolvedFinancialRelationship? {
+        if (candidateAccount.ownershipHint == AccountOwnershipHint.USER_OWNED) {
+            return null
+        }
+        return ResolvedUnresolvedMovementRelationship(
+            amountMinor = action.amountMinor,
+            observedAccount = observedAccount,
+            feeMinor = fee?.amountMinor ?: 0L,
+            directionHint = directionHint,
+            confidence = InterpretationConfidence.LOW,
+            evidence = relationshipEvidence(
+                action = action,
+                accountField = accountField,
+                confidence = InterpretationConfidence.LOW,
+                observedField = observedField,
+                fee = fee
+            ),
+            candidateAccount = candidateAccount
+        )
+    }
 
     private val BANK_SOURCE_LANGUAGE_REGEX =
         Regex(

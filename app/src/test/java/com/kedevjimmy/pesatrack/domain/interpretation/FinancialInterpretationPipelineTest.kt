@@ -223,7 +223,13 @@ class FinancialInterpretationPipelineTest {
     }
 
     @Test
-    fun transferredToUnknownAccountStaysTransferForReview() {
+    fun transferredToUnknownAccountStaysUncertainForReview() {
+        // "KCB ACCOUNT" has no confirmed ownership signal (unlike a known
+        // provider such as M-Shwari or M-Pesa). Wording alone must not turn
+        // this into a confident neutral TRANSFER, since that could hide a
+        // real third-party payment from spending; it stays an uncertain,
+        // not-yet-posted movement instead (see also
+        // FinancialMessageFixtureCorpus.mpesa_transferred_to_unknown_account).
         val interpretation =
             FinancialMessageInterpreter.interpret(
                 title = "MPESA",
@@ -231,19 +237,23 @@ class FinancialInterpretationPipelineTest {
                     "TST12PIPE7 Confirmed. Ksh 10,000.00 transferred to KCB ACCOUNT on 28/9/26 at 9:54 PM. New M-PESA balance is Ksh 2,500.00."
             )
 
-        val transfer =
+        val movement =
             interpretation.events.single() as
-                TransferEventFact
+                UnresolvedFinancialEventFact
 
         assertEquals(
             "SAFARICOM_MPESA",
-            transfer.source.providerKey
+            movement.observedAccount?.providerKey
         )
         assertEquals(
-            AccountOwnershipHint.UNKNOWN,
-            transfer.destination.ownershipHint
+            FinancialMovementDirectionHint.OUTGOING,
+            movement.directionHint
         )
-        assertEquals("KCB", transfer.destination.displayName)
+        assertEquals(
+            InterpretationConfidence.LOW,
+            movement.confidence
+        )
+        assertEquals(1_000_000L, movement.amountMinor)
         assertTrue(
             interpretation
                 .consumesLegacyTransactionParsing

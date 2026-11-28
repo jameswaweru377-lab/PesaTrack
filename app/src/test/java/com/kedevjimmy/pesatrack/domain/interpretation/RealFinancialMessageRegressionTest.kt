@@ -65,29 +65,34 @@ class RealFinancialMessageRegressionTest {
                     "TST12SAVE2 Confirmed. Ksh2,000.00 transferred to Nova Lock Savings on 3/8/26 at 9:15 AM. M-PESA balance is Ksh800.00. Your Lock Savings balance is Ksh7,500.00."
             )
 
+        // "Nova Lock Savings" is not the specific M-Shwari Lock Savings
+        // product, so its ownership cannot be confirmed; this must stay an
+        // uncertain movement rather than a confident TRANSFER (see also
+        // GenericTransferMessageShapesTest
+        // .transferToUnconfirmedAccountWordingStaysUncertainInsteadOfTransfer).
         val event =
             interpretation.events.single() as
-                TransferEventFact
+                UnresolvedFinancialEventFact
 
-        assertNull(event.destination.providerKey)
         assertEquals(
-            "Nova Lock Savings",
-            event.destination.displayName
-        )
-        assertEquals(
-            AccountType.SAVINGS,
-            event.destination.accountTypeHint
-        )
-        assertEquals(
-            AccountOwnershipHint.UNKNOWN,
-            event.destination.ownershipHint
+            "SAFARICOM_MPESA",
+            event.observedAccount?.providerKey
         )
 
         val savingsBalance =
             interpretation.balances.single {
-                it.account.entityKey ==
-                    event.destination.entityKey
+                it.account.displayName ==
+                    "Nova Lock Savings"
             }
+        assertNull(savingsBalance.account.providerKey)
+        assertEquals(
+            AccountType.SAVINGS,
+            savingsBalance.account.accountTypeHint
+        )
+        assertEquals(
+            AccountOwnershipHint.UNKNOWN,
+            savingsBalance.account.ownershipHint
+        )
         assertEquals(
             750_000L,
             savingsBalance.balanceMinor
