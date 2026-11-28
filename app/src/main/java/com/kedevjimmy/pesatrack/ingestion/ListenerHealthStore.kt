@@ -20,6 +20,8 @@ object ListenerHealthStore {
     private const val LAST_DISCONNECTED = "listener_last_disconnected"
     private const val LAST_CATCHUP_SUCCESS = "recent_sms_last_success"
     private const val LAST_CATCHUP_COVERED_SINCE = "recent_sms_last_covered_since"
+    private const val COVERAGE_SINCE = "listener_scan_coverage_since"
+    private const val COVERAGE_THROUGH = "listener_scan_coverage_through"
 
     fun recordConnected(context: Context, atEpochMs: Long) {
         prefs(context).edit().putLong(LAST_CONNECTED, atEpochMs).apply()
@@ -30,17 +32,44 @@ object ListenerHealthStore {
     }
 
     /**
-     * @param finishedAtEpochMs when the scan completed.
+     * @param finishedAtEpochMs when the successful scan started (conservative coverage end).
      * @param coveredSinceEpochMs the `since` the scan actually used (which may have
      *   been capped at [ListenerHealthPolicy.MAX_LOOKBACK_MS] rather than reaching
      *   all the way back to a long-ago disconnect) - needed so a gap older than the
      *   cap is never mistaken for "covered" just because a (truncated) scan ran.
      */
+    @Synchronized
     fun recordCatchUpSuccess(context: Context, finishedAtEpochMs: Long, coveredSinceEpochMs: Long) {
+        recordImportCoverage(context, coveredSinceEpochMs, finishedAtEpochMs)
         prefs(context).edit()
             .putLong(LAST_CATCHUP_SUCCESS, finishedAtEpochMs)
             .putLong(LAST_CATCHUP_COVERED_SINCE, coveredSinceEpochMs)
             .apply()
+    }
+
+    @Synchronized
+    fun recordImportCoverage(context: Context, since: Long, through: Long) {
+        if (since > through || through <= 0L) return
+        val coverage = ListenerHealthPolicy.combineCoverage(
+            scanCoverage(context),
+            ListenerHealthPolicy.ScanCoverage(since.coerceAtLeast(1L), through),
+            lastDisconnectedAtEpochMs(context),
+            lastConnectedAtEpochMs(context)
+        )
+        prefs(context).edit()
+            .putLong(COVERAGE_SINCE, coverage.since)
+            .putLong(COVERAGE_THROUGH, coverage.through)
+            .apply()
+    }
+
+    @Synchronized
+    fun scanCoverage(context: Context): ListenerHealthPolicy.ScanCoverage? {
+        val preferences = prefs(context)
+        val since = preferences.getLong(COVERAGE_SINCE, 0L).takeIf { it > 0L }
+            ?: lastCatchUpCoveredSinceEpochMs(context) ?: return null
+        val through = preferences.getLong(COVERAGE_THROUGH, 0L).takeIf { it > 0L }
+            ?: lastCatchUpSuccessAtEpochMs(context) ?: return null
+        return if (since <= through) ListenerHealthPolicy.ScanCoverage(since, through) else null
     }
 
     fun lastConnectedAtEpochMs(context: Context): Long? =
