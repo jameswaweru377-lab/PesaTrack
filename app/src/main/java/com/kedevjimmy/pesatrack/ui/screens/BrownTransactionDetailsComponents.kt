@@ -6,6 +6,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.platform.testTag
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
@@ -33,106 +36,102 @@ import java.util.Date
 @Composable
 internal fun BrownTransactionHeader(
     item: StoredTransaction, category: String, account: String,
-    onBack: () -> Unit, onChooseCategory: () -> Unit, onAddNote: () -> Unit
+    onBack: () -> Unit, onChooseCategory: () -> Unit, onAddNote: () -> Unit,
+    hasReceipt: Boolean = false
 ) {
+    val p = transactionPreviewColors()
     var menuExpanded by remember { mutableStateOf(false) }
-    val p = homeColors()
-    Box(Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
-        IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart)) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = p.ink)
-        }
-        Text("Transaction details", Modifier.align(Alignment.Center), color = p.ink,
-            fontFamily = FontFamily.Serif, fontWeight = FontWeight.Bold,
-            fontSize = 24.sp, maxLines = 1)
-        Box(Modifier.align(Alignment.CenterEnd)) {
-            IconButton(onClick = { menuExpanded = true }) {
-                Icon(Icons.Rounded.MoreHoriz, "More transaction actions", tint = p.ink)
+    Column(Modifier.fillMaxWidth().testTag("transaction-sage-summary"),
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Surface(shape = CircleShape, color = p.paper) {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = p.ink)
+                }
             }
-            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false },
-                containerColor = p.canvas) {
-                DropdownMenuItem(text = { Text("Change category") },
-                    colors = MenuDefaults.itemColors(textColor = p.ink),
-                    onClick = { menuExpanded = false; onChooseCategory() })
-                DropdownMenuItem(text = { Text("Add note or receipt") },
-                    colors = MenuDefaults.itemColors(textColor = p.ink),
-                    onClick = { menuExpanded = false; onAddNote() })
+            Text("Transaction details", Modifier.weight(1f).padding(start = 12.dp),
+                color = p.ink, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+            Box {
+                IconButton(onClick = { menuExpanded = true }) {
+                    Icon(Icons.Rounded.MoreHoriz, "More transaction actions", tint = p.ink)
+                }
+                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false },
+                    containerColor = p.paper) {
+                    DropdownMenuItem(text = { Text("Change category") },
+                        onClick = { menuExpanded = false; onChooseCategory() })
+                    DropdownMenuItem(text = { Text("Add note or receipt") },
+                        onClick = { menuExpanded = false; onAddNote() })
+                }
             }
         }
-    }
-    BrownTransactionPaymentCard(item, category, account)
-    Spacer(Modifier.height(12.dp))
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        OutlinedButton(onClick = onChooseCategory, Modifier.heightIn(min = 48.dp),
-            shape = RoundedCornerShape(12.dp), border = BorderStroke(1.dp, p.outline),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = p.coffee)) {
-            Icon(Icons.Rounded.Edit, null, Modifier.size(20.dp))
-            Spacer(Modifier.width(7.dp))
-            Text("Change category", maxLines = 1, fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold)
+        SageTransactionHero(item, account)
+        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = p.paper) {
+            Column(Modifier.padding(16.dp)) {
+                PreviewFact("Category", category)
+                HorizontalDivider(color = p.muted.copy(alpha = .16f))
+                PreviewFact("Account", account)
+                HorizontalDivider(color = p.muted.copy(alpha = .16f))
+                PreviewFact("Reference", item.transactionCode?.takeIf { it.isNotBlank() } ?: "Not provided")
+                HorizontalDivider(color = p.muted.copy(alpha = .16f))
+                PreviewFact("Receipt", if (hasReceipt) "Attached" else "Not attached")
+            }
         }
-        TextButton(onClick = onAddNote, Modifier.heightIn(min = 48.dp),
-            colors = ButtonDefaults.textButtonColors(contentColor = p.coffee)) {
-            Icon(Icons.Rounded.NoteAdd, null, Modifier.size(19.dp))
-            Spacer(Modifier.width(6.dp))
-            Text("Add note", maxLines = 1, fontSize = 13.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onChooseCategory, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = p.ink)) {
+                Text("Change category", fontSize = 13.sp)
+            }
+            PreviewPrimaryButton("Add note or receipt", onAddNote, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun BrownTransactionPaymentCard(item: StoredTransaction, category: String, account: String) {
-    val p = homeColors()
+private fun SageTransactionHero(item: StoredTransaction, account: String) {
+    val p = transactionPreviewColors()
     val locale = LocalConfiguration.current.locales[0]
     val signed = when (item.direction) {
         MoneyDirection.EXPENSE.name -> "−"
         MoneyDirection.INCOME.name -> "+"
         else -> ""
     }
-    val name = item.counterparty?.takeIf { it.isNotBlank() }
-        ?: item.evidenceLabel?.takeIf { it.isNotBlank() } ?: "Transaction"
-    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
-        border = BorderStroke(1.dp, p.outline), color = p.cream) {
-        Box {
-            Image(painter = painterResource(R.drawable.transaction_coin_receipt_brown),
-                contentDescription = null,
-                modifier = Modifier.fillMaxWidth().height(144.dp).align(Alignment.TopCenter),
-                contentScale = ContentScale.FillBounds,
-                alpha = if (p.canvas == PremiumVisualTokens.darkCanvas) .10f else .54f)
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = p.sage) {
+        Column(Modifier.background(Brush.linearGradient(listOf(p.sage, p.gold, p.sage)))
+            .padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Surface(Modifier.size(48.dp), shape = RoundedCornerShape(14.dp),
-                    color = p.outline.copy(alpha = .25f)) {
+                Surface(Modifier.size(56.dp), shape = RoundedCornerShape(16.dp), color = p.paper) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.PersonOutline, null, Modifier.size(28.dp), tint = p.ink)
+                        Icon(Icons.Rounded.ReceiptLong, null, Modifier.size(28.dp), tint = p.ink)
                     }
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(name, color = p.ink, fontFamily = FontFamily.Serif,
-                        fontWeight = FontWeight.Bold, fontSize = 21.sp,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text("$category  ·  $account", color = p.muted,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis, fontSize = 13.sp)
+                    Text(transactionPreviewName(item), color = p.ink, fontWeight = FontWeight.Bold,
+                        fontSize = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(SimpleDateFormat("d MMM yyyy · h:mm a", locale)
+                        .format(Date(item.occurredAtEpochMs)), color = p.muted, fontSize = 12.sp)
                 }
             }
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(signed + formatTransactionDetailMoney(item.amountMinor),
-                    Modifier.weight(1f), color = p.ink, fontFamily = FontFamily.Serif,
-                    fontWeight = FontWeight.Bold, fontSize = 32.sp, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis)
-                Surface(shape = RoundedCornerShape(8.dp), color = p.canvas,
-                    border = BorderStroke(1.dp, p.coffee)) {
-                    Text(when (item.reviewState) {
-                        ReviewState.EXCLUDED.name -> "Excluded"
-                        ReviewState.NEEDS_REVIEW.name -> "Needs review"
-                        else -> "Recorded"
-                    }, Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                        color = p.coffee, fontWeight = FontWeight.SemiBold, fontSize = 12.sp)
-                }
+            Text(signed + formatTransactionDetailMoney(item.amountMinor), color = p.ink,
+                fontWeight = FontWeight.Bold, fontSize = 32.sp)
+            val status = when (item.reviewState) {
+                ReviewState.EXCLUDED.name -> "Excluded"
+                ReviewState.NEEDS_REVIEW.name -> "Needs review"
+                else -> "Recorded"
             }
-            Text(SimpleDateFormat("d MMM yyyy  ·  h:mm a", locale)
-                .format(Date(item.occurredAtEpochMs)), color = p.muted, fontSize = 12.sp)
-            BrownTransactionFunding(item, account)
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(shape = RoundedCornerShape(8.dp), color = p.paper) {
+                    Text(status, Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        color = p.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Text(account, fontSize = 12.sp, color = p.muted)
+            }
+            if (item.fulizaFinancedMinor > 0L) {
+                Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface) {
+                    Column(Modifier.padding(12.dp)) { BrownTransactionFunding(item, account) }
+                }
             }
         }
     }
