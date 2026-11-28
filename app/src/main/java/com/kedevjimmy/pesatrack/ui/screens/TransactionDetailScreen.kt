@@ -748,6 +748,26 @@ fun TransactionDetailScreen(
             ?: categoryStore.labelFor(categoryStore.canonicalId(it.category))
     } ?: "Needs review"
 
+    val canSplit = current?.let { !confirmedTransfer && canMakePersonalDebtLink(it) } == true
+    var splitAvailable by remember(current?.id, ledgerUpdateState.revision, canSplit) {
+        mutableStateOf(false)
+    }
+    LaunchedEffect(current?.id, ledgerUpdateState.revision, canSplit) {
+        val row = current ?: return@LaunchedEffect
+        if (!canSplit) return@LaunchedEffect
+        splitAvailable = try {
+            withContext(Dispatchers.IO) {
+                com.kedevjimmy.pesatrack.data.local.EverydayMoneyStore(context)
+                    .allocations(row.id).isEmpty() &&
+                    com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore(context)
+                        .eventForTransaction(row.id) == null
+            }
+        } catch (cancelled: CancellationException) { throw cancelled }
+        catch (failure: Exception) {
+            android.util.Log.w("PesaTrackDetails", "Split eligibility unavailable")
+            false
+        }
+    }
     val previewColors = approvedDetailColors()
 
     var spendingInsight by remember(current?.id, current?.category) {
@@ -789,7 +809,7 @@ fun TransactionDetailScreen(
                 onChooseCategory = { showCategoryPicker = true },
                 onAddNote = { showAnnotationDialog = true },
                 onSplit = { openPersonalLedger(shared = true) },
-                splitEnabled = !confirmedTransfer && canMakePersonalDebtLink(current) && receivableLinks[current.id] == null,
+                splitEnabled = canSplit && splitAvailable && receivableLinks[current.id] == null,
                 insight = spendingInsight,
                 hasReceipt = annotation.receiptUri != null
             )
