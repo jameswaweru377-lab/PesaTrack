@@ -37,104 +37,151 @@ import java.util.Date
 internal fun BrownTransactionHeader(
     item: StoredTransaction, category: String, account: String,
     onBack: () -> Unit, onChooseCategory: () -> Unit, onAddNote: () -> Unit,
+    onSplit: () -> Unit, splitEnabled: Boolean, insight: String,
     hasReceipt: Boolean = false
 ) {
-    val p = transactionPreviewColors()
-    var menuExpanded by remember { mutableStateOf(false) }
+    val p = approvedDetailColors()
     Column(Modifier.fillMaxWidth().testTag("transaction-sage-summary"),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Surface(shape = CircleShape, color = p.paper) {
+        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+            Surface(Modifier.align(Alignment.CenterStart), shape = CircleShape, color = p.paper) {
                 IconButton(onClick = onBack) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = p.ink)
                 }
             }
-            Text("Transaction details", Modifier.weight(1f).padding(start = 12.dp),
-                color = p.ink, fontWeight = FontWeight.Bold, fontSize = 20.sp)
-            Box {
-                IconButton(onClick = { menuExpanded = true }) {
-                    Icon(Icons.Rounded.MoreHoriz, "More transaction actions", tint = p.ink)
-                }
-                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false },
-                    containerColor = p.paper) {
-                    DropdownMenuItem(text = { Text("Change category") },
-                        onClick = { menuExpanded = false; onChooseCategory() })
-                    DropdownMenuItem(text = { Text("Add note or receipt") },
-                        onClick = { menuExpanded = false; onAddNote() })
-                }
-            }
+            Text("Transaction Details", Modifier.padding(horizontal = 52.dp),
+                color = p.ink, fontWeight = FontWeight.Bold, fontSize = 17.sp,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
-        SageTransactionHero(item, account)
-        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = p.paper) {
-            Column(Modifier.padding(16.dp)) {
-                PreviewFact("Category", category)
-                HorizontalDivider(color = p.muted.copy(alpha = .16f))
-                PreviewFact("Account", account)
-                HorizontalDivider(color = p.muted.copy(alpha = .16f))
-                PreviewFact("Reference", item.transactionCode?.takeIf { it.isNotBlank() } ?: "Not provided")
-                HorizontalDivider(color = p.muted.copy(alpha = .16f))
-                PreviewFact("Receipt", if (hasReceipt) "Attached" else "Not attached")
-            }
-        }
+        ApprovedTransactionHero(item, category)
+        ApprovedSpendingInsight(insight)
+        ApprovedTransactionFacts(item, category, account, hasReceipt, onChooseCategory, onAddNote)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onChooseCategory, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = p.ink)) {
-                Text("Change category", fontSize = 13.sp)
+            Surface(onClick = onChooseCategory, modifier = Modifier.weight(1f).heightIn(min = 52.dp),
+                shape = CircleShape, color = p.paper, shadowElevation = 3.dp) {
+                Box(Modifier.padding(8.dp), contentAlignment = Alignment.Center) {
+                    Text("Report issue", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = p.ink)
+                }
             }
-            PreviewPrimaryButton("Add note or receipt", onAddNote, Modifier.weight(1f))
+            Button(onClick = onSplit, enabled = splitEnabled,
+                modifier = Modifier.weight(1f).heightIn(min = 52.dp).testTag("record-shared-bill"),
+                shape = CircleShape, colors = ButtonDefaults.buttonColors(containerColor = p.action,
+                    contentColor = p.onAction), contentPadding = PaddingValues(8.dp)) {
+                Text("Split bill", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            }
+        }
+        if (item.fulizaFinancedMinor > 0L) {
+            Surface(shape = RoundedCornerShape(16.dp), color = p.paper) {
+                Column(Modifier.padding(12.dp)) { BrownTransactionFunding(item, account) }
+            }
         }
     }
 }
 
 @Composable
-private fun SageTransactionHero(item: StoredTransaction, account: String) {
-    val p = transactionPreviewColors()
+private fun ApprovedTransactionHero(item: StoredTransaction, category: String) {
+    val p = approvedDetailColors()
     val locale = LocalConfiguration.current.locales[0]
     val signed = when (item.direction) {
         MoneyDirection.EXPENSE.name -> "−"
         MoneyDirection.INCOME.name -> "+"
         else -> ""
     }
-    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), color = p.sage) {
-        Column(Modifier.background(Brush.linearGradient(listOf(p.sage, p.gold, p.sage)))
-            .padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Surface(Modifier.size(56.dp), shape = RoundedCornerShape(16.dp), color = p.paper) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.ReceiptLong, null, Modifier.size(28.dp), tint = p.ink)
-                    }
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(transactionPreviewName(item), color = p.ink, fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                    Text(SimpleDateFormat("d MMM yyyy · h:mm a", locale)
-                        .format(Date(item.occurredAtEpochMs)), color = p.muted, fontSize = 12.sp)
-                }
-            }
-            Text(signed + formatTransactionDetailMoney(item.amountMinor), color = p.ink,
-                fontWeight = FontWeight.Bold, fontSize = 32.sp)
-            val status = when (item.reviewState) {
-                ReviewState.EXCLUDED.name -> "Excluded"
-                ReviewState.NEEDS_REVIEW.name -> "Needs review"
-                else -> "Recorded"
-            }
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(shape = RoundedCornerShape(8.dp), color = p.paper) {
-                    Text(status, Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                        color = p.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                }
-                Text(account, fontSize = 12.sp, color = p.muted)
-            }
-            if (item.fulizaFinancedMinor > 0L) {
-                Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface) {
-                    Column(Modifier.padding(12.dp)) { BrownTransactionFunding(item, account) }
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (isGroceryHeroCategory(item.category, category)) {
+            Image(painterResource(R.drawable.transaction_grocery_hero), null,
+                Modifier.size(width = 156.dp, height = 116.dp), contentScale = ContentScale.Fit)
+        } else {
+            Surface(Modifier.size(108.dp), shape = RoundedCornerShape(32.dp), color = p.iconBackground) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(categoryIconVisual(category).icon, null, Modifier.size(52.dp), tint = p.icon)
                 }
             }
         }
+        Text(transactionPreviewName(item), color = p.ink, fontWeight = FontWeight.Bold,
+            fontSize = 21.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(signed + formatTransactionDetailMoney(item.amountMinor), color = p.ink,
+            fontWeight = FontWeight.Bold, fontSize = 34.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        Text(SimpleDateFormat("d MMM yyyy 'at' h:mm a", locale).format(Date(item.occurredAtEpochMs)),
+            color = p.muted, fontSize = 13.sp)
+        val status = when (item.reviewState) {
+            ReviewState.EXCLUDED.name -> "Excluded"
+            ReviewState.NEEDS_REVIEW.name -> "Needs review"
+            else -> "Recorded"
+        }
+        val complete = status == "Recorded"
+        Surface(shape = CircleShape, color = if (complete) p.statusBackground else p.paper) {
+            Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(if (complete) Icons.Rounded.CheckCircle else Icons.Rounded.Info,
+                    null, Modifier.size(17.dp), tint = if (complete) p.status else p.muted)
+                Text(if (complete) "Recorded" else status, color = if (complete) p.status else p.muted,
+                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
     }
+}
+
+@Composable
+private fun ApprovedSpendingInsight(insight: String) {
+    val p = approvedDetailColors()
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), color = p.sage) {
+        Row(Modifier.background(Brush.horizontalGradient(listOf(p.sage, p.gold)))
+            .padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Surface(Modifier.size(42.dp), shape = RoundedCornerShape(14.dp), color = p.iconBackground) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(Icons.Rounded.BarChart, null, Modifier.size(24.dp), tint = p.icon)
+                }
+            }
+            VerticalDivider(Modifier.height(44.dp), color = p.paper)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Spending insight", color = p.ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                Text(insight, color = p.muted, fontSize = 13.sp, lineHeight = 18.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ApprovedTransactionFacts(item: StoredTransaction, category: String, account: String,
+    hasReceipt: Boolean, onChooseCategory: () -> Unit, onAddNote: () -> Unit) {
+    val p = approvedDetailColors()
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), color = p.paper,
+        shadowElevation = 3.dp) {
+        Column(Modifier.padding(horizontal = 14.dp, vertical = 5.dp)) {
+            ApprovedFact(categoryIconVisual(category).icon, "Category", category, onChooseCategory)
+            ApprovedFact(Icons.Rounded.CreditCard, "Account", account)
+            ApprovedFact(Icons.Rounded.LocationOn, "Location", "Not recorded")
+            ApprovedFact(Icons.Rounded.Numbers, "Reference", item.transactionCode?.takeIf { it.isNotBlank() } ?: "Not provided")
+            ApprovedFact(Icons.Rounded.Contactless, "Payment method", transactionFactsChannel(account, item.sourceKind))
+            ApprovedFact(Icons.Rounded.ReceiptLong, "Receipt", if (hasReceipt) "Attached" else "Add note or receipt",
+                onAddNote, last = true)
+        }
+    }
+}
+
+@Composable
+private fun ApprovedFact(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String,
+    value: String, onClick: (() -> Unit)? = null, last: Boolean = false) {
+    val p = approvedDetailColors()
+    val action = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier
+    Row(Modifier.fillMaxWidth().then(action).heightIn(min = 48.dp)
+        .padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface(Modifier.size(32.dp), shape = RoundedCornerShape(12.dp), color = p.iconBackground) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(icon, null, Modifier.size(20.dp), tint = p.icon)
+            }
+        }
+        Text(label, Modifier.weight(1f), color = p.muted, fontSize = 13.sp)
+        Text(value, Modifier.weight(1.2f), color = p.ink, fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+    }
+    if (!last) HorizontalDivider(Modifier.padding(start = 44.dp), color = p.muted.copy(alpha = .18f))
 }
 
 @Composable
