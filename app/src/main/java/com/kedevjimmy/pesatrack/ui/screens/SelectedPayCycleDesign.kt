@@ -90,7 +90,7 @@ private fun SelectedTimelineStop(title: String, detail: String,
             }
         }
         Surface(shape = RoundedCornerShape(PesaDesignTokens.innerRadius),
-            color = if (current) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
+            color = if (current) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
             modifier = Modifier.weight(1f)) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(title, fontWeight = FontWeight.Bold,

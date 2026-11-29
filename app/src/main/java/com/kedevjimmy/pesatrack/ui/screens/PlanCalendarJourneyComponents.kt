@@ -175,7 +175,7 @@ private fun PlanJourneyPeriodToggle(selected: String, onPeriod: (String) -> Unit
             listOf("Month", "Pay cycle").forEach { mode ->
                 val active = selected == mode
                 Surface(shape = RoundedCornerShape(PesaDesignTokens.controlRadius),
-                    color = if (active) MaterialTheme.colorScheme.secondary else Color.Transparent,
+                    color = if (active) MaterialTheme.colorScheme.primary else Color.Transparent,
                     modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) {
                         onPeriod(mode)
                     }) {

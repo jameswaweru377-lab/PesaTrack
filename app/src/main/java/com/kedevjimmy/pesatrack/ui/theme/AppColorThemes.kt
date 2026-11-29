@@ -1,0 +1,85 @@
+package com.kedevjimmy.pesatrack.ui.theme
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+
+/** Identity colors only. Money movement and status colors are deliberately independent. */
+internal data class LightColorPalette(
+    val primary: Color,
+    val mid: Color,
+    val deep: Color,
+    val highlight: Color,
+    val glow: Color,
+    val canvas: Color,
+    val soft: Color,
+    val border: Color,
+    val accent: Color
+)
+
+internal enum class AppColorTheme(
+    val label: String,
+    val description: String,
+    val palette: LightColorPalette
+) {
+    SAGE("Sage & Ivory", "Soft green and warm yellow", LightColorPalette(
+        Color(0xFF192B20), Color(0xFF315B3C), Color(0xFF183D29),
+        Color(0xFFD4E8C8), Color(0xFFFFEBB0), Color(0xFFF8F5EE),
+        Color(0xFFF0F3E3), Color(0xFFDFE3D8), Color(0xFFA9C98C)
+    )),
+    COFFEE("Coffee & Cream", "Warm brown and cream", LightColorPalette(
+        Color(0xFF68351D), Color(0xFF92502D), Color(0xFF4D291B),
+        Color(0xFFEAD2BA), Color(0xFFFFE5CE), Color(0xFFFAF3EB),
+        Color(0xFFF4E5D8), Color(0xFFE4D3C6), Color(0xFFC59572)
+    )),
+    ROSE("Rose & Blush", "Deep red and soft rose", LightColorPalette(
+        Color(0xFF722D43), Color(0xFF98445C), Color(0xFF572337),
+        Color(0xFFF4CFD7), Color(0xFFFFE4D7), Color(0xFFFFF5F5),
+        Color(0xFFF9E5E9), Color(0xFFEBD5DB), Color(0xFFDA9BAA)
+    )),
+    OCEAN("Ocean & Mist", "Deep blue and pale aqua", LightColorPalette(
+        Color(0xFF23435F), Color(0xFF376B8A), Color(0xFF183951),
+        Color(0xFFCCE4F4), Color(0xFFD7F0EB), Color(0xFFF3F7FA),
+        Color(0xFFE6EFF6), Color(0xFFD6E2EC), Color(0xFF98C5D8)
+    )),
+    PLUM("Plum & Lilac", "Muted purple and lavender", LightColorPalette(
+        Color(0xFF49315E), Color(0xFF6E4D87), Color(0xFF382349),
+        Color(0xFFE2D2F1), Color(0xFFF7E1EC), Color(0xFFF8F5FA),
+        Color(0xFFF0E7F6), Color(0xFFE3D9ED), Color(0xFFC3A7DC)
+    ));
+
+    companion object {
+        fun fromStored(value: String?): AppColorTheme =
+            entries.firstOrNull { it.name == value } ?: SAGE
+    }
+}
+
+/** One process-local observable selection; save only the enum name, never financial data. */
+internal object AppColorThemes {
+    private const val PREFS = "pesatrack_appearance"
+    private const val KEY = "light_color_theme"
+
+    var selected by mutableStateOf(AppColorTheme.SAGE)
+        private set
+
+    val palette: LightColorPalette get() = selected.palette
+
+    fun load(context: Context) {
+        selected = AppColorTheme.fromStored(
+            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
+        )
+    }
+
+    fun choose(context: Context, theme: AppColorTheme) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(KEY, theme.name).apply()
+        selected = theme
+    }
+
+    /** The Android launcher remains the permanent brand; non-default in-app marks follow the theme. */
+    fun markColorFilter(): ColorFilter? =
+        if (selected == AppColorTheme.SAGE) null else ColorFilter.tint(palette.mid)
+}

@@ -36,7 +36,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-private val brown = PremiumVisualTokens.coffee
+private val brown get() = PremiumVisualTokens.coffee
 private val secondaryBrown = PremiumVisualTokens.muted
 
 /** An unrecognised security gets a text fallback, never a guessed company logo. */

@@ -7,14 +7,14 @@ import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 
 /** Shared palette retained by current Activity, Plan, Pay cycle and Statements. */
 internal object HomeMonochromePalette {
-    val canvas = PremiumVisualTokens.cream
+    val canvas get() = PremiumVisualTokens.cream
     val surface = PremiumVisualTokens.card
     val ink = PremiumVisualTokens.ink
     val muted = PremiumVisualTokens.muted
-    val line = PremiumVisualTokens.sandBorder
+    val line get() = PremiumVisualTokens.sandBorder
     val green = PremiumVisualTokens.leafReadable
     val softGreen = Color(0xFFE7EFD9)
-    val dark = PremiumVisualTokens.coffee
+    val dark get() = PremiumVisualTokens.coffee
 }
 
 internal data class HomeMonochromeColors(

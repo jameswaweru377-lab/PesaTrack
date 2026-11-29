@@ -6,19 +6,19 @@ import androidx.compose.ui.graphics.Color
  * warm premium identity. Semantic error/attention colours remain distinct. */
 
 // Brand
-val AuroraIndigo = PremiumVisualTokens.coffee
-val AuroraIndigoDeep = PremiumVisualTokens.forestDeep
+val AuroraIndigo get() = PremiumVisualTokens.coffee
+val AuroraIndigoDeep get() = PremiumVisualTokens.forestDeep
 val AuroraIndigoDark = PremiumVisualTokens.ink
-val AuroraViolet = PremiumVisualTokens.coffee
+val AuroraViolet get() = PremiumVisualTokens.coffee
 val AuroraAqua = PremiumVisualTokens.leafReadable
-val AuroraAquaBright = PremiumVisualTokens.leaf
+val AuroraAquaBright get() = PremiumVisualTokens.leaf
 
 // Light surfaces
-val Porcelain = PremiumVisualTokens.cream
+val Porcelain get() = PremiumVisualTokens.cream
 val SurfaceLight = PremiumVisualTokens.card
-val SurfaceSoft = PremiumVisualTokens.sand
+val SurfaceSoft get() = PremiumVisualTokens.sand
 val SurfaceRaised = PremiumVisualTokens.card
-val OutlineLight = PremiumVisualTokens.sandBorder
+val OutlineLight get() = PremiumVisualTokens.sandBorder
 val Ink = PremiumVisualTokens.ink
 val Navy = PremiumVisualTokens.ink
 val Slate = PremiumVisualTokens.muted
@@ -40,18 +40,18 @@ val Rose = Color(0xFFEF5F78)
 val RoseSoft = Color(0xFFFFE9EE)
 val Sky = Color(0xFF3D8DFF)
 val SkySoft = Color(0xFFEAF2FF)
-val Violet = AuroraViolet
-val VioletSoft = PremiumVisualTokens.sand
+val Violet get() = AuroraViolet
+val VioletSoft get() = PremiumVisualTokens.sand
 val AquaSoft = Color(0xFFE7EFD9)
 
 // Legacy aliases used throughout existing screens.
-val Emerald = AuroraIndigo
-val EmeraldDeep = AuroraIndigoDeep
+val Emerald get() = AuroraIndigo
+val EmeraldDeep get() = AuroraIndigoDeep
 val EmeraldDarker = AuroraIndigoDark
 val Mint = AuroraAqua
 val MintSoft = Color(0xFFE7EFD9)
-val MintMist = PremiumVisualTokens.cream
-val WarmIvory = Porcelain
+val MintMist get() = PremiumVisualTokens.cream
+val WarmIvory get() = Porcelain
 
 val Night = Midnight
 val NightSurface = MidnightSurface
@@ -73,7 +73,7 @@ val NightBlueText = Color(0xFF7CC8FF)
 val NightVioletText = PremiumVisualTokens.darkCoffee
 val NightRoseText = Color(0xFFFF92A3)
 
-val PremiumTeal = AuroraAquaBright
+val PremiumTeal get() = AuroraAquaBright
 val PremiumCyan = Color(0xFF57C7FF)
 val PremiumPurple = MidnightPrimary
 val PremiumGold = Color(0xFFF4C768)

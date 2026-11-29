@@ -69,6 +69,7 @@ fun PesaLogoMark(modifier: Modifier = Modifier, size: Dp = PesaDesignTokens.icon
     ) {
         androidx.compose.foundation.Image(
             painter = painterResource(R.drawable.ic_pesatrack_home_mark),
+            colorFilter = com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.markColorFilter(),
             contentDescription = "PesaTrack",
             modifier = Modifier.fillMaxSize()
         )
@@ -82,7 +83,9 @@ fun PesaBrandName(
     fontSize: TextUnit = 21.sp,
     baseColor: Color = MaterialTheme.colorScheme.onBackground
 ) {
-    val accentColor = MaterialTheme.colorScheme.secondary
+    val accentColor = if (com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.selected ==
+        com.kedevjimmy.pesatrack.ui.theme.AppColorTheme.SAGE) MaterialTheme.colorScheme.secondary
+        else MaterialTheme.colorScheme.primary
     Text(
         text = buildAnnotatedString {
             withStyle(SpanStyle(color = baseColor)) { append("Pesa") }

@@ -25,7 +25,7 @@ import java.math.BigDecimal
 import java.text.NumberFormat
 import java.util.Locale
 
-internal val statementPalette = listOf(
+internal val statementPalette get() = listOf(
     PremiumVisualTokens.coffee, PremiumVisualTokens.forestMid, PremiumVisualTokens.leaf,
     PremiumVisualTokens.leafReadable, PremiumVisualTokens.muted, PremiumVisualTokens.gold
 )

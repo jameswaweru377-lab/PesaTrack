@@ -105,15 +105,7 @@ internal fun ChoiceSwitch(title: String, description: String, checked: Boolean, 
 @Composable
 internal fun AppearancePage(padding: PaddingValues, mode: ThemeMode, change: (ThemeMode) -> Unit, back: () -> Unit) {
     EverydayPage("Appearance", padding, back) {
-        item {
-            PesaCard {
-                Column(Modifier.padding(16.dp)) {
-                    Text("Light", style = MaterialTheme.typography.titleMedium)
-                    Text("Sage and ivory theme. Dark mode is temporarily unavailable.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
+        item { LightColorThemePicker() }
     }
 }
 @Composable

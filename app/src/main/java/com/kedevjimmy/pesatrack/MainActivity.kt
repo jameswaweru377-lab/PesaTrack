@@ -172,6 +172,7 @@ class MainActivity : ComponentActivity() {
         com.kedevjimmy.pesatrack.planning.BackupReminders.schedule(this)
         enableEdgeToEdge()
         AutomaticHistoryRepair.scheduleIfAllowed(this)
+        com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.load(this)
         setContent {
             val recoveryFailure by com.kedevjimmy.pesatrack.security.BackupRecoveryStatus.failures.collectAsState()
             // Observe this in the outer composition so PIN/biometric unlock resyncs flags.

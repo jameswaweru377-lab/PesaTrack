@@ -31,7 +31,7 @@ def contrast_ratio(hex_a: str, hex_b: str) -> float:
 class PremiumUiContractTest(unittest.TestCase):
     def test_one_reference_palette_owns_approved_sage_colours(self):
         self.assertTrue((THEME / "PremiumVisualTokens.kt").exists(), "PremiumVisualTokens.kt is missing")
-        palette = source(THEME / "PremiumVisualTokens.kt")
+        palette = source(THEME / "PremiumVisualTokens.kt") + source(THEME / "AppColorThemes.kt")
         for colour in ("0xFF192B20", "0xFFF8F5EE", "0xFFFFFFFF", "0xFFF0F3E3", "0xFFDFE3D8", "0xFFD4E8C8", "0xFFFFEBB0"):
             with self.subTest(colour=colour):
                 self.assertIn(colour, palette)
@@ -67,8 +67,8 @@ class PremiumUiContractTest(unittest.TestCase):
         more = source(THEME / "MoreMonochromeTheme.kt")
         self.assertNotIn("primary = Color.Black", more)
         plan = source(SCREENS / "PlanVibrantComponents.kt")
-        self.assertIn("val violet = PremiumVisualTokens.coffee", plan)
-        self.assertIn("val canvas = PremiumVisualTokens.cream", plan)
+        self.assertIn("val violet get() = PremiumVisualTokens.coffee", plan)
+        self.assertIn("val canvas get() = PremiumVisualTokens.cream", plan)
         self.assertNotIn("0xFF6416F5", plan)
 
     def test_shared_card_geometry_remains_compact_and_tappable(self):
@@ -79,8 +79,8 @@ class PremiumUiContractTest(unittest.TestCase):
 
     def test_active_navigation_and_plan_use_the_unified_palette(self):
         navigation = source(SCREENS / "BrownHomeNavigation.kt")
-        self.assertIn("val canvas = PremiumVisualTokens.cream", navigation)
-        self.assertIn("val coffee = PremiumVisualTokens.coffee", navigation)
+        self.assertIn("val canvas get() = PremiumVisualTokens.cream", navigation)
+        self.assertIn("val coffee get() = PremiumVisualTokens.coffee", navigation)
         shell = source(ROOT / "app/src/main/java/com/kedevjimmy/pesatrack/ui/components/AppScaffold.kt")
         self.assertIn("containerColor = MaterialTheme.colorScheme.background", shell)
         self.assertNotIn("currentTab == MainTab.ACCOUNTS -> BrownHomePalette.canvas", shell)
@@ -127,7 +127,7 @@ class PremiumUiContractTest(unittest.TestCase):
 
     def test_appearance_page_uses_current_theme_options(self):
         appearance = source(SCREENS / "ProfileAppearancePage.kt")
-        self.assertIn('Text("Light",', appearance)
+        self.assertIn("LightColorThemePicker()", appearance)
         self.assertNotIn("ThemeMode.entries.forEachIndexed", appearance)
         main = source(ROOT / "app/src/main/java/com/kedevjimmy/pesatrack/MainActivity.kt")
         self.assertIn("val themeMode = ThemeMode.LIGHT", main)
@@ -283,16 +283,27 @@ class PremiumUiContractTest(unittest.TestCase):
     def test_core_text_colours_reach_wcag_aa_contrast(self):
         palette = source(THEME / "PremiumVisualTokens.kt")
         values = dict(re.findall(r"val (\w+) = Color\(0xFF([0-9A-F]{6})\)", palette))
-        pairs = (
-            ("coffee", "card"), ("ink", "cream"),
-            ("muted", "cream"), ("leafReadable", "cream"),
-            ("darkText", "darkCanvas"), ("darkCoffee", "darkCanvas")
-        )
-        for foreground, background in pairs:
-            with self.subTest(foreground=foreground, background=background):
-                self.assertGreaterEqual(contrast_ratio(values[foreground], values[background]), 4.5)
-        # The lighter leaf is only a decorative accent, never small text.
-        self.assertLess(contrast_ratio(values["leaf"], values["card"]), 4.5)
+        palettes = source(THEME / "AppColorThemes.kt")
+        blocks = re.findall(r'([A-Z]+)\("[^"]+", "[^"]+", LightColorPalette\((.*?)\n    \)\)', palettes, re.S)
+        self.assertEqual({name for name, _ in blocks}, {"SAGE", "COFFEE", "ROSE", "OCEAN", "PLUM"})
+        for name, block in blocks:
+            colors = re.findall(r"Color\(0xFF([0-9A-F]{6})\)", block)
+            self.assertEqual(len(colors), 9)
+            primary, mid, deep, highlight, glow, canvas, soft, border, accent = colors
+            for foreground, background in (
+                (primary, values["card"]), (values["card"], primary),
+                (values["ink"], canvas), (values["muted"], canvas),
+                (values["leafReadable"], canvas), (deep, soft),
+                (primary, highlight), (primary, glow), (values["ink"], soft),
+                (values["muted"], soft), (values["moneyOut"], canvas),
+                (values["transfer"], canvas)
+            ):
+                with self.subTest(theme=name, foreground=foreground, background=background):
+                    self.assertGreaterEqual(contrast_ratio(foreground, background), 4.5)
+            self.assertLess(contrast_ratio(accent, values["card"]), 4.5)
+        for foreground in ("darkText", "darkCoffee"):
+            self.assertGreaterEqual(contrast_ratio(values[foreground], values["darkCanvas"]), 4.5)
+
 
 
 if __name__ == "__main__":

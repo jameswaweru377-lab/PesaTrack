@@ -31,12 +31,12 @@ import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 
 /** Shared navigation palette, first approved on Home. */
 internal object BrownHomePalette {
-    val canvas = PremiumVisualTokens.cream
+    val canvas get() = PremiumVisualTokens.cream
     val ink = PremiumVisualTokens.ink
-    val coffee = PremiumVisualTokens.coffee
+    val coffee get() = PremiumVisualTokens.coffee
     val muted = PremiumVisualTokens.muted
-    val cream = PremiumVisualTokens.sand
-    val outline = PremiumVisualTokens.sandBorder
+    val cream get() = PremiumVisualTokens.sand
+    val outline get() = PremiumVisualTokens.sandBorder
     val attention = Color(0xFF925B10)
     val white = Color.White
 }
@@ -83,6 +83,7 @@ internal fun BrownHomeHeader(onNotifications: () -> Unit) {
             Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)).background(p.primaryContainer),
                 contentAlignment = Alignment.Center) {
                 Image(painter = painterResource(R.drawable.ic_pesatrack_home_mark),
+                    colorFilter = com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.markColorFilter(),
                     contentDescription = null, modifier = Modifier.size(36.dp))
             }
             Text("PesaTrack", color = p.onBackground, fontFamily = FontFamily.SansSerif,
@@ -121,6 +122,7 @@ internal fun BrownCompactTabTitle(
     ) {
         Image(
             painterResource(R.drawable.ic_pesatrack_home_mark), contentDescription = null,
+            colorFilter = com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.markColorFilter(),
             modifier = Modifier.size(PesaDesignTokens.compactWordmarkLogoSize)
                 .clip(RoundedCornerShape(PesaDesignTokens.iconRadius))
         )

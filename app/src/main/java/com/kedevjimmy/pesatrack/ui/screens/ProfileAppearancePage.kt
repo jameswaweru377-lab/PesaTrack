@@ -78,17 +78,8 @@ internal fun ProfileAppearancePage(padding: PaddingValues, back: () -> Unit,
                 "Choose how the app looks and feels on your device.", Icons.Rounded.Palette,
                 art = ProfileHeroArt.PALETTE)
         }
-        item { ProfileSection("Theme") }
-        item {
-            PesaCard {
-                Column(Modifier.fillMaxWidth().padding(16.dp)) {
-                    Text("Light", style = MaterialTheme.typography.titleMedium)
-                    Text("Sage, ivory and warm yellow. Dark mode will return in a future update.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        style = MaterialTheme.typography.bodySmall)
-                }
-            }
-        }
+        item { ProfileSection("Theme colors") }
+        item { LightColorThemePicker() }
         item { ProfileSection("Reading") }
         item { ProfilePremiumGroup(listOf(
             ProfilePremiumItem(Icons.Rounded.TextFields, "Text size", "Follow my phone",

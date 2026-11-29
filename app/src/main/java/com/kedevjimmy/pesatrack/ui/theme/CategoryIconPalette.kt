@@ -23,7 +23,7 @@ object CategoryIconPalette {
     val family = Color(0xFF974F11)
     val fees = Color(0xFF066F68)
     val debt = Color(0xFF8E5514)
-    val other = PremiumVisualTokens.coffee
+    val other = AppColorTheme.SAGE.palette.primary
     val uncategorized = PremiumVisualTokens.muted
     val savings = Color(0xFFA24262)
     val investments = Color(0xFF277032)

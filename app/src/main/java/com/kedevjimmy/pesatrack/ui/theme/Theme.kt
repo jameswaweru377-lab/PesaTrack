@@ -23,7 +23,7 @@ val PesaShapes = Shapes(
     extraLarge = RoundedCornerShape(24.dp)
 )
 
-private val LightColors = lightColorScheme(
+private fun lightColors() = lightColorScheme(
     primary = PremiumVisualTokens.coffee,
     onPrimary = PremiumVisualTokens.card,
     primaryContainer = PremiumVisualTokens.sand,
@@ -99,7 +99,7 @@ fun PesaTrackTheme(
     content: @Composable () -> Unit
 ) {
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColors else LightColors,
+        colorScheme = if (darkTheme) DarkColors else lightColors(),
         typography = PesaTypography,
         shapes = PesaShapes,
         content = content

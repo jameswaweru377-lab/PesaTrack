@@ -7,15 +7,15 @@ import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 
 /** Colour compatibility for active Statements and Activity components. */
 internal object HomeReferencePalette {
-    val canvas = HomeMonochromePalette.canvas
+    val canvas get() = HomeMonochromePalette.canvas
     val ink = HomeMonochromePalette.ink
     val muted = HomeMonochromePalette.muted
-    val purple = PremiumVisualTokens.coffee
-    val violet = PremiumVisualTokens.coffee
+    val purple get() = PremiumVisualTokens.coffee
+    val violet get() = PremiumVisualTokens.coffee
     val green = HomeMonochromePalette.green
     val red = Color(0xFFDC1551)
     val blue = Color(0xFF003BCD)
-    val line = HomeMonochromePalette.line
+    val line get() = HomeMonochromePalette.line
 }
 
 internal data class HomeReferenceColors(
