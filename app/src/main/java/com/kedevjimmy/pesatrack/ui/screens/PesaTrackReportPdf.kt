@@ -69,7 +69,7 @@ private class ReportPdfPageWriter(
         canvas = page.canvas
         canvas.drawColor(Color.WHITE)
         canvas.drawRect(0f, 0f, width, 99f, paint(primary))
-        ContextCompat.getDrawable(context, R.drawable.ic_pesatrack_logo)?.let { logo ->
+        ContextCompat.getDrawable(context, R.drawable.ic_pesatrack_home_mark)?.let { logo ->
             logo.setBounds(42, 18, 68, 44)
             logo.draw(canvas)
         }

@@ -2,7 +2,6 @@ package com.kedevjimmy.pesatrack.ui.screens
 
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
@@ -19,11 +18,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -82,33 +78,23 @@ internal fun ProfileNairobiWellnessFeature(
     Box(
         Modifier.fillMaxWidth().heightIn(min = 144.dp)
             .clip(RoundedCornerShape(PesaDesignTokens.cardRadius))
+            .background(MaterialTheme.colorScheme.surface)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { stateDescription = state.label }
     ) {
-        Image(
-            painterResource(R.drawable.profile_money_wellness_nairobi),
-            contentDescription = "Nairobi city at sunset",
-            modifier = Modifier.matchParentSize(),
-            contentScale = ContentScale.Crop
-        )
-        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(listOf(
-            Color.Black.copy(alpha = .87f), Color.Black.copy(alpha = .46f),
-            Color.Transparent
-        ))))
         Column(
-            Modifier.fillMaxWidth(.82f).padding(12.dp),
+            Modifier.fillMaxWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Surface(shape = CircleShape, color = C.coffee.copy(alpha = .80f)) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
                     Text("MONEY WELLNESS", modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        color = C.cream, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
-                Text("Better\nmoney habits", color = Color.White, fontSize = 22.sp,
-                    fontFamily = FontFamily.SansSerif, lineHeight = 22.sp,
-                    fontWeight = FontWeight.Bold)
-                Text("Make sense of your money", color = Color.White.copy(alpha = .94f),
-                    fontSize = 11.sp, maxLines = 1)
+                Text("Better money habits", color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.headlineMedium)
+                Text("Make sense of your money", color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium)
                 Row(Modifier.width(160.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                     repeat(2) {
                         Box(Modifier.width(28.dp).height(2.dp)
@@ -118,7 +104,7 @@ internal fun ProfileNairobiWellnessFeature(
             }
             Surface(
                 shape = CircleShape,
-                color = C.cream
+                color = MaterialTheme.colorScheme.primaryContainer
             ) {
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically) {

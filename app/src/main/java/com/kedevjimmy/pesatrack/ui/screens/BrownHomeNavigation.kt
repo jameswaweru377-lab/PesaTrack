@@ -76,7 +76,7 @@ internal fun BrownHomeHeader(onNotifications: () -> Unit) {
         com.kedevjimmy.pesatrack.planning.LocalNotificationInboxStore.list(context)
             .count { !it.read }
     }
-    Box(Modifier.fillMaxWidth().height(76.dp).background(p.background)
+    Box(Modifier.fillMaxWidth().height(76.dp)
         .padding(horizontal = 12.dp)) {
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(0.dp)) {
@@ -86,7 +86,7 @@ internal fun BrownHomeHeader(onNotifications: () -> Unit) {
                     contentDescription = null, modifier = Modifier.size(36.dp))
             }
             Text("PesaTrack", color = p.onBackground, fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.Bold, fontSize = 21.sp, lineHeight = 23.sp)
+                fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.headlineSmall)
             Text("YOUR MONEY, YOUR PLANS", color = p.primary, fontWeight = FontWeight.Bold,
                 letterSpacing = 1.2.sp, fontSize = 8.sp, lineHeight = 12.sp)
         }
@@ -126,7 +126,7 @@ internal fun BrownCompactTabTitle(
         )
         Box(Modifier.width(1.dp).height(24.dp).background(palette.outline))
         Text(title, Modifier.weight(1f), color = palette.ink,
-            fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 26.sp)
+            style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold)
         actions()
     }
 }

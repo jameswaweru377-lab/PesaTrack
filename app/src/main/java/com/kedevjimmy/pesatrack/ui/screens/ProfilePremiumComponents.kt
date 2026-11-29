@@ -1,6 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
+import com.kedevjimmy.pesatrack.ui.theme.sageHeaderBackground
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -71,7 +72,7 @@ internal fun ProfilePremiumPage(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                Row(Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                Row(Modifier.fillMaxWidth().sageHeaderBackground(MaterialTheme.colorScheme.background).heightIn(min = 52.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     IconButton(onClick = back) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)

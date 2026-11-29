@@ -16,6 +16,13 @@ val PesaTypography = Typography(
         lineHeight = 40.sp,
         letterSpacing = (-0.9).sp
     ),
+    displayMedium = TextStyle(
+        fontFamily = AppFont,
+        fontWeight = FontWeight.Bold,
+        fontSize = 34.sp,
+        lineHeight = 39.sp,
+        letterSpacing = (-0.8).sp
+    ),
     displaySmall = TextStyle(
         fontFamily = AppFont,
         fontWeight = FontWeight.Bold,

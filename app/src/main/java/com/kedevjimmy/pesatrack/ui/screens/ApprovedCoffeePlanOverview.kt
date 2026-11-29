@@ -1,7 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.SageHeroArtwork
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -42,9 +42,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -144,14 +142,7 @@ private fun ApprovedPlanMoneyCard(data: PlanJourneyView, onDetails: () -> Unit) 
     Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
         color = MaterialTheme.colorScheme.surface) {
         Box {
-            Image(painterResource(R.drawable.plan_coffee_notebook), contentDescription = null,
-                contentScale = ContentScale.Crop, modifier = Modifier.matchParentSize())
-            // Keep the approved notebook image, but protect light-colour text in dark mode.
-            if (MaterialTheme.colorScheme.background ==
-                com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens.darkCanvas
-            ) {
-                Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .78f)))
-            }
+            SageHeroArtwork(R.drawable.transaction_hero_savings)
             Column(Modifier.fillMaxWidth().padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -181,7 +172,9 @@ private fun ApprovedPlanMoneyCard(data: PlanJourneyView, onDetails: () -> Unit) 
                         style = MaterialTheme.typography.labelMedium)
                 }
                 HorizontalDivider(color = p.coffee.copy(alpha = 0.33f))
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface.copy(alpha = .88f),
+                    RoundedCornerShape(PesaDesignTokens.innerRadius)).padding(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     ApprovedPlanMiniMoney("Total accounts", data.totalAccounts ?: "—", Modifier.weight(1f))
                     ApprovedPlanMiniMoney("Bills", data.billsTotal ?: "—", Modifier.weight(1f))
                     ApprovedPlanMiniMoney("Protected", data.protectedSavings ?: "—", Modifier.weight(1f))
