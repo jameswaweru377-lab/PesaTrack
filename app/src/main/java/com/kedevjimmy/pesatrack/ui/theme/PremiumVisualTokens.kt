@@ -5,7 +5,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * The approved sage and ivory palette is now the single visual identity
+ * The selected light palette supplies the visual identity
  * for PesaTrack's light, dark and nested screens. Green is decorative unless
  * the darker readable green is explicitly selected for foreground content.
  */
@@ -16,16 +16,16 @@ internal data class ApprovedDetailColors(
 )
 
 object PremiumVisualTokens {
-    val sage = Color(0xFFD4E8C8)
-    val gold = Color(0xFFFFEBB0)
-    val forestMid = Color(0xFF315B3C)
-    val forestDeep = Color(0xFF183D29)
-    val coffee = Color(0xFF192B20)
-    val cream = Color(0xFFF8F5EE)
+    val sage get() = AppColorThemes.palette.highlight
+    val gold get() = AppColorThemes.palette.glow
+    val forestMid get() = AppColorThemes.palette.mid
+    val forestDeep get() = AppColorThemes.palette.deep
+    val coffee get() = AppColorThemes.palette.primary
+    val cream get() = AppColorThemes.palette.canvas
     val card = Color(0xFFFFFFFF)
-    val sand = Color(0xFFF0F3E3)
-    val sandBorder = Color(0xFFDFE3D8)
-    val leaf = Color(0xFFA9C98C)
+    val sand get() = AppColorThemes.palette.soft
+    val sandBorder get() = AppColorThemes.palette.border
+    val leaf get() = AppColorThemes.palette.accent
     val leafReadable = Color(0xFF195B27)
     val ink = Color(0xFF202121)
     val muted = Color(0xFF62615D)
@@ -55,7 +55,7 @@ object PremiumVisualTokens {
         Color(0xFFF2F3EB), Color(0xFFC5CEC3), Color(0xFFD1E8C5), Color(0xFF192719),
         Color(0xFF344636), Color(0xFFD1E8C5), Color(0xFF30442C), Color(0xFFC7E6B6)
     )
-    internal val transactionDetailLight = ApprovedDetailColors(
+    internal val transactionDetailLight get() = ApprovedDetailColors(
         cream, sage, gold, card,
         ink, muted, coffee, Color.White,
         sand, forestDeep, Color(0xFFE7F1D6), leafReadable

@@ -51,14 +51,14 @@ import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 internal object PlanVibrant {
     val ink = PremiumVisualTokens.ink
     val muted = PremiumVisualTokens.muted
-    val violet = PremiumVisualTokens.coffee
+    val violet get() = PremiumVisualTokens.coffee
     val violetDeep = PremiumVisualTokens.ink
     val mint = PremiumVisualTokens.leafReadable
-    val blue = PremiumVisualTokens.coffee
+    val blue get() = PremiumVisualTokens.coffee
     val pink = Color(0xFFC43C52)
     val orange = Color(0xFF895B13)
-    val canvas = PremiumVisualTokens.cream
-    val outline = PremiumVisualTokens.sandBorder
+    val canvas get() = PremiumVisualTokens.cream
+    val outline get() = PremiumVisualTokens.sandBorder
 }
 internal fun planVibrantTone(tone: String): Pair<Color, Color> = when (tone) {
     "mint" -> Color(0xFFE7EFD9) to PlanVibrant.mint

@@ -43,8 +43,8 @@ import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 
 // Paycheck dashboard visuals are derived only from saved, user-reviewed payroll records.
 // Never use synthetic chart points or count a payslip as cash received.
-private val DashPurple = PremiumVisualTokens.coffee
-private val DashLilac = PremiumVisualTokens.forestMid
+private val DashPurple get() = PremiumVisualTokens.coffee
+private val DashLilac get() = PremiumVisualTokens.forestMid
 private val DashPink = Color(0xFFC43C52)
 private val DashTeal = PremiumVisualTokens.leafReadable
 private val DashBlue = PremiumVisualTokens.transfer

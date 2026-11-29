@@ -60,8 +60,8 @@ import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 /** The selected Accounts concept uses black controls, with mint only as a quiet background. */
 internal val AccountBlack = PremiumVisualTokens.ink
 internal val AccountMint = Color(0xFFE7EFD9)
-internal val AccountCream = PremiumVisualTokens.cream
-private val AccountLine = PremiumVisualTokens.sandBorder
+internal val AccountCream get() = PremiumVisualTokens.cream
+private val AccountLine get() = PremiumVisualTokens.sandBorder
 
 @Composable
 internal fun SelectedAccountsCompass(

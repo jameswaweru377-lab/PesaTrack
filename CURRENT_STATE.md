@@ -1,5 +1,8 @@
 # PesaTrack Current State
 
+_Selectable light themes (29 November 2026; Android CI and phone acceptance pending):_
+Settings > Appearance offers Sage & Ivory (default), Coffee & Cream, Rose & Blush, Ocean & Mist and Plum & Lilac. The choice persists locally and updates shared Compose theme tokens, card surfaces, gradients and in-app mark without a restart. The launcher remains the permanent brand. Semantic income, outgoing, transfer and warning colors, artwork, financial records and calculations are unchanged. Dark mode remains deferred.
+
 _Sage light theme follow-up (29 November 2026; Android CI and device acceptance pending):_
 Money Wellness now uses a white card with sage controls; the Profile identity cover remains unchanged. Home, Activity, Plan, Accounts and Investments use lightweight shared sage artwork backgrounds with existing transparent financial illustrations, replacing the obsolete brown banners. Home, Activity, Plan and Accounts header styling uses the shared sage/ivory treatment. Navigation, Android launcher, report branding and notification silhouette share the approved three-part P geometry. Main heading styles use shared sans-serif typography. Existing financial figures, classifications, interactions, data, permissions and release signing are unchanged.
 

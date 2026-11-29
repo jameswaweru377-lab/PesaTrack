@@ -107,7 +107,7 @@ internal fun ProfileSettingsHub(
             Icons.Rounded.NotificationsNone, "notifications"),
         SettingsDestination("App lock & security", "PIN and fingerprint",
             Icons.Rounded.Lock, "security"),
-        SettingsDestination("Appearance", "Theme and display", Icons.Rounded.Palette, "appearance"),
+        SettingsDestination("Appearance", com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.selected.label, Icons.Rounded.Palette, "appearance"),
         SettingsDestination("Privacy & data", "Permissions and data control",
             Icons.Rounded.Shield, "privacy"),
         SettingsDestination("Automatic sorting", "Message rules and access",

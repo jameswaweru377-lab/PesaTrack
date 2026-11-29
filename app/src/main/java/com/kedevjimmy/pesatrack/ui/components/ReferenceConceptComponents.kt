@@ -28,12 +28,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 
-private val ConceptEmerald = PremiumVisualTokens.coffee
-private val ConceptEmeraldDeep = PremiumVisualTokens.forestDeep
+private val ConceptEmerald get() = PremiumVisualTokens.coffee
+private val ConceptEmeraldDeep get() = PremiumVisualTokens.forestDeep
 private val ConceptEmeraldDarker = PremiumVisualTokens.ink
-private val ConceptMint = PremiumVisualTokens.leaf
-private val ConceptMintSoft = PremiumVisualTokens.sand
-private val ConceptCream = PremiumVisualTokens.cream
+private val ConceptMint get() = PremiumVisualTokens.leaf
+private val ConceptMintSoft get() = PremiumVisualTokens.sand
+private val ConceptCream get() = PremiumVisualTokens.cream
 
 @Composable
 fun ConceptWalletIllustration(
