@@ -19,3 +19,15 @@ internal fun Modifier.sageAppBackground(canvas: Color): Modifier = drawBehind {
             center = Offset(size.width, 0f), radius = radius))
     }
 }
+
+/** Opaque sticky headers never reveal scrolling text beneath them. */
+internal fun Modifier.sageHeaderBackground(canvas: Color): Modifier = drawBehind {
+    drawRect(canvas)
+    if (canvas == PremiumVisualTokens.cream || canvas == PremiumVisualTokens.card) {
+        drawRect(Brush.horizontalGradient(listOf(
+            androidx.compose.ui.graphics.lerp(canvas, PremiumVisualTokens.sage, .65f),
+            canvas,
+            androidx.compose.ui.graphics.lerp(canvas, PremiumVisualTokens.gold, .45f)
+        )))
+    }
+}

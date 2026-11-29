@@ -131,21 +131,21 @@ private fun goalArtwork(title: String): GoalArtwork {
         "ps5" in text || "playstation" in text || "game" in text ->
             GoalArtwork(
                 Icons.Rounded.SportsEsports,
-                listOf(Color(0xFF242D31), Color(0xFF503B30)),
+                listOf(PremiumVisualTokens.forestDeep, PremiumVisualTokens.forestMid),
                 Icons.Rounded.SportsEsports,
                 PremiumVisualTokens.leafReadable
             )
         "table" in text || "furniture" in text || "sofa" in text ->
             GoalArtwork(
                 Icons.Rounded.TableRestaurant,
-                listOf(Color(0xFF62401D), Color(0xFFC18442)),
+                listOf(PremiumVisualTokens.coffee, PremiumVisualTokens.forestMid),
                 Icons.Rounded.Storefront,
                 Color(0xFFF0B74A)
             )
         "emergency" in text || "fund" in text ->
             GoalArtwork(
                 Icons.Rounded.HealthAndSafety,
-                listOf(Color(0xFF533A18), Color(0xFF9A6D25)),
+                listOf(PremiumVisualTokens.forestDeep, PremiumVisualTokens.forestMid),
                 Icons.Rounded.HealthAndSafety,
                 PremiumVisualTokens.leafReadable
             )
@@ -159,14 +159,14 @@ private fun goalArtwork(title: String): GoalArtwork {
         "land" in text || "house" in text || "home" in text ->
             GoalArtwork(
                 Icons.Rounded.HomeWork,
-                listOf(Color(0xFF302922), PremiumVisualTokens.coffee),
+                listOf(PremiumVisualTokens.forestMid, PremiumVisualTokens.coffee),
                 Icons.Rounded.Home,
                 PremiumVisualTokens.leafReadable
             )
         else ->
             GoalArtwork(
                 Icons.Rounded.Savings,
-                listOf(Color(0xFF302922), PremiumVisualTokens.coffee),
+                listOf(PremiumVisualTokens.forestMid, PremiumVisualTokens.coffee),
                 Icons.Rounded.TrackChanges,
                 PremiumVisualTokens.leafReadable
             )

@@ -1,6 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import androidx.compose.foundation.Image
+import com.kedevjimmy.pesatrack.ui.theme.sageHeaderBackground
+import com.kedevjimmy.pesatrack.ui.theme.SageHeroArtwork
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -28,12 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -86,9 +84,9 @@ internal fun BrownActivityHeader(
     onHeaderHeightChanged: (Int) -> Unit
 ) {
     val p = homeColors()
-    Column(Modifier.fillMaxWidth().background(p.canvas)
+    Column(Modifier.fillMaxWidth().sageHeaderBackground(p.canvas)
         .onSizeChanged { onHeaderHeightChanged(it.height) }
-        .padding(bottom = 10.dp),
+        .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         BrownCompactTabTitle("Activity") {
             IconButton(onClick = onToggleSearch, modifier = Modifier.size(48.dp)) {
@@ -108,7 +106,7 @@ internal fun BrownActivityHeader(
             BrownActivityPeriodPill("Pay cycle", selected = payCycleMode,
                 onClick = onCycle)
             Spacer(Modifier.weight(1f))
-            Surface(onClick = onChooseMonth, color = p.canvas,
+            Surface(onClick = onChooseMonth, color = Color.Transparent,
                 modifier = Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)
                     .widthIn(max = 155.dp)
                     .semantics { contentDescription = "Choose Activity month: $month" }) {
@@ -156,12 +154,7 @@ internal fun BrownActivityMonthlyHero(
     val totals = remember(snapshot) { activityDesign3Totals(snapshot) }
     Box(Modifier.fillMaxWidth().height(150.dp)
         .clip(RoundedCornerShape(PesaDesignTokens.cardRadius))) {
-        Image(painterResource(R.drawable.home_brown_monthly_coins), null,
-            Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
-            0f to p.cream.copy(alpha = .96f),
-            .57f to p.cream.copy(alpha = .75f),
-            1f to p.cream.copy(alpha = .08f))))
+        SageHeroArtwork(R.drawable.transaction_hero_fees)
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
             Column(Modifier.padding(start = 16.dp, top = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(2.dp)) {

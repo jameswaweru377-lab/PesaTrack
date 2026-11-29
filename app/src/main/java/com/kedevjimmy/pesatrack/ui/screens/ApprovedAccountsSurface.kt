@@ -1,10 +1,10 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.SageHeroArtwork
 import androidx.compose.material3.MaterialTheme
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -37,9 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -74,12 +72,9 @@ internal fun ApprovedBalanceHero(
 ) {
     val total = summary.totalMinor
     val complete = summary.complete
-    Box(Modifier.fillMaxWidth().height(204.dp)) {
-        Image(painterResource(R.drawable.accounts_balance_building), null,
-            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-        if (MaterialTheme.colorScheme.background == PremiumVisualTokens.darkCanvas) {
-            Box(Modifier.matchParentSize().background(Color.Black.copy(alpha = .70f)))
-        }
+    Box(Modifier.fillMaxWidth().heightIn(min = 204.dp)
+        .clip(RoundedCornerShape(PesaDesignTokens.cardRadius))) {
+        SageHeroArtwork(R.drawable.transaction_hero_transfer)
         Column(Modifier.align(Alignment.CenterStart).padding(start = 12.dp, end = 8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(if (complete) "TOTAL ACROSS ACCOUNTS" else "RECORDED ACCOUNT BALANCES",

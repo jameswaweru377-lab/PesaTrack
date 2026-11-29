@@ -6,3 +6,5 @@
 - `investment_safaricom_mark.webp`: reduced-size local Safaricom logo from a brand case study, https://cdn.prod.website-files.com/614c7b3ed493c611bc621595/64fec1b8d37762c3234206ca_SAF-MAIN-LOGO.jpg (retrieved 10 November 2026).
 
 The three third-party logos are identifiers, not endorsements or open-licensed assets. Use only to identify a confidently matched instrument; unknown labels use text. They are packaged locally so the screen never fetches brand images at runtime. Review trademark and redistribution terms before wider public release.
+
+The former banner was retired on 29 November 2026; the investment hero now reuses the locally bundled transparent transaction investment illustration.

@@ -5,14 +5,14 @@ import javax.xml.parsers.DocumentBuilderFactory
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Guards the approved historic P silhouette, isolated to the brown Home design. */
+/** Guards the approved historic P silhouette, shared by navigation and the launcher. */
 class BrownHomeBrandMarkContractTest {
     @Test
-    fun homeBrandMarkKeepsTheOriginalPurplePGeometryWithBrownPalette() {
+    fun homeBrandMarkKeepsTheOriginalPGeometryWithSagePalette() {
         val relativePath = "src/main/res/drawable/ic_pesatrack_home_mark.xml"
         val asset = sequenceOf(File(relativePath), File("app/$relativePath"))
             .firstOrNull { it.isFile }
-            ?: error("Home-specific brand mark is missing")
+            ?: error("Shared brand mark is missing")
 
         val document = DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = true
@@ -25,15 +25,17 @@ class BrownHomeBrandMarkContractTest {
             "M14,39 C23,48 32,56 42,64 L42,80 C42,84 40,86 36,86 L21,86 C17,86 14,83 14,79 Z",
             "M42,64 C42,51 54,43 83,39 C83,55 72,64 55,64 Z"
         )
-        val brownColors = listOf("#68351D", "#92502D", "#A86F4B")
+        val sageColors = listOf("#315B3C", "#6B9160", "#A9C98C")
         val androidNamespace = "http://schemas.android.com/apk/res/android"
         for (index in originalGeometry.indices) {
             val attributes = paths.item(index).attributes
             assertEquals(originalGeometry[index],
                 attributes.getNamedItemNS(androidNamespace, "pathData").nodeValue)
-            assertEquals(brownColors[index],
+            assertEquals(sageColors[index],
                 attributes.getNamedItemNS(androidNamespace, "fillColor").nodeValue)
         }
+        val launcher = File(asset.parentFile, "ic_pesatrack_launcher.xml").readText()
+        org.junit.Assert.assertTrue(launcher.contains("@drawable/ic_pesatrack_home_mark"))
         assertEquals("100", document.documentElement.getAttributeNS(androidNamespace, "viewportWidth"))
     }
 }

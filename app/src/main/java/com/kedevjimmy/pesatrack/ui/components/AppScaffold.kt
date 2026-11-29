@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.components
 
+import com.kedevjimmy.pesatrack.ui.theme.sageHeaderBackground
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -74,7 +75,7 @@ fun AppScaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             if (showBrandedTopHeader(currentTab, showTopBar)) {
-                Box(Modifier.background(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+                Box(Modifier.sageHeaderBackground(MaterialTheme.colorScheme.background).statusBarsPadding()) {
                     BrownHomeHeader(
                         onNotifications = {
                             when {
@@ -87,7 +88,7 @@ fun AppScaffold(
                 }
             } else if (showCompactTopHeader(currentTab, showTopBar)) {
                 Box(
-                    Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)
+                    Modifier.fillMaxWidth().sageHeaderBackground(MaterialTheme.colorScheme.background)
                         .statusBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 6.dp)
                 ) {

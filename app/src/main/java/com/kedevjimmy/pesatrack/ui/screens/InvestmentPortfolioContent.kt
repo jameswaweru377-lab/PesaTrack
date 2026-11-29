@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.SageHeroArtwork
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import androidx.compose.material3.MaterialTheme
@@ -121,16 +122,15 @@ internal fun InvestmentPortfolioContent(
 @Composable
 private fun InvestmentGrowthHero() {
     Box(Modifier.fillMaxWidth().height(188.dp).clip(RoundedCornerShape(24.dp))) {
-        Image(painterResource(R.drawable.investment_growth_hero), null,
-            modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        SageHeroArtwork(R.drawable.transaction_hero_investment)
         Column(Modifier.align(Alignment.CenterStart).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Your investments", color = Color.White,
+            Text("Your investments", color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Text("Value unavailable", color = Color.White,
+            Text("Value unavailable", color = MaterialTheme.colorScheme.onSurface,
                 style = MaterialTheme.typography.headlineMedium,
                 fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold)
-            Text("No live market connection", color = Color.White.copy(alpha = .9f),
+            Text("No live market connection", color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall)
             Surface(color = PremiumVisualTokens.forestMid, shape = RoundedCornerShape(12.dp)) {
                 Text("OFFLINE", Modifier.padding(horizontal = 12.dp, vertical = 4.dp),

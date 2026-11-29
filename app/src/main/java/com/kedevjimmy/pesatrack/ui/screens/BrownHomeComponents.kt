@@ -1,6 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import androidx.compose.foundation.Image
+import com.kedevjimmy.pesatrack.ui.theme.SageHeroArtwork
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,13 +16,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -51,27 +48,22 @@ internal fun BrownHomeHero(available: String, onAccounts: () -> Unit, partial: B
         Modifier.fillMaxWidth().height(176.dp)
             .clip(RoundedCornerShape(24.dp))
     ) {
-        Image(painterResource(R.drawable.home_brown_money_hero),
-            contentDescription = null,
-            modifier = Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
-            0f to PremiumVisualTokens.coffee.copy(alpha = .94f), .52f to PremiumVisualTokens.coffee.copy(alpha = .54f),
-            1f to Color.Transparent)))
+        SageHeroArtwork(R.drawable.transaction_hero_cash)
         Column(
             Modifier.align(Alignment.CenterStart)
-                .fillMaxWidth(.80f).padding(horizontal = 16.dp),
+                .fillMaxWidth(.86f).padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Text("Your available money", color = Color.White,
+            Text("Your available money", color = p.ink,
                 fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium,
                 fontSize = 21.sp)
-            Text(available, color = Color.White,
+            Text(available, color = p.ink,
                 fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
                 fontSize = 27.sp, lineHeight = 30.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 brownHomeBalanceSubtitle(partial),
-                color = Color.White, fontSize = 12.sp, maxLines = 2
+                color = p.ink, fontSize = 12.sp, maxLines = 2
             )
         }
     }
@@ -231,10 +223,7 @@ internal fun BrownHomeMonthlySnapshot(
 ) {
     val p = homeColors()
     Box(Modifier.fillMaxWidth().height(124.dp).clip(RoundedCornerShape(20.dp))) {
-        Image(painterResource(R.drawable.home_brown_monthly_coins), null,
-            Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-        Box(Modifier.matchParentSize().background(Brush.horizontalGradient(
-            0f to Color(0x88FFE8D1), .52f to Color(0x33FFE8D1), 1f to Color.Transparent)))
+        SageHeroArtwork(R.drawable.transaction_hero_fees)
         Column(Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("MONTHLY SNAPSHOT", color = BrownHomePalette.coffee, fontSize = 10.sp,
