@@ -6,8 +6,8 @@ class ReceivableActivityPresentationTest {
         val link = ReceivableActivityLink("LENT","Sample Borrower",80000,true)
         assertEquals("Debts → Owed to me",link.label)
         assertTrue(link.description.contains("Sample Borrower"))
-        assertTrue(link.description.contains("800.00"))
-        assertFalse(link.description.contains("1,600.00"))
+        assertTrue(link.description.contains("KES 800"))
+        assertFalse(link.description.contains("KES 1,600"))
     }
     @Test fun directLoanDescriptionDistinguishesItFromSharedBills() {
         val link = ReceivableActivityLink("LENT","Norman",20000,true)
