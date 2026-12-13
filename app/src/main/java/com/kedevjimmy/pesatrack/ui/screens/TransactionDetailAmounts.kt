@@ -1,10 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
-import java.math.BigDecimal
-import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
-import java.util.Locale
 
 internal data class TransactionDetailAmounts(val feesMinor: Long?, val outflowMinor: Long?)
 
@@ -30,9 +26,7 @@ internal fun transactionDetailAmounts(
     return TransactionDetailAmounts(fees, outflow)
 }
 
-internal fun formatTransactionDetailMoney(minor: Long): String =
-    "KES " + DecimalFormat("#,##0.00", DecimalFormatSymbols(Locale.ENGLISH))
-        .format(BigDecimal.valueOf(minor, 2))
+internal fun formatTransactionDetailMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
 
 internal fun formatTransactionDetailBalance(minor: Long?): String =
     minor?.let(::formatTransactionDetailMoney) ?: "Balance unknown"

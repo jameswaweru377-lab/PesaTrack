@@ -19,8 +19,8 @@ class ReceivableActivityPresentationTest {
         assertTrue(link.description.contains("Shared bill with Norman"))
         assertTrue(link.description.contains("Eating out"))
         assertTrue(link.description.contains("Owed to me"))
-        assertTrue(link.billSummary!!.contains("120.00 of KES 200.00"))
-        assertTrue(link.billSummary!!.contains("Your share: KES 80.00"))
+        assertTrue(link.billSummary!!.contains("KES 120 of KES 200"))
+        assertTrue(link.billSummary!!.contains("Your share: KES 80"))
     }
     @Test fun oldPartialLoanDoesNotBecomeAnAssumedSharedBill() {
         val link = ReceivableActivityLink("LENT","Norman",12000,true,false,"Eating out",20000)
