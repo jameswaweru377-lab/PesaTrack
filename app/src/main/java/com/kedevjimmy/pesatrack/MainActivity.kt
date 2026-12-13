@@ -11,13 +11,12 @@ import android.os.Build
 import android.os.CancellationSignal
 import android.hardware.biometrics.BiometricPrompt
 import android.app.KeyguardManager
-import android.hardware.biometrics.BiometricManager
-import android.content.pm.PackageManager
 import android.content.Intent
 import android.view.WindowManager
 import com.kedevjimmy.pesatrack.salary.SalaryReminders
 import com.kedevjimmy.pesatrack.security.AppLockManager
 import com.kedevjimmy.pesatrack.security.ScreenCapturePolicy
+import com.kedevjimmy.pesatrack.security.StrongBiometrics
 import com.kedevjimmy.pesatrack.planning.BillSchedules
 import com.kedevjimmy.pesatrack.planning.ReviewAttentionReminders
 import androidx.activity.ComponentActivity
@@ -156,6 +155,8 @@ class MainActivity : ComponentActivity() {
         }
         appLockManager =
             AppLockManager(this)
+        // The recent-apps preview must never show balances or transactions.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
         appLocked =
             appLockManager.isEnabled()
         updateSecureWindowState()
@@ -414,44 +415,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun canUseBiometrics(): Boolean {
-        if (!appLockManager.isBiometricUnlockEnabled()) return false
-        if (
-            Build.VERSION.SDK_INT <
-            Build.VERSION_CODES.P
-        ) {
-            return false
-        }
-        val keyguard =
-            getSystemService(
-                KeyguardManager::class.java
-            )
-        if (
-            keyguard
-                ?.isKeyguardSecure !=
-                true
-        ) {
-            return false
-        }
-
-        return if (
-            Build.VERSION.SDK_INT >=
-            Build.VERSION_CODES.Q
-        ) {
-            getSystemService(
-                BiometricManager::class.java
-            )
-                ?.canAuthenticate() ==
-                BiometricManager
-                    .BIOMETRIC_SUCCESS
-        } else {
-            packageManager
-                .hasSystemFeature(
-                    PackageManager
-                        .FEATURE_FINGERPRINT
-                )
-        }
-    }
+    private fun canUseBiometrics(): Boolean =
+        appLockManager.isBiometricUnlockEnabled() && StrongBiometrics.available(this)
 
     private fun requestBiometricUnlock() {
         if (!captureForeground || !appLocked || !::appLockManager.isInitialized ||
@@ -465,7 +430,7 @@ class MainActivity : ComponentActivity() {
         }
 
         val prompt =
-            BiometricPrompt.Builder(this)
+            StrongBiometrics.restrict(BiometricPrompt.Builder(this))
                 .setTitle(
                     "Unlock PesaTrack"
                 )

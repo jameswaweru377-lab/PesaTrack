@@ -1,5 +1,8 @@
 # PesaTrack Current State
 
+_Lock screen hardening (13 December 2026; Android CI and phone acceptance pending):_
+Biometric unlock, the Settings biometric toggle and backup-restore confirmation now share `security.StrongBiometrics`: on Android 11+ only strong (Class 3) biometrics are offered, so phones whose only biometric is a weaker face unlock use the app PIN or phone lock instead. On Android 13+ the recent-apps preview no longer shows a snapshot of PesaTrack. Deliberate screenshots of unlocked screens remain allowed as before. PIN rules, lockout timing and stored data are unchanged.
+
 _Selectable light themes (29 November 2026; Android CI and phone acceptance pending):_
 Settings > Appearance offers Sage & Ivory (default), Coffee & Cream, Rose & Blush, Ocean & Mist and Plum & Lilac. The choice persists locally and updates shared Compose theme tokens, card surfaces, gradients and in-app mark without a restart. The launcher remains the permanent brand. Semantic income, outgoing, transfer and warning colors, artwork, financial records and calculations are unchanged. Dark mode remains deferred.
 
