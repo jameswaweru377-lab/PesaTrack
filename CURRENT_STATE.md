@@ -1,5 +1,8 @@
 # PesaTrack Current State
 
+_Backup restore survives future database upgrades (13 December 2026; Android CI pending):_
+Restoring a backup from database schema 34–40 no longer depends on a hard-coded `currentSchema == 41` check. `BackupSchemaCompatibility` now records the tables each schema version added and upgrades any supported older backup to the current schema. A new JVM test fails if `PesaTrackDatabase.DATABASE_VERSION` is raised without describing the new version, so the next schema bump cannot silently make existing backups unrestorable. Backup format, encryption and restore behaviour for current backups are unchanged. Real-device restore of an older backup is still not verified.
+
 _Selectable light themes (29 November 2026; Android CI and phone acceptance pending):_
 Settings > Appearance offers Sage & Ivory (default), Coffee & Cream, Rose & Blush, Ocean & Mist and Plum & Lilac. The choice persists locally and updates shared Compose theme tokens, card surfaces, gradients and in-app mark without a restart. The launcher remains the permanent brand. Semantic income, outgoing, transfer and warning colors, artwork, financial records and calculations are unchanged. Dark mode remains deferred.
 
