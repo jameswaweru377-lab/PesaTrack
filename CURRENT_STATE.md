@@ -1,5 +1,7 @@
 # PesaTrack Current State
 
+> **Read first (13 December 2026).** Dark mode is switched off in code: `MainActivity` sets `useDark = false` and theme-mode changes are not wired. Entries below that mention dark-theme work or a System/Light/Dark choice describe code that does not currently run. Most entries also say "Android CI and phone acceptance pending"; treat any feature as unaccepted until its tracker Issue records device evidence.
+
 _Selectable light themes (29 November 2026; Android CI and phone acceptance pending):_
 Settings > Appearance offers Sage & Ivory (default), Coffee & Cream, Rose & Blush, Ocean & Mist and Plum & Lilac. The choice persists locally and updates shared Compose theme tokens, card surfaces, gradients and in-app mark without a restart. The launcher remains the permanent brand. Semantic income, outgoing, transfer and warning colors, artwork, financial records and calculations are unchanged. Dark mode remains deferred.
 
