@@ -143,7 +143,8 @@ fun MoneySetupScreen(
         val openingBalanceMinor = accountOpeningBalanceDraft
             .trim()
             .takeIf { it.isNotBlank() }
-            ?.let(::parseEditableMoneyMinor)
+            // An opening balance may be overdrawn, so a leading minus is allowed.
+            ?.let(com.kedevjimmy.pesatrack.domain.model.KesMoneyInput::parseSigned)
 
         if (
             accountOpeningBalanceDraft.isNotBlank() &&
