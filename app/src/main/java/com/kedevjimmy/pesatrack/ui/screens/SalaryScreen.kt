@@ -45,9 +45,7 @@ internal fun parseSalaryDate(text: String): Long? = runCatching {
     val format = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
     format.parse(text)?.time?.takeIf { format.format(it) == text }
 }.getOrNull()
-internal fun parseSalaryAmount(text: String): Long? = runCatching {
-    text.trim().replace(",", "").toBigDecimal().movePointRight(2).longValueExact().takeIf { it > 0 }
-}.getOrNull()
+internal fun parseSalaryAmount(text: String): Long? = com.kedevjimmy.pesatrack.domain.model.KesMoneyInput.parse(text)?.takeIf { it > 0 }
 
 @Composable
 fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPaycheckClick: (() -> Unit)? = null) {

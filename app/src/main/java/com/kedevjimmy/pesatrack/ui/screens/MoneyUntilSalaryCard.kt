@@ -343,9 +343,8 @@ private fun ForecastDetails(read: SalaryForecastRead) {
     result.excluded.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
 }
 
-private fun parseForecastBalance(input: String): Long? = runCatching {
-    input.trim().replace(",", "").toBigDecimal().movePointRight(2).longValueExact()
-}.getOrNull()
+/** A spendable balance may be overdrawn, so a leading minus is allowed here. */
+private fun parseForecastBalance(input: String): Long? = com.kedevjimmy.pesatrack.domain.model.KesMoneyInput.parseSigned(input)
 
 private fun forecastInputMoney(minor: Long): String =
     BigDecimal.valueOf(minor, 2).toPlainString()

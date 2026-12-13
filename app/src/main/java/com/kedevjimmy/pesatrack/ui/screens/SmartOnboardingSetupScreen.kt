@@ -2173,20 +2173,7 @@ private fun formatSetupAmountInput(
         .stripTrailingZeros()
         .toPlainString()
 
-private fun parseSetupMoneyMinor(
-    raw: String
-): Long? =
-    runCatching {
-        raw.replace(",", "")
-            .trim()
-            .toBigDecimal()
-            .movePointRight(2)
-            .setScale(
-                0,
-                java.math.RoundingMode.HALF_UP
-            )
-            .longValueExact()
-    }.getOrNull()
+private fun parseSetupMoneyMinor(raw: String): Long? = com.kedevjimmy.pesatrack.domain.model.KesMoneyInput.parse(raw)
 
 private fun formatSetupDate(
     epochMs: Long

@@ -104,7 +104,6 @@ import com.kedevjimmy.pesatrack.ui.components.PesaCard
 import com.kedevjimmy.pesatrack.ui.components.PesaTrackTopBar
 import com.kedevjimmy.pesatrack.ui.components.SmartInsightCard
 import java.text.NumberFormat
-import java.math.RoundingMode
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -1744,15 +1743,7 @@ private fun ManualSalaryEntryDialog(
     )
 }
 
-private fun parseHomeMoneyMinor(raw: String): Long? =
-    runCatching {
-        raw.replace(",", "")
-            .trim()
-            .toBigDecimal()
-            .movePointRight(2)
-            .setScale(0, RoundingMode.HALF_UP)
-            .longValueExact()
-    }.getOrNull()
+private fun parseHomeMoneyMinor(raw: String): Long? = com.kedevjimmy.pesatrack.domain.model.KesMoneyInput.parse(raw)
 
 private fun parseHomeDate(raw: String): Long? =
     runCatching {

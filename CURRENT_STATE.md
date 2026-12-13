@@ -1,5 +1,8 @@
 # PesaTrack Current State
 
+_Strict typed-amount reading (13 December 2026; Android CI and phone acceptance pending):_
+Budget, Home cash/balance, salary, saving-goal, money-until-salary, onboarding salary and Money setup amount fields now read input through one rule, `domain.model.KesMoneyInput`. Negative signs (except an overdrawn spendable balance), exponents such as `1e3`, spaces, currency words and a third decimal place are refused with the field's existing error instead of being guessed or rounded. Commas are treated as display grouping. Saved amounts, statement and SMS parsing are unchanged.
+
 _Selectable light themes (29 November 2026; Android CI and phone acceptance pending):_
 Settings > Appearance offers Sage & Ivory (default), Coffee & Cream, Rose & Blush, Ocean & Mist and Plum & Lilac. The choice persists locally and updates shared Compose theme tokens, card surfaces, gradients and in-app mark without a restart. The launcher remains the permanent brand. Semantic income, outgoing, transfer and warning colors, artwork, financial records and calculations are unchanged. Dark mode remains deferred.
 
