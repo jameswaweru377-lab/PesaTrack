@@ -135,7 +135,7 @@ private fun readStatement(c:Context,uri:Uri):String {
      selected[i]=!p.duplicate&&!p.possibleMatch
     }
    }
-  }catch(e:CancellationException){throw e}catch(e:Exception){dateError=e.message ?: "Could not check entries."}
+  }catch(e:CancellationException){throw e}catch(e:Exception){dateError=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "Could not check entries.")}
   finally {if(preparing==source)preparing=null}
  }
  suspend fun inspectUnfamiliarPdf(uri: Uri, password: String, target: String, token: Long) {
@@ -210,7 +210,7 @@ private fun readStatement(c:Context,uri:Uri):String {
    catch(e:StatementPdfOpeningPasswordRequiredException){
     sourcePdfUri=uri;sourcePdfProviderKey=providerKey;pdfPasswordWrong=password.isNotEmpty()
    }
-   catch(e:Exception){error=e.message ?: "The PDF did not pass verification. No statement records were saved."}
+   catch(e:Exception){error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "The PDF did not pass verification. No statement records were saved.")}
    finally{reading=false}
   }
  }
@@ -230,7 +230,7 @@ private fun readStatement(c:Context,uri:Uri):String {
    scope.launch {
     try{rows=withContext(Dispatchers.IO){StatementCsv.parse(readStatement(c,uri),TimeZone.getTimeZone(zoneId))}}
     catch(e:CancellationException){throw e}
-    catch(e:Exception){error=e.message ?: "Could not read this CSV. Check its format."}
+    catch(e:Exception){error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "Could not read this CSV. Check its format.")}
     finally{reading=false}
    }
   }
@@ -421,7 +421,7 @@ private fun readStatement(c:Context,uri:Uri):String {
          onChanged();onDismiss()
          if(!statementOnly) onOpenStatements?.invoke()
         }catch(e:CancellationException){throw e}
-        catch(e:Exception){error=e.message ?: "Statement Activity save failed. No ledger entries changed."}
+        catch(e:Exception){error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "Statement Activity save failed. No ledger entries changed.")}
         finally{importing=false}
        }
       },modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
@@ -441,7 +441,7 @@ private fun readStatement(c:Context,uri:Uri):String {
         rows=activityRows
         done="Review verified cash movements below. They will remain unclassified until you confirm them in Activity."
        } catch(e:Exception) {
-        error=e.message ?: "These PDF rows could not be prepared for Activity review."
+        error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "These PDF rows could not be prepared for Activity review.")
        }
       },
       modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)
@@ -514,7 +514,7 @@ private fun readStatement(c:Context,uri:Uri):String {
         onChanged();onDismiss()
         if(!statementOnly) onOpenStatements?.invoke()
        }catch(e:CancellationException){throw e}
-       catch(e:Exception){error=e.message ?: "Could not save this bank statement."}
+       catch(e:Exception){error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "Could not save this bank statement.")}
        finally{importing=false}
       }
      },modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {Text("Save to Statements")}
@@ -555,7 +555,7 @@ private fun readStatement(c:Context,uri:Uri):String {
       store.importRows(source.accountId,StatementImportDates.requireReviewed(source,reviewed,chosen),expectedAccountType)
      }
       onChanged();done="Added $count entries. Confirm them in Activity.";rows=emptyList();activityRowsRequireAccountType=null;previewSource=null;dateResult=null;preview=emptyList();selected.clear()
-    }catch(e:CancellationException){throw e}catch(e:Exception){error=e.message ?: "Could not finish import. Check Activity before retrying."}finally{importing=false}}
+    }catch(e:CancellationException){throw e}catch(e:Exception){error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "Could not finish import. Check Activity before retrying.")}finally{importing=false}}
      },enabled=!busy&&dateError==null&&previewSource==selection&&selected.values.any{it}&&
       (activityRowsRequireAccountType==null||accounts.any{it.id==selection.accountId&&it.type==activityRowsRequireAccountType}),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("Import ${selected.values.count{it}} entries")}}
    items(preview.size,key={it}){i->

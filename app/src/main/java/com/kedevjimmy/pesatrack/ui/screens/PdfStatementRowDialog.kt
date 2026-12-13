@@ -28,6 +28,6 @@ import java.util.TimeZone
         error?.let {Text(it,color=MaterialTheme.colorScheme.error)}
     }},dismissButton={TextButton(onClick=onDismiss){Text("Cancel")}},confirmButton={TextButton(onClick={
         try {onSave(PdfStatementReview.correct(date,description,amount,reference,TimeZone.getTimeZone(zoneId)))}
-        catch(e: IllegalArgumentException){error=e.message ?: "Check the entry."}
+        catch(e: IllegalArgumentException){error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "Check the entry.")}
     }){Text("Apply correction")}})
 }

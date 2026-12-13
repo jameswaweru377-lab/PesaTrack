@@ -257,7 +257,7 @@ fun BudgetScreen(
                                 } catch (cancelled: CancellationException) {
                                     throw cancelled
                                 } catch (failure: Exception) {
-                                    error = failure.message ?: "Could not add category. Try again."
+                                    error = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Could not add category. Try again.")
                                 } finally { saving = false }
                             }
                         }

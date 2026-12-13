@@ -602,8 +602,7 @@ internal fun VoicePlanningAssistantSheet(
                                 failure: Exception
                             ) {
                                 error =
-                                    failure.message
-                                        ?: "Couldn't add this yet."
+                                    com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Couldn't add this yet.")
                             } finally {
                                 saving = false
                             }

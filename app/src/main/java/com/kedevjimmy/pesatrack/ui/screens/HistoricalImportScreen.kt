@@ -152,7 +152,7 @@ fun HistoricalImportScreen(
                             if (!SmsAccessConsentStore.hasConsent(context)) "SMS consent is off. Accept the disclosure before importing history."
                             else "Android did not allow PesaTrack to read the SMS inbox on this installation."
                         else ->
-                            it.message ?: "Historical import could not be completed."
+                            com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(it, "Historical import could not be completed.")
                     }
                 }
                 executor.shutdown()

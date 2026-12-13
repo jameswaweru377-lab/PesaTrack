@@ -361,8 +361,7 @@ fun AppLockSettingsSheet(
                         onDismiss()
                     }.onFailure {
                         error =
-                            it.message
-                                ?: "Could not update app lock."
+                            com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(it, "Could not update app lock.")
                     }
                 },
                 modifier =

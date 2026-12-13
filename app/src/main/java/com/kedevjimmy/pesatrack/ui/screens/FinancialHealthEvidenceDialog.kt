@@ -67,7 +67,7 @@ internal fun FinancialHealthEvidenceDialog(
             Button(onClick={
                 runCatching { store.save(reserve,essentials,requiredDebt) }
                     .onSuccess { onSaved() }
-                    .onFailure { error=it.message ?: "Could not save the details." }
+                    .onFailure { error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(it, "Could not save the details.") }
             }) { Text("Save locally") }
         },
         dismissButton={TextButton(onClick=onDismiss){Text("Cancel")}}
