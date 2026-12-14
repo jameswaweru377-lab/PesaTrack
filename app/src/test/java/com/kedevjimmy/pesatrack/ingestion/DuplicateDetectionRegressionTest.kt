@@ -36,12 +36,30 @@ class DuplicateDetectionRegressionTest {
 
     @Before fun setup() {
         context = RuntimeEnvironment.getApplication()
-        PesaTrackDatabase.resetForTests()
-        context.deleteDatabase("pesatrack.db")
+        resetLedger()
     }
 
-    @After fun cleanup() {
+    @After fun cleanup() = resetLedger()
+
+    /** Each test gets a fresh Application, so cached stores must not keep the previous database. */
+    private fun resetLedger() {
         PesaTrackDatabase.resetForTests()
+        for (name in listOf(
+            "data.local.TransactionStore", "data.local.AccountStore", "data.local.FinancialUnderstandingStore",
+            "data.local.PayCycleStore", "data.local.PaydaySnapshotStore", "data.local.RuleStore",
+            "data.local.CategoryStore", "data.local.DebtStore", "data.local.BudgetStore",
+            "data.local.RecurringPatternStore", "data.local.RelationshipReviewStore",
+            "data.local.PersonalLearningStore", "data.local.IdentityGraphStore",
+            "data.local.TransactionAnnotationStore", "data.local.InvestmentStore",
+            "data.local.CycleProtectionStore", "data.local.SavingGoalMetadataStore",
+            "ingestion.FinancialMessageIngestionCoordinator", "ingestion.MessageLabStore",
+            "ingestion.FinancialIngestionDiagnosticsStore"
+        )) {
+            runCatching {
+                Class.forName("com.kedevjimmy.pesatrack.$name").getDeclaredField("instance")
+                    .apply { isAccessible = true }.set(null, null)
+            }
+        }
         context.deleteDatabase("pesatrack.db")
     }
 
