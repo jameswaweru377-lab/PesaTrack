@@ -67,6 +67,7 @@ fun AppScaffold(
     showTopBar: Boolean = true,
     useHomeHeader: Boolean = false,
     useBrownHome: Boolean = false,
+    headerAction: @Composable RowScope.() -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
     var toolsOpen by remember { mutableStateOf(false) }
@@ -92,7 +93,7 @@ fun AppScaffold(
                         .statusBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 6.dp)
                 ) {
-                    currentTab?.let { BrownCompactTabTitle(it.label) }
+                    currentTab?.let { BrownCompactTabTitle(it.label, actions = headerAction) }
                 }
             }
         },

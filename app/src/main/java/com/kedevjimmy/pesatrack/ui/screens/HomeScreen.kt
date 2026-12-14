@@ -244,10 +244,12 @@ fun HomeScreen(
     onGoalsClick: () -> Unit = {},
     onBudgetClick: () -> Unit = {},
     onReportsClick: () -> Unit = {},
-    stateCache: HomeScreenCache? = null
+    stateCache: HomeScreenCache? = null,
+    onWellness: () -> Unit = onReportsClick
 ) {
     var addingEntry by remember { mutableStateOf(false) }
-    var balancesHidden by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var balancesHidden by balanceMaskState()
+    var addBalanceId by remember { mutableStateOf<String?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val cycleStore = remember { PayCycleStore.get(context) }
     val transactionStore = remember { TransactionStore.get(context) }
@@ -866,12 +868,11 @@ fun HomeScreen(
     }
 
     if (!homeLoaded) {
-        // Do not flash the retired greeting/card before trusted data is ready.
-        // A replacement loading treatment can be added once it is approved.
         Box(
             Modifier.fillMaxSize().padding(scaffoldPadding)
                 .sageAppBackground(MaterialTheme.colorScheme.background)
         ) {
+            if (!homeError) OverviewPlaceholder("Loading Home")
             if (homeError) {
                 Column(Modifier.align(Alignment.Center).padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1020,6 +1021,7 @@ fun HomeScreen(
         else null
     val priorActivity = if(finishedMonthOffset == selectedHomeMonthOffset)
         priorAlignedSnapshot else null
+    addBalanceId?.let { id -> AccountBalanceCheckSheet(id) { addBalanceId = null } }
     if (addingEntry) ManualEntrySheet(onDismiss = { addingEntry = false }, onChanged = { refresh() })
     val selectedMoneyIn = chosenActivity?.summary?.incomeMinor
     val selectedSpending = chosenActivity?.summary?.let { summary ->
@@ -1288,11 +1290,12 @@ fun HomeScreen(
             ))
         }
     }.sortedWith(compareBy<ReferenceUpcomingEntry> { !it.isSalary })
+    val hiddenSections = hiddenHomeSections()
     LazyColumn(
         modifier = Modifier.padding(scaffoldPadding)
             .sageAppBackground(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (homeError) item(key = "reference-error") {
             Text("Showing the most recently saved money data.",
@@ -1321,28 +1324,34 @@ fun HomeScreen(
                 onReview = onAttentionClick
             )
         }
-        item(key = "brown-accounts") {
+        if (HomeSection.ACCOUNTS.name !in hiddenSections) item(key = "brown-accounts") {
             BrownHomeAccounts(visibleAccountGroups, accountBalanceSnapshots,
-                ::formatMoney, onAccountsClick, balancesHidden)
+                ::formatMoney, onAccountsClick, balancesHidden) { addBalanceId = it }
         }
-        item(key = "brown-recent") {
+        if (HomeSection.RECENT.name !in hiddenSections) item(key = "brown-recent") {
             BrownHomeRecent(monthTransactions, ::formatMoney,
                 onTransactionClick, onActivityClick)
         }
         item(key = "home-debts") {
             TextButton(onClick = onDebtsClick) { Text("Debts and repayments  ›") }
         }
-        item(key = "brown-upcoming") {
+        if (HomeSection.UPCOMING.name !in hiddenSections) item(key = "brown-upcoming") {
             BrownHomeUpcoming(upcomingReferenceItems, onPlanClick,
                 onBillsClick, onSalaryClick)
         }
-        item(key = "brown-monthly-snapshot") {
+        if (HomeSection.MONTH.name !in hiddenSections) item(key = "brown-monthly-snapshot") {
             BrownHomeMonthlySnapshot(homeSummary.monthLabel,
                 selectedSpending?.let(::formatMoney) ?: "Unavailable",
                 onReportsClick, onMonth = { showHomeMonthPicker = true })
         }
-        item(key = "brown-financial-insights") {
+        if (HomeSection.INSIGHTS.name !in hiddenSections) item(key = "brown-financial-insights") {
             BrownHomeFinancialInsight(financialHealth.actions, trustedRows, onReportsClick)
+        }
+        if (HomeSection.WELLNESS.name !in hiddenSections) item(key = "money-wellness") {
+            val signals = remember(stateCache, ledgerUpdateState.revision, homeLoading) {
+                profileFinancialSignals(context, stateCache, ledgerUpdateState.revision)
+            }
+            ProfileNairobiWellnessFeature(presentProfileMoneyHabits(signals), onWellness)
         }
         item(key = "annual-accounting-evidence") {
             SharedAccountingEvidenceNotice(selectedCalendar.get(Calendar.YEAR),

@@ -109,6 +109,7 @@ internal data class AccountBalancePresentation(
 class AccountsScreenCache {
     internal var presentations: List<AccountBalancePresentation> = emptyList()
     internal var archivedAccounts: List<MoneyAccount> = emptyList()
+    internal var evidence = emptyList<com.kedevjimmy.pesatrack.data.local.PaydayAccountSnapshot>()
     internal var balanceSummary = VerifiedAccountBalanceSummary(null, 0, 0)
     internal var debts: List<DebtAccountSnapshot> = emptyList()
     internal var revision: Long = -1L
@@ -133,7 +134,8 @@ fun AccountsScreen(
     debtStateCache: DebtsScreenCache? = null,
     onDiscoverReceivables: (() -> Unit)? = null
 ) {
-    var amountsHidden by rememberSaveable { mutableStateOf(false) }
+    var amountsHidden by balanceMaskState()
+    var breakdown by remember { mutableStateOf(false) }
     var balanceDialogAccountId by rememberSaveable { mutableStateOf<String?>(null) }
     var showInvestmentPositions by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -198,6 +200,7 @@ fun AccountsScreen(
         }
 
     var archivedAccounts by remember { mutableStateOf(initialCache?.archivedAccounts.orEmpty()) }
+    var evidence by remember { mutableStateOf(initialCache?.evidence.orEmpty()) }
     var balanceSummary by remember {
         mutableStateOf(initialCache?.balanceSummary ?: VerifiedAccountBalanceSummary(null, 0, 0))
     }
@@ -221,7 +224,7 @@ fun AccountsScreen(
         accountsError = false
         val refreshStarted = android.os.SystemClock.elapsedRealtime()
         try {
-        val (loadedPresentations, loadedArchived, loadedSummary) =
+        val (loadedPresentations, loadedArchived, loadedBalances) =
             withContext(Dispatchers.IO) {
                 val accounts = traceFinancialRead("accounts.accountList") {
                     accountStore.listAccounts(enabledOnly = true)
@@ -262,8 +265,11 @@ fun AccountsScreen(
                                 }
                     )
                 }
-                Triple(accountPresentations, hidden, accountVerifiedBalanceSummary(allSnapshots.values))
+                Triple(accountPresentations, hidden, accountVerifiedBalanceSummary(allSnapshots.values) to allSnapshots.values.toList())
             }
+        val (loadedSummary, loadedEvidence) = loadedBalances
+        evidence = loadedEvidence
+        stateCache?.evidence = loadedEvidence
         presentations = loadedPresentations
         archivedAccounts = loadedArchived
         balanceSummary = loadedSummary
@@ -281,7 +287,8 @@ fun AccountsScreen(
         } finally { accountsLoading = false }
     }
     if (!accountsLoaded) {
-        FinancialReadStatus(scaffoldPadding, "Accounts", accountsLoading, accountsError) { accountsRetry++ }
+        if (accountsLoading && !accountsError) Box(Modifier.padding(scaffoldPadding)) { OverviewPlaceholder("Loading accounts") }
+        else FinancialReadStatus(scaffoldPadding, "Accounts", accountsLoading, accountsError) { accountsRetry++ }
         return
     }
     if (showInvestmentPositions) {
@@ -311,9 +318,13 @@ fun AccountsScreen(
                 FinancialReadBanner("Accounts", false, true) { accountsRetry++ }
             }
         }
-        item { ApprovedBalanceHero(balanceSummary, amountsHidden) {
-            amountsHidden = !amountsHidden
-        } }
+        item {
+            Box(Modifier.padding(horizontal = 16.dp)) {
+                ApprovedBalanceHero(balanceSummary, amountsHidden, { breakdown = true }) {
+                    amountsHidden = !amountsHidden
+                }
+            }
+        }
         if (visible.isEmpty()) item {
             Box(Modifier.padding(horizontal = 16.dp)) { PesaCard { Column(Modifier.padding(16.dp)) {
                 Text("No confirmed accounts here yet", style = MaterialTheme.typography.titleMedium)
@@ -345,6 +356,7 @@ fun AccountsScreen(
             ApprovedAccountActivity(recentAccountActivity, accountNames, amountsHidden)
         } }
     }
+    if (breakdown) BalanceOverview(balanceSummary, evidence, archivedAccounts.map { it.name }, amountsHidden) { breakdown = false }
     balanceDialogAccountId?.let { accountId ->
         AccountBalanceCheckSheet(accountId) { balanceDialogAccountId = null }
     }

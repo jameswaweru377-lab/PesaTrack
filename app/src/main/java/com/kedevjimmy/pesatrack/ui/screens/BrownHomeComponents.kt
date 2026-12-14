@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -45,7 +46,7 @@ internal fun brownHomeBalanceSubtitle(partial: Boolean): String =
 internal fun BrownHomeHero(available: String, onAccounts: () -> Unit, partial: Boolean,
     hidden: Boolean, onToggle: () -> Unit) {
     SageBalanceCard("Available money", available, brownHomeBalanceSubtitle(partial),
-        R.drawable.profile_default_nairobi_cover, hidden, onToggle, onAccounts)
+        R.drawable.ivory_skyline, hidden, onToggle, onAccounts)
 }
 
 private data class BrownShortcut(val label: String, val icon: ImageVector)
@@ -56,10 +57,10 @@ internal fun BrownHomeShortcuts(
 ) {
     val p = homeColors()
     val shortcuts = listOf(
-        BrownShortcut("Add", Icons.Rounded.Add),
-        BrownShortcut("Budgets", Icons.Rounded.PieChartOutline),
-        BrownShortcut("Goals", Icons.Rounded.TrackChanges),
-        BrownShortcut("Reports", Icons.Rounded.Assessment)
+        BrownShortcut("Add", Icons.Outlined.Add),
+        BrownShortcut("Budgets", Icons.Outlined.PieChart),
+        BrownShortcut("Goals", Icons.Outlined.TrackChanges),
+        BrownShortcut("Reports", Icons.Outlined.Assessment)
     )
     val actions = listOf(onAdd, onBudgets, onGoals, onReports)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
@@ -68,7 +69,7 @@ internal fun BrownHomeShortcuts(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Surface(Modifier.size(48.dp), shape = CircleShape,
-                    color = p.cream) {
+                    color = if (p.canvas == PremiumVisualTokens.darkCanvas) p.cream else PremiumVisualTokens.sage.copy(alpha = .75f)) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(shortcut.icon, null, Modifier.size(24.dp), tint = p.coffee)
                     }
@@ -84,7 +85,7 @@ internal fun BrownHomeSectionTitle(title: String, action: String, onAction: () -
     val p = homeColors()
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp),
         verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f), color = p.ink, fontSize = 20.sp,
+        Text(title, Modifier.weight(1f), color = p.ink, fontSize = 18.sp,
             fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp)
         Row(Modifier.heightIn(min = 48.dp).clickable(onClick = onAction),
             verticalAlignment = Alignment.CenterVertically,
@@ -103,7 +104,7 @@ internal fun trustedBrownHomeBalance(
 @Composable
 internal fun BrownHomeAccounts(
     groups: List<TrackedAccountGroup>, balances: List<PaydayAccountSnapshot>,
-    money: (Long) -> String, onAccounts: () -> Unit, hidden: Boolean
+    money: (Long) -> String, onAccounts: () -> Unit, hidden: Boolean, onAddBalance: (String) -> Unit
 ) {
     val p = homeColors()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -115,11 +116,16 @@ internal fun BrownHomeAccounts(
         } else {
             Surface(shape = RoundedCornerShape(16.dp), color = p.white) {
                 Column {
-                    groups.take(3).forEachIndexed { index, group ->
+                    groups.take(2).forEachIndexed { index, group ->
                         if (index > 0) HorizontalDivider(color = p.outline.copy(alpha = .5f))
+                        val amount = trustedBrownHomeBalance(group, balances)
+                        val id = group.accountIds.singleOrNull()
+                        val add = !hidden && id != null && amount == null
                         BrownAccountTile(group.displayName,
-                            if (hidden) "••••••" else trustedBrownHomeBalance(group, balances)?.let(money)
-                                ?: "Balance unavailable", Modifier.fillMaxWidth(), onAccounts)
+                            if (hidden) "••••••" else amount?.let(money) ?: if (add) "Add balance" else "Review balances",
+                            Modifier.fillMaxWidth()) {
+                            if (add && id != null) onAddBalance(id) else onAccounts()
+                        }
                     }
                 }
             }
@@ -132,7 +138,7 @@ private fun BrownAccountTile(name: String, balance: String,
     modifier: Modifier, onClick: () -> Unit
 ) {
     val p = homeColors()
-    Row(modifier.heightIn(min = 56.dp).clickable(onClick = onClick).padding(12.dp),
+    Row(modifier.heightIn(min = 48.dp).clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         AccountProviderMark(name, Modifier.size(32.dp))
         Text(name, Modifier.weight(1f), color = p.ink, fontWeight = FontWeight.Medium)
@@ -193,12 +199,12 @@ internal fun BrownHomeMonthlySnapshot(
         SageHeroArtwork(R.drawable.transaction_hero_fees)
         Column(Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("MONTHLY SNAPSHOT", color = BrownHomePalette.coffee, fontSize = 10.sp,
+            Text("MONTHLY SNAPSHOT", color = p.coffee, fontSize = 10.sp,
                 fontWeight = FontWeight.Bold, letterSpacing = .4.sp)
-            Text("${month.substringBefore(' ')} spending", color = BrownHomePalette.ink,
+            Text("${month.substringBefore(' ')} spending", color = p.ink,
                 fontFamily = FontFamily.SansSerif, fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text("$spending including fees", color = BrownHomePalette.ink, fontSize = 12.sp,
+            Text("$spending including fees", color = p.ink, fontSize = 12.sp,
                 fontWeight = FontWeight.Medium)
             Box(Modifier.heightIn(min = 48.dp).clickable(onClick = onReports),
                 contentAlignment = Alignment.CenterStart) {
@@ -290,11 +296,11 @@ internal fun BrownHomeRecent(
 internal fun BrownHomeReviewStatus(pending: Int?, onReview: () -> Unit) {
     val p = homeColors()
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        .clip(RoundedCornerShape(12.dp)).background(if ((pending ?: 0) > 0) p.attention.copy(alpha = .13f) else p.cream)
+        .clip(RoundedCornerShape(12.dp)).background(if ((pending ?: 0) > 0) if (p.canvas == PremiumVisualTokens.darkCanvas) p.attention.copy(alpha = .18f) else PremiumVisualTokens.gold.copy(alpha = .65f) else p.cream)
         .clickable(onClick = onReview).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(if (pending != null && pending > 0) Icons.Rounded.NotificationsActive
+        Icon(if (pending != null && pending > 0) Icons.Outlined.FactCheck
              else Icons.Rounded.CheckCircleOutline, null, Modifier.size(21.dp), tint = p.coffee)
         Text(homeQuickReviewTitle(pending), Modifier.weight(1f),
             color = p.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)

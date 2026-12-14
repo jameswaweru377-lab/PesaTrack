@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -119,9 +120,8 @@ internal fun BrownCompactTabTitle(
             modifier = Modifier.size(PesaDesignTokens.compactWordmarkLogoSize)
                 .clip(RoundedCornerShape(PesaDesignTokens.iconRadius))
         )
-        Box(Modifier.width(1.dp).height(24.dp).background(palette.outline))
         Text(title, Modifier.weight(1f), color = palette.ink,
-            style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.SemiBold)
+            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         actions()
     }
 }
@@ -134,8 +134,10 @@ internal fun BrownHomeBottomBar(
 ) {
     val p = MaterialTheme.colorScheme
     Surface(color = p.surface, shadowElevation = 4.dp,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)) {
-        Row(Modifier.fillMaxWidth().height(76.dp).padding(horizontal = 8.dp),
+        shape = androidx.compose.ui.graphics.RectangleShape) {
+        Column {
+        HorizontalDivider(color = p.outlineVariant)
+        Row(Modifier.fillMaxWidth().height(PesaDesignTokens.bottomBarHeight).padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically) {
             BrownNavTab(MainTab.HOME, currentTab, "Home", Icons.Rounded.Home,
                 Modifier.weight(1f)) { onSelected(MainTab.HOME) }
@@ -145,8 +147,9 @@ internal fun BrownHomeBottomBar(
                 Modifier.weight(1f)) { onSelected(MainTab.PLAN) }
             BrownNavTab(MainTab.ACCOUNTS, currentTab, "Accounts", Icons.Rounded.AccountBalanceWallet,
                 Modifier.weight(1f)) { onSelected(MainTab.ACCOUNTS) }
-            BrownNavTab(MainTab.MORE, currentTab, "Profile", Icons.Rounded.PersonOutline,
+            BrownNavTab(MainTab.MORE, currentTab, "Profile", Icons.Rounded.Person,
                 Modifier.weight(1f), onProfile)
+        }
         }
     }
 }
@@ -161,14 +164,27 @@ private fun BrownNavTab(
     onClick: () -> Unit
 ) {
     val selected = current == tab
+    val view = androidx.compose.ui.platform.LocalView.current
     val p = MaterialTheme.colorScheme
-    Column(modifier.fillMaxHeight().selectable(selected, role = Role.Tab, onClick = onClick),
+    val indicator by androidx.compose.animation.animateColorAsState(
+        if (selected) p.primaryContainer else Color.Transparent, label = "Selected tab")
+    Column(modifier.fillMaxHeight().selectable(selected, role = Role.Tab, onClick = {
+        if (!selected) view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+        onClick()
+    }),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center) {
-        Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp))
-            .background(if (selected) p.primaryContainer else Color.Transparent),
+        Box(Modifier.width(56.dp).height(32.dp).clip(CircleShape)
+            .background(indicator),
             contentAlignment = Alignment.Center) {
-            Icon(icon, label, Modifier.size(23.dp),
+            val shown = if (selected) icon else when (tab) {
+                MainTab.HOME -> Icons.Outlined.Home
+                MainTab.ACTIVITY -> Icons.Outlined.FormatListBulleted
+                MainTab.PLAN -> Icons.Outlined.CalendarMonth
+                MainTab.ACCOUNTS -> Icons.Outlined.AccountBalanceWallet
+                else -> Icons.Outlined.Person
+            }
+            Icon(shown, null, Modifier.size(24.dp),
                 tint = if (selected) p.primary else p.onBackground)
         }
         Text(label, color = if (selected) p.primary else p.onBackground, fontSize = 11.sp,

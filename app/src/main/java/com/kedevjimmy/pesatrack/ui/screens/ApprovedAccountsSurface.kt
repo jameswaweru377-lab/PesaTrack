@@ -67,15 +67,15 @@ internal fun compactAccountLabel(raw: String): String = raw
 
 @Composable
 internal fun ApprovedBalanceHero(
-    summary: VerifiedAccountBalanceSummary, hidden: Boolean, onToggleHidden: () -> Unit
+    summary: VerifiedAccountBalanceSummary, hidden: Boolean, onBreakdown: () -> Unit, onToggleHidden: () -> Unit
 ) {
     SageBalanceCard(
         title = if (summary.complete) "Total across accounts" else "Recorded balances",
         amount = summary.totalMinor?.let(::formatKesAmount) ?: "Unavailable",
         caption = if (summary.complete) "Balances from ${summary.accountCount} accounts"
             else "${summary.recordedCount} of ${summary.accountCount} balances recorded · estimates excluded",
-        artwork = R.drawable.transaction_hero_transfer,
-        hidden = hidden, onToggle = onToggleHidden
+        artwork = R.drawable.ivory_bank,
+        hidden = hidden, onToggle = onToggleHidden, onBreakdown = onBreakdown
     )
 }
 
@@ -113,7 +113,12 @@ internal fun ApprovedAccountsList(lines: List<AccountDisplayLine>, savings: List
                             else line.accountId?.let { onAccountClick?.invoke(it) }
                         })
                     if (line.name.contains("M-Pesa", true) && savings.isNotEmpty() && expanded)
-                        AccountSavingsBranches(savings, hidden, onAccountClick)
+                        Column {
+                            line.accountId?.let { id ->
+                                TextButton(onClick = { onAccountClick?.invoke(id) }) { Text("View M-Pesa details") }
+                            }
+                            AccountSavingsBranches(savings, hidden, onAccountClick)
+                        }
                 }
                 if (!hasMpesa) savings.forEach { line ->
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant
@@ -136,21 +141,22 @@ private fun AccountMainRow(line: AccountDisplayLine, hidden: Boolean, expandable
     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically) {
         AccountProviderMark(line.name, Modifier.size(40.dp))
-        Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(Modifier.weight(1f).padding(horizontal = 8.dp, vertical = 8.dp)) {
             Text(compactAccountLabel(line.name), style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
-            val value = if (hidden) "••••" else line.balanceMinor?.let {
-                if (line.quality == com.kedevjimmy.pesatrack.data.local.PaydayBalanceQuality.RECONSTRUCTED)
-                    "Est. ${formatKesAmount(it)}" else formatKesAmount(it)
-            } ?: "Balance unavailable"
-            Text(value, style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (!hidden) evidenceTime(line.observedAt)?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
-        if (onBalanceClick != null) IconButton(onClick = onBalanceClick,
-            modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Rounded.Edit, contentDescription = "Enter ${line.name} balance",
-                modifier = Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+        if (!hidden && line.balanceMinor == null && onBalanceClick != null) {
+            TextButton(onClick = onBalanceClick) { Text("Add balance") }
+        } else {
+            val amount = if (hidden) "••••" else line.balanceMinor?.let {
+                if (line.quality == com.kedevjimmy.pesatrack.data.local.PaydayBalanceQuality.RECONSTRUCTED)
+                    "Est. "+formatKesAmount(it) else formatKesAmount(it)
+            } ?: "Unavailable"
+            Text(amount, Modifier.weight(1f, fill = false), textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
         }
         Icon(if (expandable) {
             if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore
@@ -189,7 +195,10 @@ private fun AccountSavingsBranches(savings: List<AccountDisplayLine>, hidden: Bo
                     Text(child.name, Modifier.weight(1f).padding(start = 10.dp),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(if (hidden) "••••" else child.balanceMinor?.let(::formatKesAmount) ?: "—",
+                    Text(if (hidden) "••••" else child.balanceMinor?.let { amount ->
+                        if (child.quality == com.kedevjimmy.pesatrack.data.local.PaydayBalanceQuality.RECONSTRUCTED)
+                            "Est. "+formatKesAmount(amount) else formatKesAmount(amount)
+                    } ?: "Unavailable",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary)
                 }
             }
@@ -212,8 +221,6 @@ internal fun ApprovedInvestmentEntry(positions: List<ObservedInvestmentPosition>
                 Text(if (positions.isEmpty()) "Shares & investments" else "Investment portfolio",
                     modifier = Modifier.weight(1f), color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text("View portfolio", color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium)
                 Icon(Icons.Rounded.ChevronRight, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
             }
         }

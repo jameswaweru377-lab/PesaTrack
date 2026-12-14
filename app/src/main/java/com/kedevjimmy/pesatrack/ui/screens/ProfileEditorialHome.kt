@@ -40,7 +40,6 @@ internal fun ProfileEditorialHome(
     back: () -> Unit,
     name: String,
     avatar: String,
-    moneyHabits: ProfileMoneyHabitsPresentation,
     personal: () -> Unit,
     payCycle: () -> Unit,
     statements: () -> Unit,
@@ -48,7 +47,6 @@ internal fun ProfileEditorialHome(
     reports: () -> Unit,
     settings: () -> Unit,
     privacy: () -> Unit,
-    onMoneyHabits: () -> Unit,
     security: () -> Unit = settings,
     backup: () -> Unit = settings,
     appearance: () -> Unit = settings
@@ -62,9 +60,6 @@ internal fun ProfileEditorialHome(
             ProfileMoneyWorkspace(statements, imports, reports, payCycle)
             ProfileSettingsEntry(settings, security, backup, appearance)
             Box(Modifier.padding(horizontal = 16.dp)) { ProfileDevicePrivacy(privacy) }
-            Box(Modifier.padding(horizontal = 16.dp)) {
-                ProfileNairobiWellnessFeature(moneyHabits, onMoneyHabits)
-            }
             ProfileEditorialFooter()
             Spacer(Modifier.height(16.dp))
         }
@@ -109,12 +104,12 @@ internal fun ProfileNairobiWellnessFeature(
             ) {
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.BarChart, null, tint = C.coffee,
+                    Icon(Icons.Rounded.BarChart, null, tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp))
                     Text("Review insights", modifier = Modifier.padding(horizontal = 8.dp),
-                        color = C.ink, fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer, fontSize = 12.sp,
                         fontWeight = FontWeight.Bold)
-                    Icon(Icons.Rounded.ChevronRight, null, tint = C.coffee,
+                    Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp))
                 }
             }
@@ -124,28 +119,21 @@ internal fun ProfileNairobiWellnessFeature(
 
 @Composable
 private fun ProfileDevicePrivacy(onClick: () -> Unit) {
-    val night = MaterialTheme.colorScheme.background == com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens.darkCanvas
-    Surface(
-        shape = RoundedCornerShape(PesaDesignTokens.innerRadius),
-        color = MaterialTheme.colorScheme.surfaceVariant
-    ) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Outlined.VerifiedUser, null, tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(28.dp))
-            Box(Modifier.width(1.dp).height(32.dp)
-                .background(MaterialTheme.colorScheme.primary.copy(alpha = .28f)))
-            Column(Modifier.weight(1f)) {
-                Text("Only on this device", fontSize = 16.sp,
-                    fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                Text("Your personal details stay on this phone",
-                    fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val expanded = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    Surface(shape = RoundedCornerShape(PesaDesignTokens.innerRadius),
+        color = MaterialTheme.colorScheme.surfaceVariant) {
+        Column {
+            Row(Modifier.fillMaxWidth().clickable { expanded.value = !expanded.value }.padding(16.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(Icons.Outlined.VerifiedUser, null)
+                Text("Stored on this device", Modifier.weight(1f), fontWeight = FontWeight.Medium)
+                Icon(if (expanded.value) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    if (expanded.value) "Collapse privacy" else "Expand privacy")
             }
-            Button(onClick = onClick, shape = CircleShape,
-                colors = ButtonDefaults.buttonColors(containerColor = if (night) MaterialTheme.colorScheme.primary else C.ink,
-                    contentColor = if (night) MaterialTheme.colorScheme.onPrimary else Color.White), contentPadding = PaddingValues(horizontal = 12.dp)) {
-                Text("Privacy", fontSize = 12.sp)
-                Icon(Icons.Rounded.ChevronRight, null, modifier = Modifier.size(16.dp))
+            if (expanded.value) {
+                Text("Your records stay on this phone. Protect any files you export.",
+                    Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = onClick, modifier = Modifier.padding(horizontal = 8.dp)) { Text("Privacy & data") }
             }
         }
     }
@@ -162,7 +150,7 @@ private fun ProfileEditorialFooter(modifier: Modifier = Modifier) {
         Text("PesaTrack", modifier = Modifier.padding(start = 12.dp),
             color = MaterialTheme.colorScheme.primary, fontSize = 12.sp,
             fontWeight = FontWeight.Bold)
-        Text(" • Your money, your plans", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp,
+        Text("  ·  " + com.kedevjimmy.pesatrack.BuildConfig.VERSION_NAME, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp,
             textAlign = TextAlign.Center)
         HorizontalDivider(Modifier.weight(1f).padding(start = 12.dp),
             color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = PesaDesignTokens.faintDividerAlpha))

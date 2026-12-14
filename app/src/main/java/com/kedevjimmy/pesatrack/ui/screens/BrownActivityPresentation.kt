@@ -171,7 +171,7 @@ internal fun BrownActivityMonthlyHero(
                 if (p.canvas == PremiumVisualTokens.darkCanvas)
                     PremiumVisualTokens.darkMoneyIn else PremiumVisualTokens.moneyIn,
                 note = unclassifiedNote)
-            BrownActivityMinorMetric(labels[1], balance?.amountMinor, Modifier.weight(1f))
+            BrownActivityMinorMetric(labels[1], balance?.amountMinor, Modifier.weight(1f), masked = balanceMaskState().value)
         }
     }
 }
@@ -180,13 +180,13 @@ internal fun BrownActivityMonthlyHero(
 private fun BrownActivityMinorMetric(
     label: String, minor: Long?, modifier: Modifier,
     valueColor: Color = Color.Unspecified,
-    note: String? = null
+    note: String? = null, masked: Boolean = false
 ) {
     val p = homeColors()
     Column(modifier.padding(horizontal = 4.dp),
         verticalArrangement = Arrangement.spacedBy(1.dp)) {
         Text(label, color = p.ink, fontSize = 11.sp, maxLines = 1)
-        Text(minor?.let(::activityKesLabel) ?: "Unavailable",
+        Text(if (masked) "••••" else minor?.let(::activityKesLabel) ?: "Unavailable",
             color = if (valueColor == Color.Unspecified) p.ink else valueColor,
             fontWeight = FontWeight.Bold, fontSize = 13.sp)
         note?.let { Text(it, color = p.muted, fontSize = 11.sp) }

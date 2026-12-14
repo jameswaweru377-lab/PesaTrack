@@ -34,14 +34,14 @@ internal fun SageBalanceCard(
         Box(Modifier.fillMaxWidth()) {
             Box(Modifier.matchParentSize()) {
                 Image(painterResource(artwork), contentDescription = null,
-                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(.58f),
-                    contentScale = ContentScale.Crop, alpha = .32f,
-                    colorFilter = ColorFilter.tint(PremiumVisualTokens.sand, BlendMode.Modulate))
+                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(.48f),
+                    contentScale = ContentScale.Fit, alpha = .58f,
+                    colorFilter = ColorFilter.tint(PremiumVisualTokens.sand, BlendMode.SrcIn))
                 Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-                    0f to deep, .43f to deep, 1f to deep.copy(alpha = .24f))))
+                    0f to deep, .51f to deep, 1f to deep.copy(alpha = .25f))))
             }
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(0.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(title, Modifier.weight(1f, fill = false), fontWeight = FontWeight.Medium)
                     IconButton(onClick = onToggle) {

@@ -102,10 +102,11 @@ internal fun PlanJourneyOverview(
     onGoals: () -> Unit,
     onBills: () -> Unit,
     onDetails: () -> Unit,
-    onSalary: () -> Unit
+    onSalary: () -> Unit,
+    onAddBill: () -> Unit = onBills
 ) {
     ApprovedCoffeePlanOverview(data, selectedPeriod, onPeriod, onOtherMonths,
-        onBudget, onGoals, onBills, onDetails, onSalary)
+        onBudget, onGoals, onBills, onDetails, onSalary, onAddBill)
 }
 
 @Composable

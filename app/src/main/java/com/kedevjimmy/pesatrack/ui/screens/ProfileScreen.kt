@@ -61,7 +61,6 @@ fun ProfileScreen(
     val financialSignals = remember(context, homeCache, ledgerRevision.revision, page) {
         profileFinancialSignals(context, homeCache, ledgerRevision.revision)
     }
-    val financialPresentation = presentProfileMoneyHabits(financialSignals)
 
     LaunchedEffect(page) {
         onPageChanged(page)
@@ -124,7 +123,7 @@ fun ProfileScreen(
         }
         "habits" -> ProfileMoneyHabitsDetails(
             padding = scaffoldPadding,
-            back = { page = "home" },
+            back = backFromDirectSection,
             signals = financialSignals,
             onAction = { destination ->
                 when (destination) {
@@ -180,8 +179,6 @@ fun ProfileScreen(
             back = onBack,
             name = prefs.getString("profile_name", "").orEmpty(),
             avatar = prefs.getString("profile_avatar", "🌿") ?: "🌿",
-            moneyHabits = financialPresentation,
-            onMoneyHabits = { page = "habits" },
             personal = { page = "personal" },
             payCycle = onPayCycleClick ?: onPlanClick ?: onSettingsClick,
             statements = onStatementsClick ?: onSettingsClick,

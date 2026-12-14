@@ -7,6 +7,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -31,16 +32,16 @@ internal fun ProfileMoneyWorkspace(
         ) {
             Column {
                 ProfileWorkspaceRow("Statements", "Your imported statements",
-                    Icons.Rounded.Description, statements)
+                    Icons.Outlined.Description, statements)
                 HorizontalDivider(color = colors.outlineVariant.copy(alpha = PesaDesignTokens.faintDividerAlpha))
                 ProfileWorkspaceRow("Import statements", "PDF, CSV and financial records",
-                    Icons.Rounded.FileDownload, imports)
+                    Icons.Outlined.FileDownload, imports)
                 HorizontalDivider(color = colors.outlineVariant.copy(alpha = PesaDesignTokens.faintDividerAlpha))
                 ProfileWorkspaceRow("Reports", "Spending and money insights",
-                    Icons.Rounded.BarChart, reports)
+                    Icons.Outlined.BarChart, reports)
                 HorizontalDivider(color = colors.outlineVariant.copy(alpha = PesaDesignTokens.faintDividerAlpha))
                 ProfileWorkspaceRow("Pay cycle", "Salary dates and pay history",
-                    Icons.Rounded.CalendarMonth, payCycle)
+                    Icons.Outlined.CalendarMonth, payCycle)
             }
         }
     }
@@ -49,6 +50,11 @@ internal fun ProfileMoneyWorkspace(
 @Composable
 internal fun ProfileSettingsEntry(onSettings: () -> Unit, security: () -> Unit,
     backup: () -> Unit, appearance: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val lastBackup = com.kedevjimmy.pesatrack.planning.BackupReminders.lastVerifiedAt(context)
+    val lock = androidx.compose.runtime.remember(context) {
+        com.kedevjimmy.pesatrack.security.AppLockManager(context).isEnabled()
+    }
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -58,10 +64,17 @@ internal fun ProfileSettingsEntry(onSettings: () -> Unit, security: () -> Unit,
             color = colors.surface, shape = RoundedCornerShape(PesaDesignTokens.innerRadius)
         ) {
             Column {
-                ProfileWorkspaceRow("App lock & security", "", Icons.Rounded.Lock, security)
-                ProfileWorkspaceRow("Backup & restore", "", Icons.Rounded.SettingsBackupRestore, backup)
-                ProfileWorkspaceRow("Appearance", "", Icons.Rounded.Palette, appearance)
-                ProfileWorkspaceRow("All settings", "", Icons.Rounded.Settings, onSettings)
+                ProfileWorkspaceRow("App lock & security", if (lock) "Enabled" else "Off",
+                    Icons.Outlined.Lock, security)
+                HorizontalDivider(color = colors.outlineVariant, modifier = Modifier.padding(start = 64.dp))
+                ProfileWorkspaceRow("Backup & restore",
+                    evidenceTime(lastBackup)?.let { "Last verified · " + it } ?: "No verified backup recorded",
+                    Icons.Outlined.SettingsBackupRestore, backup)
+                HorizontalDivider(color = colors.outlineVariant, modifier = Modifier.padding(start = 64.dp))
+                ProfileWorkspaceRow("Appearance", if (colors.background == com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens.darkCanvas) "Dark" else com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.selected.label,
+                    Icons.Outlined.Palette, appearance)
+                HorizontalDivider(color = colors.outlineVariant, modifier = Modifier.padding(start = 64.dp))
+                ProfileWorkspaceRow("All settings", "", Icons.Outlined.Settings, onSettings)
             }
         }
     }
@@ -79,7 +92,9 @@ private fun ProfileWorkspaceRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(24.dp))
+        Surface(color = colors.primaryContainer, shape = RoundedCornerShape(PesaDesignTokens.iconRadius)) {
+            Icon(icon, null, tint = colors.primary, modifier = Modifier.padding(8.dp).size(24.dp))
+        }
         Column(Modifier.weight(1f)) {
             Text(name, color = colors.onSurface, style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold)

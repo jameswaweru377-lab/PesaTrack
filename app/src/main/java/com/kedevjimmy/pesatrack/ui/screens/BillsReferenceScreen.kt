@@ -693,6 +693,7 @@ private fun BillReminderCard(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BillsRemindersScreen(
+    startAdding: Boolean = false,
     scaffoldPadding: PaddingValues,
     onBack: () -> Unit,
     onPlanClick: () -> Unit
@@ -709,7 +710,9 @@ fun BillsRemindersScreen(
     var incompleteBills by remember { mutableStateOf<List<SmartRule>>(emptyList()) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var retryLoad by remember { mutableIntStateOf(0) }
-    var billEditor by remember { mutableStateOf(false) }
+    var pendingAdd by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(startAdding) }
+    var billEditor by remember { mutableStateOf(pendingAdd) }
+    LaunchedEffect(Unit) { pendingAdd = false }
     var editingBill by remember { mutableStateOf<SmartRule?>(null) }
     var showCalendar by remember { mutableStateOf(false) }
     var sort by remember { mutableStateOf(BillSort.DUE_DATE) }

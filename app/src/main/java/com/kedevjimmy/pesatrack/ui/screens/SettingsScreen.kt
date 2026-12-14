@@ -71,7 +71,7 @@ fun SettingsScreen(scaffoldPadding: PaddingValues, themeMode: ThemeMode, onTheme
                         when (themeMode) {
                             ThemeMode.SYSTEM -> "System default · follows your phone"
                             ThemeMode.LIGHT -> "Light · " + com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.selected.label
-                            ThemeMode.DARK -> "Dark · temporarily unavailable"
+                            ThemeMode.DARK -> "Dark"
                         }, tone = "brown") { page = "appearance" }
                 }
             }
