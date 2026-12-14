@@ -31,8 +31,9 @@ class DuplicateDetectionRegressionTest {
         "New M-PESA balance is Ksh8,993.00. Transaction cost, Ksh7.00."
     private val differentEventReusingCode = "QDA1234567 Confirmed. Ksh 2,500.00 transferred to M-Shwari account on 10/12/26 at 2:20 PM. " +
         "M-Shwari balance is Ksh 3,043.00. New M-PESA balance is Ksh 6,493.00."
-    private val bankDebitWithoutReference =
-        "Your account has been debited with KES 500.00 to SAMPLE SHOP on 26/09/2026."
+    // Same shape as BankReceiptOwnershipReplayRegressionTest, minus reference and balance.
+    private val bankCreditWithoutReference =
+        "Your account has been credited with KES 500.00 from XYZ COMPANY on 26/09/2026."
 
     @Before fun setup() {
         context = RuntimeEnvironment.getApplication()
@@ -106,13 +107,13 @@ class DuplicateDetectionRegressionTest {
         assertEquals(50_000L, stored.first { it.transactionCode == "QDA1234567" }.amountMinor)
     }
 
-    @Test fun identicalBankDebitsWithoutReferenceAreNotSilentlyCollapsed() {
-        val first = ingest("My Bank", bankDebitWithoutReference, HistoricalSmsImporter.SOURCE_HISTORICAL_SMS, t0)
-        if (first.insertedTransactions == 0 && first.pendingReviewEvents == 0) return // shape not ledgered: nothing to compare
-        val second = ingest("My Bank", bankDebitWithoutReference, HistoricalSmsImporter.SOURCE_HISTORICAL_SMS, t0 + 60_000L)
+    @Test fun identicalBankCreditsWithoutReferenceAreNotSilentlyCollapsed() {
+        val first = ingest("My Bank", bankCreditWithoutReference, HistoricalSmsImporter.SOURCE_HISTORICAL_SMS, t0)
+        assertEquals("fixture must be ledgered for this test to mean anything", 1, first.insertedTransactions)
+        val second = ingest("My Bank", bankCreditWithoutReference, HistoricalSmsImporter.SOURCE_HISTORICAL_SMS, t0 + 60_000L)
         val visible = rows().size == 2 || second.pendingReviewEvents > 0 || pendingConflicts().isNotEmpty()
         assertTrue(
-            "Two identical reference-less debits a minute apart: rows=${rows().size}, " +
+            "Two identical reference-less credits a minute apart: rows=${rows().size}, " +
                 "secondPending=${second.pendingReviewEvents}, conflicts=${pendingConflicts().size}",
             visible
         )
