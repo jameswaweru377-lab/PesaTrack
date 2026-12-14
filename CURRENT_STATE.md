@@ -1,5 +1,10 @@
 # PesaTrack Current State
 
+_Six-screen Sage refresh (14 December 2026, pending CI and device acceptance)_
+
+Home opens the existing manual entry sheet and can mask recorded balances. Activity shows its existing expense measure plus the ledger fee line once, with the annual ticker under filters. Confirmed investment purchases remain separate from Activity expenses. Plan surfaces upcoming bills before setup. Accounts keeps estimate and visibility rules. Profile has direct security, backup and appearance routes. Transaction references start concealed. No changes to posting, permission or storage rules.
+
+
 > **Read first (13 December 2026).** Dark mode is switched off in code: `MainActivity` sets `useDark = false` and theme-mode changes are not wired. Entries below that mention dark-theme work or a System/Light/Dark choice describe code that does not currently run. Most entries also say "Android CI and phone acceptance pending"; treat any feature as unaccepted until its tracker Issue records device evidence.
 
 _Unclassified received money shown on Activity (14 December 2026; Android CI and phone acceptance pending):_

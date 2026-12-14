@@ -43,7 +43,7 @@ internal fun BrownTransactionHeader(
 ) {
     val p = approvedDetailColors()
     Column(Modifier.fillMaxWidth().testTag("transaction-sage-summary"),
-        verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.fillMaxWidth().heightIn(min = DetailDimensions.minimumRowHeight), contentAlignment = Alignment.Center) {
             Surface(Modifier.align(Alignment.CenterStart), shape = CircleShape, color = p.paper) {
                 IconButton(onClick = onBack) {
@@ -55,8 +55,8 @@ internal fun BrownTransactionHeader(
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
         ApprovedTransactionHero(item, category)
-        ApprovedSpendingInsight(insight)
         ApprovedTransactionFacts(item, category, account, onChooseCategory, details)
+        if (insight.isNotBlank()) ApprovedSpendingInsight(insight)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Surface(onClick = onChooseCategory, modifier = Modifier.weight(1f).heightIn(min = DetailDimensions.actionHeight),
                 shape = CircleShape, color = p.paper, shadowElevation = DetailDimensions.cardElevation) {
@@ -91,7 +91,7 @@ private fun ApprovedTransactionHero(item: StoredTransaction, category: String) {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Image(painterResource(transactionHeroResource(item.category, category)), null,
-            Modifier.size(width = DetailDimensions.illustrationWidth, height = DetailDimensions.illustrationHeight),
+            Modifier.size(80.dp).background(p.iconBackground, CircleShape).padding(8.dp),
             contentScale = ContentScale.Fit)
         Text(transactionPreviewName(item), color = p.ink, fontWeight = FontWeight.Bold,
             fontSize = DetailDimensions.merchantText, maxLines = 2, overflow = TextOverflow.Ellipsis,
@@ -123,7 +123,7 @@ private fun ApprovedTransactionHero(item: StoredTransaction, category: String) {
 private fun ApprovedSpendingInsight(insight: String) {
     val p = approvedDetailColors()
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(DetailDimensions.cardRadius), color = p.sage) {
-        Row(Modifier.background(Brush.horizontalGradient(listOf(p.sage, p.gold)))
+        Row(Modifier.fillMaxWidth()
             .padding(16.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Surface(Modifier.size(DetailDimensions.insightIconTileSize), shape = RoundedCornerShape(DetailDimensions.insightIconRadius), color = p.iconBackground) {
@@ -149,8 +149,13 @@ private fun ApprovedTransactionFacts(item: StoredTransaction, category: String, 
         Column(Modifier.padding(horizontal = DetailDimensions.cardInset, vertical = DetailDimensions.factVerticalInset)) {
             ApprovedFact(categoryIconVisual(category).icon, "Category", category, onChooseCategory)
             ApprovedFact(Icons.Rounded.CreditCard, "Account", account)
-            ApprovedFact(Icons.Rounded.LocationOn, "Location", "Not recorded")
-            ApprovedFact(Icons.Rounded.Numbers, "Reference", item.transactionCode?.takeIf { it.isNotBlank() } ?: "Not provided")
+            val reference = item.transactionCode?.takeIf { it.isNotBlank() }
+            var revealed by remember(item.id, reference) { mutableStateOf(false) }
+            if (reference != null) {
+                ApprovedFact(if (revealed) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                    if (revealed) "Hide reference" else "Show reference",
+                    if (revealed) reference else "••••••••", onClick = { revealed = !revealed })
+            }
             ApprovedFact(Icons.Rounded.Contactless, "Source", when (item.sourceKind.uppercase(java.util.Locale.ROOT)) {
                 "SMS" -> "SMS record"
                 "NOTIFICATION" -> "Notification"

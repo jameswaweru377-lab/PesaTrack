@@ -1,7 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import com.kedevjimmy.pesatrack.ui.theme.sageHeaderBackground
-import com.kedevjimmy.pesatrack.ui.theme.SageHeroArtwork
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -153,41 +152,26 @@ internal fun BrownActivityMonthlyHero(
     val p = homeColors()
     val totals = remember(snapshot) { activityDesign3Totals(snapshot) }
     val unclassifiedNote = activityUnclassifiedInMinor(snapshot.summary)?.let(::activityUnclassifiedInCaption)
-    // One extra caption line when received money is still unclassified.
-    Box(Modifier.fillMaxWidth().height(if (unclassifiedNote != null) 166.dp else 150.dp)
-        .clip(RoundedCornerShape(PesaDesignTokens.cardRadius))) {
-        SageHeroArtwork(R.drawable.transaction_hero_fees)
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
-            Column(Modifier.padding(start = 16.dp, top = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(brownActivityPeriodCaption(payCycleMode), color = p.coffee,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.sp, fontSize = 10.sp)
-                val expenses = totals.expensesMinor?.let(::activityKesLabel) ?: "Unavailable"
-                Text(expenses, color = p.ink, fontFamily = FontFamily.SansSerif,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = if (expenses.length > 16) 22.sp else 27.sp,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("Total expenses", color = p.coffee, fontFamily = FontFamily.SansSerif,
-                    fontStyle = FontStyle.Italic, fontSize = 13.sp)
-            }
-            Column(Modifier.fillMaxWidth().background(p.cream.copy(alpha = .86f))
-                .padding(horizontal = 12.dp, vertical = 6.dp)) {
-                HorizontalDivider(color = p.coffee.copy(alpha = .24f), thickness = .5.dp)
-                Spacer(Modifier.height(6.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    val labels = brownActivityHeroFooterLabels(balance?.partial == true)
-                    BrownActivityMinorMetric(labels[0], totals.incomeMinor,
-                        Modifier.weight(1f),
-                        if (p.canvas == PremiumVisualTokens.darkCanvas)
-                            PremiumVisualTokens.darkMoneyIn else PremiumVisualTokens.moneyIn,
-                        note = unclassifiedNote)
-                    Box(Modifier.width(1.dp).height(26.dp)
-                        .background(p.outline.copy(alpha = .7f)))
-                    BrownActivityMinorMetric(labels[1], balance?.amountMinor,
-                        Modifier.weight(1f))
-                }
-            }
+    val fees = snapshot.summary.feesMinor
+    val total = totals.expensesMinor?.let { RecordedOutflowPolicy.available(it, fees) }
+    val labels = brownActivityHeroFooterLabels(balance?.partial == true)
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(PesaDesignTokens.cardRadius))
+        .background(p.cream).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(if (payCycleMode) "Pay cycle total including fees" else "Total including fees",
+            color = p.ink, style = MaterialTheme.typography.titleSmall)
+        Text(total?.let(::activityKesLabel) ?: "Unavailable", color = p.ink,
+            fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineMedium)
+        HorizontalDivider(color = p.outline)
+        Row {
+            BrownActivityMinorMetric("Expenses", totals.expensesMinor, Modifier.weight(1f))
+            BrownActivityMinorMetric("Fees", fees, Modifier.weight(1f))
+        }
+        Row {
+            BrownActivityMinorMetric(labels[0], totals.incomeMinor, Modifier.weight(1f),
+                if (p.canvas == PremiumVisualTokens.darkCanvas)
+                    PremiumVisualTokens.darkMoneyIn else PremiumVisualTokens.moneyIn,
+                note = unclassifiedNote)
+            BrownActivityMinorMetric(labels[1], balance?.amountMinor, Modifier.weight(1f))
         }
     }
 }
@@ -202,13 +186,10 @@ private fun BrownActivityMinorMetric(
     Column(modifier.padding(horizontal = 4.dp),
         verticalArrangement = Arrangement.spacedBy(1.dp)) {
         Text(label, color = p.ink, fontSize = 11.sp, maxLines = 1)
-        Text(minor?.let(::activityKesLabel) ?: "Unavailable", color = if (valueColor == Color.Unspecified) p.ink else valueColor,
-            fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1,
-            overflow = TextOverflow.Ellipsis)
-        note?.let {
-            Text(it, color = p.muted, fontSize = 11.sp, maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
-        }
+        Text(minor?.let(::activityKesLabel) ?: "Unavailable",
+            color = if (valueColor == Color.Unspecified) p.ink else valueColor,
+            fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        note?.let { Text(it, color = p.muted, fontSize = 11.sp) }
     }
 }
 
@@ -238,25 +219,18 @@ private fun BrownActivityInlineSearch(query: String, onQuery: (String) -> Unit) 
 @Composable
 internal fun BrownActivitySegmentedFilters(selected: String, onSelect: (String) -> Unit) {
     val p = homeColors()
-    val state = rememberLazyListState()
-    LaunchedEffect(selected) {
-        brownActivityPrimaryFilters.indexOfFirst { it.key == selected }.takeIf { it >= 0 }
-            ?.let { state.animateScrollToItem(it) }
-    }
-    LazyRow(state = state, verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        items(brownActivityPrimaryFilters) { tab ->
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        brownActivityPrimaryFilters.forEach { tab ->
             val active = selected == tab.key
-            Box(Modifier.height(PesaDesignTokens.minimumTouchTarget)
+            Box(Modifier.weight(1f).heightIn(min = PesaDesignTokens.minimumTouchTarget)
                 .clickable { onSelect(tab.key) }, contentAlignment = Alignment.Center) {
                 Surface(color = if (active) p.coffee else p.white,
-                    shape = RoundedCornerShape(PesaDesignTokens.iconRadius)) {
-                    Box(Modifier.height(32.dp).padding(horizontal = 12.dp),
+                    shape = RoundedCornerShape(percent = 50),
+                    border = if (active) null else BorderStroke(1.dp, p.outline)) {
+                    Box(Modifier.fillMaxWidth().heightIn(min = 32.dp).padding(4.dp),
                         contentAlignment = Alignment.Center) {
-                        Text(tab.label, fontSize = 12.sp,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-                            color = if (active) MaterialTheme.colorScheme.onPrimary else p.ink,
-                            maxLines = 1)
+                        Text(tab.label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                            color = if (active) MaterialTheme.colorScheme.onPrimary else p.ink)
                     }
                 }
             }

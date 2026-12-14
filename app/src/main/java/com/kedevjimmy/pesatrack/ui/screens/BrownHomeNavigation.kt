@@ -76,20 +76,13 @@ internal fun BrownHomeHeader(onNotifications: () -> Unit) {
         com.kedevjimmy.pesatrack.planning.LocalNotificationInboxStore.list(context)
             .count { !it.read }
     }
-    Box(Modifier.fillMaxWidth().height(76.dp)
-        .padding(horizontal = 12.dp)) {
-        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(0.dp)) {
-            Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)).background(p.primaryContainer),
-                contentAlignment = Alignment.Center) {
-                Image(painter = painterResource(R.drawable.ic_pesatrack_home_mark),
-                    colorFilter = com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.markColorFilter(),
-                    contentDescription = null, modifier = Modifier.size(36.dp))
-            }
-            Text("PesaTrack", color = p.onBackground, fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.headlineSmall)
-            Text("YOUR MONEY, YOUR PLANS", color = p.primary, fontWeight = FontWeight.Bold,
-                letterSpacing = 1.2.sp, fontSize = 8.sp, lineHeight = 12.sp)
+    Box(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp)) {
+        Row(Modifier.align(Alignment.CenterStart).padding(end = 48.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Image(painterResource(R.drawable.ic_pesatrack_home_mark), null,
+                Modifier.size(32.dp), colorFilter = com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.markColorFilter())
+            Text("PesaTrack", color = p.onBackground, fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineSmall)
         }
         Box(Modifier.align(Alignment.CenterEnd).size(48.dp)
             .clickable(onClickLabel = if (unread > 0) "Notifications, $unread unread" else "Notifications",
