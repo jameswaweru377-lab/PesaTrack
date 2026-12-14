@@ -103,7 +103,7 @@ import java.nio.charset.CodingErrorAction
  if(importing) StatementImportSheet(onDismiss={importing=false},onChanged=onChanged,
     onPaycheckClick=onPaycheckClick,onOpenStatements=onStatementsClick)
 }
-@Composable private fun ManualEntrySheet(onDismiss:()->Unit,onChanged:()->Unit) {
+@Composable internal fun ManualEntrySheet(onDismiss:()->Unit,onChanged:()->Unit) {
  val c=LocalContext.current;val store=remember {EverydayMoneyStore(c)};val scope=rememberCoroutineScope()
  var accounts by remember {mutableStateOf<List<MoneyAccount>>(emptyList())};var categories by remember {mutableStateOf<List<PesaCategory>>(emptyList())}
  var loaded by remember {mutableStateOf(false)};var error by remember {mutableStateOf<String?>(null)}

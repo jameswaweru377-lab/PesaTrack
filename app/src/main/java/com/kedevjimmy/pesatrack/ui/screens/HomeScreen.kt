@@ -246,7 +246,8 @@ fun HomeScreen(
     onReportsClick: () -> Unit = {},
     stateCache: HomeScreenCache? = null
 ) {
-    var homeMoneyToolsExpanded by remember { mutableStateOf(false) }
+    var addingEntry by remember { mutableStateOf(false) }
+    var balancesHidden by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val cycleStore = remember { PayCycleStore.get(context) }
     val transactionStore = remember { TransactionStore.get(context) }
@@ -1019,6 +1020,7 @@ fun HomeScreen(
         else null
     val priorActivity = if(finishedMonthOffset == selectedHomeMonthOffset)
         priorAlignedSnapshot else null
+    if (addingEntry) ManualEntrySheet(onDismiss = { addingEntry = false }, onChanged = { refresh() })
     val selectedMoneyIn = chosenActivity?.summary?.incomeMinor
     val selectedSpending = chosenActivity?.summary?.let { summary ->
         RecordedOutflowPolicy.available(summary.spentMinor, summary.feesMinor)
@@ -1300,32 +1302,12 @@ fun HomeScreen(
         item(key = "brown-money-hero") {
             BrownHomeHero(
                 homeSummary.currentAvailableMinor?.let(::formatMoney) ?: "Unavailable",
-                onAccountsClick, partial = currentSpendable.spendablePartial
+                onAccountsClick, currentSpendable.spendablePartial, balancesHidden,
+                onToggle = { balancesHidden = !balancesHidden }
             )
         }
         item(key = "brown-shortcuts") {
-            BrownHomeShortcuts(onActivityClick, onAccountsClick, onBudgetClick,
-                onGoalsClick, onDebtsClick, onReportsClick)
-        }
-        item(key = "brown-accounts") {
-            BrownHomeAccounts(visibleAccountGroups, accountBalanceSnapshots,
-                ::formatMoney, onAccountsClick)
-        }
-        item(key = "brown-upcoming") {
-            BrownHomeUpcoming(upcomingReferenceItems, onPlanClick,
-                onBillsClick, onSalaryClick)
-        }
-        item(key = "brown-monthly-snapshot") {
-            BrownHomeMonthlySnapshot(homeSummary.monthLabel,
-                selectedSpending?.let(::formatMoney) ?: "Unavailable",
-                onReportsClick, onMonth = { showHomeMonthPicker = true })
-        }
-        item(key = "brown-financial-insights") {
-            BrownHomeFinancialInsight(financialHealth.actions, trustedRows, onReportsClick)
-        }
-        item(key = "brown-recent") {
-            BrownHomeRecent(monthTransactions, ::formatMoney,
-                onTransactionClick, onActivityClick)
+            BrownHomeShortcuts({ addingEntry = true }, onBudgetClick, onGoalsClick, onReportsClick)
         }
         item(key = "brown-review") {
             val uncategorized = chosenActivity?.trustedTransactions?.count {
@@ -1338,6 +1320,29 @@ fun HomeScreen(
                     else uncategorized + (chosenActivity?.summary?.needsReviewCount ?: 0),
                 onReview = onAttentionClick
             )
+        }
+        item(key = "brown-accounts") {
+            BrownHomeAccounts(visibleAccountGroups, accountBalanceSnapshots,
+                ::formatMoney, onAccountsClick, balancesHidden)
+        }
+        item(key = "brown-recent") {
+            BrownHomeRecent(monthTransactions, ::formatMoney,
+                onTransactionClick, onActivityClick)
+        }
+        item(key = "home-debts") {
+            TextButton(onClick = onDebtsClick) { Text("Debts and repayments  ›") }
+        }
+        item(key = "brown-upcoming") {
+            BrownHomeUpcoming(upcomingReferenceItems, onPlanClick,
+                onBillsClick, onSalaryClick)
+        }
+        item(key = "brown-monthly-snapshot") {
+            BrownHomeMonthlySnapshot(homeSummary.monthLabel,
+                selectedSpending?.let(::formatMoney) ?: "Unavailable",
+                onReportsClick, onMonth = { showHomeMonthPicker = true })
+        }
+        item(key = "brown-financial-insights") {
+            BrownHomeFinancialInsight(financialHealth.actions, trustedRows, onReportsClick)
         }
         item(key = "annual-accounting-evidence") {
             SharedAccountingEvidenceNotice(selectedCalendar.get(Calendar.YEAR),
@@ -1598,7 +1603,7 @@ private fun ProtectMoneyDialog(
                     error =
                         when {
                             parsed == null ->
-                                "Enter a valid amount."
+                                com.kedevjimmy.pesatrack.domain.model.KesMoneyInput.FORMAT_MESSAGE
                             parsed < 0L ->
                                 "Protected money cannot be negative."
                             parsed >
@@ -1717,8 +1722,9 @@ private fun ManualSalaryEntryDialog(
                         parseHomeDate(date)
 
                     error = when {
-                        amountMinor == null ||
-                            amountMinor <= 0L ->
+                        amountMinor == null ->
+                            com.kedevjimmy.pesatrack.domain.model.KesMoneyInput.FORMAT_MESSAGE
+                        amountMinor <= 0L ->
                             "Enter a salary amount above zero."
                         occurredAt == null ->
                             "Enter a valid date, for example 25/09/2026."

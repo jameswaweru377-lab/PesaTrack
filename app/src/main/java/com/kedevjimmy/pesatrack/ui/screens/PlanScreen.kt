@@ -394,9 +394,6 @@ fun PlanScreen(
             // for people who have not yet recorded a confirmed salary cycle.
             MoneyUntilSalaryCard(snapshot)
         }
-        item(key = "coming-up-after-status") {
-            ApprovedPlanComingUp(journey.bills.take(2)) { onBillsClick?.invoke() }
-        }
         if (
             recurringSuggestions
                 .isNotEmpty()

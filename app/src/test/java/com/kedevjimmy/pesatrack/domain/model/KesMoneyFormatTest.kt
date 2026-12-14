@@ -19,14 +19,14 @@ class KesMoneyFormatTest {
     }
 
     @Test fun negativesUseOneSignStyle() {
-        assertEquals("-KES 50", KesMoneyFormat.amount(-5_000L))
-        assertEquals("-KES 0.50", KesMoneyFormat.amount(-50L))
-        assertEquals("-0.50", KesMoneyFormat.number(-50L))
+        assertEquals("−KES 50", KesMoneyFormat.amount(-5_000L))
+        assertEquals("−KES 0.50", KesMoneyFormat.amount(-50L))
+        assertEquals("−0.50", KesMoneyFormat.number(-50L))
     }
 
     @Test fun signedAddsPlusOnlyForPositiveAmounts() {
         assertEquals("+KES 1,000", KesMoneyFormat.signed(100_000L))
-        assertEquals("-KES 1,000", KesMoneyFormat.signed(-100_000L))
+        assertEquals("−KES 1,000", KesMoneyFormat.signed(-100_000L))
         assertEquals("KES 0", KesMoneyFormat.signed(0L))
     }
 
@@ -42,17 +42,17 @@ class KesMoneyFormatTest {
 
     @Test fun extremeValuesStayExact() {
         assertEquals("KES 92,233,720,368,547,758.07", KesMoneyFormat.amount(Long.MAX_VALUE))
-        assertEquals("-KES 92,233,720,368,547,758.08", KesMoneyFormat.amount(Long.MIN_VALUE))
+        assertEquals("−KES 92,233,720,368,547,758.08", KesMoneyFormat.amount(Long.MIN_VALUE))
     }
 
     @Test fun subtotalModeAlwaysShowsCents() {
         assertEquals("KES 51,057.00", KesMoneyFormat.amountWithCents(5_105_700L))
-        assertEquals("-KES 0.50", KesMoneyFormat.amountWithCents(-50L))
+        assertEquals("−KES 0.50", KesMoneyFormat.amountWithCents(-50L))
     }
 
     @Test fun differencesBeyondLongRangeStayExact() {
         val delta = java.math.BigInteger.valueOf(Long.MAX_VALUE).add(java.math.BigInteger.ONE)
         assertEquals("+KES 92,233,720,368,547,758.08", KesMoneyFormat.signed(delta))
-        assertEquals("-KES 92,233,720,368,547,758.08", KesMoneyFormat.amount(delta.negate()))
+        assertEquals("−KES 92,233,720,368,547,758.08", KesMoneyFormat.amount(delta.negate()))
     }
 }

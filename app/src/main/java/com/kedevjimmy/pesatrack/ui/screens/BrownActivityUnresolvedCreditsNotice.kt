@@ -55,7 +55,7 @@ internal fun BrownActivityAttentionNotices(
             modifier = Modifier.fillMaxWidth()
                 .heightIn(min = PesaDesignTokens.minimumTouchTarget),
             shape = RoundedCornerShape(PesaDesignTokens.innerRadius),
-            color = p.cream
+            color = p.attention.copy(alpha = .13f)
         ) {
             Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -66,20 +66,11 @@ internal fun BrownActivityAttentionNotices(
                     Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Text("Financial insights", color = p.ink,
-                        fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    Text(
-                        if (unresolved) "Unresolved credits · ${activityKesLabel(unresolvedMinor)}"
-                        else "$reviewCount ${if (reviewCount == 1) "activity needs" else "activities need"} review",
-                        color = p.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        if (unresolved) "Verify where this period's received money came from."
-                        else "Check unclear transactions and categories.",
-                        color = p.muted, fontSize = 12.sp,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis
-                    )
+                    Text(if (unresolved) "Review incoming funds" else "Review activity",
+                        color = p.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (unresolved) activityKesLabel(unresolvedMinor)
+                        else if (reviewCount == 1) "1 item needs review" else "$reviewCount items need review",
+                        color = p.ink, fontSize = 14.sp)
                 }
                 Icon(Icons.Rounded.ChevronRight,
                     if (unresolved) "Review unresolved credits" else "Review activity",
