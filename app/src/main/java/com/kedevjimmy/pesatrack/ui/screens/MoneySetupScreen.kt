@@ -59,7 +59,6 @@ import com.kedevjimmy.pesatrack.ui.components.IconBubble
 import com.kedevjimmy.pesatrack.ui.components.PesaCard
 import com.kedevjimmy.pesatrack.ui.components.SectionHeader
 import com.kedevjimmy.pesatrack.domain.rules.RuleSetupPreview
-import java.math.RoundingMode
 
 private enum class MatcherMode {
     MPESA_NAME,
@@ -144,7 +143,8 @@ fun MoneySetupScreen(
         val openingBalanceMinor = accountOpeningBalanceDraft
             .trim()
             .takeIf { it.isNotBlank() }
-            ?.let(::parseEditableMoneyMinor)
+            // An opening balance may be overdrawn, so a leading minus is allowed.
+            ?.let(com.kedevjimmy.pesatrack.domain.model.KesMoneyInput::parseSigned)
 
         if (
             accountOpeningBalanceDraft.isNotBlank() &&
@@ -213,15 +213,7 @@ fun MoneySetupScreen(
         val amountMinor = plannedAmount
             .trim()
             .takeIf { it.isNotBlank() }
-            ?.let { value ->
-                runCatching {
-                    value.replace(",", "")
-                        .toBigDecimal()
-                        .movePointRight(2)
-                        .setScale(0, RoundingMode.HALF_UP)
-                        .longValueExact()
-                }.getOrNull()
-            }
+            ?.let { value -> com.kedevjimmy.pesatrack.domain.model.KesMoneyInput.parse(value) }
 
         if (plannedAmount.isNotBlank() && amountMinor == null) {
             error = "Enter the expected amount as a number."
@@ -1152,19 +1144,9 @@ private fun accountTypeLabel(type: AccountType): String =
     }
 
 
-private fun parseEditableMoneyMinor(value: String): Long? =
-    runCatching {
-        value.replace(",", "")
-            .toBigDecimal()
-            .movePointRight(2)
-            .setScale(0, RoundingMode.HALF_UP)
-            .longValueExact()
-    }.getOrNull()
-
 private fun formatEditableMoney(minor: Long): String =
     java.math.BigDecimal.valueOf(minor, 2)
         .stripTrailingZeros()
         .toPlainString()
 
-private fun formatDisplayMoney(minor: Long): String =
-    "KES " + java.text.NumberFormat.getNumberInstance().format(minor / 100.0)
+private fun formatDisplayMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)

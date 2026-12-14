@@ -126,7 +126,6 @@ import com.kedevjimmy.pesatrack.ui.components.SectionHeader
 import com.kedevjimmy.pesatrack.ui.components.SmallStatusPill
 import com.kedevjimmy.pesatrack.ui.components.pesaToneContainer
 import com.kedevjimmy.pesatrack.ui.components.pesaToneContent
-import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -2504,8 +2503,7 @@ private fun signedMoney(
     return (sign + " " + formatMoney(minor)).trim()
 }
 
-private fun formatMoney(minor: Long): String =
-    "KES " + NumberFormat.getNumberInstance(Locale.US).format(minor / 100.0)
+private fun formatMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
 
 private fun formatDateTime(epochMs: Long): String =
     SimpleDateFormat("d MMM yyyy, h:mm a", Locale.getDefault()).format(Date(epochMs))

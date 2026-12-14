@@ -38,7 +38,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Locale
 
 /** Last complete overview, kept in memory only and invalidated by ledger revision. */
 class PersonalReceivablesScreenCache {
@@ -589,7 +588,4 @@ internal fun ReceivableEntryDialog(
     )
 }
 
-internal fun receivableMoney(minor: Long): String =
-    "KES " + java.text.NumberFormat.getNumberInstance(Locale.US).apply {
-        minimumFractionDigits = 2; maximumFractionDigits = 2
-    }.format(java.math.BigDecimal.valueOf(minor, 2))
+internal fun receivableMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)

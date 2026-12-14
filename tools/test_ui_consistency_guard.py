@@ -40,6 +40,24 @@ class UiConsistencyGuardTest(unittest.TestCase):
         self.assertEqual(1, len(violations))
         self.assertEqual("raw-corner-radius", violations[0].rule)
 
+    def test_reports_one_off_money_formatting(self):
+        for line in (
+            '+private fun money(m: Long) = "KES " + NumberFormat.getInstance().format(m / 100.0)',
+            '+val label = String.format(Locale.US, "KES %,.2f", minor / 100.0)',
+            '+val bill = "KSh " + amount',
+        ):
+            violations = scan_added_ui_lines(sample_diff(line))
+            self.assertTrue(violations, line)
+            self.assertEqual("raw-money-format", violations[0].rule)
+
+    def test_shared_money_formatter_is_allowed(self):
+        clean = sample_diff(
+            '+Text(KesMoneyFormat.amount(minor))',
+            '+Text("Remaining: ${KesMoneyFormat.amount(left)}")',
+            '+OutlinedTextField(value, prefix = { Text("KES ") })',
+        )
+        self.assertEqual([], scan_added_ui_lines(clean))
+
     def test_ignores_removed_unchanged_and_comment_lines(self):
         violations = scan_added_ui_lines(
             sample_diff(

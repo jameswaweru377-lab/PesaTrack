@@ -19,7 +19,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.math.BigDecimal
 
 @Composable
 internal fun OwnedTransferUndoAction(transactionId: Long, onChanged: () -> Unit) {
@@ -113,8 +112,8 @@ internal fun OwnedTransferReviewCard(
     PesaCard {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("$sourceName → $destinationName", style = MaterialTheme.typography.titleMedium)
-            Text("KES ${BigDecimal.valueOf(candidate.source.amountMinor, 2).toPlainString()}")
-            Text("Bank fee: KES ${BigDecimal.valueOf(candidate.source.feeMinor, 2).toPlainString()}", style = MaterialTheme.typography.bodySmall)
+            Text(com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(candidate.source.amountMinor))
+            Text("Bank fee: ${com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(candidate.source.feeMinor)}", style = MaterialTheme.typography.bodySmall)
             Text("Bank reference: ${candidate.source.primaryReference.orEmpty()}\nM-Pesa reference: ${candidate.destination.primaryReference.orEmpty()}", style = MaterialTheme.typography.bodySmall)
             val date = SimpleDateFormat("dd MMM yyyy HH:mm", locale)
             Text("Bank: ${date.format(Date(candidate.source.epochMs))}\nM-Pesa: ${date.format(Date(candidate.destination.epochMs))}", style = MaterialTheme.typography.bodySmall)

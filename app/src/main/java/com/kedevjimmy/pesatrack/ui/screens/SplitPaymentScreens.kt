@@ -32,7 +32,6 @@ import kotlinx.coroutines.*
 import java.util.Calendar
 import java.util.UUID
 import java.text.SimpleDateFormat
-import java.util.Locale
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
@@ -57,7 +56,7 @@ import java.nio.charset.CodingErrorAction
   item {PreviewBillSummary(row)}
   items(parts.size,key={it}){i->val p=parts[i];PesaCard{Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(8.dp)){ChoiceField("Category ${i+1}",categories.firstOrNull{it.id==p.first}?.label ?: "Choose category",categories.map {it.id to it.label},!busy){parts[i]=it to parts[i].second};MoneyAmount(p.second,enabled=!busy){parts[i]=parts[i].first to it};if(parts.size>2)TextButton(onClick={parts.removeAt(i)},enabled=!busy){Text("Remove part")}}}}
   if(parts.size<20)item{TextButton(onClick={parts.add("" to "")},enabled=!busy){Icon(Icons.Rounded.Add,null);Text("Add part")}}
-  item {Column(verticalArrangement=Arrangement.spacedBy(4.dp)){Text("Allocated: KES ${java.math.BigDecimal(summary.allocatedMinor,2).toPlainString()}",style=MaterialTheme.typography.titleSmall);Text("Remaining: KES ${java.math.BigDecimal(summary.remainingMinor,2).toPlainString()}");if(!summary.canSave)Text("Use positive amounts in different categories that add up to the payment.",style=MaterialTheme.typography.bodySmall);ToolError(error)}}
+  item {Column(verticalArrangement=Arrangement.spacedBy(4.dp)){Text("Allocated: ${com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(summary.allocatedMinor)}",style=MaterialTheme.typography.titleSmall);Text("Remaining: ${com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(summary.remainingMinor)}");if(!summary.canSave)Text("Use positive amounts in different categories that add up to the payment.",style=MaterialTheme.typography.bodySmall);ToolError(error)}}
   item {Button(onClick={val values=parts.mapNotNull {(id,a)->EverydayMoneyPolicy.money(a)?.let {MoneyPart(id,it)}};if(values.size!=parts.size||!EverydayMoneyPolicy.validSplit(row.amountMinor,values)){error="Use different categories and match the full amount."}else{busy=true;scope.launch{try{withContext(Dispatchers.IO){store.split(row.id,values)};onChanged();onDismiss()}catch(e:CancellationException){throw e}catch(e:Exception){error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "Could not save split.")}finally{busy=false}}}},enabled=loaded&&!busy&&summary.canSave,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("Save split")}}
   if(hadSplit)item{TextButton(onClick={busy=true;scope.launch{try{withContext(Dispatchers.IO){store.removeSplit(row.id)};onChanged();onDismiss()}catch(e:CancellationException){throw e}catch(e:Exception){error="Could not remove split."}finally{busy=false}}},enabled=!busy,modifier=Modifier.fillMaxWidth()){Text("Use one category again")}}
  }
