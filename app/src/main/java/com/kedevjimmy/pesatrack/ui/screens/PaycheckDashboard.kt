@@ -35,8 +35,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kedevjimmy.pesatrack.domain.payroll.*
-import java.math.BigDecimal
-import java.text.NumberFormat
 import java.util.Locale
 import kotlin.math.max
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
@@ -50,14 +48,7 @@ private val DashTeal = PremiumVisualTokens.leafReadable
 private val DashBlue = PremiumVisualTokens.transfer
 private val DashGold = Color(0xFF895B13)
 
-private fun paycheckMoney(amount: Long): String {
-    val formatted = NumberFormat.getNumberInstance(Locale.US).apply {
-        minimumFractionDigits = 2
-        maximumFractionDigits = 2
-        isGroupingUsed = true
-    }.format(BigDecimal.valueOf(amount, 2))
-    return "KES " + formatted
-}
+private fun paycheckMoney(amount: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(amount)
 
 private fun paycheckPct(part: Long, whole: Long): String =
     if (whole <= 0L) "—"
@@ -258,8 +249,7 @@ private fun PaycheckDonut(slices: List<DeductionSlice>, total: Long, modifier: M
         Column(horizontalAlignment=Alignment.CenterHorizontally) {
             Text("KES",style=MaterialTheme.typography.labelSmall,
                 color=MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(NumberFormat.getNumberInstance(Locale.US).format(BigDecimal.valueOf(total,2)
-                .setScale(0,java.math.RoundingMode.HALF_UP)), fontWeight=FontWeight.Bold,
+            Text(com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.number(total), fontWeight=FontWeight.Bold,
                 style=MaterialTheme.typography.titleMedium)
             Text("deductions",style=MaterialTheme.typography.labelSmall,
                 color=MaterialTheme.colorScheme.onSurfaceVariant)

@@ -1149,5 +1149,4 @@ private fun formatEditableMoney(minor: Long): String =
         .stripTrailingZeros()
         .toPlainString()
 
-private fun formatDisplayMoney(minor: Long): String =
-    "KES " + java.text.NumberFormat.getNumberInstance().format(minor / 100.0)
+private fun formatDisplayMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)

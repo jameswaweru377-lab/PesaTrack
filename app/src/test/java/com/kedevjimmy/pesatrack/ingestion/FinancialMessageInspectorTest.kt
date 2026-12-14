@@ -39,14 +39,14 @@ class FinancialMessageInspectorTest {
             inspection.eventSummaries
                 .single()
                 .contains(
-                    "KES 575.00"
+                    "KES 575"
                 )
         )
         assertTrue(
             inspection.eventSummaries
                 .single()
                 .contains(
-                    "remaining KES 0.00"
+                    "remaining KES 0"
                 )
         )
         assertFalse(

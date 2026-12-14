@@ -21,7 +21,6 @@ import com.kedevjimmy.pesatrack.domain.interpretation.UnsupportedFinancialCandid
 import com.kedevjimmy.pesatrack.domain.messagepack.MessageLabRedactor
 import com.kedevjimmy.pesatrack.domain.messagepack.MessagePackFieldValue
 import com.kedevjimmy.pesatrack.domain.messagepack.MessageParseRoute
-import java.util.Locale
 
 data class FinancialMessageInspection(
     val recognized: Boolean,
@@ -916,10 +915,5 @@ object FinancialMessageInspector {
 
     private fun formatKes(
         amountMinor: Long
-    ): String =
-        String.format(
-            Locale.US,
-            "KES %,.2f",
-            amountMinor / 100.0
-        )
+    ): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(amountMinor)
 }

@@ -446,10 +446,10 @@ class PesaBackupManager(
             )
                 ?.asInt
                 ?: 0
-        if (currentSchema == 41 && backupSchema in 34..40) {
+        if (BackupSchemaCompatibility.canUpgrade(backupSchema, currentSchema)) {
             val tables = payload.getAsJsonObject("tables")
                 ?: throw IllegalArgumentException("This backup is missing its ledger tables.")
-            val missing = BackupSchemaCompatibility.emptyTables(backupSchema)
+            val missing = BackupSchemaCompatibility.emptyTables(backupSchema, currentSchema)
             missing.forEach { name ->
                 require(!tables.has(name)) { "Unexpected table in older backup." }
                 tables.add(name, com.google.gson.JsonArray())

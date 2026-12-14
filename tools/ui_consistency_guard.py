@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Report newly introduced one-off Compose colors and corner radii.
+"""Report newly introduced one-off Compose colors, corner radii and money formats.
 
 Runs on demand; it does not change CI, existing screens or design policy.
 Only added Kotlin UI lines in a diff are checked. Existing styles are grandfathered.
@@ -20,6 +20,8 @@ RAW_RADIUS = re.compile(
     r"\b(?:RoundedCornerShape|CutCornerShape)\s*\([^)]*?\b\d+(?:\.\d+)?\.dp",
     re.DOTALL,
 )
+# Money shown to people goes through domain.model.KesMoneyFormat only.
+RAW_MONEY = re.compile(r'"-?KE?Sh?s? "\s*\+|"KES %|/\s*100(?:\.0|L)?\b(?!\.dp)')
 
 
 @dataclass(frozen=True)
@@ -38,7 +40,11 @@ def _scan_style_lines(filename: str, lines: list[tuple[int, str]]) -> list[Viola
         for _, text in lines
     )
     violations = []
-    for rule, pattern in (("raw-color", RAW_COLOR), ("raw-corner-radius", RAW_RADIUS)):
+    for rule, pattern in (
+        ("raw-color", RAW_COLOR),
+        ("raw-corner-radius", RAW_RADIUS),
+        ("raw-money-format", RAW_MONEY),
+    ):
         for match in pattern.finditer(source):
             line_index = source.count("\n", 0, match.start())
             violations.append(Violation(filename, lines[line_index][0], rule, match.group()))

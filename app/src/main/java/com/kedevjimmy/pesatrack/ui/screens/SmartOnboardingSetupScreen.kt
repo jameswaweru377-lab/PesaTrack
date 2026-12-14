@@ -134,7 +134,6 @@ import com.kedevjimmy.pesatrack.ui.components.IconBubble
 import com.kedevjimmy.pesatrack.ui.components.PesaCard
 import com.kedevjimmy.pesatrack.ui.components.pesaToneContainer
 import com.kedevjimmy.pesatrack.ui.components.pesaToneContent
-import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -2206,21 +2205,6 @@ private fun maskPhone(
     } else {
         raw
     }
-}
-
-internal fun formatSetupMoney(
-    amountMinor: Long
-): String {
-    val formatter =
-        NumberFormat.getNumberInstance(
-            Locale.getDefault()
-        ).apply {
-            maximumFractionDigits = 0
-        }
-    return "KES " +
-        formatter.format(
-            amountMinor / 100.0
-        )
 }
 
 private const val ONE_DAY_MS =

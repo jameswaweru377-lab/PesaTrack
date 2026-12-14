@@ -37,9 +37,7 @@ import java.util.Calendar
 import java.util.Locale
 
 internal fun salaryDate(epoch: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(epoch)
-internal fun salaryMoney(minor: Long): String = "KES " + java.text.NumberFormat.getNumberInstance(Locale.US).apply {
-    minimumFractionDigits = 2; maximumFractionDigits = 2
-}.format(minor / 100.0)
+internal fun salaryMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
 internal fun parseSalaryDate(text: String): Long? = runCatching {
     require(text.matches(Regex("\\d{4}-\\d{2}-\\d{2}")))
     val format = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }

@@ -10,9 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.data.local.FingerprintConflictReviewItem
-import java.math.BigDecimal
-import java.text.NumberFormat
-import java.util.Locale
 
 @Composable
 internal fun FingerprintConflictReviewSection(
@@ -46,7 +43,4 @@ internal fun FingerprintConflictReviewCard(
     }
 }
 
-private fun conflictMoney(minor: Long): String = "KES " + NumberFormat.getNumberInstance(Locale.US).apply {
-    minimumFractionDigits = 2
-    maximumFractionDigits = 2
-}.format(BigDecimal.valueOf(minor, 2))
+private fun conflictMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)

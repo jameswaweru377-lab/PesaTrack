@@ -197,7 +197,7 @@ class StatementUnifiedOverviewUiTest {
         compose.setContent { PesaTrackTheme {
             StatementGrandTotalReconciledSourceCardContent(source, verified, checked = true, onSelect = {})
         } }
-        compose.onNodeWithText("Money in KES 10 · Money out KES 2.5").assertExists()
+        compose.onNodeWithText("Money in KES 10 · Money out KES 2.50").assertExists()
     }
 
     @Test fun corruptedSavedSourceCardWithholdsUnreconciledAmounts() {
@@ -218,7 +218,7 @@ class StatementUnifiedOverviewUiTest {
                 onSelect = {})
         } }
         compose.onNodeWithText("Cash totals unavailable — saved rows need review").assertExists()
-        compose.onNodeWithText("Money in KES 10 · Money out KES 2.5").assertDoesNotExist()
+        compose.onNodeWithText("Money in KES 10 · Money out KES 2.50").assertDoesNotExist()
     }
 
     @Test fun reconciledSourceSummaryShowsGrossTotalsAndMonthlyBreakdown() {
@@ -232,8 +232,8 @@ class StatementUnifiedOverviewUiTest {
             StatementGrandTotalReconciledSummary(report)
         } }
         compose.onNodeWithText("Money in · KES 10").assertExists()
-        compose.onNodeWithText("Money out · KES 2.5").assertExists()
-        compose.onNodeWithText("Net movement · KES 7.5").assertExists()
+        compose.onNodeWithText("Money out · KES 2.50").assertExists()
+        compose.onNodeWithText("Net movement · KES 7.50").assertExists()
         compose.onNodeWithText("2026-09 · 2 rows").assertExists()
     }
 

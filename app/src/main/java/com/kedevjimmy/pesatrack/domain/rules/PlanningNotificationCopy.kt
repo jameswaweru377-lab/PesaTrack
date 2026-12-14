@@ -1,8 +1,6 @@
 package com.kedevjimmy.pesatrack.domain.rules
 
-import java.math.BigDecimal
-import java.text.NumberFormat
-import java.util.Locale
+import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
 
 /** Display-only copy sourced from existing trusted Plan progress. */
 object PlanningNotificationCopy {
@@ -13,11 +11,5 @@ object PlanningNotificationCopy {
     }
 
     fun budgetUsage(spentMinor: Long, limitMinor: Long): String =
-        "KES ${amount(spentMinor)} of KES ${amount(limitMinor)} used"
-
-    private fun amount(minor: Long): String =
-        NumberFormat.getNumberInstance(Locale.UK).apply {
-            minimumFractionDigits = 0
-            maximumFractionDigits = 2
-        }.format(BigDecimal.valueOf(minor, 2))
+        "${KesMoneyFormat.amount(spentMinor)} of ${KesMoneyFormat.amount(limitMinor)} used"
 }
