@@ -152,7 +152,9 @@ internal fun BrownActivityMonthlyHero(
 ) {
     val p = homeColors()
     val totals = remember(snapshot) { activityDesign3Totals(snapshot) }
-    Box(Modifier.fillMaxWidth().height(150.dp)
+    val unclassifiedNote = activityUnclassifiedInMinor(snapshot.summary)?.let(::activityUnclassifiedInCaption)
+    // One extra caption line when received money is still unclassified.
+    Box(Modifier.fillMaxWidth().height(if (unclassifiedNote != null) 166.dp else 150.dp)
         .clip(RoundedCornerShape(PesaDesignTokens.cardRadius))) {
         SageHeroArtwork(R.drawable.transaction_hero_fees)
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceBetween) {
@@ -178,7 +180,8 @@ internal fun BrownActivityMonthlyHero(
                     BrownActivityMinorMetric(labels[0], totals.incomeMinor,
                         Modifier.weight(1f),
                         if (p.canvas == PremiumVisualTokens.darkCanvas)
-                            PremiumVisualTokens.darkMoneyIn else PremiumVisualTokens.moneyIn)
+                            PremiumVisualTokens.darkMoneyIn else PremiumVisualTokens.moneyIn,
+                        note = unclassifiedNote)
                     Box(Modifier.width(1.dp).height(26.dp)
                         .background(p.outline.copy(alpha = .7f)))
                     BrownActivityMinorMetric(labels[1], balance?.amountMinor,
@@ -192,7 +195,8 @@ internal fun BrownActivityMonthlyHero(
 @Composable
 private fun BrownActivityMinorMetric(
     label: String, minor: Long?, modifier: Modifier,
-    valueColor: Color = Color.Unspecified
+    valueColor: Color = Color.Unspecified,
+    note: String? = null
 ) {
     val p = homeColors()
     Column(modifier.padding(horizontal = 4.dp),
@@ -201,6 +205,10 @@ private fun BrownActivityMinorMetric(
         Text(minor?.let(::activityKesLabel) ?: "Unavailable", color = if (valueColor == Color.Unspecified) p.ink else valueColor,
             fontWeight = FontWeight.Bold, fontSize = 13.sp, maxLines = 1,
             overflow = TextOverflow.Ellipsis)
+        note?.let {
+            Text(it, color = p.muted, fontSize = 11.sp, maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

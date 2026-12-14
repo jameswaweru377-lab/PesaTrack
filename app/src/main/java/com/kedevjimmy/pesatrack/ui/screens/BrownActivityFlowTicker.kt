@@ -138,6 +138,9 @@ private fun ActivityTickerStrip(
                 verticalAlignment = Alignment.CenterVertically) {
                 ActivityTickerMetric("Money in", summary?.incomeMinor,
                     if (isDark) PremiumVisualTokens.darkMoneyIn else PremiumVisualTokens.moneyIn)
+                activityUnclassifiedInMinor(summary)?.let {
+                    ActivityTickerMetric("Not yet classified", it, p.muted)
+                }
                 ActivityTickerMetric("Money out", summary?.let(::activityTickerMoneyOut),
                     if (isDark) PremiumVisualTokens.darkMoneyOut else PremiumVisualTokens.moneyOut)
                 ActivityTickerMetric("Net", summary?.netMinor, p.ink)
