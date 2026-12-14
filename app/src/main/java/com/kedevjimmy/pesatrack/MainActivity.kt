@@ -189,7 +189,10 @@ class MainActivity : ComponentActivity() {
             val preferences = remember {
                 getSharedPreferences("pesatrack_preferences", MODE_PRIVATE)
             }
-            val themeMode = ThemeMode.LIGHT
+            val displayPrefs = remember { getSharedPreferences("pesatrack_appearance", MODE_PRIVATE) }
+            var themeMode by remember {
+                mutableStateOf(if (displayPrefs.getBoolean("dark_surface", false)) ThemeMode.DARK else ThemeMode.LIGHT)
+            }
             var setupComplete by remember {
                 mutableStateOf(preferences.getBoolean("setup_complete", false))
             }
@@ -203,13 +206,12 @@ class MainActivity : ComponentActivity() {
                 showLaunchSplash = false
             }
 
-            // The owner-approved light visual identity is active until dark mode is redesigned.
-            val useDark = false
+            val useDark = themeMode == ThemeMode.DARK
 
             androidx.compose.runtime.SideEffect {
                 val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
-                controller.isAppearanceLightStatusBars = true
-                controller.isAppearanceLightNavigationBars = true
+                controller.isAppearanceLightStatusBars = !useDark
+                controller.isAppearanceLightNavigationBars = !useDark
             }
             PesaTrackTheme(darkTheme = useDark) {
                 if (showLaunchSplash) {
@@ -251,7 +253,10 @@ class MainActivity : ComponentActivity() {
                     },
                             planningOpenRequest = if (appLocked || pinRecoveryAuthorized) 0 else planningOpenRequest, planningRoute = planningRoute,
                     themeMode = themeMode,
-                    onThemeModeChange = {},
+                    onThemeModeChange = { mode ->
+                        displayPrefs.edit().putBoolean("dark_surface", mode == ThemeMode.DARK).apply()
+                        themeMode = mode
+                    },
                     setupComplete = setupComplete,
                     onWelcomeVisibilityChange = { welcomeVisible = it },
                     onSetupComplete = {

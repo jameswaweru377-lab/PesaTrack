@@ -164,12 +164,18 @@ private fun BrownNavTab(
     onClick: () -> Unit
 ) {
     val selected = current == tab
+    val view = androidx.compose.ui.platform.LocalView.current
     val p = MaterialTheme.colorScheme
-    Column(modifier.fillMaxHeight().selectable(selected, role = Role.Tab, onClick = onClick),
+    val indicator by androidx.compose.animation.animateColorAsState(
+        if (selected) p.primaryContainer else Color.Transparent, label = "Selected tab")
+    Column(modifier.fillMaxHeight().selectable(selected, role = Role.Tab, onClick = {
+        if (!selected) view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+        onClick()
+    }),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center) {
         Box(Modifier.width(56.dp).height(32.dp).clip(CircleShape)
-            .background(if (selected) p.primaryContainer else Color.Transparent),
+            .background(indicator),
             contentAlignment = Alignment.Center) {
             val shown = if (selected) icon else when (tab) {
                 MainTab.HOME -> Icons.Outlined.Home

@@ -78,8 +78,18 @@ internal fun ProfileAppearancePage(padding: PaddingValues, back: () -> Unit,
                 "Choose how the app looks and feels on your device.", Icons.Rounded.Palette,
                 art = ProfileHeroArt.PALETTE)
         }
-        item { ProfileSection("Theme colors") }
-        item { LightColorThemePicker() }
+        item { ProfileSection("Display") }
+        item {
+            AppearanceSwitch("Dark mode", themeMode == ThemeMode.DARK) { enabled ->
+                onThemeModeChange(if (enabled) ThemeMode.DARK else ThemeMode.LIGHT)
+            }
+        }
+        if (themeMode != ThemeMode.DARK) {
+            item { ProfileSection("Theme colors") }
+            item { LightColorThemePicker() }
+        }
+        item { ProfileSection("Home sections") }
+        item { HomeSectionPicker() }
         item { ProfileSection("Reading") }
         item { ProfilePremiumGroup(listOf(
             ProfilePremiumItem(Icons.Rounded.TextFields, "Text size", "Follow my phone",

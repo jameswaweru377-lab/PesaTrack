@@ -104,12 +104,12 @@ internal fun ProfileNairobiWellnessFeature(
             ) {
                 Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.BarChart, null, tint = C.coffee,
+                    Icon(Icons.Rounded.BarChart, null, tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp))
                     Text("Review insights", modifier = Modifier.padding(horizontal = 8.dp),
-                        color = C.ink, fontSize = 12.sp,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer, fontSize = 12.sp,
                         fontWeight = FontWeight.Bold)
-                    Icon(Icons.Rounded.ChevronRight, null, tint = C.coffee,
+                    Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(16.dp))
                 }
             }

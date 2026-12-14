@@ -69,7 +69,7 @@ internal fun BrownHomeShortcuts(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Surface(Modifier.size(48.dp), shape = CircleShape,
-                    color = PremiumVisualTokens.sage.copy(alpha = .75f)) {
+                    color = if (p.canvas == PremiumVisualTokens.darkCanvas) p.cream else PremiumVisualTokens.sage.copy(alpha = .75f)) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(shortcut.icon, null, Modifier.size(24.dp), tint = p.coffee)
                     }
@@ -199,12 +199,12 @@ internal fun BrownHomeMonthlySnapshot(
         SageHeroArtwork(R.drawable.transaction_hero_fees)
         Column(Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("MONTHLY SNAPSHOT", color = BrownHomePalette.coffee, fontSize = 10.sp,
+            Text("MONTHLY SNAPSHOT", color = p.coffee, fontSize = 10.sp,
                 fontWeight = FontWeight.Bold, letterSpacing = .4.sp)
-            Text("${month.substringBefore(' ')} spending", color = BrownHomePalette.ink,
+            Text("${month.substringBefore(' ')} spending", color = p.ink,
                 fontFamily = FontFamily.SansSerif, fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text("$spending including fees", color = BrownHomePalette.ink, fontSize = 12.sp,
+            Text("$spending including fees", color = p.ink, fontSize = 12.sp,
                 fontWeight = FontWeight.Medium)
             Box(Modifier.heightIn(min = 48.dp).clickable(onClick = onReports),
                 contentAlignment = Alignment.CenterStart) {
@@ -296,7 +296,7 @@ internal fun BrownHomeRecent(
 internal fun BrownHomeReviewStatus(pending: Int?, onReview: () -> Unit) {
     val p = homeColors()
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        .clip(RoundedCornerShape(12.dp)).background(if ((pending ?: 0) > 0) PremiumVisualTokens.gold.copy(alpha = .65f) else p.cream)
+        .clip(RoundedCornerShape(12.dp)).background(if ((pending ?: 0) > 0) if (p.canvas == PremiumVisualTokens.darkCanvas) p.attention.copy(alpha = .18f) else PremiumVisualTokens.gold.copy(alpha = .65f) else p.cream)
         .clickable(onClick = onReview).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {

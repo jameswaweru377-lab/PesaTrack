@@ -255,6 +255,7 @@ fun PlanScreen(
     if (!hasLoaded) {
         Box(Modifier.fillMaxSize().padding(scaffoldPadding)
             .sageAppBackground(MaterialTheme.colorScheme.background)) {
+            if (loadError == null) OverviewPlaceholder("Loading Plan")
             if (loadError != null) {
                 Column(Modifier.align(Alignment.Center).padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
@@ -375,7 +376,7 @@ fun PlanScreen(
         } else {
             item(key = "calendar-journey-overview") {
                 PlanJourneyOverview(
-                    onAddBill = onAddBill ?: { onBillsClick?.invoke() },
+                    onAddBill = onAddBill ?: onBillsClick ?: {},
                     data = journey,
                     selectedPeriod = "Month",
                     onPeriod = {},

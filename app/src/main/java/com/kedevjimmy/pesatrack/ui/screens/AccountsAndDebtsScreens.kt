@@ -287,7 +287,8 @@ fun AccountsScreen(
         } finally { accountsLoading = false }
     }
     if (!accountsLoaded) {
-        FinancialReadStatus(scaffoldPadding, "Accounts", accountsLoading, accountsError) { accountsRetry++ }
+        if (accountsLoading && !accountsError) Box(Modifier.padding(scaffoldPadding)) { OverviewPlaceholder("Loading accounts") }
+        else FinancialReadStatus(scaffoldPadding, "Accounts", accountsLoading, accountsError) { accountsRetry++ }
         return
     }
     if (showInvestmentPositions) {

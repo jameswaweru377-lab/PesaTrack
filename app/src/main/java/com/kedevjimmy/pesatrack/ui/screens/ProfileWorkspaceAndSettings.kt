@@ -51,10 +51,7 @@ internal fun ProfileMoneyWorkspace(
 internal fun ProfileSettingsEntry(onSettings: () -> Unit, security: () -> Unit,
     backup: () -> Unit, appearance: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    val prefs = androidx.compose.runtime.remember(context) {
-        com.kedevjimmy.pesatrack.planning.BackupReminders
-    }
-    val lastBackup = prefs.lastVerifiedAt(context)
+    val lastBackup = com.kedevjimmy.pesatrack.planning.BackupReminders.lastVerifiedAt(context)
     val lock = androidx.compose.runtime.remember(context) {
         com.kedevjimmy.pesatrack.security.AppLockManager(context).isEnabled()
     }
@@ -74,7 +71,7 @@ internal fun ProfileSettingsEntry(onSettings: () -> Unit, security: () -> Unit,
                     evidenceTime(lastBackup)?.let { "Last verified · " + it } ?: "No verified backup recorded",
                     Icons.Outlined.SettingsBackupRestore, backup)
                 HorizontalDivider(color = colors.outlineVariant, modifier = Modifier.padding(start = 64.dp))
-                ProfileWorkspaceRow("Appearance", com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.selected.label,
+                ProfileWorkspaceRow("Appearance", if (colors.background == com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens.darkCanvas) "Dark" else com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.selected.label,
                     Icons.Outlined.Palette, appearance)
                 HorizontalDivider(color = colors.outlineVariant, modifier = Modifier.padding(start = 64.dp))
                 ProfileWorkspaceRow("All settings", "", Icons.Outlined.Settings, onSettings)

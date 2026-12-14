@@ -868,12 +868,11 @@ fun HomeScreen(
     }
 
     if (!homeLoaded) {
-        // Do not flash the retired greeting/card before trusted data is ready.
-        // A replacement loading treatment can be added once it is approved.
         Box(
             Modifier.fillMaxSize().padding(scaffoldPadding)
                 .sageAppBackground(MaterialTheme.colorScheme.background)
         ) {
+            if (!homeError) OverviewPlaceholder("Loading Home")
             if (homeError) {
                 Column(Modifier.align(Alignment.Center).padding(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
@@ -1291,6 +1290,7 @@ fun HomeScreen(
             ))
         }
     }.sortedWith(compareBy<ReferenceUpcomingEntry> { !it.isSalary })
+    val hiddenSections = hiddenHomeSections()
     LazyColumn(
         modifier = Modifier.padding(scaffoldPadding)
             .sageAppBackground(MaterialTheme.colorScheme.background),
@@ -1324,30 +1324,30 @@ fun HomeScreen(
                 onReview = onAttentionClick
             )
         }
-        item(key = "brown-accounts") {
+        if (HomeSection.ACCOUNTS.name !in hiddenSections) item(key = "brown-accounts") {
             BrownHomeAccounts(visibleAccountGroups, accountBalanceSnapshots,
                 ::formatMoney, onAccountsClick, balancesHidden) { addBalanceId = it }
         }
-        item(key = "brown-recent") {
+        if (HomeSection.RECENT.name !in hiddenSections) item(key = "brown-recent") {
             BrownHomeRecent(monthTransactions, ::formatMoney,
                 onTransactionClick, onActivityClick)
         }
         item(key = "home-debts") {
             TextButton(onClick = onDebtsClick) { Text("Debts and repayments  ›") }
         }
-        item(key = "brown-upcoming") {
+        if (HomeSection.UPCOMING.name !in hiddenSections) item(key = "brown-upcoming") {
             BrownHomeUpcoming(upcomingReferenceItems, onPlanClick,
                 onBillsClick, onSalaryClick)
         }
-        item(key = "brown-monthly-snapshot") {
+        if (HomeSection.MONTH.name !in hiddenSections) item(key = "brown-monthly-snapshot") {
             BrownHomeMonthlySnapshot(homeSummary.monthLabel,
                 selectedSpending?.let(::formatMoney) ?: "Unavailable",
                 onReportsClick, onMonth = { showHomeMonthPicker = true })
         }
-        item(key = "brown-financial-insights") {
+        if (HomeSection.INSIGHTS.name !in hiddenSections) item(key = "brown-financial-insights") {
             BrownHomeFinancialInsight(financialHealth.actions, trustedRows, onReportsClick)
         }
-        item(key = "money-wellness") {
+        if (HomeSection.WELLNESS.name !in hiddenSections) item(key = "money-wellness") {
             val signals = remember(stateCache, ledgerUpdateState.revision, homeLoading) {
                 profileFinancialSignals(context, stateCache, ledgerUpdateState.revision)
             }

@@ -130,8 +130,8 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertIn("LightColorThemePicker()", appearance)
         self.assertNotIn("ThemeMode.entries.forEachIndexed", appearance)
         main = source(ROOT / "app/src/main/java/com/kedevjimmy/pesatrack/MainActivity.kt")
-        self.assertIn("val themeMode = ThemeMode.LIGHT", main)
-        self.assertIn("val useDark = false", main)
+        self.assertIn('displayPrefs.getBoolean("dark_surface", false)', main)
+        self.assertIn("val useDark = themeMode == ThemeMode.DARK", main)
         self.assertIn('ProfileBanner("Make PesaTrack feel like yours"', appearance)
         self.assertNotIn(".background(Color(0xFF101310))", appearance)
 
