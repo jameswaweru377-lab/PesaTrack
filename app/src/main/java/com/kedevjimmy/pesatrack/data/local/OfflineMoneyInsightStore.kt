@@ -1,7 +1,6 @@
 package com.kedevjimmy.pesatrack.data.local
 
 import com.kedevjimmy.pesatrack.domain.intelligence.OfflineMoneyPolicy
-import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
@@ -24,10 +23,8 @@ object OfflineMoneyInsightStore {
         val increase = OfflineMoneyPolicy.spendingIncrease(first.summary.spentMinor, second.summary.spentMinor)
             ?: return null
         val month = SimpleDateFormat("MMMM yyyy", Locale.getDefault())
-        val money = NumberFormat.getNumberInstance(Locale.getDefault()).apply {
-            minimumFractionDigits = 2; maximumFractionDigits = 2
-        }.format(java.math.BigDecimal.valueOf(increase, 2))
-        return "Recorded net spending was KSh $money higher in ${month.format(recent.time)} than " +
+        val money = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(increase)
+        return "Recorded net spending was $money higher in ${month.format(recent.time)} than " +
             "${month.format(previous.time)}. Linked refunds are included; fees are separate. Missing records may change this comparison."
     }
 }

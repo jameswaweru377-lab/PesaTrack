@@ -52,7 +52,6 @@ import com.kedevjimmy.pesatrack.ingestion.ListenerHealthStore
 import com.kedevjimmy.pesatrack.ui.components.IconBubble
 import com.kedevjimmy.pesatrack.ui.components.PesaCard
 import com.kedevjimmy.pesatrack.ui.components.SectionHeader
-import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -369,13 +368,7 @@ private fun ListenerGapWarningCard(
     }
 }
 
-private fun formatMoney(minor: Long): String {
-    val formatter = NumberFormat.getNumberInstance(Locale.US).apply {
-        minimumFractionDigits = 2
-        maximumFractionDigits = 2
-    }
-    return "KES ${formatter.format(minor / 100.0)}"
-}
+private fun formatMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
 
 private fun formatTimestamp(epochMs: Long): String =
     SimpleDateFormat("d MMM yyyy, h:mm a", Locale.getDefault()).format(Date(epochMs))

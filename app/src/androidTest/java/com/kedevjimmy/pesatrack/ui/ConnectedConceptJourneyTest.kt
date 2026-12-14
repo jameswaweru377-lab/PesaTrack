@@ -103,7 +103,7 @@ class ConnectedConceptJourneyTest {
         compose.onNodeWithText("Save").performClick()
         compose.waitUntil(10000) {
             PersonalReceivableStore(context).people().single().outstandingMinor == 300_000L &&
-                compose.onAllNodesWithText("KES 3,000.00").fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodesWithText("KES 3,000").fetchSemanticsNodes().isNotEmpty()
         }
         assertEquals(0, TransactionStore.get(context).snapshot().transactionCount)
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Repayment"))

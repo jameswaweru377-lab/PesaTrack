@@ -103,7 +103,7 @@ class ReceivableHistoryReviewJourneyTest {
         scrollTo("loan-choice-" + receipt)
         compose.onNodeWithTag("loan-choice-" + receipt).assertIsOff().performClick()
         compose.onNodeWithTag("history-preview").performClick()
-        compose.waitUntil(5000) { compose.onAllNodesWithText("Still owed: KES 500.00").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5000) { compose.onAllNodesWithText("Still owed: KES 500").fetchSemanticsNodes().isNotEmpty() }
         assertTrue(PersonalReceivableStore(context).people().isEmpty())
         compose.onNodeWithText("Confirm records").performClick()
         compose.waitUntil(5000) { PersonalReceivableStore(context).people().size == 1 }
@@ -118,7 +118,7 @@ class ReceivableHistoryReviewJourneyTest {
         open()
         compose.onNodeWithTag("select-page-loans").performScrollTo().performClick()
         compose.onNodeWithTag("history-preview").performClick()
-        compose.waitUntil(5000) { compose.onAllNodesWithText("Still owed: KES 5,000.00").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5000) { compose.onAllNodesWithText("Still owed: KES 5,000").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Confirm records").performClick()
         compose.waitUntil(5000) { PersonalReceivableStore(context).people().size == 1 }
         val person = PersonalReceivableStore(context).people().single()

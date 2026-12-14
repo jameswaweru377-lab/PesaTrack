@@ -37,7 +37,7 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
 
-internal fun toolMoney(minor:Long):String = "KES " + java.math.BigDecimal.valueOf(minor,2).toPlainString()
+internal fun toolMoney(minor:Long):String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
 internal fun toolDate(epoch:Long):String=SimpleDateFormat("d MMM yyyy",Locale.getDefault()).format(java.util.Date(epoch))
 internal fun amountText(minor:Long)=java.math.BigDecimal.valueOf(minor,2).toPlainString()
 

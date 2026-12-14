@@ -65,7 +65,7 @@ class TransactionDetailJourneyTest {
         list.performScrollToNode(hasText("More transaction facts"))
         compose.onNodeWithText("More transaction facts").performClick()
         list.performScrollToNode(hasText("Total outflow"))
-        compose.onNodeWithText("KES 2,023.00").assertIsDisplayed()
+        compose.onNodeWithText("KES 2,023").assertIsDisplayed()
         compose.onNodeWithText("Balance unknown").assertIsDisplayed()
         list.performScrollToNode(hasText("Change"))
         compose.onNodeWithText("Change").performClick()

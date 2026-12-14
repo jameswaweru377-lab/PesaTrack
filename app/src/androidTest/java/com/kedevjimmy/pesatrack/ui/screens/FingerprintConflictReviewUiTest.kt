@@ -29,8 +29,8 @@ class FingerprintConflictReviewUiTest {
             MaterialTheme { FingerprintConflictReviewSection(listOf(example)) { opened = it } }
         }
         compose.onNodeWithText("Conflicting transaction evidence").assertExists()
-        compose.onNodeWithText("Existing Activity: KES 450.00").assertExists()
-        compose.onNodeWithText("Incoming notification: KES 460.00").assertExists()
+        compose.onNodeWithText("Existing Activity: KES 450").assertExists()
+        compose.onNodeWithText("Incoming notification: KES 460").assertExists()
         compose.onNodeWithText("Open Activity record").performClick()
         assertEquals(7L, opened)
     }
