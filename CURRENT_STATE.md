@@ -1,5 +1,7 @@
 # PesaTrack Current State
 
+_Lock screen hardening (13 December 2026; Android CI and phone acceptance pending):_
+Biometric unlock, the Settings biometric toggle and backup-restore confirmation now share `security.StrongBiometrics`: on Android 11+ only strong (Class 3) biometrics are offered, so phones whose only biometric is a weaker face unlock use the app PIN or phone lock instead. On Android 13+ the recent-apps preview no longer shows a snapshot of PesaTrack. Deliberate screenshots of unlocked screens remain allowed as before. PIN rules, lockout timing and stored data are unchanged.
 _Strict typed-amount reading (13 December 2026; Android CI and phone acceptance pending):_
 Budget, Home cash/balance, salary, saving-goal, money-until-salary, onboarding salary and Money setup amount fields now read input through one rule, `domain.model.KesMoneyInput`. Negative signs (except an overdrawn spendable balance), exponents such as `1e3`, spaces, currency words and a third decimal place are refused with the field's existing error instead of being guessed or rounded. Commas are treated as display grouping. Saved amounts, statement and SMS parsing are unchanged.
 _Unified money display (13 December 2026; Android CI and phone acceptance pending):_
