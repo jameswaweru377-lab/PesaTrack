@@ -111,4 +111,20 @@ class BrownActivityEnhancementsTest {
         reversalOfCode = null, accountId = null, linkedAccountId = null,
         payCycleId = null, cycleCandidateReason = null, cycleOverride = null
     )
+
+    @Test fun unclassifiedReceivedMoneyIsShownBesideMoneyInNotInsideIt() {
+        val summary = ActivitySummary(incomeMinor = 0L, spentMinor = 4_781_836L, feesMinor = 0L,
+            transferMinor = 0L, netMinor = -2_000_000L, needsReviewCount = 0,
+            unresolvedCreditsMinor = 2_789_095L)
+        assertEquals(2_789_095L, activityUnclassifiedInMinor(summary))
+        assertEquals("+KES 27,890.95 not yet classified", activityUnclassifiedInCaption(2_789_095L))
+        assertEquals(0L, summary.incomeMinor)
+    }
+
+    @Test fun nothingUnclassifiedShowsNoExtraFigure() {
+        val summary = ActivitySummary(incomeMinor = 100_000L, spentMinor = 0L, feesMinor = 0L,
+            transferMinor = 0L, netMinor = 100_000L, needsReviewCount = 0)
+        assertNull(activityUnclassifiedInMinor(summary))
+        assertNull(activityUnclassifiedInMinor(null))
+    }
 }

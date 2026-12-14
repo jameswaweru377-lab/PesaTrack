@@ -45,6 +45,17 @@ internal fun activityFeeIsUnrecorded(item: StoredTransaction): Boolean =
 internal const val ACTIVITY_TICKER_PERIOD_DURATION_MS = 40_000L
 internal const val ACTIVITY_TICKER_SCROLL_DURATION_MS = 20_000
 
+/**
+ * Received money whose origin is not yet confirmed is never counted as Money in,
+ * but it is shown next to it so the totals add up and Net is not misread as a loss.
+ * Null when there is nothing unclassified.
+ */
+internal fun activityUnclassifiedInMinor(summary: ActivitySummary?): Long? =
+    summary?.unresolvedCreditsMinor?.takeIf { it > 0L }
+
+internal fun activityUnclassifiedInCaption(minor: Long): String =
+    "+${activityKesLabel(minor)} not yet classified"
+
 /** Match Home's fee-inclusive outflow; a transfer's principal is not spending. */
 internal fun activityTickerMoneyOut(summary: ActivitySummary): Long? =
     RecordedOutflowPolicy.available(summary.spentMinor, summary.feesMinor)

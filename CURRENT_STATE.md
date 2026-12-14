@@ -6,6 +6,9 @@ Home opens the existing manual entry sheet and can mask recorded balances. Activ
 
 
 > **Read first (13 December 2026).** Dark mode is switched off in code: `MainActivity` sets `useDark = false` and theme-mode changes are not wired. Entries below that mention dark-theme work or a System/Light/Dark choice describe code that does not currently run. Most entries also say "Android CI and phone acceptance pending"; treat any feature as unaccepted until its tracker Issue records device evidence.
+
+_Unclassified received money shown on Activity (14 December 2026; Android CI and phone acceptance pending):_
+Owner decision (14 Dec): received money whose origin is not yet confirmed stays out of Money in, but is now shown beside it. The Activity month card adds "+KES … not yet classified" under Money in, and the rolling This year / This month / Today strip adds a "Not yet classified" figure, so Money in, Money out and Net visibly add up. Income recognition rules, Net and all stored data are unchanged.
 _Safe on-screen error messages (13 December 2026; Android CI pending):_
 34 save/import/restore error paths across 22 screens now pass caught errors through `domain.model.UserFacingError`. Validation messages written for people are still shown. SQLite, platform and parse errors (table names, SQL, file paths, "Failed requirement.") are replaced by each screen's existing fallback text. No saving, import or restore behaviour changed.
 _Lock screen hardening (13 December 2026; Android CI and phone acceptance pending):_

@@ -151,6 +151,7 @@ internal fun BrownActivityMonthlyHero(
 ) {
     val p = homeColors()
     val totals = remember(snapshot) { activityDesign3Totals(snapshot) }
+    val unclassifiedNote = activityUnclassifiedInMinor(snapshot.summary)?.let(::activityUnclassifiedInCaption)
     val fees = snapshot.summary.feesMinor
     val total = totals.expensesMinor?.let { RecordedOutflowPolicy.available(it, fees) }
     val labels = brownActivityHeroFooterLabels(balance?.partial == true)
@@ -166,7 +167,10 @@ internal fun BrownActivityMonthlyHero(
             BrownActivityMinorMetric("Fees", fees, Modifier.weight(1f))
         }
         Row {
-            BrownActivityMinorMetric(labels[0], totals.incomeMinor, Modifier.weight(1f))
+            BrownActivityMinorMetric(labels[0], totals.incomeMinor, Modifier.weight(1f),
+                if (p.canvas == PremiumVisualTokens.darkCanvas)
+                    PremiumVisualTokens.darkMoneyIn else PremiumVisualTokens.moneyIn,
+                note = unclassifiedNote)
             BrownActivityMinorMetric(labels[1], balance?.amountMinor, Modifier.weight(1f))
         }
     }
@@ -175,7 +179,8 @@ internal fun BrownActivityMonthlyHero(
 @Composable
 private fun BrownActivityMinorMetric(
     label: String, minor: Long?, modifier: Modifier,
-    valueColor: Color = Color.Unspecified
+    valueColor: Color = Color.Unspecified,
+    note: String? = null
 ) {
     val p = homeColors()
     Column(modifier.padding(horizontal = 4.dp),
@@ -184,6 +189,7 @@ private fun BrownActivityMinorMetric(
         Text(minor?.let(::activityKesLabel) ?: "Unavailable",
             color = if (valueColor == Color.Unspecified) p.ink else valueColor,
             fontWeight = FontWeight.Bold, fontSize = 13.sp)
+        note?.let { Text(it, color = p.muted, fontSize = 11.sp) }
     }
 }
 
