@@ -2,6 +2,9 @@
 
 > **Read first (13 December 2026).** Dark mode is switched off in code: `MainActivity` sets `useDark = false` and theme-mode changes are not wired. Entries below that mention dark-theme work or a System/Light/Dark choice describe code that does not currently run. Most entries also say "Android CI and phone acceptance pending"; treat any feature as unaccepted until its tracker Issue records device evidence.
 
+_Lock screen no longer announces PIN length (14 December 2026; Android CI and phone acceptance pending):_
+The PIN indicator's screen-reader text changed from "0 of 7 PIN digits entered" to "No PIN digits entered" / "N PIN digits entered", so accessibility services are not told the PIN length. The visible dots still show the PIN length, as before (auto-submit relies on it).
+
 _Unclassified received money shown on Activity (14 December 2026; Android CI and phone acceptance pending):_
 Owner decision (14 Dec): received money whose origin is not yet confirmed stays out of Money in, but is now shown beside it. The Activity month card adds "+KES … not yet classified" under Money in, and the rolling This year / This month / Today strip adds a "Not yet classified" figure, so Money in, Money out and Net visibly add up. Income recognition rules, Net and all stored data are unchanged.
 _Safe on-screen error messages (13 December 2026; Android CI pending):_
