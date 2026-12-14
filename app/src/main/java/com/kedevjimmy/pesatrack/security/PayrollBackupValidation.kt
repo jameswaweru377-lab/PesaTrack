@@ -43,15 +43,40 @@ internal object PayrollBackupValidation {
     }
 }
 
+/**
+ * Which older backups can be restored into the current database, and what they lack.
+ *
+ * Each schema version after [OLDEST_RESTORABLE_SCHEMA] records the tables it added.
+ * A backup from an older version restores with those tables empty.
+ * When PesaTrackDatabase.DATABASE_VERSION goes up, add an entry here, even an empty
+ * list when only nullable columns were added. BackupSchemaCompatibilityTest fails
+ * until you do, so old backups can never silently become unrestorable.
+ */
 internal object BackupSchemaCompatibility {
-    fun emptyTables(version: Int): List<String> {
-        require(version in 34..40) { "Unsupported backup schema." }
-        return (if(version<41) listOf("fingerprint_conflicts") else emptyList()) +
-            (if(version<35) listOf("transaction_allocations","flexible_budget_options","statement_import_entries") else emptyList()) +
-            (if(version<36) listOf("personal_receivable_people","personal_receivable_events") else emptyList()) +
-            (if(version<37) listOf("personal_receivable_review_exclusions") else emptyList()) +
-            (if(version<38) listOf("account_ownership_consents","owned_transfer_review_decisions") else emptyList()) +
-            (if(version<39) listOf("payroll_records","payroll_lines") else emptyList()) +
-            (if(version<40) listOf("evidence_observations","evidence_links","evidence_link_audit") else emptyList())
+    const val OLDEST_RESTORABLE_SCHEMA = 34
+
+    val tablesAddedInSchema: Map<Int, List<String>> = linkedMapOf(
+        35 to listOf("transaction_allocations", "flexible_budget_options", "statement_import_entries"),
+        36 to listOf("personal_receivable_people", "personal_receivable_events"),
+        37 to listOf("personal_receivable_review_exclusions"),
+        38 to listOf("account_ownership_consents", "owned_transfer_review_decisions"),
+        39 to listOf("payroll_records", "payroll_lines"),
+        40 to listOf("evidence_observations", "evidence_links", "evidence_link_audit"),
+        41 to listOf("fingerprint_conflicts")
+    )
+
+    val newestDescribedSchema: Int get() = tablesAddedInSchema.keys.max()
+
+    /** True only when every version between the backup and the current schema is described. */
+    fun canUpgrade(backupVersion: Int, currentVersion: Int): Boolean =
+        backupVersion in OLDEST_RESTORABLE_SCHEMA until currentVersion &&
+            ((backupVersion + 1)..currentVersion).all { it in tablesAddedInSchema }
+
+    fun emptyTables(
+        version: Int,
+        currentVersion: Int = com.kedevjimmy.pesatrack.data.local.PesaTrackDatabase.DATABASE_VERSION
+    ): List<String> {
+        require(canUpgrade(version, currentVersion)) { "Unsupported backup schema." }
+        return ((version + 1)..currentVersion).flatMap { tablesAddedInSchema.getValue(it) }
     }
 }

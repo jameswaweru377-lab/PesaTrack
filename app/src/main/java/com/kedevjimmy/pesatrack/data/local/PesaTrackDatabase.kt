@@ -1797,6 +1797,7 @@ internal class PesaTrackDatabase(context: Context) : SQLiteOpenHelper(
         }
 
         private const val DATABASE_NAME = "pesatrack.db"
-        private const val DATABASE_VERSION = 41
+        /** Raising this requires an entry in BackupSchemaCompatibility.tablesAddedInSchema. */
+        internal const val DATABASE_VERSION = 41
     }
 }
