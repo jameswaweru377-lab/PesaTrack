@@ -1,6 +1,6 @@
 # Plan: fix ledger dates to Nairobi time
 
-Status: **proposed, not started.** Owner decision on 13 December 2026: leave the behaviour as it is for now and plan it separately, because it changes stored numbers.
+Status: **steps 1 and 4 implemented (14 December 2026)**, on the owner's go-ahead. Step 2 (rewriting stored months) was deliberately not done; see below.
 
 ## Problem
 
@@ -25,3 +25,8 @@ On a phone set to another zone, or after travel, a transaction near midnight can
 
 - Same month on Activity, Plan, Reports and Statements for the same transaction, whatever the phone's zone.
 - No change at all for a phone that has always been on EAT.
+
+## What was implemented (14 December 2026)
+
+- `domain/rules/LedgerClock.kt`: Africa/Nairobi. It is the explicit default in `PlanningPeriodResolver` and `TransactionDateResolver`, and is pinned as the process default in `PesaTrackApplication` (start and `ACTION_TIMEZONE_CHANGED`) and `MainActivity.onResume`, so the ~200 other date calculations agree without editing each one.
+- Not done: re-deriving `planning_month` for existing rows. A row's planning month can include a salary-rule month offset or a user's cycle choice, so recomputing it from the timestamp would overwrite real decisions. Rows saved on a phone set to EAT, the normal case, are already correct. If a phone that was on another zone is found, a targeted, reviewed repair is safer than a blanket migration.

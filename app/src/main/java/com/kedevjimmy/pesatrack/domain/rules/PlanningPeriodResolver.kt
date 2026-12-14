@@ -8,7 +8,7 @@ object PlanningPeriodResolver {
     fun resolve(
         observedAtEpochMs: Long,
         monthOffset: Int,
-        timeZone: TimeZone = TimeZone.getDefault()
+        timeZone: TimeZone = LedgerClock.zone
     ): String {
         val calendar = Calendar.getInstance(timeZone).apply {
             timeInMillis = observedAtEpochMs
@@ -21,7 +21,7 @@ object PlanningPeriodResolver {
     }
 
     fun current(
-        timeZone: TimeZone = TimeZone.getDefault()
+        timeZone: TimeZone = LedgerClock.zone
     ): String {
         val calendar = Calendar.getInstance(timeZone)
         return formatYearMonth(
