@@ -171,7 +171,7 @@ fun MoneySetupScreen(
             accountIdentifierDraft = ""
             accountOpeningBalanceDraft = ""
         }.onFailure {
-            error = it.message
+            error = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(it, "Could not save. Please try again.")
         }
     }
 
@@ -456,7 +456,7 @@ fun MoneySetupScreen(
                                         reload()
                                         beginAccountEdit(created)
                                     }.onFailure {
-                                        error = it.message
+                                        error = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(it, "Could not add this account. Please try again.")
                                     }
                                 },
                                 modifier = Modifier.weight(1f)

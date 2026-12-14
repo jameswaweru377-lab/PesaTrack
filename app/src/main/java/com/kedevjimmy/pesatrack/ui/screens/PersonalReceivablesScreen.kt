@@ -579,7 +579,7 @@ internal fun ReceivableEntryDialog(
                         }
                         onSaved()
                     } catch (cancelled: CancellationException) { throw cancelled
-                    } catch (failure: Exception) { error = failure.message ?: "Could not save this record." }
+                    } catch (failure: Exception) { error = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Could not save this record.") }
                     finally { busy = false }
                 }
             }) { Text("Save") }

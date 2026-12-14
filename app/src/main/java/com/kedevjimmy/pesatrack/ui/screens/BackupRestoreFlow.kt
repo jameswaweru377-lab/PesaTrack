@@ -145,7 +145,7 @@ fun BackupRestoreSheet(onDismiss: () -> Unit) {
                 restoreStep = RestoreStep.COMPLETE
                 state.scheduleLedgerReload()
             }.onFailure {
-                error = it.message ?: "Could not restore this backup. Your existing data was not confirmed replaced."
+                error = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(it, "Could not restore this backup. Your existing data was not confirmed replaced.")
                 if (BackupRecoveryStatus.failure != null) state.scheduleLedgerReload()
             }
             state.finishRestoreJob(keepBlocked = BackupRecoveryStatus.failure != null)
@@ -251,7 +251,7 @@ fun BackupRestoreSheet(onDismiss: () -> Unit) {
                         confirmPassphrase = ""
                     }.onFailure {
                         error = "Backup creation or verification failed. If a file was saved, remove it before retrying. " +
-                            (it.message ?: "")
+                            (com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(it, ""))
                     }
                     state.finishRestoreJob()
                 }
@@ -423,7 +423,7 @@ fun BackupRestoreSheet(onDismiss: () -> Unit) {
                                                 restoreStep = RestoreStep.REVIEW
                                                 error = null
                                             }.onFailure {
-                                                error = it.message ?: "This file couldn't be opened. Check its passphrase."
+                                                error = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(it, "This file couldn't be opened. Check its passphrase.")
                                             }
                                             busy = false
                                         }

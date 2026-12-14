@@ -1,5 +1,7 @@
 # PesaTrack Current State
 
+_Safe on-screen error messages (13 December 2026; Android CI pending):_
+34 save/import/restore error paths across 22 screens now pass caught errors through `domain.model.UserFacingError`. Validation messages written for people are still shown. SQLite, platform and parse errors (table names, SQL, file paths, "Failed requirement.") are replaced by each screen's existing fallback text. No saving, import or restore behaviour changed.
 _Lock screen hardening (13 December 2026; Android CI and phone acceptance pending):_
 Biometric unlock, the Settings biometric toggle and backup-restore confirmation now share `security.StrongBiometrics`: on Android 11+ only strong (Class 3) biometrics are offered, so phones whose only biometric is a weaker face unlock use the app PIN or phone lock instead. On Android 13+ the recent-apps preview no longer shows a snapshot of PesaTrack. Deliberate screenshots of unlocked screens remain allowed as before. PIN rules, lockout timing and stored data are unchanged.
 _Strict typed-amount reading (13 December 2026; Android CI and phone acceptance pending):_

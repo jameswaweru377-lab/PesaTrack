@@ -332,8 +332,7 @@ internal fun SavingGoalEditor(
                 failure: Exception
             ) {
                 error =
-                    failure.message
-                        ?: "Couldn't save. Please try again."
+                    com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Couldn't save. Please try again.")
             } finally {
                 busy = false
             }

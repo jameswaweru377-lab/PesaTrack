@@ -387,7 +387,7 @@ fun TransactionDetailScreen(
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                learningError = failure.message ?: "Could not update this category. Please try again."
+                learningError = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Could not update this category. Please try again.")
             } finally { learningBusy = false }
         }
     }
@@ -668,7 +668,7 @@ fun TransactionDetailScreen(
                     } catch (cancelled: kotlinx.coroutines.CancellationException) {
                         throw cancelled
                     } catch (failure: Exception) {
-                        learningError = failure.message ?: "Could not save. Please try again."
+                        learningError = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Could not save. Please try again.")
                     } finally { learningBusy = false }
                 }
             }) { Text("Only this one") } },
@@ -688,7 +688,7 @@ fun TransactionDetailScreen(
                     } catch (cancelled: kotlinx.coroutines.CancellationException) {
                         throw cancelled
                     } catch (failure: Exception) {
-                        learningError = failure.message ?: "Could not save. Please try again."
+                        learningError = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Could not save. Please try again.")
                     } finally { learningBusy = false }
                 }
             }) { Text(if (learningBusy) "Saving…" else "Remember in both") } }

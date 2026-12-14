@@ -63,7 +63,7 @@ private data class PayrollLineInput(val key: String=UUID.randomUUID().toString()
         if(busy)return
         busy=true;error=null;message=null
         scope.launch {try {action()} catch(e: CancellationException) {throw e}
-            catch(e: IllegalArgumentException) {error=e.message ?: "Check the payroll fields."}
+            catch(e: IllegalArgumentException) {error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "Check the payroll fields.")}
             catch(_: Exception) {error="Could not update payroll details. No cash receipt was changed."}
             finally {busy=false}}
     }

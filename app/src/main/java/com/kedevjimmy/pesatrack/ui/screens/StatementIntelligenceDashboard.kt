@@ -1366,7 +1366,7 @@ internal fun StatementIntelligenceDashboard(
                                 edit = null
                                 labelsChanged++
                             } catch (e: CancellationException) { throw e }
-                              catch (e: Exception) { saveError = e.message ?: "Could not save category." }
+                              catch (e: Exception) { saveError = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "Could not save category.") }
                             finally { saving = false }
                         }
                     }

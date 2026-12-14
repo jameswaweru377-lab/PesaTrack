@@ -288,7 +288,7 @@ private fun ForecastConfirmationForm(
                         onSaved()
                     } catch (cancelled: CancellationException) { throw cancelled
                     } catch (invalid: IllegalArgumentException) {
-                        formError = invalid.message ?: "Review the date and amounts."
+                        formError = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(invalid, "Review the date and amounts.")
                     } catch (_: Exception) {
                         Log.e("PesaTrackForecast", "Could not save local forecast inputs")
                         formError = "Could not save these inputs. Try again."

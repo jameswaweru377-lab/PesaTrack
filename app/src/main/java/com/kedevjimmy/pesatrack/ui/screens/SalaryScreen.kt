@@ -121,7 +121,7 @@ fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPayc
         scope.launch {
             try { action()
             } catch (cancelled: CancellationException) { throw cancelled
-            } catch (error: IllegalArgumentException) { message = error.message ?: "Please check your entry."; failure = true
+            } catch (error: IllegalArgumentException) { message = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(error, "Please check your entry."); failure = true
             } catch (error: Exception) {
                 android.util.Log.e("PesaTrackSalary", "Could not update salary")
                 message = "Couldn't save this change. Please try again."; failure = true
