@@ -15,6 +15,9 @@ package com.kedevjimmy.pesatrack.domain.model
  */
 object KesMoneyInput {
     private const val MAX_WHOLE_DIGITS = 15
+
+    /** Shown when typed text is not an amount at all, as opposed to a zero or negative amount. */
+    const val FORMAT_MESSAGE = "Enter the amount in digits, like 1500 or 1,500.50."
     private val pattern = Regex("""([0-9](?:[0-9,]*[0-9])?)(?:\.([0-9]{1,2}))?""")
 
     /** A non-negative amount, or null when the text is not a clear amount. */

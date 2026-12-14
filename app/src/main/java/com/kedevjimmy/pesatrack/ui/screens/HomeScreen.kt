@@ -1603,7 +1603,7 @@ private fun ProtectMoneyDialog(
                     error =
                         when {
                             parsed == null ->
-                                "Enter a valid amount."
+                                com.kedevjimmy.pesatrack.domain.model.KesMoneyInput.FORMAT_MESSAGE
                             parsed < 0L ->
                                 "Protected money cannot be negative."
                             parsed >
@@ -1722,8 +1722,9 @@ private fun ManualSalaryEntryDialog(
                         parseHomeDate(date)
 
                     error = when {
-                        amountMinor == null ||
-                            amountMinor <= 0L ->
+                        amountMinor == null ->
+                            com.kedevjimmy.pesatrack.domain.model.KesMoneyInput.FORMAT_MESSAGE
+                        amountMinor <= 0L ->
                             "Enter a salary amount above zero."
                         occurredAt == null ->
                             "Enter a valid date, for example 25/09/2026."

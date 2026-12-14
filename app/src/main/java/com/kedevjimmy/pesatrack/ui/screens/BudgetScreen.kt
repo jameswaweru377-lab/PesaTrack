@@ -182,7 +182,11 @@ fun BudgetScreen(
             return
         }
         val limitMinor = parseBudgetMoneyMinor(amount)
-        if (limitMinor == null || limitMinor <= 0L) {
+        if (limitMinor == null) {
+            error = com.kedevjimmy.pesatrack.domain.model.KesMoneyInput.FORMAT_MESSAGE
+            return
+        }
+        if (limitMinor <= 0L) {
             error = "Enter a budget amount above zero."
             return
         }
