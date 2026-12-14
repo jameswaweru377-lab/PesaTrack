@@ -83,7 +83,6 @@ import com.kedevjimmy.pesatrack.data.local.PesaCategory
 import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
 import com.kedevjimmy.pesatrack.ui.components.IconBubble
 import com.kedevjimmy.pesatrack.ui.components.PesaCard
-import java.math.RoundingMode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
@@ -784,15 +783,7 @@ private fun categoryIcon(id: String): ImageVector =
         else -> Icons.Rounded.MoreHoriz
     }
 
-private fun parseBudgetMoneyMinor(raw: String): Long? =
-    runCatching {
-        raw.replace(",", "")
-            .trim()
-            .toBigDecimal()
-            .movePointRight(2)
-            .setScale(0, RoundingMode.HALF_UP)
-            .longValueExact()
-    }.getOrNull()
+private fun parseBudgetMoneyMinor(raw: String): Long? = com.kedevjimmy.pesatrack.domain.model.KesMoneyInput.parse(raw)
 
 private fun formatEditableMoney(minor: Long): String =
     if (minor % 100L == 0L) {

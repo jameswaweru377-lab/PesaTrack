@@ -1,5 +1,7 @@
 # PesaTrack Current State
 
+_Strict typed-amount reading (13 December 2026; Android CI and phone acceptance pending):_
+Budget, Home cash/balance, salary, saving-goal, money-until-salary, onboarding salary and Money setup amount fields now read input through one rule, `domain.model.KesMoneyInput`. Negative signs (except an overdrawn spendable balance), exponents such as `1e3`, spaces, currency words and a third decimal place are refused with the field's existing error instead of being guessed or rounded. Commas are treated as display grouping. Saved amounts, statement and SMS parsing are unchanged.
 _Unified money display (13 December 2026; Android CI and phone acceptance pending):_
 Every screen, notification, PDF report and diagnostic now formats Kenyan shillings through one function, `domain.model.KesMoneyFormat`. Whole amounts show no decimals (`KES 1,500`); any cents always show two places (`KES 1,234.50`); negatives read `-KES 50`; separators no longer follow the phone language. Plan, onboarding and the funding-gap card no longer round to whole shillings, voice planning no longer drops cents, Bills no longer says `KSh`, and Statements no longer shows `KES 2.5`. Activity's subtotal mode keeps `.00` so parts visibly add up. Stored amounts, calculations and classifications are unchanged; only display text changed. The on-demand UI guard also reports new one-off money formatting.
 _Backup restore survives future database upgrades (13 December 2026; Android CI pending):_
