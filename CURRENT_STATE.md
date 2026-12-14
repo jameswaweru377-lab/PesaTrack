@@ -7,6 +7,8 @@ Home opens the existing manual entry sheet and can mask recorded balances. Activ
 
 > **Read first (13 December 2026).** Dark mode is switched off in code: `MainActivity` sets `useDark = false` and theme-mode changes are not wired. Entries below that mention dark-theme work or a System/Light/Dark choice describe code that does not currently run. Most entries also say "Android CI and phone acceptance pending"; treat any feature as unaccepted until its tracker Issue records device evidence.
 
+_Lock screen no longer announces PIN length (14 December 2026; Android CI and phone acceptance pending):_
+The PIN indicator's screen-reader text changed from "0 of 7 PIN digits entered" to "No PIN digits entered" / "N PIN digits entered", so accessibility services are not told the PIN length. The visible dots still show the PIN length, as before (auto-submit relies on it).
 _One minus sign for money (14 December 2026; Android CI and phone acceptance pending):_
 Negative amounts from `KesMoneyFormat` now use the minus sign (−, U+2212) that Activity day rows, Home, Accounts and transaction screens already used, so Activity no longer mixes "Net −KES 20" with "-KES 392,914.09". Screen readers read it as "minus". Display only.
 _Clearer typed-amount errors (14 December 2026; Android CI and phone acceptance pending):_

@@ -146,7 +146,7 @@ private fun LockPinPrompt(
 @Composable
 private fun LockPinIndicators(enteredDigits: Int, expectedDigits: Int) {
     Row(Modifier.padding(top = 24.dp).semantics {
-        contentDescription = "$enteredDigits of $expectedDigits PIN digits entered"
+        contentDescription = lockPinProgressDescription(enteredDigits)
     }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         repeat(expectedDigits) { index ->
             Box(Modifier.size(12.dp).background(
@@ -226,4 +226,11 @@ private fun LockRecoveryFooter(
             fontSize = 11.sp, textAlign = TextAlign.Center,
             color = PremiumVisualTokens.darkMuted.copy(alpha = .72f))
     }
+}
+
+/** Progress for screen readers without the total, so the PIN length is not announced. */
+internal fun lockPinProgressDescription(enteredDigits: Int): String = when (enteredDigits) {
+    0 -> "No PIN digits entered"
+    1 -> "1 PIN digit entered"
+    else -> "$enteredDigits PIN digits entered"
 }
