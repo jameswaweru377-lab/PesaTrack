@@ -51,7 +51,6 @@ import com.kedevjimmy.pesatrack.data.local.SalaryForecastRead
 import com.kedevjimmy.pesatrack.data.local.SalaryForecastRepository
 import com.kedevjimmy.pesatrack.domain.rules.SalaryForecastStatus
 import java.math.BigDecimal
-import java.text.NumberFormat
 import java.util.Date
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -289,7 +288,7 @@ private fun ForecastConfirmationForm(
                         onSaved()
                     } catch (cancelled: CancellationException) { throw cancelled
                     } catch (invalid: IllegalArgumentException) {
-                        formError = invalid.message ?: "Review the date and amounts."
+                        formError = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(invalid, "Review the date and amounts.")
                     } catch (_: Exception) {
                         Log.e("PesaTrackForecast", "Could not save local forecast inputs")
                         formError = "Could not save these inputs. Try again."
@@ -343,18 +342,13 @@ private fun ForecastDetails(read: SalaryForecastRead) {
     result.excluded.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
 }
 
-private fun parseForecastBalance(input: String): Long? = runCatching {
-    input.trim().replace(",", "").toBigDecimal().movePointRight(2).longValueExact()
-}.getOrNull()
+/** A spendable balance may be overdrawn, so a leading minus is allowed here. */
+private fun parseForecastBalance(input: String): Long? = com.kedevjimmy.pesatrack.domain.model.KesMoneyInput.parseSigned(input)
 
 private fun forecastInputMoney(minor: Long): String =
     BigDecimal.valueOf(minor, 2).toPlainString()
 
-private fun forecastMoney(minor: Long): String =
-    "KES " + NumberFormat.getNumberInstance(Locale.US).apply {
-        minimumFractionDigits = 2
-        maximumFractionDigits = 2
-    }.format(BigDecimal.valueOf(minor, 2))
+private fun forecastMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
 
 private fun forecastDate(epochMs: Long): String =
     SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(epochMs))

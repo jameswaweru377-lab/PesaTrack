@@ -61,7 +61,6 @@ import com.kedevjimmy.pesatrack.domain.planning.VoicePlanDraft
 import com.kedevjimmy.pesatrack.domain.planning.VoicePlanKind
 import com.kedevjimmy.pesatrack.domain.planning.VoicePlanningParser
 import com.kedevjimmy.pesatrack.planning.BillCadence
-import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -602,8 +601,7 @@ internal fun VoicePlanningAssistantSheet(
                                 failure: Exception
                             ) {
                                 error =
-                                    failure.message
-                                        ?: "Couldn't add this yet."
+                                    com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Couldn't add this yet.")
                             } finally {
                                 saving = false
                             }
@@ -847,13 +845,7 @@ private fun ConfirmationRow(
 
 private fun formatVoiceMoney(
     minor: Long
-): String =
-    "KES " +
-        NumberFormat
-            .getNumberInstance()
-            .format(
-                minor / 100L
-            )
+): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
 
 private fun formatVoiceDate(
     epochMs: Long

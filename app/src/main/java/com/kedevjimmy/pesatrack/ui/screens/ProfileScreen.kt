@@ -275,15 +275,8 @@ private fun ProfileSecurityPage(
         item { TextButton(onClick = moneyAccess) { Text("Manage money message access") } }
     }
 }
-private fun profileBiometricsAvailable(context: android.content.Context): Boolean {
-    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P) return false
-    val keyguard = context.getSystemService(android.app.KeyguardManager::class.java)
-    if (keyguard?.isKeyguardSecure != true) return false
-    return if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
-        context.getSystemService(android.hardware.biometrics.BiometricManager::class.java)
-            ?.canAuthenticate() == android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS
-    } else context.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_FINGERPRINT)
-}
+private fun profileBiometricsAvailable(context: android.content.Context): Boolean =
+    com.kedevjimmy.pesatrack.security.StrongBiometrics.available(context)
 
 @Composable
 internal fun ProfileAboutPage(

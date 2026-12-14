@@ -33,7 +33,6 @@ import kotlinx.coroutines.*
 import java.util.Calendar
 import java.util.UUID
 import java.text.SimpleDateFormat
-import java.util.Locale
 import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
@@ -56,8 +55,8 @@ import java.nio.charset.CodingErrorAction
   item{ChoiceField("Account",accounts.firstOrNull{it.id==accountId}?.name ?: "Choose account",accounts.map{it.id to it.name},!busy){accountId=it}}
   if(loaded){item {Text("${if(quality==PaydayBalanceQuality.RECONSTRUCTED)"Previous estimate" else "Last recorded"}: ${recorded?.let(::toolMoney) ?: "Not known yet"}",style=MaterialTheme.typography.titleMedium,color=BrownHomePalette.coffee)}
    item {MoneyAmount(actual,"Exact balance you see now (KES)",!busy){actual=it;error=null}}
-   item {val value=EverydayMoneyPolicy.money(actual);if(value!=null && recorded!=null){val delta=java.math.BigInteger.valueOf(value)-java.math.BigInteger.valueOf(recorded!!);Text(if(delta.signum()==0)"Balances match"else "Difference: KES ${java.math.BigDecimal(delta,2).toPlainString()}",style=MaterialTheme.typography.titleMedium)}}
-   item {ToolError(error);Button(onClick={val value=EverydayMoneyPolicy.money(actual);if(value==null){error="Enter a valid balance."}else{busy=true;scope.launch{try{withContext(Dispatchers.IO){store.saveObservedBalance(accountId,value,recorded)};onDismiss()}catch(e:CancellationException){throw e}catch(e:Exception){error=e.message ?: "Could not save balance."}finally{busy=false}}}},enabled=!busy,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),colors=ButtonDefaults.buttonColors(containerColor=BrownHomePalette.coffee)){Text("Save balance")}}
+   item {val value=EverydayMoneyPolicy.money(actual);if(value!=null && recorded!=null){val delta=java.math.BigInteger.valueOf(value)-java.math.BigInteger.valueOf(recorded!!);Text(if(delta.signum()==0)"Balances match"else "Difference: "+com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.signed(delta),style=MaterialTheme.typography.titleMedium)}}
+   item {ToolError(error);Button(onClick={val value=EverydayMoneyPolicy.money(actual);if(value==null){error="Enter a valid balance."}else{busy=true;scope.launch{try{withContext(Dispatchers.IO){store.saveObservedBalance(accountId,value,recorded)};onDismiss()}catch(e:CancellationException){throw e}catch(e:Exception){error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "Could not save balance.")}finally{busy=false}}}},enabled=!busy,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),colors=ButtonDefaults.buttonColors(containerColor=BrownHomePalette.coffee)){Text("Save balance")}}
    if(recent.isNotEmpty())item{Text("Recent entries",style=MaterialTheme.typography.titleMedium)}
    items(recent,key={it.id}){row->Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Column(Modifier.weight(1f)){Text(row.counterparty ?: "Entry",style=MaterialTheme.typography.bodyMedium);Text(toolDate(row.occurredAtEpochMs),style=MaterialTheme.typography.bodySmall)};Text(toolMoney(row.amountMinor),style=MaterialTheme.typography.bodyMedium)}}
   }else item{ToolError(error);if(accountId.isNotEmpty()&&error==null)LinearProgressIndicator(Modifier.fillMaxWidth())}

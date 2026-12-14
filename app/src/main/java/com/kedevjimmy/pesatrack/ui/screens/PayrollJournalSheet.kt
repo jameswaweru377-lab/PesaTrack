@@ -29,7 +29,6 @@ import com.kedevjimmy.pesatrack.domain.payroll.*
 import kotlinx.coroutines.*
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 import java.util.UUID
 
 private data class PayrollLineInput(val key: String=UUID.randomUUID().toString(),val label: String="",
@@ -64,7 +63,7 @@ private data class PayrollLineInput(val key: String=UUID.randomUUID().toString()
         if(busy)return
         busy=true;error=null;message=null
         scope.launch {try {action()} catch(e: CancellationException) {throw e}
-            catch(e: IllegalArgumentException) {error=e.message ?: "Check the payroll fields."}
+            catch(e: IllegalArgumentException) {error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "Check the payroll fields.")}
             catch(_: Exception) {error="Could not update payroll details. No cash receipt was changed."}
             finally {busy=false}}
     }
@@ -157,12 +156,12 @@ private data class PayrollLineInput(val key: String=UUID.randomUUID().toString()
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Column(Modifier.weight(1f)) {
                             Text("Gross pay", style = MaterialTheme.typography.labelSmall)
-                            Text(s.grossMinor?.let { "KES " + PayrollJournalPolicy.money(it) }
+                            Text(s.grossMinor?.let { com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(it) }
                                 ?: "Needs review", fontWeight = FontWeight.SemiBold)
                         }
                         Column(Modifier.weight(1f)) {
                             Text("Net payable", style = MaterialTheme.typography.labelSmall)
-                            Text(s.netMinor?.let { "KES " + PayrollJournalPolicy.money(it) }
+                            Text(s.netMinor?.let { com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(it) }
                                 ?: "Needs review", fontWeight = FontWeight.SemiBold)
                         }
                     }
@@ -359,11 +358,11 @@ private data class PayrollLineInput(val key: String=UUID.randomUUID().toString()
             val summary=PayrollJournalPolicy.validate(record.draft)
             Card(Modifier.fillMaxWidth()) {Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
                 Text("${record.draft.employer} · ${record.draft.period}",style=MaterialTheme.typography.titleSmall)
-                Text("Reported gross: KES ${PayrollJournalPolicy.money(record.draft.grossMinor)}")
-                Text("Employee deductions: KES ${PayrollJournalPolicy.money(summary.employeeDeductionMinor)}")
-                Text("Reported net payable: KES ${PayrollJournalPolicy.money(summary.netPayableMinor)}")
-                Text("Employer contributions: KES ${PayrollJournalPolicy.money(summary.employerContributionMinor)}")
-                summary.employeeByType.forEach {(type,amount)->Text("${type.title}: KES ${PayrollJournalPolicy.money(amount)}",style=MaterialTheme.typography.bodySmall)}
+                Text("Reported gross: ${com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(record.draft.grossMinor)}")
+                Text("Employee deductions: ${com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(summary.employeeDeductionMinor)}")
+                Text("Reported net payable: ${com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(summary.netPayableMinor)}")
+                Text("Employer contributions: ${com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(summary.employerContributionMinor)}")
+                summary.employeeByType.forEach {(type,amount)->Text("${type.title}: ${com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(amount)}",style=MaterialTheme.typography.bodySmall)}
                 Text(if(record.draft.source==PayrollSource.MANUAL) "User-entered payroll" else "User-reviewed PDF fields",style=MaterialTheme.typography.bodySmall)
                 Text("Contributions were reported, not verified as remitted or held in an account.",style=MaterialTheme.typography.bodySmall)
                 Row {TextButton(enabled=!busy,onClick={edit(record)}) {Text("Edit")};TextButton(enabled=!busy,onClick={deleting=record}) {Text("Delete")}}

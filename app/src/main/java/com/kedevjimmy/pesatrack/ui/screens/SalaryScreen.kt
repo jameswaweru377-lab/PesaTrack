@@ -37,17 +37,13 @@ import java.util.Calendar
 import java.util.Locale
 
 internal fun salaryDate(epoch: Long): String = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(epoch)
-internal fun salaryMoney(minor: Long): String = "KES " + java.text.NumberFormat.getNumberInstance(Locale.US).apply {
-    minimumFractionDigits = 2; maximumFractionDigits = 2
-}.format(minor / 100.0)
+internal fun salaryMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
 internal fun parseSalaryDate(text: String): Long? = runCatching {
     require(text.matches(Regex("\\d{4}-\\d{2}-\\d{2}")))
     val format = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { isLenient = false }
     format.parse(text)?.time?.takeIf { format.format(it) == text }
 }.getOrNull()
-internal fun parseSalaryAmount(text: String): Long? = runCatching {
-    text.trim().replace(",", "").toBigDecimal().movePointRight(2).longValueExact().takeIf { it > 0 }
-}.getOrNull()
+internal fun parseSalaryAmount(text: String): Long? = com.kedevjimmy.pesatrack.domain.model.KesMoneyInput.parse(text)?.takeIf { it > 0 }
 
 @Composable
 fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPaycheckClick: (() -> Unit)? = null) {
@@ -125,7 +121,7 @@ fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPayc
         scope.launch {
             try { action()
             } catch (cancelled: CancellationException) { throw cancelled
-            } catch (error: IllegalArgumentException) { message = error.message ?: "Please check your entry."; failure = true
+            } catch (error: IllegalArgumentException) { message = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(error, "Please check your entry."); failure = true
             } catch (error: Exception) {
                 android.util.Log.e("PesaTrackSalary", "Could not update salary")
                 message = "Couldn't save this change. Please try again."; failure = true

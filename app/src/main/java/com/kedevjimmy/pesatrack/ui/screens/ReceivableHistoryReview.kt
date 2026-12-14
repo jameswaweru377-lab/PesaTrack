@@ -435,7 +435,7 @@ internal fun ReceivableHistoryReview(
                                 preview = withContext(Dispatchers.IO) { repository.preview(personId,selected.values.toList()) }
                                 confirming = true
                             } catch (cancelled: CancellationException) { throw cancelled }
-                            catch (failure: Exception) { error = failure.message ?: "Review the selected amounts." }
+                            catch (failure: Exception) { error = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Review the selected amounts.") }
                             finally { busy = false }
                         }
                     }) { Text("Review " + (selected.size + gifts.size) + " selected records") }
@@ -451,7 +451,7 @@ internal fun ReceivableHistoryReview(
                                 }
                                 onSaved(id)
                             } catch (cancelled: CancellationException) { throw cancelled }
-                            catch (failure: Exception) { error = failure.message ?: "Could not save. No records were changed."; confirming = false }
+                            catch (failure: Exception) { error = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Could not save. No records were changed."); confirming = false }
                             finally { busy = false }
                         }
                     }) { Text(if (busy) "Saving…" else "Confirm records") }
@@ -491,7 +491,7 @@ internal fun ReceivableHistoryReview(
                                 "That movement is already recorded. No duplicate was created."
                         } catch (cancelled: CancellationException) { throw cancelled }
                         catch (failure: IllegalArgumentException) {
-                            importNotice = failure.message?.take(200) ?: "Import blocked. Review Activity first."
+                            importNotice = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Import blocked. Review Activity first.")
                             importCandidate = null
                         } catch (_: Exception) {
                             error = "Could not safely import this statement movement. No debt was created."

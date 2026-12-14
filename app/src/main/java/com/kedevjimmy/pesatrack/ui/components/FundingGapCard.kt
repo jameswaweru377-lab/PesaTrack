@@ -15,8 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import java.text.NumberFormat
-import java.util.Locale
 
 @Composable
 fun FundingGapCard(
@@ -65,9 +63,4 @@ fun FundingGapCard(
     }
 }
 
-private fun formatGapMoney(minor: Long): String {
-    val formatter = NumberFormat.getNumberInstance(Locale.US).apply {
-        maximumFractionDigits = 0
-    }
-    return "KES " + formatter.format(minor / 100.0)
-}
+private fun formatGapMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)

@@ -3,7 +3,6 @@ package com.kedevjimmy.pesatrack.ui.screens
 import android.app.Activity
 import android.app.KeyguardManager
 import android.content.Context
-import android.hardware.biometrics.BiometricManager
 import android.hardware.biometrics.BiometricPrompt
 import android.os.Build
 import android.os.CancellationSignal
@@ -146,7 +145,7 @@ fun BackupRestoreSheet(onDismiss: () -> Unit) {
                 restoreStep = RestoreStep.COMPLETE
                 state.scheduleLedgerReload()
             }.onFailure {
-                error = it.message ?: "Could not restore this backup. Your existing data was not confirmed replaced."
+                error = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(it, "Could not restore this backup. Your existing data was not confirmed replaced.")
                 if (BackupRecoveryStatus.failure != null) state.scheduleLedgerReload()
             }
             state.finishRestoreJob(keepBlocked = BackupRecoveryStatus.failure != null)
@@ -187,10 +186,9 @@ fun BackupRestoreSheet(onDismiss: () -> Unit) {
             awaitingCredential = true
             error = null
             val canUseBiometric = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                activity.getSystemService(BiometricManager::class.java)
-                    ?.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS
+                com.kedevjimmy.pesatrack.security.StrongBiometrics.available(activity)
             if (canUseBiometric && Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                val prompt = BiometricPrompt.Builder(activity)
+                val prompt = com.kedevjimmy.pesatrack.security.StrongBiometrics.restrict(BiometricPrompt.Builder(activity))
                     .setTitle("Confirm PesaTrack restore")
                     .setSubtitle("Verify it's you before replacing local money data.")
                     .setNegativeButton("Use phone lock", activity.mainExecutor) { _, _ ->
@@ -253,7 +251,7 @@ fun BackupRestoreSheet(onDismiss: () -> Unit) {
                         confirmPassphrase = ""
                     }.onFailure {
                         error = "Backup creation or verification failed. If a file was saved, remove it before retrying. " +
-                            (it.message ?: "")
+                            (com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(it, ""))
                     }
                     state.finishRestoreJob()
                 }
@@ -425,7 +423,7 @@ fun BackupRestoreSheet(onDismiss: () -> Unit) {
                                                 restoreStep = RestoreStep.REVIEW
                                                 error = null
                                             }.onFailure {
-                                                error = it.message ?: "This file couldn't be opened. Check its passphrase."
+                                                error = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(it, "This file couldn't be opened. Check its passphrase.")
                                             }
                                             busy = false
                                         }

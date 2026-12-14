@@ -402,7 +402,7 @@ fun DataHealthScreen(
                         "SMS consent is off. Open Import history from More and accept the disclosure first."
                     else "Android did not allow PesaTrack to read SMS history on this installation."
                 } else {
-                    failure.message ?: "Financial history could not be reprocessed."
+                    com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Financial history could not be reprocessed.")
                 }
             } finally {
                 reprocessingHistory = false
@@ -2722,12 +2722,7 @@ private fun HistoryReprocessCard(
 
 private fun formatKesMinor(
     amountMinor: Long
-): String =
-    String.format(
-        Locale.US,
-        "KES %,.2f",
-        amountMinor / 100.0
-    )
+): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(amountMinor)
 
 @Composable
 private fun ReviewBurdenCard(

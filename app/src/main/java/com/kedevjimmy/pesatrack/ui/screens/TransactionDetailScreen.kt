@@ -126,7 +126,6 @@ import com.kedevjimmy.pesatrack.ui.components.SectionHeader
 import com.kedevjimmy.pesatrack.ui.components.SmallStatusPill
 import com.kedevjimmy.pesatrack.ui.components.pesaToneContainer
 import com.kedevjimmy.pesatrack.ui.components.pesaToneContent
-import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -388,7 +387,7 @@ fun TransactionDetailScreen(
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                learningError = failure.message ?: "Could not update this category. Please try again."
+                learningError = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Could not update this category. Please try again.")
             } finally { learningBusy = false }
         }
     }
@@ -669,7 +668,7 @@ fun TransactionDetailScreen(
                     } catch (cancelled: kotlinx.coroutines.CancellationException) {
                         throw cancelled
                     } catch (failure: Exception) {
-                        learningError = failure.message ?: "Could not save. Please try again."
+                        learningError = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Could not save. Please try again.")
                     } finally { learningBusy = false }
                 }
             }) { Text("Only this one") } },
@@ -689,7 +688,7 @@ fun TransactionDetailScreen(
                     } catch (cancelled: kotlinx.coroutines.CancellationException) {
                         throw cancelled
                     } catch (failure: Exception) {
-                        learningError = failure.message ?: "Could not save. Please try again."
+                        learningError = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Could not save. Please try again.")
                     } finally { learningBusy = false }
                 }
             }) { Text(if (learningBusy) "Saving…" else "Remember in both") } }
@@ -2504,8 +2503,7 @@ private fun signedMoney(
     return (sign + " " + formatMoney(minor)).trim()
 }
 
-private fun formatMoney(minor: Long): String =
-    "KES " + NumberFormat.getNumberInstance(Locale.US).format(minor / 100.0)
+private fun formatMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
 
 private fun formatDateTime(epochMs: Long): String =
     SimpleDateFormat("d MMM yyyy, h:mm a", Locale.getDefault()).format(Date(epochMs))

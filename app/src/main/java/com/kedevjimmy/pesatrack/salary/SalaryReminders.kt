@@ -23,9 +23,6 @@ import com.kedevjimmy.pesatrack.domain.rules.PhoneAlertPolicy
 import com.kedevjimmy.pesatrack.planning.PhoneNotificationChannels
 import com.kedevjimmy.pesatrack.planning.PhoneNoticeDesign
 import com.kedevjimmy.pesatrack.planning.LocalNotificationInboxStore
-import java.math.BigDecimal
-import java.text.NumberFormat
-import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 object SalaryReminders {
@@ -85,10 +82,7 @@ object SalaryReminders {
             prefs.getLong("salary_notice_last_receipt_id", -1L) == latest.id) return
         val bank = AccountStore.get(context).listAccounts(false)
             .firstOrNull { it.id == latest.accountId }?.name ?: "Receiving account"
-        val amount = NumberFormat.getNumberInstance(Locale.UK).apply {
-            minimumFractionDigits = 0
-            maximumFractionDigits = 2
-        }.format(BigDecimal.valueOf(latest.amountMinor, 2))
+        val amount = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.number(latest.amountMinor)
         PhoneNotificationChannels.ensure(context, CHANNEL, "Salary checks")
         val open = PendingIntent.getActivity(
             context, 912, Intent(context, MainActivity::class.java)

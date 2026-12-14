@@ -46,23 +46,13 @@ import com.kedevjimmy.pesatrack.ui.components.PesaCard
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Locale
 import java.util.concurrent.TimeUnit
 import kotlin.math.abs
 
-private fun billMoney(minor: Long): String {
-    val absolute = abs(minor)
-    val hasCents = absolute % 100L != 0L
-    val formatter = NumberFormat.getNumberInstance(Locale.US).apply {
-        minimumFractionDigits = if (hasCents) 2 else 0
-        maximumFractionDigits = if (hasCents) 2 else 0
-    }
-    return (if (minor < 0L) "-KSh " else "KSh ") +
-        formatter.format(absolute / 100.0)
-}
+private fun billMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
 
 private fun billMonth(offset: Int): Calendar =
     Calendar.getInstance().apply {

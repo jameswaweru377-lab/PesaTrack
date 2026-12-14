@@ -56,7 +56,6 @@ import com.kedevjimmy.pesatrack.ui.components.SectionHeader
 import com.kedevjimmy.pesatrack.ui.components.SmallStatusPill
 import com.kedevjimmy.pesatrack.ui.components.pesaToneContainer
 import com.kedevjimmy.pesatrack.ui.components.pesaToneContent
-import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -791,23 +790,10 @@ private fun planBillDueLabel(
     }
 }
 
-private fun formatPlanMoney(minor: Long): String {
-    val formatter = NumberFormat.getNumberInstance(Locale.US).apply {
-        maximumFractionDigits = 0
-    }
-    return if (minor < 0) {
-        "-KES " + formatter.format(-minor / 100.0)
-    } else {
-        "KES " + formatter.format(minor / 100.0)
-    }
-}
+private fun formatPlanMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
 
 private fun formatSignedPlanMoney(minor: Long): String =
-    if (minor < 0) {
-        "- " + formatPlanMoney(-minor)
-    } else {
-        "+ " + formatPlanMoney(minor)
-    }
+    if (minor == 0L) "+" + com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(0L) else com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.signed(minor)
 
 private fun formatPlanDate(epochMs: Long): String =
     SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(epochMs))
