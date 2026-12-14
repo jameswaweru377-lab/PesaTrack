@@ -24,7 +24,7 @@ internal fun ProfileMoneyWorkspace(
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Money workspace", style = MaterialTheme.typography.titleLarge,
+        Text("Money tools", style = MaterialTheme.typography.titleLarge,
             color = colors.onBackground, fontWeight = FontWeight.Bold)
         Surface(
             color = colors.surface, shape = RoundedCornerShape(PesaDesignTokens.innerRadius)
@@ -47,19 +47,22 @@ internal fun ProfileMoneyWorkspace(
 }
 
 @Composable
-internal fun ProfileSettingsEntry(onSettings: () -> Unit) {
+internal fun ProfileSettingsEntry(onSettings: () -> Unit, security: () -> Unit,
+    backup: () -> Unit, appearance: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Settings", style = MaterialTheme.typography.titleLarge,
+        Text("Preferences", style = MaterialTheme.typography.titleLarge,
             color = colors.onBackground, fontWeight = FontWeight.Bold)
         Surface(
             color = colors.surface, shape = RoundedCornerShape(PesaDesignTokens.innerRadius)
         ) {
-            ProfileWorkspaceRow(
-                "App preferences", "Notifications, security, appearance and data",
-                Icons.Rounded.Settings, onSettings
-            )
+            Column {
+                ProfileWorkspaceRow("App lock & security", "", Icons.Rounded.Lock, security)
+                ProfileWorkspaceRow("Backup & restore", "", Icons.Rounded.SettingsBackupRestore, backup)
+                ProfileWorkspaceRow("Appearance", "", Icons.Rounded.Palette, appearance)
+                ProfileWorkspaceRow("All settings", "", Icons.Rounded.Settings, onSettings)
+            }
         }
     }
 }
@@ -72,21 +75,15 @@ private fun ProfileWorkspaceRow(
     Row(
         Modifier.fillMaxWidth().clickable(onClick = onClick)
             .heightIn(min = PesaDesignTokens.minimumTouchTarget)
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Surface(shape = RoundedCornerShape(PesaDesignTokens.iconRadius),
-            color = colors.primaryContainer, modifier = Modifier.size(PesaDesignTokens.iconBubble)) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(icon, contentDescription = null, tint = colors.primary,
-                    modifier = Modifier.size(24.dp))
-            }
-        }
+        Icon(icon, contentDescription = null, tint = colors.primary, modifier = Modifier.size(24.dp))
         Column(Modifier.weight(1f)) {
             Text(name, color = colors.onSurface, style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            if (subtitle.isNotBlank()) Text(subtitle, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
         }
         Icon(Icons.Rounded.ChevronRight, contentDescription = null,
             tint = colors.primary, modifier = Modifier.size(20.dp))

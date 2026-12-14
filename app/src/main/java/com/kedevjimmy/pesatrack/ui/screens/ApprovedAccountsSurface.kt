@@ -1,6 +1,5 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import com.kedevjimmy.pesatrack.ui.theme.SageHeroArtwork
 import androidx.compose.material3.MaterialTheme
 
 import androidx.compose.foundation.BorderStroke
@@ -70,38 +69,14 @@ internal fun compactAccountLabel(raw: String): String = raw
 internal fun ApprovedBalanceHero(
     summary: VerifiedAccountBalanceSummary, hidden: Boolean, onToggleHidden: () -> Unit
 ) {
-    val total = summary.totalMinor
-    val complete = summary.complete
-    Box(Modifier.fillMaxWidth().heightIn(min = 204.dp)
-        .clip(RoundedCornerShape(PesaDesignTokens.cardRadius))) {
-        SageHeroArtwork(R.drawable.transaction_hero_transfer)
-        Column(Modifier.align(Alignment.CenterStart).padding(start = 12.dp, end = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(if (complete) "TOTAL ACROSS ACCOUNTS" else "RECORDED ACCOUNT BALANCES",
-                color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium,
-                letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified,
-                fontWeight = FontWeight.SemiBold)
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (hidden) "••••••" else total?.let(::formatKesAmount) ?: "Unavailable",
-                    color = MaterialTheme.colorScheme.primary, fontFamily = FontFamily.SansSerif,
-                    style = MaterialTheme.typography.headlineLarge,
-                    fontWeight = FontWeight.Bold, maxLines = 1,
-                    modifier = Modifier.weight(1f, fill = false))
-                IconButton(onClick = onToggleHidden,
-                    modifier = Modifier.padding(start = 5.dp)
-                        .background(if (MaterialTheme.colorScheme.background == PremiumVisualTokens.darkCanvas)
-                            PremiumVisualTokens.darkSurface else Color.White.copy(alpha = .86f), CircleShape)) {
-                    Icon(if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                        if (hidden) "Show balances" else "Hide balances", tint = MaterialTheme.colorScheme.primary)
-                }
-            }
-            Text(if (complete) "Balances from ${summary.accountCount} accounts"
-                else "Recorded: ${summary.recordedCount} of ${summary.accountCount} accounts · estimates excluded",
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium,
-                fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
-        }
-    }
+    SageBalanceCard(
+        title = if (summary.complete) "Total across accounts" else "Recorded balances",
+        amount = summary.totalMinor?.let(::formatKesAmount) ?: "Unavailable",
+        caption = if (summary.complete) "Balances from ${summary.accountCount} accounts"
+            else "${summary.recordedCount} of ${summary.accountCount} balances recorded · estimates excluded",
+        artwork = R.drawable.transaction_hero_transfer,
+        hidden = hidden, onToggle = onToggleHidden
+    )
 }
 
 @Composable
@@ -161,19 +136,17 @@ private fun AccountMainRow(line: AccountDisplayLine, hidden: Boolean, expandable
     Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically) {
         AccountProviderMark(line.name, Modifier.size(40.dp))
-        Box(Modifier.padding(horizontal = 8.dp).width(1.dp).height(30.dp)
-            .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = PesaDesignTokens.faintDividerAlpha)))
-        Text(compactAccountLabel(line.name), Modifier.weight(1f),
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary,
-            fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold, maxLines = 1,
-            overflow = TextOverflow.Ellipsis)
-        Text(if (hidden) "••••" else line.balanceMinor?.let {
-            if (line.quality == com.kedevjimmy.pesatrack.data.local.PaydayBalanceQuality.RECONSTRUCTED)
-                "Est. ${formatKesAmount(it)}" else formatKesAmount(it)
-        } ?: "—",
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary,
-            fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Column(Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(compactAccountLabel(line.name), style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.onSurface)
+            val value = if (hidden) "••••" else line.balanceMinor?.let {
+                if (line.quality == com.kedevjimmy.pesatrack.data.local.PaydayBalanceQuality.RECONSTRUCTED)
+                    "Est. ${formatKesAmount(it)}" else formatKesAmount(it)
+            } ?: "Balance unavailable"
+            Text(value, style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         if (onBalanceClick != null) IconButton(onClick = onBalanceClick,
             modifier = Modifier.size(48.dp)) {
             Icon(Icons.Rounded.Edit, contentDescription = "Enter ${line.name} balance",

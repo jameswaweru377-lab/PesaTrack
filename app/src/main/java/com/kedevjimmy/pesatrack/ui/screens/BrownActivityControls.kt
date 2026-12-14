@@ -93,7 +93,7 @@ internal fun LazyListScope.brownActivityControlItems(
             BrownActivitySegmentedFilters(view.selectedFilter, actions.onSelectFilter)
         }
     }
-    item(key = "activity-flow-ticker") {
+    if (view.extraFiltersOpen) item(key = "activity-flow-ticker") {
         BrownActivityFlowTicker()
     }
     if (view.extraFiltersOpen) item(key = "activity-tools") {

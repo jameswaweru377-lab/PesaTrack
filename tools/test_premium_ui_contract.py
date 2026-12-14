@@ -239,7 +239,10 @@ class PremiumUiContractTest(unittest.TestCase):
         scaffold = source(COMPONENTS / "AppScaffold.kt")
         app = source(ROOT / "app/src/main/java/com/kedevjimmy/pesatrack/ui/PesaTrackApp.kt")
         self.assertIn("ProfileMoneyWorkspace(statements, imports, reports, payCycle)", profile)
-        self.assertIn("ProfileSettingsEntry(settings)", profile)
+        self.assertIn("ProfileSettingsEntry(settings, security, backup, appearance)", profile)
+        for action in ("security", "backup", "appearance", "onSettings"):
+            self.assertIn(", " + action + ")", workspace)
+        self.assertIn('Text("Preferences"', workspace)
         self.assertNotIn("ProfileShortcutRow(personal, payCycle)", profile)
         for label in ("Statements", "Import statements", "Reports", "Pay cycle"):
             self.assertIn('"' + label + '"', workspace)
@@ -258,7 +261,10 @@ class PremiumUiContractTest(unittest.TestCase):
     def test_home_no_swipe_hero_and_balance_notices_cover_all_accounts(self):
         home = source(SCREENS / "BrownHomeComponents.kt")
         hero = home.split("private data class BrownShortcut(")[0]
-        self.assertIn('"Your available money"', hero)
+        self.assertIn('SageBalanceCard("Available money"', hero)
+        card = source(SCREENS / "SageBalanceCard.kt")
+        self.assertIn('if (hidden) "••••••" else amount', card)
+        self.assertNotIn("HorizontalPager(", card)
         self.assertNotIn("HorizontalPager(", hero)
         self.assertNotIn("pager.currentPage", hero)
         self.assertNotIn('"YOUR ACCOUNTS"', hero)

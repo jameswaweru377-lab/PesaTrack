@@ -25,6 +25,7 @@ import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Wallet
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -92,19 +93,17 @@ internal fun ApprovedCoffeePlanOverview(
         }
         ApprovedPlanMoneyCard(data, onDetails)
         ApprovedPlanWeek(data.week)
-        Text("Your plans", color = p.ink, fontFamily = FontFamily.SansSerif,
-            fontWeight = FontWeight.Bold, fontSize = 22.sp)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ApprovedPlanProgress("Budget", data.budgetPercent, Icons.Rounded.Wallet,
-                onBudget, Modifier.weight(1f))
-            ApprovedPlanProgress("Goals", data.goalPercent, Icons.Rounded.Flag,
-                onGoals, Modifier.weight(1f))
+        ApprovedPlanComingUp(data.bills.take(2), onBills)
+        Text("Your plans", color = p.ink, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = p.white) {
+            Column {
+                ApprovedPlanProgress("Budget", data.budgetPercent, Icons.Rounded.Wallet, onBudget)
+                HorizontalDivider(color = p.outline)
+                ApprovedPlanProgress("Savings goals", data.goalPercent, Icons.Rounded.Flag, onGoals)
+                HorizontalDivider(color = p.outline)
+                ApprovedPlanProgress("Payday", null, Icons.Rounded.CalendarMonth, onSalary, "View salary")
+            }
         }
-        ApprovedPlanLink("Bills", when (data.bills.size) {
-            0 -> "No upcoming payments"
-            1 -> "1 upcoming"
-            else -> "${data.bills.size} upcoming"
-        }, Icons.Rounded.CalendarMonth, onBills)
     }
 }
 
@@ -146,8 +145,8 @@ private fun ApprovedPlanMoneyCard(data: PlanJourneyView, onDetails: () -> Unit) 
             Column(Modifier.fillMaxWidth().padding(12.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("SPENDABLE", color = p.coffee, fontWeight = FontWeight.SemiBold,
-                        fontSize = 12.sp, letterSpacing = 1.sp)
+                    Text("Spendable money", color = p.coffee, fontWeight = FontWeight.SemiBold,
+                        fontSize = 16.sp)
                     IconButton(onClick = { info = true }, modifier = Modifier.size(48.dp)) {
                         Icon(if (data.spendableNeedsReview) Icons.Rounded.WarningAmber
                             else Icons.Rounded.Info,
@@ -162,8 +161,7 @@ private fun ApprovedPlanMoneyCard(data: PlanJourneyView, onDetails: () -> Unit) 
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(data.spendable ?: "Unavailable", modifier = Modifier.weight(1f),
                         color = p.ink, fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Bold, fontSize = 29.sp, lineHeight = 32.sp,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        fontWeight = FontWeight.Bold, fontSize = 29.sp, lineHeight = 32.sp)
                     Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = p.coffee,
                         modifier = Modifier.size(20.dp))
                 }
@@ -205,9 +203,9 @@ private fun ApprovedPlanMiniMoney(label: String, amount: String, modifier: Modif
 @Composable
 private fun ApprovedPlanProgress(title: String, percent: Int?,
     icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit,
-    modifier: Modifier = Modifier) {
+    action: String = "Set up") {
     val p = homeColors()
-    Surface(modifier = modifier.heightIn(min = 88.dp)
+    Surface(modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
         .clickable(role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(PesaDesignTokens.innerRadius),
         color = MaterialTheme.colorScheme.surface) {
@@ -217,10 +215,11 @@ private fun ApprovedPlanProgress(title: String, percent: Int?,
                 Icon(icon, null, tint = p.coffee, modifier = Modifier.size(20.dp))
                 Text(title, color = p.ink, fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp, modifier = Modifier.weight(1f))
-                Text(percent?.let { "$it%" } ?: "Set up", color = p.ink,
+                Text(percent?.let { "$it%" } ?: action, color = p.ink,
                     fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Icon(Icons.Rounded.ChevronRight, null, tint = p.coffee)
             }
-            LinearProgressIndicator(progress = { (percent ?: 0).coerceIn(0, 100) / 100f },
+            if (percent != null) LinearProgressIndicator(progress = { percent.coerceIn(0, 100) / 100f },
                 modifier = Modifier.fillMaxWidth().height(6.dp), color = p.coffee,
                 trackColor = p.cream)
         }
@@ -256,9 +255,22 @@ internal fun ApprovedPlanComingUp(bills: List<PlanJourneyBill>, onBills: () -> U
     val p = homeColors()
     val locale = LocalConfiguration.current.locales[0]
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Coming up", color = p.ink, fontSize = 22.sp,
-            fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold)
-        if (bills.isEmpty()) Text("Nothing due soon", color = p.muted, fontSize = 13.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("Upcoming bills", Modifier.weight(1f), color = p.ink,
+                fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            TextButton(onClick = onBills) { Text("View all") }
+        }
+        if (bills.isEmpty()) {
+            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
+                color = p.white) {
+                Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Icon(Icons.Rounded.CalendarMonth, null, tint = p.coffee)
+                    Text("No upcoming payments", color = p.muted)
+                    FilledTonalButton(onClick = onBills) { Text("Manage bills") }
+                }
+            }
+        }
         else bills.forEach { bill ->
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp)
                 .clickable(role = Role.Button, onClick = onBills),

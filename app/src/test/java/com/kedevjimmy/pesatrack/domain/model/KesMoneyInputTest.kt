@@ -42,4 +42,9 @@ class KesMoneyInputTest {
         assertNull(KesMoneyInput.parseSigned("--500"))
         assertNull(KesMoneyInput.parseSigned("-1e3"))
     }
+
+    @Test fun formatMessageGivesAnExampleRatherThanAZeroRule() {
+        assertEquals(true, KesMoneyInput.FORMAT_MESSAGE.contains("1,500.50"))
+        assertEquals(false, KesMoneyInput.FORMAT_MESSAGE.contains("zero"))
+    }
 }

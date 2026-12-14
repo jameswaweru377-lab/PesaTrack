@@ -106,20 +106,14 @@ internal fun ProfileCoverHeader(
             }
         )
         Column(Modifier.fillMaxWidth()) {
-            Box(Modifier.fillMaxWidth().height(168.dp)) {
-                Column(
-                    Modifier.align(Alignment.TopStart).padding(start = 24.dp, top = 60.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text("Pesa\nTrack", color = MaterialTheme.colorScheme.primary, fontFamily = FontFamily.Cursive,
-                        fontSize = 26.sp, lineHeight = 24.sp, textAlign = TextAlign.Center)
-                    Box(Modifier.padding(top = 4.dp).width(42.dp).height(2.dp)
-                        .background(C.leaf, CircleShape))
-                }
+            Box(Modifier.fillMaxWidth().height(136.dp)) {
                 ProfileAvatarArtwork(name, avatar, avatarPhoto, onAvatarEdit,
-                    modifier = Modifier.align(Alignment.TopCenter).padding(top = 68.dp))
+                    modifier = Modifier.align(Alignment.BottomCenter))
             }
             ProfileIdentityDetails(name)
+            OutlinedButton(onClick = onAvatarEdit, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                Text("Edit profile")
+            }
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
     }
@@ -132,7 +126,7 @@ private fun ProfileCoverArtwork(
     onEditCover: () -> Unit, onResetCover: () -> Unit
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxWidth().height(264.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
+    Box(Modifier.fillMaxWidth().height(164.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
         if (cover == null) {
             Image(painterResource(R.drawable.profile_default_nairobi_cover),
                 "Default Nairobi cover photo", Modifier.fillMaxSize(),
@@ -190,7 +184,7 @@ private fun ProfileAvatarArtwork(
     name: String, avatar: String, avatarPhoto: Bitmap?, onEdit: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(modifier.size(96.dp).clip(CircleShape)
+    Box(modifier.size(80.dp).clip(CircleShape)
         .clickable(onClick = onEdit, role = Role.Button)
         .semantics { contentDescription = "Change profile photo"; role = Role.Button }) {
         val avatarBackground = if (MaterialTheme.colorScheme.background == PremiumVisualTokens.darkCanvas)
@@ -221,14 +215,9 @@ internal fun ProfileIdentityDetails(name: String, modifier: Modifier = Modifier)
                 fontSize = 24.sp,
                 color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.SansSerif,
                 fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                maxLines = 3, overflow = TextOverflow.Ellipsis)
             Icon(Icons.Outlined.VerifiedUser, "Profile stored on device",
                 modifier = Modifier.size(18.dp), tint = C.leaf)
         }
-        Text("PERSONAL • PRIVATE • ON DEVICE", color = MaterialTheme.colorScheme.primary,
-            fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        Text("Your money, your plans", color = MaterialTheme.colorScheme.onBackground, fontSize = 14.sp,
-            fontStyle = androidx.compose.ui.text.font.FontStyle.Italic)
-        Box(Modifier.width(40.dp).height(2.dp).background(C.leaf, CircleShape))
     }
 }

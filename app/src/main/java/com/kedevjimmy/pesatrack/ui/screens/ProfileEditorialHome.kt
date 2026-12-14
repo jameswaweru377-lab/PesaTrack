@@ -48,7 +48,10 @@ internal fun ProfileEditorialHome(
     reports: () -> Unit,
     settings: () -> Unit,
     privacy: () -> Unit,
-    onMoneyHabits: () -> Unit
+    onMoneyHabits: () -> Unit,
+    security: () -> Unit = settings,
+    backup: () -> Unit = settings,
+    appearance: () -> Unit = settings
 ) {
     Column(Modifier.fillMaxSize().sageAppBackground(MaterialTheme.colorScheme.background).padding(padding)) {
         Column(
@@ -56,17 +59,15 @@ internal fun ProfileEditorialHome(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             ProfileCoverHeader(name, avatar, back, personal)
-            Box(Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) {
+            ProfileMoneyWorkspace(statements, imports, reports, payCycle)
+            ProfileSettingsEntry(settings, security, backup, appearance)
+            Box(Modifier.padding(horizontal = 16.dp)) { ProfileDevicePrivacy(privacy) }
+            Box(Modifier.padding(horizontal = 16.dp)) {
                 ProfileNairobiWellnessFeature(moneyHabits, onMoneyHabits)
             }
-            ProfileMoneyWorkspace(statements, imports, reports, payCycle)
-            ProfileSettingsEntry(settings)
-            Spacer(Modifier.height(8.dp))
+            ProfileEditorialFooter()
+            Spacer(Modifier.height(16.dp))
         }
-        Box(Modifier.padding(horizontal = 16.dp)) {
-            ProfileDevicePrivacy(privacy)
-        }
-        ProfileEditorialFooter()
     }
 }
 
