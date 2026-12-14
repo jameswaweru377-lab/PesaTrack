@@ -7,6 +7,8 @@ Home opens the existing manual entry sheet and can mask recorded balances. Activ
 
 > **Read first (13 December 2026).** Dark mode is switched off in code: `MainActivity` sets `useDark = false` and theme-mode changes are not wired. Entries below that mention dark-theme work or a System/Light/Dark choice describe code that does not currently run. Most entries also say "Android CI and phone acceptance pending"; treat any feature as unaccepted until its tracker Issue records device evidence.
 
+_One minus sign for money (14 December 2026; Android CI and phone acceptance pending):_
+Negative amounts from `KesMoneyFormat` now use the minus sign (−, U+2212) that Activity day rows, Home, Accounts and transaction screens already used, so Activity no longer mixes "Net −KES 20" with "-KES 392,914.09". Screen readers read it as "minus". Display only.
 _Clearer typed-amount errors (14 December 2026; Android CI and phone acceptance pending):_
 Budget, Home salary and Home protected-money fields now say "Enter the amount in digits, like 1500 or 1,500.50." when the text is not an amount (for example `1e3` or `12.345`), and keep the "above zero" message for zero or negative amounts. Found in the 14 December phone check.
 

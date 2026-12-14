@@ -400,7 +400,8 @@ private fun VibrantCycleHero(
                 CycleSummaryMetric("Spent", spent, Color.White, Modifier.weight(1f))
                 CycleSummaryMetric("Saved", saved, Color.White, Modifier.weight(1f))
                 CycleSummaryMetric("Cycle surplus", surplus,
-                    if (surplus.startsWith("-")) Color(0xFFFFBBD0)
+                    if (surplus.startsWith(com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.MINUS) ||
+                        surplus.startsWith("-")) Color(0xFFFFBBD0)
                     else Color.White, Modifier.weight(1f))
             }
             Box(
