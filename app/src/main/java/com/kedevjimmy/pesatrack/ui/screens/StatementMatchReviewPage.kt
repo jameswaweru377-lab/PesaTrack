@@ -403,7 +403,8 @@ private fun matchReviewMoney(minor: Long, currency: String): String {
     val code = currency.uppercase(Locale.ROOT)
     if (code == "KES") return com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
     val number = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.number(minor)
-    return if (minor < 0L) "-$code " + number.removePrefix("-") else "$code $number"
+    val minus = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.MINUS
+    return if (minor < 0L) "$minus$code " + number.removePrefix(minus) else "$code $number"
 }
 
 @Composable

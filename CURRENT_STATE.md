@@ -2,6 +2,9 @@
 
 > **Read first (13 December 2026).** Dark mode is switched off in code: `MainActivity` sets `useDark = false` and theme-mode changes are not wired. Entries below that mention dark-theme work or a System/Light/Dark choice describe code that does not currently run. Most entries also say "Android CI and phone acceptance pending"; treat any feature as unaccepted until its tracker Issue records device evidence.
 
+_One minus sign for money (14 December 2026; Android CI and phone acceptance pending):_
+Negative amounts from `KesMoneyFormat` now use the minus sign (−, U+2212) that Activity day rows, Home, Accounts and transaction screens already used, so Activity no longer mixes "Net −KES 20" with "-KES 392,914.09". Screen readers read it as "minus". Display only.
+
 _Unclassified received money shown on Activity (14 December 2026; Android CI and phone acceptance pending):_
 Owner decision (14 Dec): received money whose origin is not yet confirmed stays out of Money in, but is now shown beside it. The Activity month card adds "+KES … not yet classified" under Money in, and the rolling This year / This month / Today strip adds a "Not yet classified" figure, so Money in, Money out and Net visibly add up. Income recognition rules, Net and all stored data are unchanged.
 _Safe on-screen error messages (13 December 2026; Android CI pending):_

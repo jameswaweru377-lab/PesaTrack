@@ -12,26 +12,29 @@ import java.util.Locale
  *
  * - Whole shillings show no decimals: `KES 1,500`.
  * - Any cents show exactly two places, never rounded away: `KES 1,234.50`.
- * - Negatives put the sign first: `-KES 50`.
+ * - Negatives put the minus sign (U+2212, as in Activity's day rows) first: `−KES 50`.
  * - Separators are fixed (comma thousands, dot decimals) whatever the phone language.
  * - No floating point: the value goes from minor units straight to BigDecimal.
  *
  * Editable text-field values are not display text and keep their own plain form.
  */
 object KesMoneyFormat {
+    /** The one minus sign for displayed money; screen readers say "minus". */
+    const val MINUS = "\u2212"
+
     fun amount(minor: Long): String = amount(BigInteger.valueOf(minor))
 
     /** For differences of two Long amounts, which can exceed the Long range. */
     fun amount(minor: BigInteger): String =
-        (if (minor.signum() < 0) "-KES " else "KES ") + number(minor).removePrefix("-")
+        (if (minor.signum() < 0) "${MINUS}KES " else "KES ") + number(minor).removePrefix(MINUS)
 
     /**
      * Always two decimal places (`KES 51,057.00`). Only for a column of parts
      * that must visibly add up to a total; everything else uses [amount].
      */
     fun amountWithCents(minor: Long): String =
-        (if (minor < 0L) "-KES " else "KES ") +
-            format(BigInteger.valueOf(minor), "#,##0.00").removePrefix("-")
+        (if (minor < 0L) "${MINUS}KES " else "KES ") +
+            format(BigInteger.valueOf(minor), "#,##0.00").removePrefix(MINUS)
 
     /** The amount with a leading `+` when positive, for movements and adjustments. */
     fun signed(minor: Long): String = signed(BigInteger.valueOf(minor))
@@ -46,7 +49,8 @@ object KesMoneyFormat {
         format(minor, if (minor.mod(HUNDRED).signum() == 0) "#,##0" else "#,##0.00")
 
     private fun format(minor: BigInteger, pattern: String): String =
-        DecimalFormat(pattern, DecimalFormatSymbols(Locale.ENGLISH)).format(BigDecimal(minor, 2))
+        DecimalFormat(pattern, DecimalFormatSymbols(Locale.ENGLISH).apply { minusSign = MINUS[0] })
+            .format(BigDecimal(minor, 2))
 
     private val HUNDRED = BigInteger.valueOf(100L)
 }
