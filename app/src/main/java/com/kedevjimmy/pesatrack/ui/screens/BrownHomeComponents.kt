@@ -42,65 +42,38 @@ internal fun brownHomeBalanceSubtitle(partial: Boolean): String =
 
 /** Single ledger-backed Home balance hero; no pager or second promotional slide. */
 @Composable
-internal fun BrownHomeHero(available: String, onAccounts: () -> Unit, partial: Boolean = false) {
-    val p = homeColors()
-    Box(
-        Modifier.fillMaxWidth().height(176.dp)
-            .clip(RoundedCornerShape(24.dp))
-    ) {
-        SageHeroArtwork(R.drawable.transaction_hero_cash)
-        Column(
-            Modifier.align(Alignment.CenterStart)
-                .fillMaxWidth(.86f).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text("Your available money", color = p.ink,
-                fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Medium,
-                fontSize = 21.sp)
-            Text(available, color = p.ink,
-                fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold,
-                fontSize = 27.sp, lineHeight = 30.sp,
-                maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(
-                brownHomeBalanceSubtitle(partial),
-                color = p.ink, fontSize = 12.sp, maxLines = 2
-            )
-        }
-    }
+internal fun BrownHomeHero(available: String, onAccounts: () -> Unit, partial: Boolean,
+    hidden: Boolean, onToggle: () -> Unit) {
+    SageBalanceCard("Available money", available, brownHomeBalanceSubtitle(partial),
+        R.drawable.profile_default_nairobi_cover, hidden, onToggle, onAccounts)
 }
 
 private data class BrownShortcut(val label: String, val icon: ImageVector)
 
 @Composable
 internal fun BrownHomeShortcuts(
-    onActivity: () -> Unit, onAccounts: () -> Unit, onBudgets: () -> Unit,
-    onGoals: () -> Unit, onDebts: () -> Unit, onReports: () -> Unit
+    onAdd: () -> Unit, onBudgets: () -> Unit, onGoals: () -> Unit, onReports: () -> Unit
 ) {
     val p = homeColors()
     val shortcuts = listOf(
-        BrownShortcut("Activity", Icons.Rounded.BarChart),
-        BrownShortcut("Accounts", Icons.Rounded.AccountBalanceWallet),
+        BrownShortcut("Add", Icons.Rounded.Add),
         BrownShortcut("Budgets", Icons.Rounded.PieChartOutline),
         BrownShortcut("Goals", Icons.Rounded.TrackChanges),
-        BrownShortcut("Debts", Icons.Rounded.Layers),
         BrownShortcut("Reports", Icons.Rounded.Assessment)
     )
-    val actions = listOf(onActivity, onAccounts, onBudgets, onGoals, onDebts, onReports)
+    val actions = listOf(onAdd, onBudgets, onGoals, onReports)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
         shortcuts.forEachIndexed { index, shortcut ->
             Column(Modifier.weight(1f).clickable(onClick = actions[index]),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Surface(Modifier.size(48.dp), shape = CircleShape,
-                    color = if (index == 0 && p.canvas == Color(0xFF080706)) BrownHomePalette.coffee
-                            else if (index == 0) p.coffee else p.white,
-                    shadowElevation = 2.dp) {
+                    color = p.cream) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(shortcut.icon, shortcut.label, Modifier.size(24.dp),
-                            tint = if (index == 0) Color.White else if (p.canvas == Color(0xFF080706)) Color(0xFFE6AD82) else p.coffee)
+                        Icon(shortcut.icon, null, Modifier.size(24.dp), tint = p.coffee)
                     }
                 }
-                Text(shortcut.label, color = p.ink, fontSize = 10.sp, maxLines = 1)
+                Text(shortcut.label, color = p.ink, fontSize = 12.sp)
             }
         }
     }
@@ -130,7 +103,7 @@ internal fun trustedBrownHomeBalance(
 @Composable
 internal fun BrownHomeAccounts(
     groups: List<TrackedAccountGroup>, balances: List<PaydayAccountSnapshot>,
-    money: (Long) -> String, onAccounts: () -> Unit
+    money: (Long) -> String, onAccounts: () -> Unit, hidden: Boolean
 ) {
     val p = homeColors()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -140,13 +113,13 @@ internal fun BrownHomeAccounts(
                 .clickable(onClick = onAccounts).padding(vertical = 12.dp),
                 color = p.muted, fontSize = 13.sp)
         } else {
-            groups.take(3).chunked(2).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { group ->
+            Surface(shape = RoundedCornerShape(16.dp), color = p.white) {
+                Column {
+                    groups.take(3).forEachIndexed { index, group ->
+                        if (index > 0) HorizontalDivider(color = p.outline.copy(alpha = .5f))
                         BrownAccountTile(group.displayName,
-                            trustedBrownHomeBalance(group, balances)?.let(money)
-                                ?: "Balance unavailable",
-                            Modifier.weight(1f), onAccounts)
+                            if (hidden) "••••••" else trustedBrownHomeBalance(group, balances)?.let(money)
+                                ?: "Balance unavailable", Modifier.fillMaxWidth(), onAccounts)
                     }
                 }
             }
@@ -159,19 +132,13 @@ private fun BrownAccountTile(name: String, balance: String,
     modifier: Modifier, onClick: () -> Unit
 ) {
     val p = homeColors()
-    Surface(modifier.heightIn(min = 76.dp).clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp), color = p.white) {
-        Row(Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            AccountProviderMark(name, Modifier.size(38.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(name, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = p.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                Text(balance, color = p.ink, fontSize = if (balance.length > 15) 10.sp else 14.sp,
-                    fontWeight = FontWeight.Bold, maxLines = 2, lineHeight = 15.sp)
-            }
-        }
+    Row(modifier.heightIn(min = 56.dp).clickable(onClick = onClick).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        AccountProviderMark(name, Modifier.size(32.dp))
+        Text(name, Modifier.weight(1f), color = p.ink, fontWeight = FontWeight.Medium)
+        Text(balance, Modifier.weight(1f), color = p.ink, fontSize = 13.sp,
+            textAlign = androidx.compose.ui.text.style.TextAlign.End, fontWeight = FontWeight.SemiBold)
+        Icon(Icons.Rounded.ChevronRight, null, tint = p.coffee)
     }
 }
 
@@ -222,7 +189,7 @@ internal fun BrownHomeMonthlySnapshot(
     month: String, spending: String, onReports: () -> Unit, onMonth: () -> Unit
 ) {
     val p = homeColors()
-    Box(Modifier.fillMaxWidth().height(124.dp).clip(RoundedCornerShape(20.dp))) {
+    Box(Modifier.fillMaxWidth().heightIn(min = 124.dp).clip(RoundedCornerShape(20.dp))) {
         SageHeroArtwork(R.drawable.transaction_hero_fees)
         Column(Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -231,7 +198,7 @@ internal fun BrownHomeMonthlySnapshot(
             Text("${month.substringBefore(' ')} spending", color = BrownHomePalette.ink,
                 fontFamily = FontFamily.SansSerif, fontSize = 22.sp,
                 fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text("$spending recorded", color = BrownHomePalette.ink, fontSize = 12.sp,
+            Text("$spending including fees", color = BrownHomePalette.ink, fontSize = 12.sp,
                 fontWeight = FontWeight.Medium)
             Box(Modifier.heightIn(min = 48.dp).clickable(onClick = onReports),
                 contentAlignment = Alignment.CenterStart) {
@@ -283,10 +250,9 @@ internal fun BrownHomeRecent(
             val title = row.counterparty?.takeIf(String::isNotBlank)
                 ?: if (income) "Income" else if (expense) "Expense" else "Transfer"
             val icon = when {
-                title.contains("safaricom", true) || title.contains("airtime", true) -> Icons.Rounded.PhoneAndroid
-                title.contains("shop", true) || title.contains("mart", true) -> Icons.Rounded.ShoppingBasket
                 income -> Icons.Rounded.SouthWest
-                else -> Icons.Rounded.HelpOutline
+                expense -> categoryIconVisual(row.category).icon
+                else -> Icons.Rounded.SwapHoriz
             }
             Row(Modifier.fillMaxWidth().heightIn(min = 54.dp)
                 .clickable(onClick = { onOpen(row.id) }),
@@ -324,18 +290,14 @@ internal fun BrownHomeRecent(
 internal fun BrownHomeReviewStatus(pending: Int?, onReview: () -> Unit) {
     val p = homeColors()
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        .clip(RoundedCornerShape(12.dp)).background(p.cream)
+        .clip(RoundedCornerShape(12.dp)).background(if ((pending ?: 0) > 0) p.attention.copy(alpha = .13f) else p.cream)
         .clickable(onClick = onReview).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Icon(if (pending != null && pending > 0) Icons.Rounded.NotificationsActive
              else Icons.Rounded.CheckCircleOutline, null, Modifier.size(21.dp), tint = p.coffee)
-        Column(Modifier.weight(1f)) {
-            Text("Quick Review", color = p.ink, fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold)
-            Text(homeQuickReviewTitle(pending),
-                color = p.muted, fontSize = 10.sp)
-        }
+        Text(homeQuickReviewTitle(pending), Modifier.weight(1f),
+            color = p.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         Icon(Icons.Rounded.ChevronRight, "Review", Modifier.size(19.dp), tint = p.coffee)
     }
 }

@@ -102,9 +102,9 @@ fun ProfileScreen(
         return
     }
 
+    if (backupOpen) BackupRestoreSheet(onDismiss = { backupOpen = false })
     when (page) {
         "settings" -> {
-            if (backupOpen) BackupRestoreSheet(onDismiss = { backupOpen = false })
             ProfileSettingsHub(scaffoldPadding, back = { page = "home" }) { destination ->
                 when (destination) {
                     "advanced" -> (onDataHealthClick ?: onSettingsClick).invoke()
@@ -186,6 +186,9 @@ fun ProfileScreen(
             payCycle = onPayCycleClick ?: onPlanClick ?: onSettingsClick,
             statements = onStatementsClick ?: onSettingsClick,
             imports = onStatementImportClick ?: onHistoricalImportClick ?: onSettingsClick,
+            security = { page = "security" },
+            backup = { backupOpen = true },
+            appearance = { page = "appearance" },
             reports = onReportsClick ?: onSettingsClick,
             settings = { page = "settings" },
             privacy = { privacyReturnPage = "home"; page = "privacy" }
