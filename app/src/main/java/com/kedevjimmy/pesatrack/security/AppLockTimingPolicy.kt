@@ -2,7 +2,7 @@ package com.kedevjimmy.pesatrack.security
 
 import kotlin.math.max
 
-/** Monotonic, boot-scoped durations for the optional app lock. */
+/** Monotonic, boot-scoped durations for the mandatory app lock. */
 internal object AppLockTimingPolicy {
     const val LOCK_GRACE_MS = 0L
     const val REBOOT_LOCKOUT_MS = 60_000L

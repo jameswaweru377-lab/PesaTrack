@@ -18,9 +18,9 @@ Please allow time for the maintainer to investigate and coordinate a fix before 
 
 ## Security and privacy boundaries
 
-- The ordinary transaction and saved-statement databases use **Android app-private SQLite storage**. The optional app PIN controls UI access; **it is not full database encryption**. A compromised, rooted, or unlocked device and unsafe exports can expose data.
+- The ordinary transaction and saved-statement databases use **Android app-private SQLite storage**. The mandatory app PIN (set during onboarding) and optional biometric unlock control UI access; **they are not database encryption**. A compromised, rooted, or unlocked device and unsafe exports can expose data.
 - User-selected backup files are separately **passphrase-encrypted**. Keep the passphrase and exported backups secure; local app deletion does not delete copies stored elsewhere.
-- Raw financial-message bodies are not sent to optional merchant enrichment. Online lookup is off by default, and its sanitized descriptors are not accounting authority.
+- The app removes Android's `INTERNET` permission. Online merchant lookup is disabled and cannot be re-enabled from saved preferences; financial-message bodies are interpreted on the device only.
 - Financial importers must refuse incomplete, unsupported, or unreconciled evidence rather than silently creating transactions.
 - Security checks and dependency alerts are useful safeguards, not proof that the application or any dependency is vulnerability-free. See [security scanning](docs/SECURITY_SCANNING.md).
 

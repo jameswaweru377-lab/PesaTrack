@@ -153,7 +153,7 @@ internal fun PrivacyPage(padding: PaddingValues, back: () -> Unit, access: () ->
                 Text("You choose what we read", style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold)
                 Text("Turn off money message access any time. Your saved records stay here.")
-                Text("Voice entry uses your phone's speech service, which may work online. You can type instead.")
+                Text("Voice entry only uses your phone's on-device speech recognition. If your phone has none, type instead.")
                 Text("Keep your backup passphrase somewhere safe. App lock is separate from backup protection.")
             } } }
         }
