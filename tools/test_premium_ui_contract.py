@@ -32,7 +32,7 @@ class PremiumUiContractTest(unittest.TestCase):
     def test_one_reference_palette_owns_approved_sage_colours(self):
         self.assertTrue((THEME / "PremiumVisualTokens.kt").exists(), "PremiumVisualTokens.kt is missing")
         palette = source(THEME / "PremiumVisualTokens.kt") + source(THEME / "AppColorThemes.kt")
-        for colour in ("0xFF192B20", "0xFFF8F5EE", "0xFFFFFFFF", "0xFFF0F3E3", "0xFFDFE3D8", "0xFFD4E8C8", "0xFFFFEBB0"):
+        for colour in ("0xFF123D2B", "0xFFF8F8F3", "0xFFFFFFFF", "0xFFE8F1DF", "0xFFE5E9E3", "0xFFD4E8C8", "0xFFFFEBB0"):
             with self.subTest(colour=colour):
                 self.assertIn(colour, palette)
         profile = source(THEME / "ProfileVisualColors.kt")
@@ -40,7 +40,7 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertIn("PremiumVisualTokens.cream", profile)
 
     def test_sage_text_contrast(self):
-        for fg, bg in (("202121", "F8F5EE"), ("62615D", "FFFFFF"), ("FFFFFF", "192B20"), ("195B27", "E7F1D6")):
+        for fg, bg in (("202121", "F8F8F3"), ("62615D", "FFFFFF"), ("FFFFFF", "123D2B"), ("195B27", "E7F1D6")):
             self.assertGreaterEqual(contrast_ratio(fg, bg), 4.5)
 
     def test_transaction_detail_has_single_evidence_group_and_local_images(self):
@@ -254,9 +254,15 @@ class PremiumUiContractTest(unittest.TestCase):
     def test_plan_spendable_above_week_and_compact_month(self):
         plan = source(SCREENS / "ApprovedCoffeePlanOverview.kt")
         self.assertLess(plan.index("ApprovedPlanMoneyCard(data, onDetails)"),
-                        plan.index("ApprovedPlanWeek(data.week)"))
-        self.assertIn("color = Color.Transparent", plan)
-        self.assertIn("onClick = onOtherMonths", plan)
+                        plan.index("ApprovedPlanWeek(days, selected)"))
+        self.assertIn("billsOnPlanDate(data.bills, date)", plan)
+        self.assertIn("day.hasBill", plan)
+        app = source(SCREENS.parent / "PesaTrackApp.kt")
+        header = app.split("composable(MainTab.PLAN.route)", 1)[1].split("PlanScreen(", 1)[0]
+        self.assertIn("headerAction =", header)
+        self.assertIn("MMMM yyyy", header)
+        self.assertIn('navController.navigate("reports")', header)
+        self.assertIn('navController.navigate("bills?create=true")', app)
 
     def test_home_no_swipe_hero_and_balance_notices_cover_all_accounts(self):
         home = source(SCREENS / "BrownHomeComponents.kt")

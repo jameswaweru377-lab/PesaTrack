@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_Ivory refinement (14 December 2026, phone acceptance pending)_
+
+Home previews two groups and links to the full list. Home, Accounts, Activity and Plan share balance masking for overview amounts. This is a display choice, not a lock on transaction or detail pages. Accounts lists recorded evidence and excluded estimates in its breakdown. Plan filters by local due date and opens the existing bill editor. Profile uses the verified backup timestamp, current palette and installed version. Money wellness moved to Home. Default Sage uses flat ivory and local vector art. No ledger, permission or backup-format changes.
+
 _Six-screen Sage refresh (14 December 2026, pending CI and device acceptance)_
 
 Home opens the existing manual entry sheet and can mask recorded balances. Activity shows its existing expense measure plus the ledger fee line once, with the annual ticker under filters. Confirmed investment purchases remain separate from Activity expenses. Plan surfaces upcoming bills before setup. Accounts keeps estimate and visibility rules. Profile has direct security, backup and appearance routes. Transaction references start concealed. No changes to posting, permission or storage rules.

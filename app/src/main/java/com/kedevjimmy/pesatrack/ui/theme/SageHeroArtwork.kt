@@ -23,7 +23,8 @@ internal fun BoxScope.SageHeroArtwork(@DrawableRes artwork: Int) {
     val colors = MaterialTheme.colorScheme
     val dark = colors.background == PremiumVisualTokens.darkCanvas
     val start = if (dark) colors.surface else PremiumVisualTokens.sand
-    val end = if (dark) colors.surfaceVariant else PremiumVisualTokens.gold.copy(alpha = .40f)
+    val end = if (dark) colors.surfaceVariant else if (AppColorThemes.selected == AppColorTheme.SAGE) start
+        else PremiumVisualTokens.gold.copy(alpha = .40f)
     Box(Modifier.matchParentSize().background(colors.surface)
         .background(Brush.horizontalGradient(listOf(start, end))))
     Box(Modifier.matchParentSize()) {

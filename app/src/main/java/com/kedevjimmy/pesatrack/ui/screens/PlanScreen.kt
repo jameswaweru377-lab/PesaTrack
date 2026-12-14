@@ -96,7 +96,8 @@ fun PlanScreen(
     onBillsClick: (() -> Unit)? = null,
     onPayCycleClick: (() -> Unit)? = null,
     onInsightsClick: (() -> Unit)? = null,
-    stateCache: PlanScreenCache? = null
+    stateCache: PlanScreenCache? = null,
+    onAddBill: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val store = remember {
@@ -352,7 +353,7 @@ fun PlanScreen(
         modifier = Modifier
             .padding(scaffoldPadding)
             .sageAppBackground(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (loadError != null) item {
@@ -374,6 +375,7 @@ fun PlanScreen(
         } else {
             item(key = "calendar-journey-overview") {
                 PlanJourneyOverview(
+                    onAddBill = onAddBill ?: { onBillsClick?.invoke() },
                     data = journey,
                     selectedPeriod = "Month",
                     onPeriod = {},

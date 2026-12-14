@@ -244,10 +244,12 @@ fun HomeScreen(
     onGoalsClick: () -> Unit = {},
     onBudgetClick: () -> Unit = {},
     onReportsClick: () -> Unit = {},
-    stateCache: HomeScreenCache? = null
+    stateCache: HomeScreenCache? = null,
+    onWellness: () -> Unit = onReportsClick
 ) {
     var addingEntry by remember { mutableStateOf(false) }
-    var balancesHidden by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    var balancesHidden by balanceMaskState()
+    var addBalanceId by remember { mutableStateOf<String?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val cycleStore = remember { PayCycleStore.get(context) }
     val transactionStore = remember { TransactionStore.get(context) }
@@ -1020,6 +1022,7 @@ fun HomeScreen(
         else null
     val priorActivity = if(finishedMonthOffset == selectedHomeMonthOffset)
         priorAlignedSnapshot else null
+    addBalanceId?.let { id -> AccountBalanceCheckSheet(id) { addBalanceId = null } }
     if (addingEntry) ManualEntrySheet(onDismiss = { addingEntry = false }, onChanged = { refresh() })
     val selectedMoneyIn = chosenActivity?.summary?.incomeMinor
     val selectedSpending = chosenActivity?.summary?.let { summary ->
@@ -1291,8 +1294,8 @@ fun HomeScreen(
     LazyColumn(
         modifier = Modifier.padding(scaffoldPadding)
             .sageAppBackground(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (homeError) item(key = "reference-error") {
             Text("Showing the most recently saved money data.",
@@ -1323,7 +1326,7 @@ fun HomeScreen(
         }
         item(key = "brown-accounts") {
             BrownHomeAccounts(visibleAccountGroups, accountBalanceSnapshots,
-                ::formatMoney, onAccountsClick, balancesHidden)
+                ::formatMoney, onAccountsClick, balancesHidden) { addBalanceId = it }
         }
         item(key = "brown-recent") {
             BrownHomeRecent(monthTransactions, ::formatMoney,
@@ -1343,6 +1346,12 @@ fun HomeScreen(
         }
         item(key = "brown-financial-insights") {
             BrownHomeFinancialInsight(financialHealth.actions, trustedRows, onReportsClick)
+        }
+        item(key = "money-wellness") {
+            val signals = remember(stateCache, ledgerUpdateState.revision, homeLoading) {
+                profileFinancialSignals(context, stateCache, ledgerUpdateState.revision)
+            }
+            ProfileNairobiWellnessFeature(presentProfileMoneyHabits(signals), onWellness)
         }
         item(key = "annual-accounting-evidence") {
             SharedAccountingEvidenceNotice(selectedCalendar.get(Calendar.YEAR),

@@ -79,3 +79,14 @@ internal fun planUpcomingBillsTotalMinor(remainingAmounts: List<Long>): Long? {
     }
     return total.takeIf { it <= BigInteger.valueOf(Long.MAX_VALUE) }?.toLong()
 }
+
+/** Use the next local midnight, including days with a clock change. */
+internal fun billsOnPlanDate(
+    rows: List<PlanJourneyBill>, midnight: Long, zone: TimeZone = TimeZone.getDefault()
+): List<PlanJourneyBill> {
+    val end = Calendar.getInstance(zone).apply {
+        timeInMillis = midnight
+        add(Calendar.DAY_OF_MONTH, 1)
+    }.timeInMillis
+    return rows.filter { row -> row.dueEpochMs?.let { it >= midnight && it < end } == true }
+}

@@ -25,10 +25,10 @@ internal enum class AppColorTheme(
     val description: String,
     val palette: LightColorPalette
 ) {
-    SAGE("Sage & Ivory", "Soft green and warm yellow", LightColorPalette(
-        Color(0xFF192B20), Color(0xFF315B3C), Color(0xFF183D29),
-        Color(0xFFD4E8C8), Color(0xFFFFEBB0), Color(0xFFF8F5EE),
-        Color(0xFFF0F3E3), Color(0xFFDFE3D8), Color(0xFFA9C98C)
+    SAGE("Sage & Ivory", "Forest green and warm ivory", LightColorPalette(
+        Color(0xFF123D2B), Color(0xFF326B49), Color(0xFF123D2B),
+        Color(0xFFD4E8C8), Color(0xFFFFEBB0), Color(0xFFF8F8F3),
+        Color(0xFFE8F1DF), Color(0xFFE5E9E3), Color(0xFFA9C98C)
     )),
     COFFEE("Coffee & Cream", "Warm brown and cream", LightColorPalette(
         Color(0xFF68351D), Color(0xFF92502D), Color(0xFF4D291B),

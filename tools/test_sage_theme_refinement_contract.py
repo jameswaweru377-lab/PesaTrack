@@ -19,17 +19,16 @@ class SageThemeRefinementContract(unittest.TestCase):
         self.assertIn("ProfileCoverHeader(name, avatar, back, personal)", source)
 
     def test_heroes_reuse_existing_transparent_art(self):
-        for file, artwork in (
-            ("BrownHomeComponents.kt", "cash"),
-            ("BrownActivityPresentation.kt", "fees"),
-            ("ApprovedAccountsSurface.kt", "transfer"),
-            ("ApprovedCoffeePlanOverview.kt", "savings"),
-            ("InvestmentPortfolioContent.kt", "investment"),
-        ):
+        for file, artwork in (("BrownHomeComponents", "skyline"), ("ApprovedAccountsSurface", "bank"),
+                              ("ApprovedCoffeePlanOverview", "savings")):
             with self.subTest(file=file):
-                self.assertIn(f"SageHeroArtwork(R.drawable.transaction_hero_{artwork})",
-                              (UI / "screens" / file).read_text())
-                self.assertTrue((MAIN / f"res/drawable-nodpi/transaction_hero_{artwork}.webp").is_file())
+                self.assertIn(f"R.drawable.ivory_{artwork}", (UI / "screens" / f"{file}.kt").read_text())
+                self.assertTrue(ET.parse(DRAWABLE / f"ivory_{artwork}.xml").getroot().findall("path"))
+        activity = (UI / "screens/BrownActivityPresentation.kt").read_text()
+        self.assertIn("RecordedOutflowPolicy.available", activity)
+        self.assertIn("SageHeroArtwork(R.drawable.transaction_hero_investment)",
+                      (UI / "screens/InvestmentPortfolioContent.kt").read_text())
+        self.assertTrue((MAIN / "res/drawable-nodpi/transaction_hero_investment.webp").is_file())
         helper = (UI / "theme/SageHeroArtwork.kt").read_text()
         self.assertIn("Box(Modifier.matchParentSize())", helper)
         self.assertIn("contentDescription = null", helper)

@@ -206,7 +206,9 @@ fun PesaTrackApp(
         onWelcomeVisibilityChange((currentEntry?.destination?.route ?: startDestination) == "onboarding")
     }
 
-    CompositionLocalProvider(LocalAppNotificationsDestination provides {
+    val balanceMask = rememberSaveable { mutableStateOf(false) }
+    CompositionLocalProvider(com.kedevjimmy.pesatrack.ui.screens.LocalBalanceMask provides balanceMask,
+        LocalAppNotificationsDestination provides {
         navController.navigate("notifications") { launchSingleTop = true }
     }) {
     NavHost(
@@ -275,6 +277,7 @@ fun PesaTrackApp(
                 onTabSelected = ::navigateToTab
             ) { padding ->
                 HomeScreen(
+                    onWellness = { navController.navigate("profile?section=habits") },
                     scaffoldPadding = padding,
                     onSalaryClick = { navController.navigate("salary") },
                     onProfileClick = {
@@ -346,6 +349,11 @@ fun PesaTrackApp(
         composable(MainTab.ACCOUNTS.route) {
             AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, 
                 currentTab = MainTab.ACCOUNTS,
+                headerAction = {
+                    androidx.compose.material3.TextButton(onClick = { navController.navigate("financial-institutions") }) {
+                        androidx.compose.material3.Text("+ Add account")
+                    }
+                },
                 onTabSelected = ::navigateToTab
             ) { padding ->
                 AccountsScreen(
@@ -363,11 +371,6 @@ fun PesaTrackApp(
                             "account-detail/$accountId"
                         )
                     },
-                    onManageInstitutions = {
-                        navController.navigate(
-                            "financial-institutions"
-                        )
-                    }
                 )
             }
         }
@@ -520,9 +523,16 @@ fun PesaTrackApp(
                 onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } },
                 currentTab = MainTab.PLAN,
                 useHomeHeader = true,
+                headerAction = {
+                    androidx.compose.material3.TextButton(onClick = { navController.navigate("reports") }) {
+                        androidx.compose.material3.Text(java.text.SimpleDateFormat("MMMM yyyy",
+                            androidx.compose.ui.platform.LocalConfiguration.current.locales[0]).format(java.util.Date()) + "  ›")
+                    }
+                },
                 onTabSelected = ::navigateToTab
             ) { padding ->
                 PlanScreen(
+                    onAddBill = { navController.navigate("bills?create=true") },
                     stateCache = planScreenCache,
                     scaffoldPadding = padding,
                     onBudgetClick = {
@@ -639,7 +649,10 @@ fun PesaTrackApp(
             }
         }
 
-        composable("bills") {
+        composable("bills?create={create}", arguments = listOf(navArgument("create") {
+            type = NavType.BoolType
+            defaultValue = false
+        })) { entry ->
             AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, 
                 currentTab = MainTab.PLAN,
                 useBrownHome = true,
@@ -647,6 +660,7 @@ fun PesaTrackApp(
                 onTabSelected = ::navigateToTab
             ) { padding ->
                 BillsRemindersScreen(
+                    startAdding = entry.arguments?.getBoolean("create") == true,
                     scaffoldPadding = padding,
                     onBack = { navController.popBackStack() },
                     onPlanClick = { navController.navigate("smart-rules") }
@@ -742,7 +756,7 @@ fun PesaTrackApp(
                 onProfileClick = { navController.navigate("profile") { launchSingleTop = true } },
                 onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } },
                 onNotificationsClick = { navController.navigate("notifications") { launchSingleTop = true } },
-                currentTab = null,
+                currentTab = MainTab.MORE,
                 onTabSelected = ::navigateToTab,
                 showTopBar = false
             ) { padding ->

@@ -107,7 +107,7 @@ internal fun AccountsSectionTitle(label: String) {
 
 internal data class AccountDisplayLine(
     val name: String, val accountId: String?, val type: AccountType,
-    val balanceMinor: Long?, val quality: PaydayBalanceQuality?
+    val balanceMinor: Long?, val quality: PaydayBalanceQuality?, val observedAt: Long? = null
 )
 
 /** Keep separately selected M-Shwari and Lock Savings visible, never merge their unknowns. */
@@ -121,7 +121,7 @@ internal fun accountDisplayLines(entries: List<AccountBalancePresentation>): Lis
                     it.name.contains("lock", ignoreCase = true) == locked
                 }
                 AccountDisplayLine(component.label, account?.id, AccountType.SAVINGS,
-                    component.balanceMinor, component.quality)
+                    component.balanceMinor, component.quality, component.observedAtEpochMs)
             }
         } else {
             val title = if (group.displayName.equals("M-Shwari", ignoreCase = true) &&
@@ -129,7 +129,7 @@ internal fun accountDisplayLines(entries: List<AccountBalancePresentation>): Lis
                 group.accounts.single().name
             } else AccountIdentityPresentation.title(group)
             listOf(AccountDisplayLine(title,
-                group.accounts.firstOrNull()?.id, group.type, entry.balanceMinor, entry.quality))
+                group.accounts.firstOrNull()?.id, group.type, entry.balanceMinor, entry.quality, entry.observedAtEpochMs))
         }
     }
 

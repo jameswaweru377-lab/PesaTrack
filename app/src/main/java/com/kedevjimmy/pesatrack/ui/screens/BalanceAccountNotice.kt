@@ -190,15 +190,19 @@ private fun BalanceNoticeCard(
 @Composable
 internal fun ArchivedBalanceAccounts(accounts: List<MoneyAccount>) {
     val palette = homeColors()
+    var expanded by rememberSaveable { mutableStateOf(false) }
     var restoreId by rememberSaveable { mutableStateOf<String?>(null) }
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
         color = palette.cream
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Archived from balances", style = MaterialTheme.typography.titleSmall, color = palette.coffee)
-            accounts.forEach { account ->
+        Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
+                Text("Archived accounts (" + accounts.size + ")", Modifier.weight(1f), color = palette.coffee)
+                Text(if (expanded) "Hide" else "Show")
+            }
+            if (expanded) accounts.forEach { account ->
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Text(compactAccountLabel(account.name), Modifier.weight(1f), color = palette.ink,
                         style = MaterialTheme.typography.bodyMedium)

@@ -1,6 +1,5 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import com.kedevjimmy.pesatrack.ui.theme.SageHeroArtwork
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,6 +16,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Flag
@@ -66,35 +69,19 @@ internal fun ApprovedCoffeePlanOverview(
     onGoals: () -> Unit,
     onBills: () -> Unit,
     onDetails: () -> Unit,
-    onSalary: () -> Unit
+    onSalary: () -> Unit,
+    onAddBill: () -> Unit = onBills
 ) {
     val p = homeColors()
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Plan your money", fontFamily = FontFamily.SansSerif,
-                fontWeight = FontWeight.Bold, fontSize = 19.sp, color = p.ink,
-                modifier = Modifier.weight(1f), maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
-            Surface(
-                onClick = onOtherMonths,
-                color = Color.Transparent,
-                modifier = Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)
-            ) {
-                Row(Modifier.padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(data.month, color = p.coffee, fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold)
-                    Icon(Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = "Choose Plan month", tint = p.coffee)
-                }
-            }
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         ApprovedPlanMoneyCard(data, onDetails)
-        ApprovedPlanWeek(data.week)
-        ApprovedPlanComingUp(data.bills.take(2), onBills)
-        Text("Your plans", color = p.ink, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        val days = data.week
+        var selected by remember(days) { mutableStateOf<Long?>(null) }
+        ApprovedPlanWeek(days, selected) { selected = if (selected == it) null else it }
+        val date = selected
+        val due = if (date == null) data.bills.take(2) else billsOnPlanDate(data.bills, date)
+        ApprovedPlanComingUp(due, onBills, onAddBill, date)
+        Text("Your plans", color = p.ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
         Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = p.white) {
             Column {
                 ApprovedPlanProgress("Budget", data.budgetPercent, Icons.Rounded.Wallet, onBudget)
@@ -108,9 +95,9 @@ internal fun ApprovedCoffeePlanOverview(
 }
 
 @Composable
-private fun ApprovedPlanWeek(days: List<PlanCalendarDay>) {
+private fun ApprovedPlanWeek(days: List<PlanCalendarDay>, selected: Long?, onChoose: (Long) -> Unit) {
     val p = homeColors()
-    var chosen by remember(days) { mutableStateOf(days.firstOrNull { it.isToday }?.startEpochMs) }
+    val chosen = selected ?: days.firstOrNull { it.isToday }?.startEpochMs
     Surface(color = p.cream.copy(alpha = 0.55f),
         shape = RoundedCornerShape(PesaDesignTokens.cardRadius)) {
         Row(Modifier.fillMaxWidth().padding(4.dp),
@@ -120,7 +107,10 @@ private fun ApprovedPlanWeek(days: List<PlanCalendarDay>) {
                 Column(Modifier.weight(1f).heightIn(min = 56.dp)
                     .clip(RoundedCornerShape(PesaDesignTokens.innerRadius))
                     .background(if (active) p.coffee else Color.Transparent)
-                    .clickable(role = Role.Button) { chosen = day.startEpochMs }
+                    .semantics { stateDescription = listOfNotNull(
+                        if (active) "Selected" else null, if (day.hasBill) "Bill due" else null
+                    ).joinToString() }
+                    .clickable(role = Role.Button) { onChoose(day.startEpochMs) }
                     .padding(vertical = 8.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -128,6 +118,9 @@ private fun ApprovedPlanWeek(days: List<PlanCalendarDay>) {
                         color = if (active) MaterialTheme.colorScheme.onPrimary else p.ink, maxLines = 1)
                     Text(day.dayOfMonth, fontSize = 16.sp, fontWeight = FontWeight.Bold,
                         color = if (active) MaterialTheme.colorScheme.onPrimary else p.ink)
+                    Box(Modifier.size(4.dp).background(
+                        if (!day.hasBill) Color.Transparent else if (active) p.white else p.coffee,
+                        androidx.compose.foundation.shape.CircleShape))
                 }
             }
         }
@@ -138,45 +131,34 @@ private fun ApprovedPlanWeek(days: List<PlanCalendarDay>) {
 private fun ApprovedPlanMoneyCard(data: PlanJourneyView, onDetails: () -> Unit) {
     val p = homeColors()
     var info by remember { mutableStateOf(false) }
-    Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
-        color = MaterialTheme.colorScheme.surface) {
-        Box {
-            SageHeroArtwork(R.drawable.transaction_hero_savings)
-            Column(Modifier.fillMaxWidth().padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    var masked by balanceMaskState()
+    Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = p.cream) {
+        Box(Modifier.fillMaxWidth()) {
+            Icon(androidx.compose.ui.res.painterResource(R.drawable.ivory_savings), null,
+                modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(.38f).height(96.dp),
+                tint = p.coffee.copy(alpha = .38f))
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Spendable money", color = p.coffee, fontWeight = FontWeight.SemiBold,
-                        fontSize = 16.sp)
-                    IconButton(onClick = { info = true }, modifier = Modifier.size(48.dp)) {
-                        Icon(if (data.spendableNeedsReview) Icons.Rounded.WarningAmber
-                            else Icons.Rounded.Info,
-                            if (data.spendableNeedsReview) "Spendable needs balance review"
-                            else "How is spendable calculated?",
-                            tint = if (data.spendableNeedsReview) p.attention else p.coffee,
-                            modifier = Modifier.size(18.dp))
+                    Text("Spendable money", color = p.ink, fontWeight = FontWeight.SemiBold)
+                    IconButton(onClick = { masked = !masked }) {
+                        Icon(if (masked) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                            if (masked) "Show balances" else "Hide balances", tint = p.coffee)
+                    }
+                    IconButton(onClick = { info = true }) {
+                        Icon(if (data.spendableNeedsReview) Icons.Rounded.WarningAmber else Icons.Rounded.Info,
+                            "How is spendable calculated?", tint = if (data.spendableNeedsReview) p.attention else p.coffee)
                     }
                 }
-                Row(Modifier.fillMaxWidth().clickable(
+                Row(Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget).clickable(
                     role = Role.Button, onClickLabel = "View Plan breakdown", onClick = onDetails),
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text(data.spendable ?: "Unavailable", modifier = Modifier.weight(1f),
-                        color = p.ink, fontFamily = FontFamily.SansSerif,
-                        fontWeight = FontWeight.Bold, fontSize = 29.sp, lineHeight = 32.sp)
-                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = p.coffee,
-                        modifier = Modifier.size(20.dp))
+                    Text(if (masked) "••••••" else data.spendable ?: "Unavailable",
+                        modifier = Modifier.weight(1f), color = p.ink,
+                        fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineLarge)
+                    Icon(Icons.Rounded.ChevronRight, null, tint = p.coffee)
                 }
-                if (data.spendablePartial) {
-                    Text("Some account balances are excluded.", color = p.coffee,
-                        style = MaterialTheme.typography.labelMedium)
-                }
-                HorizontalDivider(color = p.coffee.copy(alpha = 0.33f))
-                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface.copy(alpha = .88f),
-                    RoundedCornerShape(PesaDesignTokens.innerRadius)).padding(8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    ApprovedPlanMiniMoney("Total accounts", data.totalAccounts ?: "—", Modifier.weight(1f))
-                    ApprovedPlanMiniMoney("Bills", data.billsTotal ?: "—", Modifier.weight(1f))
-                    ApprovedPlanMiniMoney("Protected", data.protectedSavings ?: "—", Modifier.weight(1f))
-                }
+                if (data.spendablePartial) Text("Some balances are excluded", color = p.coffee,
+                    style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -191,12 +173,12 @@ private fun ApprovedPlanMoneyCard(data: PlanJourneyView, onDetails: () -> Unit) 
 }
 
 @Composable
-private fun ApprovedPlanMiniMoney(label: String, amount: String, modifier: Modifier) {
-    val p = homeColors()
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, color = p.coffee, fontSize = 12.sp)
-        Text(amount, color = p.ink, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun PlanBillEmpty(onAddBill: () -> Unit) {
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(PesaDesignTokens.innerRadius)) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text("No bills due", Modifier.weight(1f), color = homeColors().muted)
+            FilledTonalButton(onClick = onAddBill) { Text("+ Add bill") }
+        }
     }
 }
 
@@ -251,26 +233,16 @@ internal fun ApprovedPlanLink(title: String, detail: String,
 }
 
 @Composable
-internal fun ApprovedPlanComingUp(bills: List<PlanJourneyBill>, onBills: () -> Unit) {
+internal fun ApprovedPlanComingUp(bills: List<PlanJourneyBill>, onBills: () -> Unit, onAddBill: () -> Unit, date: Long?) {
     val p = homeColors()
     val locale = LocalConfiguration.current.locales[0]
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Upcoming bills", Modifier.weight(1f), color = p.ink,
+            Text(if (date == null) "Upcoming bills" else "Bills · " + SimpleDateFormat("d MMM", locale).format(Date(date)), Modifier.weight(1f), color = p.ink,
                 fontSize = 20.sp, fontWeight = FontWeight.Bold)
             TextButton(onClick = onBills) { Text("View all") }
         }
-        if (bills.isEmpty()) {
-            Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
-                color = p.white) {
-                Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Icon(Icons.Rounded.CalendarMonth, null, tint = p.coffee)
-                    Text("No upcoming payments", color = p.muted)
-                    FilledTonalButton(onClick = onBills) { Text("Manage bills") }
-                }
-            }
-        }
+        if (bills.isEmpty()) PlanBillEmpty(onAddBill)
         else bills.forEach { bill ->
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp)
                 .clickable(role = Role.Button, onClick = onBills),

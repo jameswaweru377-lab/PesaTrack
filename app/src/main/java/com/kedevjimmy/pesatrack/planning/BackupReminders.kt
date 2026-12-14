@@ -47,6 +47,9 @@ object BackupReminders {
         )
     }
 
+    fun lastVerifiedAt(context: Context): Long? =
+        prefs(context).getLong("last_verified_backup_at", 0L).takeIf { it > 0 }
+
     /** Called only after a newly exported backup file has been reread and verified. */
     fun recordVerifiedBackup(context: Context) {
         prefs(context).edit().putLong("last_verified_backup_at", System.currentTimeMillis()).apply()
