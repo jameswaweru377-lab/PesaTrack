@@ -2722,12 +2722,7 @@ private fun HistoryReprocessCard(
 
 private fun formatKesMinor(
     amountMinor: Long
-): String =
-    String.format(
-        Locale.US,
-        "KES %,.2f",
-        amountMinor / 100.0
-    )
+): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(amountMinor)
 
 @Composable
 private fun ReviewBurdenCard(

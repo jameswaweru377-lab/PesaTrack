@@ -30,8 +30,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
-import java.math.BigDecimal
-import java.text.NumberFormat
 import java.util.Locale
 
 @Composable
@@ -402,11 +400,10 @@ private fun MatchDecisionActions(
 }
 
 private fun matchReviewMoney(minor: Long, currency: String): String {
-    val amount = NumberFormat.getNumberInstance(Locale.US).apply {
-        minimumFractionDigits = 0
-        maximumFractionDigits = 2
-    }.format(BigDecimal.valueOf(minor, 2))
-    return "${currency.uppercase(Locale.ROOT)} $amount"
+    val code = currency.uppercase(Locale.ROOT)
+    if (code == "KES") return com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
+    val number = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.number(minor)
+    return if (minor < 0L) "-$code " + number.removePrefix("-") else "$code $number"
 }
 
 @Composable

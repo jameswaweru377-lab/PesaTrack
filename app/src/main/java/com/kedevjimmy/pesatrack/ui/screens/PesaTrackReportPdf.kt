@@ -9,8 +9,6 @@ import android.graphics.pdf.PdfDocument
 import androidx.core.content.ContextCompat
 import com.kedevjimmy.pesatrack.R
 import java.io.OutputStream
-import java.math.BigDecimal
-import java.text.NumberFormat
 import java.util.Date
 import java.util.Locale
 import kotlin.math.max
@@ -227,14 +225,9 @@ private class ReportPdfPageWriter(
         fitText(value, right - minOf(available, p.measureText(value)), baseline, available, p)
     }
 
-    private fun shortMoney(minor: Long): String = "KES " +
-        NumberFormat.getNumberInstance(Locale.US).format(BigDecimal.valueOf(minor, 2))
+    private fun shortMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
 
-    private fun money(minor: Long): String = "KES " +
-        NumberFormat.getNumberInstance(Locale.US).apply {
-            minimumFractionDigits = 2
-            maximumFractionDigits = 2
-        }.format(BigDecimal.valueOf(minor, 2))
+    private fun money(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
 
     fun finish() { document.finishPage(page) }
 }

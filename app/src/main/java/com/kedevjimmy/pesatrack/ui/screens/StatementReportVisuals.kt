@@ -21,20 +21,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.domain.everyday.StatementHistoryReport
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
-import java.math.BigDecimal
-import java.text.NumberFormat
-import java.util.Locale
 
 internal val statementPalette get() = listOf(
     PremiumVisualTokens.coffee, PremiumVisualTokens.forestMid, PremiumVisualTokens.leaf,
     PremiumVisualTokens.leafReadable, PremiumVisualTokens.muted, PremiumVisualTokens.gold
 )
 
-internal fun statementMoney(minor: Long): String =
-    "KES " + NumberFormat.getNumberInstance(Locale.US).apply {
-        minimumFractionDigits = 0
-        maximumFractionDigits = 2
-    }.format(BigDecimal.valueOf(minor, 2))
+internal fun statementMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
 
 @Composable
 internal fun StatementHeroMetric(label: String, amount: Long, note: String) {
