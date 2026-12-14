@@ -44,7 +44,8 @@ object TransactionDateResolver {
     fun resolve(
         occurredAtText: String?,
         fallbackEpochMs: Long,
-        timeZone: TimeZone = TimeZone.getDefault()
+        // Kenyan providers write East Africa Time, whatever the phone is set to.
+        timeZone: TimeZone = com.kedevjimmy.pesatrack.domain.rules.LedgerClock.zone
     ): Long {
         val value = occurredAtText
             ?.trim()

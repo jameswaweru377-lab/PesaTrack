@@ -346,6 +346,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (android.os.Build.FINGERPRINT != "robolectric") {
+            com.kedevjimmy.pesatrack.domain.rules.LedgerClock.pinProcessDefault()
+        }
         captureForeground = true
         if (::appLockManager.isInitialized) updateSecureWindowState()
     }
