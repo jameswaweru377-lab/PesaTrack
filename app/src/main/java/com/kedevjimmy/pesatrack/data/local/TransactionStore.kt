@@ -384,7 +384,8 @@ class TransactionStore private constructor(context: Context) {
                             classification
                                 .planningMonth
                         )
-                    } else {
+                    } else if (!useOwnTransfer) {
+                        // A protected payment must not inherit transfer endpoints on replay.
                         if (
                             existingFingerprint.accountId ==
                                 null &&

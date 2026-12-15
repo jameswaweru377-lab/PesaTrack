@@ -20,7 +20,7 @@ Start by reading AGENTS.md and AGENT_WORKING_METHOD.md. Check the tracker for th
 * Income uses IncomeRecognitionProjection. Unclassified receipts are shown separately. Never add the full unresolved amount to confirmed income. Net cash flow uses recorded cash receipts plus refunds less payments and fees. Refunds and payments can include amounts outside expenses. Day views do not allocate separately journalled debt fees.
 * Reports and the PDF use the same reconciliation rows. Category totals can differ when a category is floored at zero after a cross-period refund. Show the difference. Trend buckets are individually netted and should not be summed to reconstruct a longer period.
 * Report reads skip ledger maintenance, reuse matching windows and share the canonical store monitor. Active comparisons match local calendar position and clock. A missing counterpart day suppresses comparison. Closed periods remain whole. Month trends retain six months of context.
-* No schema migration, balance invention, history rewrite, change to transfer ownership rules, or automatic inclusion of statements. Confirm #710 on a synthetic historical bank-to-wallet replay before closing that issue. Review #601 and the existing reconciliation branches first.
+* No schema migration, balance invention, history rewrite, change to transfer ownership rules, or automatic inclusion of statements. HistoricalTransferReconciliationTest replays two invented bank payments twice after wallet confirmation. Only the automatic row may gain a transfer destination. Verify provider-specific import and upgrade paths before closing #710. Review #601 and the existing reconciliation branches first.
 
 ## Reproduction and acceptance
 
