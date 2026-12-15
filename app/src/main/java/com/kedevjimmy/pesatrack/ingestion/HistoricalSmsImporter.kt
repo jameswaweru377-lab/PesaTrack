@@ -211,6 +211,7 @@ class HistoricalSmsImporter(
             sortOrder = Telephony.Sms.DATE +
                 " ASC, " +
                 BaseColumns._ID + " ASC",
+            requireCompleteBatch = true,
             isCancelled = { isCancelled() || senderApprovalStore.revision() != approvalRevision }
         ) { row, total ->
                 totalRows = total
@@ -421,7 +422,7 @@ class HistoricalSmsImporter(
                 true
         }
 
-        if (!finishedReading) {
+        if (!finishedReading || isCancelled() || senderApprovalStore.revision() != approvalRevision) {
             cancelled = true
         }
 

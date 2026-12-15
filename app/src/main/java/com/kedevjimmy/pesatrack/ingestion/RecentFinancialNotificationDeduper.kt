@@ -23,7 +23,8 @@ class RecentFinancialNotificationDeduper(
         sourcePackage: String,
         title: String?,
         body: String,
-        observedAtEpochMs: Long
+        observedAtEpochMs: Long,
+        process: () -> Unit = {}
     ): Boolean {
         prune(
             observedAtEpochMs
@@ -48,6 +49,9 @@ class RecentFinancialNotificationDeduper(
             return false
         }
 
+        // A failed attempt must not suppress a redelivery. The listener
+        // serializes callbacks and returns normally for handled messages.
+        process()
         entries.addLast(
             Entry(
                 fingerprint =

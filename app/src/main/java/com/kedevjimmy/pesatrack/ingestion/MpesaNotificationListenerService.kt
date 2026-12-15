@@ -144,135 +144,130 @@ class MpesaNotificationListenerService :
                 return@withApprovedSource
             }
 
-            if (
-                !notificationDeduper
-                    .shouldProcess(
-                        notificationKey =
-                            posted.key,
-                        sourcePackage =
-                            packageName,
-                        title =
-                            interpretationTitle,
-                        body = body,
-                        observedAtEpochMs =
-                            receivedAt
-                    )
-            ) {
-                return@withApprovedSource
-            }
-
-            LedgerUpdateBus
-                .processingStarted()
-            var changed =
-                screening.shouldIngest
-
             try {
-                val store =
-                    TransactionStore.get(
-                        applicationContext
-                    )
-                val interpreted =
-                    FinancialMessageIngestionCoordinator
-                        .get(
-                            applicationContext
-                        )
-                        .ingest(
-                            title =
-                                interpretationTitle,
-                            body = body,
+                notificationDeduper.shouldProcess(
+                    notificationKey = posted.key,
+                    sourcePackage = packageName,
+                    title = interpretationTitle,
+                    body = body,
+                    observedAtEpochMs = receivedAt
+                ) {
+                    LedgerUpdateBus
+                        .processingStarted()
+                    var changed =
+                        screening.shouldIngest
+
+                    try {
+                        val store =
+                            TransactionStore.get(
+                                applicationContext
+                            )
+                        val interpreted =
+                            FinancialMessageIngestionCoordinator
+                                .get(
+                                    applicationContext
+                                )
+                                .ingest(
+                                    title =
+                                        interpretationTitle,
+                                    body = body,
+                                    sourcePackage =
+                                        packageName,
+                                    sourceKind =
+                                        SOURCE_FINANCIAL_NOTIFICATION,
+                                    receivedAtEpochMs =
+                                        receivedAt
+                                )
+
+                        changed =
+                            interpreted.changed ||
+                                changed
+
+                        if (
+                            interpreted
+                                .consumesLegacyTransactionParsing
+                        ) {
+                            return@shouldProcess
+                        }
+
+                        if (likelyMpesa) {
+                            // The generic interpreter is authoritative
+                            // for M-PESA transaction meaning. If the
+                            // wording is still unknown, preserve any
+                            // already-recorded balance/diagnostic facts
+                            // but do not invent a legacy transaction.
+                            return@shouldProcess
+                        }
+
+                        val evidenceCandidate =
+                            TransactionEvidenceResolver
+                                .parseEvidence(
+                                    title =
+                                        interpretationTitle,
+                                    body = body,
+                                    observedAtEpochMs =
+                                        receivedAt,
+                                    sourceFallback =
+                                        appLabel
+                                            ?: packageName
+                                )
+                        if (
+                            evidenceCandidate != null
+                        ) {
+                            rememberEvidence(
+                                evidenceCandidate
+                            )
+                            changed =
+                                store
+                                    .attachEvidenceToNearbyUnknown(
+                                        evidence =
+                                            evidenceCandidate,
+                                        rules = rules
+                                    ) ||
+                                    changed
+                        }
+
+                        if (
+                            configuredRule ==
+                            null
+                        ) {
+                            return@shouldProcess
+                        }
+
+                        val parsed =
+                            RuleBackedFinancialResolver
+                                .resolve(
+                                    title =
+                                        interpretationTitle,
+                                    body = body,
+                                    rule =
+                                        configuredRule
+                                )
+                                ?: return@shouldProcess
+
+                        store.insertIfNew(
+                            parsed = parsed,
                             sourcePackage =
                                 packageName,
                             sourceKind =
-                                SOURCE_FINANCIAL_NOTIFICATION,
+                                SOURCE_CONFIGURED_NOTIFICATION,
                             receivedAtEpochMs =
-                                receivedAt
-                        )
-
-                changed =
-                    interpreted.changed ||
-                        changed
-
-                if (
-                    interpreted
-                        .consumesLegacyTransactionParsing
-                ) {
-                    return@withApprovedSource
-                }
-
-                if (likelyMpesa) {
-                    // The generic interpreter is authoritative
-                    // for M-PESA transaction meaning. If the
-                    // wording is still unknown, preserve any
-                    // already-recorded balance/diagnostic facts
-                    // but do not invent a legacy transaction.
-                    return@withApprovedSource
-                }
-
-                val evidenceCandidate =
-                    TransactionEvidenceResolver
-                        .parseEvidence(
-                            title =
-                                interpretationTitle,
-                            body = body,
-                            observedAtEpochMs =
                                 receivedAt,
-                            sourceFallback =
-                                appLabel
-                                    ?: packageName
-                        )
-                if (
-                    evidenceCandidate != null
-                ) {
-                    rememberEvidence(
-                        evidenceCandidate
-                    )
-                    changed =
-                        store
-                            .attachEvidenceToNearbyUnknown(
-                                evidence =
-                                    evidenceCandidate,
-                                rules = rules
-                            ) ||
-                            changed
-                }
-
-                if (
-                    configuredRule ==
-                    null
-                ) {
-                    return@withApprovedSource
-                }
-
-                val parsed =
-                    RuleBackedFinancialResolver
-                        .resolve(
-                            title =
-                                interpretationTitle,
-                            body = body,
-                            rule =
+                            occurredAtEpochMs =
+                                receivedAt,
+                            matchedRule =
                                 configuredRule
                         )
-                        ?: return@withApprovedSource
-
-                store.insertIfNew(
-                    parsed = parsed,
-                    sourcePackage =
-                        packageName,
-                    sourceKind =
-                        SOURCE_CONFIGURED_NOTIFICATION,
-                    receivedAtEpochMs =
-                        receivedAt,
-                    occurredAtEpochMs =
-                        receivedAt,
-                    matchedRule =
-                        configuredRule
-                )
-                changed = true
-            } finally {
-                LedgerUpdateBus
-                    .processingFinished(
-                        changed
-                    )
+                        changed = true
+                    } finally {
+                        LedgerUpdateBus
+                            .processingFinished(
+                                changed
+                            )
+                    }
+                }
+            } catch (failure: Exception) {
+                android.util.Log.e("PesaTrackCapture", "Notification processing failed. Retry remains available.")
             }
           }
         }
