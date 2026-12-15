@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_15 December 2026 · Phone review #780_
+
+Transaction details now checks whether a recipient resolves before offering shared memory. Unresolved, self and account identities retain a one-payment option. Preview is read-only. New learning rules, history repair and undo work are separate. Device acceptance pending.
+
 _Phone feedback, 15 December 2026, #777_
 
 Home keeps the Reports shortcut and combines the month selector, spending and optional guidance. Wellness uses the current evaluated state. Accounts groups archive and restore behind Manage balances. Profile owns Appearance, backup and security. More settings opens notifications, privacy, sorting and support. Bills and goals share a keyboard-aware editor and empty state. Salary uses source before receipt. No ledger or permission changes. Check compact widths, both themes, 200% text, keyboard and edit flows on device. See #772 for release evidence.

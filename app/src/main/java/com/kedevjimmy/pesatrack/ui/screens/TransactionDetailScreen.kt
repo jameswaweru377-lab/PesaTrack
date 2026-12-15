@@ -2,6 +2,8 @@ package com.kedevjimmy.pesatrack.ui.screens
 
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 
+import androidx.compose.ui.res.stringResource
+import com.kedevjimmy.pesatrack.R
 import android.content.Intent
 import com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidenceReader
 import com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidenceResult
@@ -212,17 +214,9 @@ fun TransactionDetailScreen(
     var pendingCategoryId by remember(transactionId) {
         mutableStateOf<String?>(null)
     }
-    var pendingMatchCount by remember(transactionId) {
-        mutableStateOf(0)
+    var matches by remember(transactionId) {
+        mutableStateOf(RememberCategoryRepository.MatchingPreview(0, 0))
     }
-    var pendingStatementMatchCount by remember(transactionId) {
-        mutableStateOf(0)
-    }
-    var pendingScannedStatementRows by remember(transactionId) { mutableStateOf(0) }
-    var pendingScannedStatementPdfs by remember(transactionId) { mutableStateOf(0) }
-    var pendingNamedStatementMatches by remember(transactionId) { mutableStateOf(0) }
-    var pendingReceiptStatementMatches by remember(transactionId) { mutableStateOf(0) }
-    var pendingReportStatementMatches by remember(transactionId) { mutableStateOf(0) }
     var learnedMessage by remember(transactionId) {
         mutableStateOf<String?>(null)
     }
@@ -373,13 +367,7 @@ fun TransactionDetailScreen(
                     current.reviewState in setOf(ReviewState.NEEDS_REVIEW.name, ReviewState.AUTO_CLASSIFIED.name)) {
                     // Explicit choice also matters when zero history matches:
                     // it teaches future PDFs rather than silently changing one row.
-                    pendingMatchCount = count.activity
-                    pendingStatementMatchCount = count.statements
-                    pendingScannedStatementRows = count.scannedStatementRows
-                    pendingScannedStatementPdfs = count.scannedStatementPdfs
-                    pendingNamedStatementMatches = count.statementIdentityMatches
-                    pendingReceiptStatementMatches = count.statementReceiptMatches
-                    pendingReportStatementMatches = count.reportStatementMatches
+                    matches = count
                     pendingCategoryId = canonicalId
                 } else {
                     withContext(Dispatchers.IO) { classifyOnly(current, canonicalId) }
@@ -588,76 +576,15 @@ fun TransactionDetailScreen(
             ?.relatedTransactionId
             ?.let(store::getById)
 
-    var rememberScanExpanded by remember(transactionId) { mutableStateOf(false) }
     if (current != null && pendingCategoryId != null) {
-        val categoryId = pendingCategoryId!!
+        val categoryId = pendingCategoryId ?: return
         AlertDialog(
             onDismissRequest = { if (!learningBusy) pendingCategoryId = null },
-            title = { Text("Remember this category?") },
+            title = { Text(stringResource(if (matches.recipientResolved)
+                R.string.memory_title else R.string.memory_single)) },
             text = {
-                Column(
-                    Modifier.heightIn(max = 400.dp).verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        "${current.counterparty ?: current.counterpartyPhone} → " +
-                            categoryStore.labelFor(categoryId),
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Surface(
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
-                        ) {
-                            Column(Modifier.padding(12.dp)) {
-                                Text("$pendingMatchCount",
-                                    style = MaterialTheme.typography.headlineSmall)
-                                Text("Activity matches",
-                                    style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                        Surface(
-                            modifier = Modifier.weight(1f),
-                            shape = RoundedCornerShape(14.dp),
-                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f)
-                        ) {
-                            Column(Modifier.padding(12.dp)) {
-                                Text("$pendingStatementMatchCount",
-                                    style = MaterialTheme.typography.headlineSmall)
-                                Text("Statement matches",
-                                    style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                    }
-                    Text("Remember for eligible past and future matches. " +
-                        "Your source transactions remain separate.",
-                        style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = { rememberScanExpanded = !rememberScanExpanded }) {
-                        Text(if (rememberScanExpanded) "Hide scan details"
-                            else "How were matches found?")
-                    }
-                    if (rememberScanExpanded) {
-                        Text(
-                            "Scanned $pendingScannedStatementRows rows in " +
-                                "$pendingScannedStatementPdfs saved PDFs. " +
-                                "$pendingNamedStatementMatches name matches, " +
-                                "$pendingReceiptStatementMatches verified receipts; " +
-                                "$pendingReportStatementMatches eligible rows in current reports.",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                        if (pendingScannedStatementRows > 0 &&
-                            pendingStatementMatchCount == 0)
-                            Text(
-                                "No safe Statement changes found. Rows may already be " +
-                                    "categorized or contain ambiguous recipient evidence.",
-                                style = MaterialTheme.typography.bodySmall
-                            )
-                    }
-                    learningError?.let {
-                        Text(it, color = MaterialTheme.colorScheme.error)
-                    }
-                }
+                CategoryMemoryExplanation(matches, categoryStore.labelFor(categoryId),
+                    current.counterparty ?: current.counterpartyPhone.orEmpty(), learningError)
             },
             dismissButton = { TextButton(enabled = !learningBusy, onClick = {
                 learningBusy = true
@@ -671,8 +598,8 @@ fun TransactionDetailScreen(
                         learningError = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Could not save. Please try again.")
                     } finally { learningBusy = false }
                 }
-            }) { Text("Only this one") } },
-            confirmButton = { Button(enabled = !learningBusy, onClick = {
+            }) { Text(stringResource(R.string.memory_only)) } },
+            confirmButton = { if (matches.recipientResolved) Button(enabled = !learningBusy, onClick = {
                 learningBusy = true
                 learningError = null
                 scope.launch {
@@ -680,7 +607,7 @@ fun TransactionDetailScreen(
                         val changed = withContext(Dispatchers.IO) { learningRepository.remember(current.id, categoryId) }
                         learnedMessage = "Remembered in Activity and Statements • " +
                             "$changed other Activity entries updated. " +
-                            "$pendingReportStatementMatches eligible report-visible " +
+                            "${matches.reportStatementMatches} eligible report-visible " +
                             "Statement entries will use this category. Other saved PDF " +
                             "records remain independent and are never duplicated in totals."
                         pendingCategoryId = null
@@ -691,7 +618,7 @@ fun TransactionDetailScreen(
                         learningError = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Could not save. Please try again.")
                     } finally { learningBusy = false }
                 }
-            }) { Text(if (learningBusy) "Saving…" else "Remember in both") } }
+            }) { Text(stringResource(if (learningBusy) R.string.memory_saving else R.string.memory_both)) } }
         )
     }
 
@@ -939,13 +866,7 @@ fun TransactionDetailScreen(
                                     learningRepository.matchingPreview(
                                         original, categoryStore.canonicalId(original.category))
                                 }
-                                pendingMatchCount = preview.activity
-                                pendingStatementMatchCount = preview.statements
-                                pendingScannedStatementRows = preview.scannedStatementRows
-                                pendingScannedStatementPdfs = preview.scannedStatementPdfs
-                                pendingNamedStatementMatches = preview.statementIdentityMatches
-                                pendingReceiptStatementMatches = preview.statementReceiptMatches
-                                pendingReportStatementMatches = preview.reportStatementMatches
+                                matches = preview
                                 pendingCategoryId = categoryStore.canonicalId(original.category)
                             } catch (cancelled: CancellationException) { throw cancelled }
                             catch (_: Exception) { learningError = "Could not check category matches." }
