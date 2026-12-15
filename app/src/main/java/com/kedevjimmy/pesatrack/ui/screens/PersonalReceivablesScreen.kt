@@ -471,6 +471,11 @@ internal fun ReceivableEntryDialog(
         (existing != null || name.trim().length >= 2)
     val preview = transactionPreviewColors()
     AlertDialog(
+        properties = androidx.compose.ui.window.DialogProperties(
+            usePlatformDefaultWidth = usePlatformBillWidth(sharedBill)
+        ),
+        modifier = if (sharedBill) Modifier.imePadding().padding(horizontal = 16.dp)
+            .widthIn(max = 560.dp).fillMaxWidth() else Modifier,
         onDismissRequest = { if (!busy) onDismiss() },
         containerColor = if (sharedBill) preview.canvas else AlertDialogDefaults.containerColor,
         titleContentColor = if (sharedBill) preview.ink else AlertDialogDefaults.titleContentColor,
@@ -589,3 +594,5 @@ internal fun ReceivableEntryDialog(
 }
 
 internal fun receivableMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
+
+internal fun usePlatformBillWidth(sharedBill: Boolean): Boolean = !sharedBill
