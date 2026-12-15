@@ -1,6 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import android.util.Log
+import com.kedevjimmy.pesatrack.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.background
@@ -11,7 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.HorizontalDivider
@@ -20,7 +20,6 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
@@ -63,14 +62,13 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun MoneyUntilSalaryCard(snapshot: PayCycleSnapshot) {
     val context = LocalContext.current
+    val ctx = context
     val repository = remember { SalaryForecastRepository(context) }
     val revision by LedgerUpdateBus.state.collectAsState()
     var current by remember { mutableStateOf<SalaryForecastRead?>(null) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf(false) }
     var expanded by remember { mutableStateOf(false) }
-    var showEvidence by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
 
     LaunchedEffect(snapshot.cycle?.startTransactionId, revision.revision, refresh) {
@@ -90,7 +88,7 @@ internal fun MoneyUntilSalaryCard(snapshot: PayCycleSnapshot) {
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceVariant
     ) {
         Column(
@@ -105,26 +103,26 @@ internal fun MoneyUntilSalaryCard(snapshot: PayCycleSnapshot) {
             ) {
                 Icon(Icons.Rounded.CalendarMonth, null,
                     modifier = Modifier.size(24.dp), tint = MaterialTheme.colorScheme.primary)
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        "Planning status", color = MaterialTheme.colorScheme.onSurface,
+                        ctx.getString(R.string.planning_status), color = MaterialTheme.colorScheme.onSurface,
                         fontSize = 14.sp, fontWeight = FontWeight.Bold
                     )
                     Text(
                         when {
-                            loading -> "Checking payday…"
-                            error -> "Check again"
-                            current == null -> "Forecast unavailable"
+                            loading -> ctx.getString(R.string.planning_checking)
+                            error -> ctx.getString(R.string.planning_retry)
+                            current == null -> ctx.getString(R.string.planning_unavailable)
                             current?.result?.lowMinor != null &&
                                 current?.result?.highMinor != null ->
-                                "Payday forecast available"
-                            else -> "Confirm payday and balance"
+                                ctx.getString(R.string.planning_available)
+                            else -> ctx.getString(R.string.planning_confirm)
                         },
                         color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp
                     )
                 }
                 Icon(if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                    contentDescription = if (expanded) "Collapse planning status" else "Expand planning status",
+                    contentDescription = if (expanded) ctx.getString(R.string.planning_collapse) else ctx.getString(R.string.planning_expand),
                     tint = MaterialTheme.colorScheme.primary)
             }
             if (expanded) {
@@ -133,98 +131,118 @@ internal fun MoneyUntilSalaryCard(snapshot: PayCycleSnapshot) {
                     modifier = Modifier.size(24.dp),
                     color = MaterialTheme.colorScheme.primary, strokeWidth = 2.dp
                 )
-                error -> TextButton(onClick = { refresh++ }) { Text("Try again") }
-                current != null -> {
-                    val read = requireNotNull(current)
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        ForecastEvidenceChip(
-                            text = if (read.confirmedPaydayIsCurrent) "Payday confirmed" else "Confirm payday",
-                            complete = read.confirmedPaydayIsCurrent,
-                            modifier = Modifier.weight(1f)
-                        )
-                        ForecastEvidenceChip(
-                            text = if (read.hasFreshSpendableBalance) "Balance current" else "Add fresh balance",
-                            complete = read.hasFreshSpendableBalance,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                    if (read.confirmation != null && !read.confirmedPaydayIsCurrent) {
-                        Text(
-                            "Your previous payday has passed or is outside the planning window. Confirm a new date.",
-                            color = Color(0xFF965315), fontSize = 11.sp, lineHeight = 15.sp
-                        )
-                    }
-                    Button(onClick = { editing = !editing }, modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)) {
-                        Text(if (read.confirmedPaydayIsCurrent && read.hasFreshSpendableBalance)
-                            "Review payday & balance" else "Confirm payday & balance")
-                    }
-                    if (editing) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        ForecastConfirmationForm(
-                            repository = repository,
-                            read = read,
-                            cycleStartId = snapshot.cycle?.startTransactionId
-                        ) {
-                            editing = false
-                            refresh++
-                        }
-                    }
-                    TextButton(
-                        onClick = { showEvidence = !showEvidence },
-                        modifier = Modifier.align(Alignment.End),
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                            horizontal = 2.dp, vertical = 0.dp
-                        )
-                    ) {
-                        Text(
-                            if (showEvidence) "Hide forecast evidence"
-                            else if (read.result.lowMinor != null && read.result.highMinor != null)
-                                "View forecast evidence"
-                            else "Why is an estimate unavailable?",
-                            color = MaterialTheme.colorScheme.primary, fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Icon(
-                            if (showEvidence) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                            contentDescription = null, modifier = Modifier.size(17.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    if (showEvidence) {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        ForecastDetails(read)
-                    }
+                error -> TextButton(onClick = { refresh++ }) { Text(ctx.getString(R.string.planning_again)) }
+                current != null -> current?.let { read ->
+                    PlanningActions(read, repository, snapshot.cycle?.startTransactionId) { refresh++ }
                 }
-                else -> TextButton(onClick = { refresh++ }) { Text("Retry forecast") }
+                else -> TextButton(onClick = { refresh++ }) { Text(ctx.getString(R.string.planning_refresh)) }
             }
             }
         }
     }
 }
 
+internal enum class PlanningAction {
+    Payday, Balance, Toggle;
+
+    fun opensEditor(open: Boolean): Boolean = this != Toggle || !open
+}
+
+@Composable
+private fun PlanningActions(
+    read: SalaryForecastRead, repository: SalaryForecastRepository, cycleStartId: Long?, saved: () -> Unit
+) {
+    val ctx = LocalContext.current
+    var editing by remember(cycleStartId) { mutableStateOf(false) }
+    var showEvidence by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            ForecastEvidenceChip(
+                text = if (read.confirmedPaydayIsCurrent) ctx.getString(R.string.planning_confirmed) else ctx.getString(R.string.planning_payday),
+                complete = read.confirmedPaydayIsCurrent,
+                onClick = { editing = PlanningAction.Payday.opensEditor(editing) },
+                modifier = Modifier.weight(1f)
+            )
+            ForecastEvidenceChip(
+                text = if (read.hasFreshSpendableBalance) ctx.getString(R.string.planning_current) else ctx.getString(R.string.planning_balance),
+                complete = read.hasFreshSpendableBalance,
+                onClick = { editing = PlanningAction.Balance.opensEditor(editing) },
+                modifier = Modifier.weight(1f)
+            )
+        }
+        if (read.confirmation != null && !read.confirmedPaydayIsCurrent) {
+            Text(
+                ctx.getString(R.string.planning_expired),
+                color = MaterialTheme.colorScheme.error, fontSize = 12.sp, lineHeight = 15.sp
+            )
+        }
+        Button(onClick = { editing = PlanningAction.Toggle.opensEditor(editing) }, modifier = Modifier.fillMaxWidth(),
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)) {
+            Text(if (editing) ctx.getString(R.string.planning_close) else if (read.confirmedPaydayIsCurrent && read.hasFreshSpendableBalance)
+                ctx.getString(R.string.planning_review) else ctx.getString(R.string.planning_editor))
+        }
+        if (editing) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            ForecastConfirmationForm(
+                repository = repository,
+                read = read,
+                cycleStartId = cycleStartId
+            ) {
+                editing = false
+                saved()
+            }
+        }
+        TextButton(
+            onClick = { showEvidence = !showEvidence },
+            modifier = Modifier.align(Alignment.End),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                horizontal = 2.dp, vertical = 0.dp
+            )
+        ) {
+            Text(
+                if (showEvidence) ctx.getString(R.string.planning_hide)
+                else if (read.result.lowMinor != null && read.result.highMinor != null)
+                    ctx.getString(R.string.planning_show)
+                else ctx.getString(R.string.planning_why),
+                color = MaterialTheme.colorScheme.primary, fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
+            Icon(
+                if (showEvidence) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                contentDescription = null, modifier = Modifier.size(16.dp),
+                tint = MaterialTheme.colorScheme.primary
+            )
+        }
+        if (showEvidence) {
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            ForecastDetails(read)
+        }
+    }
+}
+
 @Composable
 private fun ForecastEvidenceChip(
-    text: String, complete: Boolean, modifier: Modifier = Modifier
+    text: String, complete: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier
 ) {
     Surface(
-        modifier = modifier.heightIn(min = 33.dp),
-        shape = RoundedCornerShape(16.dp),
-        color = if (complete) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.surfaceVariant
+        onClick = onClick,
+        modifier = modifier.heightIn(min = 48.dp),
+        shape = MaterialTheme.shapes.large,
+        color = if (complete) MaterialTheme.colorScheme.background else MaterialTheme.colorScheme.primaryContainer
     ) {
         Row(
-            Modifier.padding(horizontal = 9.dp, vertical = 8.dp),
+            Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp)
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text(if (complete) "✓" else "○",
                 color = MaterialTheme.colorScheme.primary,
                 fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(text, fontSize = 10.sp, fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface, maxLines = 2, lineHeight = 12.sp)
+            Text(text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface, lineHeight = 16.sp)
         }
     }
 }
@@ -236,6 +254,7 @@ private fun ForecastConfirmationForm(
     cycleStartId: Long?,
     onSaved: () -> Unit
 ) {
+    val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var date by remember { mutableStateOf(read.confirmation?.dateEpochMs
         ?: read.result.paydayStartEpochMs ?: System.currentTimeMillis()) }
@@ -245,25 +264,25 @@ private fun ForecastConfirmationForm(
     var busy by remember { mutableStateOf(false) }
     var formError by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("These are expectations only. This will not record salary or change account balances.",
+        Text(ctx.getString(R.string.planning_expectations),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        SalaryReceiptDateButton(date, !busy, "Expected next payday", true) { date = it }
+        SalaryReceiptDateButton(date, !busy, ctx.getString(R.string.planning_date), true) { date = it }
         OutlinedTextField(value = expected, onValueChange = { expected = it },
-            label = { Text("Expected salary (KES)") }, singleLine = true,
+            label = { Text(ctx.getString(R.string.planning_salary)) }, singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             visualTransformation = MoneyGroupingVisualTransformation,
             modifier = Modifier.fillMaxWidth(), enabled = !busy)
         OutlinedTextField(value = balance, onValueChange = { balance = it },
-            label = { Text("Spendable balance now (KES)") }, singleLine = true,
+            label = { Text(ctx.getString(R.string.planning_amount)) }, singleLine = true,
             supportingText = {
-                Text("All spendable accounts, excluding protected savings. Blank only when all accounts have fresh observations.")
+                Text(ctx.getString(R.string.planning_hint))
             }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
             visualTransformation = MoneyGroupingVisualTransformation,
             modifier = Modifier.fillMaxWidth(), enabled = !busy)
         if (read.hasActiveDebt) {
             OutlinedTextField(value = debtDue, onValueChange = { debtDue = it },
-                label = { Text("Loan/Fuliza due before payday (KES)") }, singleLine = true,
-                supportingText = { Text("Enter total repayments including fees, or 0 only if none are due.") },
+                label = { Text(ctx.getString(R.string.planning_loan)) }, singleLine = true,
+                supportingText = { Text(ctx.getString(R.string.planning_repayment)) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 visualTransformation = MoneyGroupingVisualTransformation,
                 modifier = Modifier.fillMaxWidth(), enabled = !busy)
@@ -274,10 +293,10 @@ private fun ForecastConfirmationForm(
             val cash = if (balance.isBlank()) null else parseForecastBalance(balance)
             val debt = if (read.hasActiveDebt) parseForecastBalance(debtDue) else null
             formError = when {
-                amount == null -> "Enter a valid positive expected salary."
-                balance.isNotBlank() && cash == null -> "Enter a valid spendable balance."
-                cash == null && !read.allowsBlankBalance -> "Confirm the current total spendable balance."
-                read.hasActiveDebt && (debt == null || debt < 0L) -> "Confirm the loan/Fuliza amount due before payday (0 if none)."
+                amount == null -> ctx.getString(R.string.planning_invalid_salary)
+                balance.isNotBlank() && cash == null -> ctx.getString(R.string.planning_invalid_balance)
+                cash == null && !read.allowsBlankBalance -> ctx.getString(R.string.planning_missing_balance)
+                read.hasActiveDebt && (debt == null || debt < 0L) -> ctx.getString(R.string.planning_invalid_loan)
                 else -> null
             }
             if (formError == null && amount != null) {
@@ -288,57 +307,58 @@ private fun ForecastConfirmationForm(
                         onSaved()
                     } catch (cancelled: CancellationException) { throw cancelled
                     } catch (invalid: IllegalArgumentException) {
-                        formError = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(invalid, "Review the date and amounts.")
+                        formError = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(invalid, ctx.getString(R.string.planning_invalid_date))
                     } catch (_: Exception) {
                         Log.e("PesaTrackForecast", "Could not save local forecast inputs")
-                        formError = "Could not save these inputs. Try again."
+                        formError = ctx.getString(R.string.planning_failed)
                     } finally { busy = false }
                 }
             }
-        }) { Text(if (busy) "Saving…" else "Save forecast inputs") }
+        }) { Text(if (busy) ctx.getString(R.string.planning_saving) else ctx.getString(R.string.planning_save)) }
     }
 }
 
 @Composable
 private fun ForecastDetails(read: SalaryForecastRead) {
+    val ctx = LocalContext.current
     val result = read.result
     val period = result.paydayStartEpochMs?.let(::forecastDate)
     val end = result.paydayEndEpochMs?.let(::forecastDate)
     when (result.status) {
-        SalaryForecastStatus.CONFIRMED -> Text("You confirmed the next payday: $period.",
+        SalaryForecastStatus.CONFIRMED -> Text(ctx.getString(R.string.planning_confirmed_date, period.orEmpty()),
             style = MaterialTheme.typography.bodyMedium)
-        SalaryForecastStatus.ESTIMATED -> Text("Estimated usual payday window: $period – $end. Not confirmed.",
+        SalaryForecastStatus.ESTIMATED -> Text(ctx.getString(R.string.planning_estimated_date, period.orEmpty(), end.orEmpty()),
             style = MaterialTheme.typography.bodyMedium)
         SalaryForecastStatus.NEEDS_DATA -> {
-            Text("Not enough verified data for a money range.",
+            Text(ctx.getString(R.string.planning_missing),
                 style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-            if (period != null && end != null) Text("Payday clue: $period – $end (not a received salary).",
+            if (period != null && end != null) Text(ctx.getString(R.string.planning_clue, period.orEmpty(), end.orEmpty()),
                 style = MaterialTheme.typography.bodySmall)
         }
     }
     if (result.lowMinor != null && result.highMinor != null) {
-        Text("${forecastMoney(result.lowMinor)} – ${forecastMoney(result.highMinor)}",
+        Text(ctx.getString(R.string.planning_range, forecastMoney(result.lowMinor), forecastMoney(result.highMinor)),
             style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("Estimated amount left immediately before payday; not your current balance.",
+        Text(ctx.getString(R.string.planning_explanation),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
-        if (result.lowMinor < 0L) Text("At risk of a shortfall before payday.",
+        if (result.lowMinor < 0L) Text(ctx.getString(R.string.planning_shortfall),
             color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge)
     }
     Text(read.balanceSource, style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant)
     read.confirmation?.let {
-        Text("Expected salary: ${forecastMoney(it.amountMinor)} (not counted until received).",
+        Text(ctx.getString(R.string.planning_expected, forecastMoney(it.amountMinor)),
             style = MaterialTheme.typography.bodySmall)
     }
     if (result.missing.isNotEmpty()) {
-        Text("Needed:", style = MaterialTheme.typography.labelLarge)
+        Text(ctx.getString(R.string.planning_needed), style = MaterialTheme.typography.labelLarge)
         result.missing.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
     }
-    Text("Included:", style = MaterialTheme.typography.labelLarge)
-    (result.included.ifEmpty { listOf("No money estimate until the missing evidence is confirmed.") })
+    Text(ctx.getString(R.string.planning_included), style = MaterialTheme.typography.labelLarge)
+    (result.included.ifEmpty { listOf(ctx.getString(R.string.planning_waiting)) })
         .forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
-    Text("Excluded:", style = MaterialTheme.typography.labelLarge)
+    Text(ctx.getString(R.string.planning_excluded), style = MaterialTheme.typography.labelLarge)
     result.excluded.forEach { Text("• $it", style = MaterialTheme.typography.bodySmall) }
 }
 
