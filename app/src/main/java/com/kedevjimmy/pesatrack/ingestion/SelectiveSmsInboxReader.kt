@@ -65,7 +65,7 @@ class SelectiveSmsInboxReader(private val context: Context) {
                         // Fail before delivering any row from that batch to the checkpoint writer.
                         if (requireCompleteBatch && bodyContainsReference == null) {
                             check(completeApprovedBatch(trusted.map { it.id }, bodies.keys)) {
-                                "Approved SMS batch incomplete. Please retry."
+                                context.getString(com.kedevjimmy.pesatrack.R.string.capture_batch_retry)
                             }
                         }
                         bodies

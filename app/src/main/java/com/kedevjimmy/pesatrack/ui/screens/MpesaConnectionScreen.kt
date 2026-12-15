@@ -35,6 +35,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.res.stringResource
+import com.kedevjimmy.pesatrack.R
+import com.kedevjimmy.pesatrack.domain.model.UserFacingError
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -64,13 +71,24 @@ fun MpesaConnectionScreen(
 ) {
     val context = LocalContext.current
     var accessGranted by remember { mutableStateOf(hasNotificationAccess(context)) }
-    var snapshot by remember { mutableStateOf(TransactionStore.get(context).snapshot()) }
-    var gapWarning by remember { mutableStateOf(currentGapWarning(context)) }
+    var snapshot by remember { mutableStateOf<LedgerSnapshot?>(null) }
+    var gapWarning by remember { mutableStateOf(ListenerHealthPolicy.GapWarning.NONE) }
+    var revision by remember { mutableStateOf(0) }
+    var errorText by remember { mutableStateOf<String?>(null) }
+    fun refresh() { revision++ }
 
-    fun refresh() {
+    LaunchedEffect(context, revision) {
         accessGranted = hasNotificationAccess(context)
-        snapshot = TransactionStore.get(context).snapshot()
-        gapWarning = currentGapWarning(context)
+        errorText = null
+        try {
+            gapWarning = withContext(Dispatchers.IO) { currentGapWarning(context) }
+            snapshot = withContext(Dispatchers.IO) { TransactionStore.get(context).snapshot() }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            snapshot = null
+            errorText = UserFacingError.message(failure, context.getString(R.string.capture_unavailable))
+        }
     }
 
     val launcher = rememberLauncherForActivityResult(
@@ -89,12 +107,12 @@ fun MpesaConnectionScreen(
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.capture_back))
             }
             Column {
-            Text("Financial notifications", style = MaterialTheme.typography.headlineMedium)
+            Text(stringResource(R.string.capture_title), style = MaterialTheme.typography.headlineMedium)
             Text(
-            "Real-time, on-device financial alert capture",
+            stringResource(R.string.capture_subtitle),
             color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             }
@@ -125,7 +143,7 @@ fun MpesaConnectionScreen(
             ) {
             Icon(Icons.Rounded.Notifications, contentDescription = null)
             Text(
-            "Grant notification access",
+            stringResource(R.string.capture_grant),
             modifier = Modifier.padding(start = 8.dp)
             )
             }
@@ -139,7 +157,7 @@ fun MpesaConnectionScreen(
             ) {
             Icon(Icons.Rounded.Notifications, contentDescription = null)
             Text(
-            "Manage notification access",
+            stringResource(R.string.capture_manage),
             modifier = Modifier.padding(start = 8.dp)
             )
             }
@@ -147,8 +165,9 @@ fun MpesaConnectionScreen(
         }
 
         item {
-            SectionHeader("Live diagnostics")
-            LedgerDiagnostics(snapshot)
+            SectionHeader(stringResource(R.string.capture_diagnostics))
+            snapshot?.let { LedgerDiagnostics(it) }
+            errorText?.let { Text(it) }
         }
 
         item {
@@ -158,7 +177,7 @@ fun MpesaConnectionScreen(
             shape = RoundedCornerShape(18.dp)
             ) {
             Icon(Icons.Rounded.Refresh, contentDescription = null)
-            Text("Refresh", modifier = Modifier.padding(start = 8.dp))
+            Text(stringResource(R.string.capture_refresh), modifier = Modifier.padding(start = 8.dp))
             }
         }
 
@@ -179,12 +198,12 @@ fun MpesaConnectionScreen(
             )
             Column(Modifier.padding(start = 10.dp)) {
             Text(
-            "Local by design",
+            stringResource(R.string.capture_privacy),
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onPrimaryContainer
             )
             Text(
-            "PesaTrack screens notification text locally before financial interpretation. Unrelated, promotional and security-code notifications are ignored. Supported financial alerts become structured local records; unsupported financial shapes stay inside the local redacted learning flow.",
+            stringResource(R.string.capture_local),
             modifier = Modifier.padding(top = 4.dp),
             color = MaterialTheme.colorScheme.onPrimaryContainer
             )
@@ -212,14 +231,14 @@ private fun ConnectionStatusCard(granted: Boolean) {
                     .padding(start = 12.dp)
             ) {
                 Text(
-                    if (granted) "Financial notification capture is enabled" else "Notification access is required",
+                    if (granted) stringResource(R.string.capture_enabled) else stringResource(R.string.capture_required),
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
                     if (granted) {
-                        "New M-Pesa and supported bank/app financial notifications can now be screened and parsed locally."
+                        stringResource(R.string.capture_enabled_help)
                     } else {
-                        "Grant PesaTrack notification access so it can screen new financial alerts on this phone."
+                        stringResource(R.string.capture_grant_help)
                     },
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -234,7 +253,7 @@ private fun LedgerDiagnostics(snapshot: LedgerSnapshot) {
         Column(Modifier.padding(16.dp)) {
             DiagnosticRow(
                 icon = Icons.AutoMirrored.Rounded.ReceiptLong,
-                label = "Captured transactions",
+                label = stringResource(R.string.capture_count),
                 value = snapshot.transactionCount.toString()
             )
 
@@ -242,13 +261,13 @@ private fun LedgerDiagnostics(snapshot: LedgerSnapshot) {
 
             DiagnosticRow(
                 icon = Icons.Rounded.Paid,
-                label = "Last known M-Pesa balance",
-                value = snapshot.latestBalanceMinor?.let(::formatMoney) ?: "Not observed yet"
+                label = stringResource(R.string.capture_balance),
+                value = snapshot.latestBalanceMinor?.let(::formatMoney) ?: stringResource(R.string.capture_unknown)
             )
 
             if (snapshot.latestBalanceObservedAtEpochMs != null) {
                 Text(
-                    "Observed ${formatTimestamp(snapshot.latestBalanceObservedAtEpochMs)}",
+                    stringResource(R.string.capture_observed, formatTimestamp(snapshot.latestBalanceObservedAtEpochMs)),
                     modifier = Modifier.padding(start = 54.dp, top = 2.dp),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -258,7 +277,7 @@ private fun LedgerDiagnostics(snapshot: LedgerSnapshot) {
             snapshot.latestTransaction?.let { latest ->
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    "Latest captured transaction",
+                    stringResource(R.string.capture_latest),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -268,7 +287,7 @@ private fun LedgerDiagnostics(snapshot: LedgerSnapshot) {
                     style = MaterialTheme.typography.titleMedium
                 )
                 Text(
-                    "${formatMoney(latest.amountMinor)} • ${latest.type.replace('_', ' ')}",
+                    stringResource(R.string.capture_amount, formatMoney(latest.amountMinor), latest.type.replace('_', ' ')),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -324,13 +343,10 @@ private fun ListenerGapWarningCard(
     onImportHistoryClick: () -> Unit
 ) {
     val (title, body) = when (warning) {
-        ListenerHealthPolicy.GapWarning.OUTAGE_BEYOND_LOOKBACK -> "Some SMS history may be missing" to
-            "Automatic catch-up scans up to 14 days. Use Import history to check the full period " +
-                "since your last successful scan. Check battery and auto-start settings if this happens often."
-        ListenerHealthPolicy.GapWarning.ACCESS_MISSING_DURING_OUTAGE -> "SMS access is off, so a gap cannot be checked" to
-            "Notification access appears to have been interrupted, and SMS access is currently off, so the " +
-                "automatic catch-up cannot confirm or cover any gap. Use Import history to grant SMS access " +
-                "and scan the affected period."
+        ListenerHealthPolicy.GapWarning.OUTAGE_BEYOND_LOOKBACK -> stringResource(R.string.capture_gap) to
+            stringResource(R.string.capture_gap_help)
+        ListenerHealthPolicy.GapWarning.ACCESS_MISSING_DURING_OUTAGE -> stringResource(R.string.capture_access) to
+            stringResource(R.string.capture_access_help)
         ListenerHealthPolicy.GapWarning.NONE -> return
     }
 
@@ -363,7 +379,7 @@ private fun ListenerGapWarningCard(
                 onClick = onImportHistoryClick,
                 modifier = Modifier.padding(top = 4.dp)
             ) {
-                Text("Open Import history")
+                Text(stringResource(R.string.capture_import_history))
             }
         }
     }
