@@ -1,5 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -74,7 +76,7 @@ internal fun ProfileSettingsEntry(onSettings: () -> Unit, security: () -> Unit,
                 ProfileWorkspaceRow("Appearance", if (colors.background == com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens.darkCanvas) "Dark" else com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.selected.label,
                     Icons.Outlined.Palette, appearance)
                 HorizontalDivider(color = colors.outlineVariant, modifier = Modifier.padding(start = 64.dp))
-                ProfileWorkspaceRow("All settings", "", Icons.Outlined.Settings, onSettings)
+                ProfileWorkspaceRow(stringResource(R.string.profile_more), stringResource(R.string.profile_more_hint), Icons.Outlined.Settings, onSettings)
             }
         }
     }
@@ -117,17 +119,12 @@ internal fun ProfileSettingsHub(
     val preferences = listOf(
         SettingsDestination("Notifications", "Bills, budgets and reminders",
             Icons.Rounded.NotificationsNone, "notifications"),
-        SettingsDestination("App lock & security", "PIN and fingerprint",
-            Icons.Rounded.Lock, "security"),
-        SettingsDestination("Appearance", com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.selected.label, Icons.Rounded.Palette, "appearance"),
         SettingsDestination("Privacy & data", "Permissions and data control",
             Icons.Rounded.Shield, "privacy"),
-        SettingsDestination("Automatic sorting", "Message rules and access",
+        SettingsDestination(stringResource(R.string.profile_sort), "Message rules and access",
             Icons.Rounded.Tune, "legacy")
     )
     val tools = listOf(
-        SettingsDestination("Backup & restore", "Protected local backups",
-            Icons.Rounded.Backup, "backup"),
         SettingsDestination("Help & support", "Find answers",
             Icons.Rounded.HelpOutline, "support"),
         SettingsDestination("Advanced troubleshooting", "App diagnostics",

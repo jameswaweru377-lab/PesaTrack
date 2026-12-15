@@ -246,7 +246,7 @@ fun HomeScreen(
     onBudgetClick: () -> Unit = {},
     onReportsClick: () -> Unit = {},
     stateCache: HomeScreenCache? = null,
-    onWellness: () -> Unit = onReportsClick
+    onWellness: () -> Unit = onPlanClick
 ) {
     var addingEntry by remember { mutableStateOf(false) }
     var balancesHidden by balanceMaskState()
@@ -1338,19 +1338,20 @@ fun HomeScreen(
             BrownHomeUpcoming(upcomingReferenceItems, onPlanClick,
                 onBillsClick, onSalaryClick)
         }
-        if (HomeSection.MONTH.name !in hiddenSections) item(key = "brown-monthly-snapshot") {
-            BrownHomeMonthlySnapshot(homeSummary.monthLabel,
-                selectedSpending?.let(::formatMoney) ?: "Unavailable",
-                onReportsClick, onMonth = { showHomeMonthPicker = true })
+        val showMonth = HomeSection.MONTH.name !in hiddenSections
+        val showTip = HomeSection.INSIGHTS.name !in hiddenSections && chosenActivity != null &&
+            financialHealth.actions.isNotEmpty()
+        if (showMonth || showTip) item(key = "brown-monthly-snapshot") {
+            HomeMonthCard(
+                homeSummary.monthLabel, selectedSpending?.let(::formatMoney),
+                showMonth, if (showTip) financialHealth.actions.firstOrNull() else null,
+                onMonth = { showHomeMonthPicker = true },
+                onGuidance = { showHomeHealthInfo = true }
+            )
         }
-        if (HomeSection.INSIGHTS.name !in hiddenSections) item(key = "brown-financial-insights") {
-            BrownHomeFinancialInsight(financialHealth.actions, trustedRows, onReportsClick)
-        }
-        if (HomeSection.WELLNESS.name !in hiddenSections) item(key = "money-wellness") {
-            val signals = remember(stateCache, ledgerUpdateState.revision, homeLoading) {
-                profileFinancialSignals(context, stateCache, ledgerUpdateState.revision)
-            }
-            ProfileNairobiWellnessFeature(presentProfileMoneyHabits(signals), onWellness)
+        if (HomeSection.WELLNESS.name !in hiddenSections && selectedHomeMonthOffset == 0 &&
+            chosenActivity != null) item(key = "money-wellness") {
+            ProfileNairobiWellnessFeature(presentProfileMoneyHabits(financialHealth), onWellness)
         }
         item(key = "annual-accounting-evidence") {
             SharedAccountingEvidenceNotice(selectedCalendar.get(Calendar.YEAR),

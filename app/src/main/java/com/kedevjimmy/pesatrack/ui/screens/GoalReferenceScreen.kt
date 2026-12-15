@@ -1,5 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.R
+import androidx.compose.ui.res.stringResource
 import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import androidx.compose.material3.MaterialTheme
 
@@ -771,11 +773,11 @@ fun SavingGoalsScreen(
                 Text("Savings goals", modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                TextButton(onClick = { editingGoal = null; goalEditor = true },
+                if (featured != null) TextButton(onClick = { editingGoal = null; goalEditor = true },
                     modifier = Modifier.heightIn(min = 48.dp)) {
                     Icon(Icons.Rounded.Add, contentDescription = null)
                     Spacer(Modifier.width(4.dp))
-                    Text("New goal")
+                    Text(stringResource(R.string.plan_new_goal))
                 }
         }
         LazyColumn(
@@ -785,14 +787,9 @@ fun SavingGoalsScreen(
         ) {
         item { ConceptLoadError(loadError) { retryLoad++ } }
         if (featured == null && loadError == null) item {
-            Surface(color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(PesaDesignTokens.cardRadius)) {
-                Column(Modifier.fillMaxWidth().padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("No savings goals yet", fontWeight = FontWeight.Bold)
-                    Text("Create a goal to track real savings progress.")
-                    TextButton(onClick = { goalEditor = true }) { Text("Create a goal") }
-                }
+            EmptyPlanCard(R.string.plan_goal_empty, R.string.plan_goal_hint, R.string.plan_create_goal) {
+                editingGoal = null
+                goalEditor = true
             }
         }
         if (featured != null) item {

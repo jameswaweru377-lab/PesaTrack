@@ -1,5 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.CheckCircleOutline
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
@@ -188,65 +191,61 @@ private fun BalanceNoticeCard(
 }
 
 @Composable
-internal fun ArchivedBalanceAccounts(accounts: List<MoneyAccount>) {
-    val palette = homeColors()
-    var expanded by rememberSaveable { mutableStateOf(false) }
-    var restoreId by rememberSaveable { mutableStateOf<String?>(null) }
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
-        color = palette.cream
-    ) {
-        Column(Modifier.padding(horizontal = 8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            TextButton(onClick = { expanded = !expanded }, modifier = Modifier.fillMaxWidth()) {
-                Text("Archived accounts (" + accounts.size + ")", Modifier.weight(1f), color = palette.coffee)
-                Text(if (expanded) "Hide" else "Show")
-            }
-            if (expanded) accounts.forEach { account ->
-                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text(compactAccountLabel(account.name), Modifier.weight(1f), color = palette.ink,
-                        style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = { restoreId = account.id }) { Text("Restore", color = palette.coffee) }
-                }
-            }
-        }
-    }
-    accounts.firstOrNull { it.id == restoreId }?.let { account ->
-        BalanceArchiveDialog(account, archive = false) { restoreId = null }
-    }
-}
-
-/** A compact Accounts entry point replaces the archive menu formerly inside Home notices. */
-@Composable
-internal fun BalanceVisibilityManager(accounts: List<MoneyAccount>) {
-    // Only account types offered by ArchivedBalanceAccounts' restore source are archivable.
-    val archivable = accounts.filter {
+internal fun BalanceVisibilityManager(accounts: List<MoneyAccount>, archived: List<MoneyAccount>) {
+    val active = accounts.filter {
         it.type in setOf(AccountType.BANK, AccountType.MOBILE_WALLET, AccountType.SAVINGS)
     }.distinctBy { it.id }
-    if (archivable.isEmpty()) return
+    if (active.isEmpty() && archived.isEmpty()) return
     var expanded by rememberSaveable { mutableStateOf(false) }
     var archiveId by rememberSaveable { mutableStateOf<String?>(null) }
-    val palette = homeColors()
-    Column {
-        TextButton(onClick = { expanded = !expanded }) {
-            Text(if (expanded) "Hide balance options" else "Manage balance totals", color = palette.coffee)
-            Icon(Icons.Rounded.ExpandMore, contentDescription = null, tint = palette.coffee)
+    var restoreId by rememberSaveable { mutableStateOf<String?>(null) }
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth()) {
+        TextButton(onClick = { expanded = !expanded },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+            Text(stringResource(if (expanded) R.string.account_hide else R.string.account_manage),
+                Modifier.weight(1f))
+            if (archived.isNotEmpty()) {
+                Text(stringResource(R.string.account_archived, archived.size),
+                    Modifier.weight(0.8f), color = colors.onSurfaceVariant,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End)
+            }
+            Icon(if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
         }
-        if (expanded) {
-            archivable.forEach { account ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text(compactAccountLabel(account.name), Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = { archiveId = account.id }) {
-                        Text("Archive", color = palette.coffee)
+        if (expanded) Surface(shape = MaterialTheme.shapes.large, color = colors.surface) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
+                if (archived.isNotEmpty()) {
+                    Text(stringResource(R.string.account_archived, archived.size),
+                        style = MaterialTheme.typography.labelLarge, color = colors.onSurfaceVariant)
+                    archived.forEach { item ->
+                        AccountVisibilityRow(item, stringResource(R.string.account_restore)) { restoreId = item.id }
+                    }
+                }
+                if (active.isNotEmpty()) {
+                    if (archived.isNotEmpty()) HorizontalDivider(Modifier.padding(vertical = 8.dp))
+                    Text(stringResource(R.string.account_visible), style = MaterialTheme.typography.labelLarge,
+                        color = colors.onSurfaceVariant)
+                    active.forEach { item ->
+                        AccountVisibilityRow(item, stringResource(R.string.account_archive)) { archiveId = item.id }
                     }
                 }
             }
         }
     }
-    archivable.firstOrNull { it.id == archiveId }?.let { account ->
+    active.firstOrNull { it.id == archiveId }?.let { account ->
         BalanceArchiveDialog(account, archive = true) { archiveId = null }
+    }
+    archived.firstOrNull { it.id == restoreId }?.let { account ->
+        BalanceArchiveDialog(account, archive = false) { restoreId = null }
+    }
+}
+
+@Composable
+private fun AccountVisibilityRow(account: MoneyAccount, action: String, click: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(compactAccountLabel(account.name), Modifier.weight(1f),
+            style = MaterialTheme.typography.bodyMedium)
+        TextButton(onClick = click, modifier = Modifier.heightIn(min = 48.dp)) { Text(action) }
     }
 }
 

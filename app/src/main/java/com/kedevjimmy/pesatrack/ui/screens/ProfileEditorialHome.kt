@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import androidx.compose.foundation.background
@@ -71,48 +72,28 @@ internal fun ProfileNairobiWellnessFeature(
     state: ProfileMoneyHabitsPresentation,
     onClick: () -> Unit
 ) {
-    Box(
-        Modifier.fillMaxWidth().heightIn(min = 144.dp)
-            .clip(RoundedCornerShape(PesaDesignTokens.cardRadius))
-            .background(MaterialTheme.colorScheme.surface)
-            .clickable(role = Role.Button, onClick = onClick)
-            .semantics { stateDescription = state.label }
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                    Text("MONEY WELLNESS", modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        color = MaterialTheme.colorScheme.primary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                }
-                Text("Better money habits", color = MaterialTheme.colorScheme.onSurface,
-                    style = MaterialTheme.typography.headlineMedium)
-                Text("Make sense of your money", color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium)
-                Row(Modifier.width(160.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                    repeat(2) {
-                        Box(Modifier.width(28.dp).height(2.dp)
-                            .background(C.leaf.copy(alpha = .80f), CircleShape))
-                    }
-                }
-            }
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primaryContainer
-            ) {
-                Row(Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Rounded.BarChart, null, tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp))
-                    Text("Review insights", modifier = Modifier.padding(horizontal = 8.dp),
-                        color = MaterialTheme.colorScheme.onPrimaryContainer, fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold)
-                    Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(16.dp))
-                }
-            }
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+        .background(MaterialTheme.colorScheme.surface)
+        .clickable(role = Role.Button, onClick = onClick).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Rounded.BarChart, null, tint = colors.primary)
+            Text(stringResource(R.string.home_wellness), style = MaterialTheme.typography.titleSmall,
+                color = colors.primary)
+        }
+        Text(state.label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text(if (state.kind == ProfileMoneyHabitsKind.NEEDS_INFORMATION)
+            stringResource(R.string.home_missing) else state.subtitle,
+            style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+        if (state.isProvisional && state.kind == ProfileMoneyHabitsKind.AT_RISK) {
+            Text(stringResource(R.string.home_partial), style = MaterialTheme.typography.bodySmall)
+        }
+        Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.home_habits), Modifier.weight(1f),
+                style = MaterialTheme.typography.labelLarge, color = colors.primary)
+            Icon(Icons.Rounded.ChevronRight, null, tint = colors.primary)
         }
     }
 }

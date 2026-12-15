@@ -115,12 +115,12 @@ class ProfileReferenceLayoutTest {
                 }
             }
         }
-        val heading = compose.onNodeWithText("Better\nmoney habits")
+        val heading = compose.onNodeWithText("Money wellness")
             .fetchSemanticsNode().boundsInRoot
-        val action = compose.onNodeWithText("Review insights")
+        val action = compose.onNodeWithText("View money habits")
             .fetchSemanticsNode().boundsInRoot
         assertTrue("Wellness action must remain below its heading", action.top >= heading.bottom)
-        compose.onNodeWithText("Review insights").assertIsDisplayed()
+        compose.onNodeWithText("View money habits").assertIsDisplayed()
     }
 
     @Test
