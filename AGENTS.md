@@ -1,4 +1,6 @@
-Before any task, read AGENT_WORKING_METHOD.md and follow it. If it conflicts with another document, the code and test evidence win, and you must fix the document in the same change.
+**Before any task, read [docs/ENGINEERING_RULES.md](docs/ENGINEERING_RULES.md) and follow every rule. A pull request that breaks one is not mergeable, even when CI is green. The *PR rules* check enforces the automatic ones.**
+
+Then read AGENT_WORKING_METHOD.md and follow it. If it conflicts with another document, the code and test evidence win, and you must fix the document in the same change.
 
 # PesaTrack — Agent Development Instructions
 
