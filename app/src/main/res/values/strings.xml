@@ -105,4 +105,7 @@
     <string name="plan_account">Receiving account</string>
     <string name="plan_continue">Save source and continue</string>
     <string name="plan_dismiss">Close</string>
+    <string name="appearance_pick">Choose a color theme</string>
+    <string name="appearance_palette_hint">Choose your accent colors. Dark mode controls the background separately.</string>
+    <string name="appearance_reset">Select Sage &amp; Ivory to return to the original palette.</string>
 </resources>

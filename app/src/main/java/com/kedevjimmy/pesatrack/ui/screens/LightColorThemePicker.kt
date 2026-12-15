@@ -32,8 +32,8 @@ internal fun LightColorThemePicker() {
     val context = LocalContext.current
     val selected = AppColorThemes.selected
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Choose a color theme", style = MaterialTheme.typography.titleMedium)
-        Text("Your choice applies immediately throughout the app.",
+        Text(androidx.compose.ui.res.stringResource(com.kedevjimmy.pesatrack.R.string.appearance_pick), style = MaterialTheme.typography.titleMedium)
+        Text(androidx.compose.ui.res.stringResource(com.kedevjimmy.pesatrack.R.string.appearance_palette_hint),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surface) {
@@ -46,7 +46,7 @@ internal fun LightColorThemePicker() {
                 }
             }
         }
-        Text("Light mode stays on. You can return to Sage & Ivory at any time.",
+        Text(androidx.compose.ui.res.stringResource(com.kedevjimmy.pesatrack.R.string.appearance_reset),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
