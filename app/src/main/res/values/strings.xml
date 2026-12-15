@@ -105,4 +105,5 @@
     <string name="plan_account">Receiving account</string>
     <string name="plan_continue">Save source and continue</string>
     <string name="plan_dismiss">Close</string>
+    <string name="accounts_debt_link">Debts and repayments</string>
 </resources>
