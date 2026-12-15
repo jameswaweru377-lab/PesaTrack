@@ -1,5 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.R
+import androidx.compose.ui.res.stringResource
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -137,7 +139,7 @@ fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPayc
         SalaryReminders.receiptRecorded(context); loadReceipts(active)
         message = "Salary recorded from the existing payment."
     }
-    LazyColumn(Modifier.fillMaxSize().padding(scaffoldPadding).testTag("salary-page"),
+    LazyColumn(Modifier.fillMaxSize().padding(scaffoldPadding).imePadding().testTag("salary-page"),
         state = listState, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -169,10 +171,15 @@ fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPayc
             }
         }
         item {
-            TabRow(selectedTabIndex = listOf("Overview", "Add salary", "Source").indexOf(tab)) {
-                listOf("Overview", "Add salary", "Source").forEach { label ->
+            TabRow(selectedTabIndex = listOf("Overview", "Source", "Add salary").indexOf(tab)) {
+                listOf("Overview", "Source", "Add salary").forEach { label ->
                     Tab(selected = tab == label, onClick = { if (!busy) { tab = label; message = null } },
-                        enabled = ready && !busy, text = { Text(label) }, modifier = Modifier.testTag("salary-tab-$label"))
+                        enabled = ready && !busy && (label != "Add salary" || rule != null),
+                        text = { Text(stringResource(when (label) {
+                            "Source" -> R.string.plan_source
+                            "Add salary" -> R.string.plan_receipt
+                            else -> R.string.plan_overview
+                        })) }, modifier = Modifier.testTag("salary-tab-$label"))
                 }
             }
         }
@@ -281,8 +288,7 @@ fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPayc
                     OutlinedTextField(payer, { payer = it }, label = { Text("Employer") },
                         supportingText = { Text("Use the name shown in your payment message.") }, singleLine = true,
                         modifier = Modifier.fillMaxWidth(), enabled = !busy)
-                    Text("Receiving account", style = MaterialTheme.typography.labelLarge)
-                    SalaryAccountGrid(accounts, accountId, !busy) { accountId = it }
+                    if (accounts.isNotEmpty()) SalaryAccountSelector(accounts, accountId, !busy) { accountId = it }
                     if (accounts.isEmpty()) Text("Add a receiving account in Accounts first.")
                 }
             }
@@ -342,7 +348,7 @@ fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPayc
                         rule = saved; loadReceipts(saved); SalaryReminders.checkSoon(context)
                         tab = "Add salary"; editPayday = false; message = "Salary source saved. Record the salary you actually received."
                     }
-                }) { Text("Save salary source") }
+                }) { Text(stringResource(R.string.plan_continue)) }
             }
         }
         if (ready && tab == "Add salary") {

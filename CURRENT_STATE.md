@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_Phone feedback, 15 December 2026, #777_
+
+Home keeps the Reports shortcut and combines the month selector, spending and optional guidance. Wellness uses the current evaluated state. Accounts groups archive and restore behind Manage balances. Profile owns Appearance, backup and security. More settings opens notifications, privacy, sorting and support. Bills and goals share a keyboard-aware editor and empty state. Salary uses source before receipt. No ledger or permission changes. Check compact widths, both themes, 200% text, keyboard and edit flows on device. See #772 for release evidence.
+
 _Engineering rules enforced on every PR (15 December 2026):_
 Owner decision (15 Dec): every change must follow `docs/ENGINEERING_RULES.md`. `AGENTS.md` now says so first, the PR template carries the checklist, and a new *PR rules* workflow (`tools/pr_rules_check.py`, unit-tested) fails PRs that are missing the required sections, add money/date/error shortcuts, add permissions, change app code without tests or a CURRENT_STATE entry, or raise the database version without a backup-compatibility entry. Only lines a PR adds are checked.
 

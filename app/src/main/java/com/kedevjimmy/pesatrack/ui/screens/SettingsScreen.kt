@@ -1,5 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -44,7 +46,6 @@ fun SettingsScreen(scaffoldPadding: PaddingValues, themeMode: ThemeMode, onTheme
     if (lock) AppLockSettingsSheet(onDismiss = { lock = false }, onChanged = {})
     if (backup) BackupRestoreSheet(onDismiss = { backup = false })
     when (page) {
-        "appearance" -> AppearancePage(scaffoldPadding, themeMode, onThemeModeChange, back)
         "privacy" -> PrivacyPage(scaffoldPadding, { page = privacyReturnPage },
             { accessReturnPage = "privacy"; page = "access" }, { page = "archive_files" })
         "archive_files" -> StatementArchivePrivacyPage(scaffoldPadding, { page = "privacy" })
@@ -60,32 +61,13 @@ fun SettingsScreen(scaffoldPadding: PaddingValues, themeMode: ThemeMode, onTheme
             privacyPolicy = { legalReturnPage = "about"; page = "legal_privacy" },
             terms = { legalReturnPage = "about"; page = "terms" },
             financialNotice = { legalReturnPage = "about"; page = "financial_notice" })
-        else -> EverydayPage("Settings", scaffoldPadding, onBack) {
-            item {
-                Text("Appearance", style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold)
-            }
+        else -> EverydayPage(stringResource(R.string.profile_automation), scaffoldPadding, onBack) {
             item {
                 SettingsGroup {
-                    SettingsCompactRow(Icons.Rounded.Palette, "Theme",
-                        when (themeMode) {
-                            ThemeMode.SYSTEM -> "System default · follows your phone"
-                            ThemeMode.LIGHT -> "Light · " + com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.selected.label
-                            ThemeMode.DARK -> "Dark"
-                        }, tone = "brown") { page = "appearance" }
-                }
-            }
-            item {
-                Text("Automation & message access",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold)
-            }
-            item {
-                SettingsGroup {
-                    SettingsCompactRow(Icons.Rounded.Tune, "Automatic sorting",
-                        "Salary, regular payments and transfers", tone = "violet", onClick = onSmartRulesClick)
-                    SettingsCompactRow(Icons.Rounded.Message, "Money message access",
-                        "Review SMS permissions and allowed sources", tone = "blue") {
+                    SettingsCompactRow(Icons.Rounded.Tune, stringResource(R.string.profile_rules),
+                        stringResource(R.string.profile_rules_hint), tone = "violet", onClick = onSmartRulesClick)
+                    SettingsCompactRow(Icons.Rounded.Message, stringResource(R.string.profile_access),
+                        stringResource(R.string.profile_access_hint), tone = "blue") {
                         accessReturnPage = "settings"
                         page = "access"
                     }

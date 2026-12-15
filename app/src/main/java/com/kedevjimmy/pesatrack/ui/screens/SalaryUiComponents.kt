@@ -1,5 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -12,6 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -23,9 +27,35 @@ import java.util.Locale
 internal fun salaryDisplayDate(epoch: Long): String = SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(epoch)
 
 @Composable
+internal fun SalaryAccountSelector(accounts: List<MoneyAccount>, selectedId: String,
+    enabled: Boolean, onSelect: (String) -> Unit) {
+    val selected = accounts.firstOrNull { it.id == selectedId }
+    var expanded by remember(selectedId) { mutableStateOf(false) }
+    if (accounts.size <= 3 || expanded || selected == null) {
+        Text(stringResource(R.string.plan_account), style = MaterialTheme.typography.labelLarge)
+        SalaryAccountGrid(accounts, selectedId, enabled) {
+            onSelect(it)
+            expanded = false
+        }
+    } else {
+        OutlinedButton(enabled = enabled, onClick = { expanded = true },
+            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("salary-account-$selectedId")
+                .semantics { this.selected = true },
+            shape = MaterialTheme.shapes.medium) {
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
+                Text(stringResource(R.string.plan_account), style = MaterialTheme.typography.labelMedium)
+                Text(selected.name, style = MaterialTheme.typography.bodyLarge)
+            }
+            Text(stringResource(R.string.plan_change))
+        }
+    }
+}
+
+@Composable
 internal fun SalaryAccountGrid(accounts: List<MoneyAccount>, selectedId: String, enabled: Boolean, onSelect: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        accounts.chunked(2).forEach { pair ->
+        val columns = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f) 1 else 2
+        accounts.chunked(columns).forEach { pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { account ->
                     val selected = account.id == selectedId
@@ -41,11 +71,11 @@ internal fun SalaryAccountGrid(accounts: List<MoneyAccount>, selectedId: String,
                             Spacer(Modifier.width(8.dp))
                             Text(account.name, style = MaterialTheme.typography.labelLarge,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                softWrap = true)
                         }
                     }
                 }
-                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                if (columns == 2 && pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }

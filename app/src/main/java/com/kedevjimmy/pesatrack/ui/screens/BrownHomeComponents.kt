@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import androidx.compose.ui.res.stringResource
 import com.kedevjimmy.pesatrack.ui.theme.SageHeroArtwork
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -191,38 +192,34 @@ internal fun BrownHomeUpcoming(
 }
 
 @Composable
-internal fun BrownHomeMonthlySnapshot(
-    month: String, spending: String, onReports: () -> Unit, onMonth: () -> Unit
+internal fun HomeMonthCard(
+    month: String, spending: String?, showMonth: Boolean, tip: HomeGuidanceAction?,
+    onMonth: () -> Unit, onGuidance: () -> Unit
 ) {
-    val p = homeColors()
-    Box(Modifier.fillMaxWidth().heightIn(min = 124.dp).clip(RoundedCornerShape(20.dp))) {
-        SageHeroArtwork(R.drawable.transaction_hero_fees)
-        Column(Modifier.align(Alignment.CenterStart).padding(start = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text("MONTHLY SNAPSHOT", color = p.coffee, fontSize = 10.sp,
-                fontWeight = FontWeight.Bold, letterSpacing = .4.sp)
-            Text("${month.substringBefore(' ')} spending", color = p.ink,
-                fontFamily = FontFamily.SansSerif, fontSize = 22.sp,
-                fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text("$spending including fees", color = p.ink, fontSize = 12.sp,
-                fontWeight = FontWeight.Medium)
-            Box(Modifier.heightIn(min = 48.dp).clickable(onClick = onReports),
-                contentAlignment = Alignment.CenterStart) {
-                Row(Modifier.height(40.dp).clip(CircleShape).background(if (p.canvas == Color(0xFF080706)) BrownHomePalette.coffee else p.coffee)
-                    .padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("VIEW REPORT", color = Color.White, fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold)
-                    Icon(Icons.Rounded.ArrowForward, null, Modifier.size(17.dp), tint = Color.White)
+    val colors = MaterialTheme.colorScheme
+    Surface(shape = MaterialTheme.shapes.large, color = colors.surface) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+            if (showMonth) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onMonth),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(month, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                    Icon(Icons.Rounded.ExpandMore, null, tint = colors.primary)
                 }
+                Text(spending ?: stringResource(R.string.home_unavailable),
+                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.home_month_cost), color = colors.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp))
             }
-        }
-        Box(Modifier.align(Alignment.TopEnd).padding(4.dp).size(48.dp)
-            .clickable(onClick = onMonth), contentAlignment = Alignment.Center) {
-            Box(Modifier.size(40.dp).clip(CircleShape).background(if (p.canvas == Color(0xFF080706)) BrownHomePalette.coffee else p.coffee),
-                contentAlignment = Alignment.Center) {
-                Text(month.take(3).uppercase(), fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold, color = Color.White)
+            if (tip != null) {
+                if (showMonth) HorizontalDivider(color = colors.outlineVariant)
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                    .clickable(onClickLabel = stringResource(R.string.home_guidance), onClick = onGuidance)
+                    .padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(Icons.Rounded.Insights, null, tint = colors.primary)
+                    Text(tip.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                    Icon(Icons.Rounded.ChevronRight, null, tint = colors.primary)
+                }
             }
         }
     }
@@ -305,31 +302,5 @@ internal fun BrownHomeReviewStatus(pending: Int?, onReview: () -> Unit) {
         Text(homeQuickReviewTitle(pending), Modifier.weight(1f),
             color = p.ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         Icon(Icons.Rounded.ChevronRight, "Review", Modifier.size(19.dp), tint = p.coffee)
-    }
-}
-
-@Composable
-internal fun BrownHomeFinancialInsight(
-    guidance: List<HomeGuidanceAction>,
-    trustedRowCount: Int,
-    onOpenReports: () -> Unit
-) {
-    val p = homeColors()
-    val (headline, description) = homeInsightCardText(guidance, trustedRowCount)
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-        .background(p.cream).clickable(onClick = onOpenReports)
-        .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Icon(Icons.Rounded.Insights, null, Modifier.size(21.dp), tint = p.coffee)
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("Financial Insights", color = p.ink, fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold)
-            Text(headline, color = p.ink, fontSize = 11.sp,
-                fontWeight = FontWeight.Medium)
-            Text(description, color = p.muted, fontSize = 10.sp,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-        Icon(Icons.Rounded.ChevronRight, "Open reports", Modifier.size(19.dp), tint = p.coffee)
     }
 }

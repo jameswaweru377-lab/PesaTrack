@@ -1,5 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.R
+import androidx.compose.ui.res.stringResource
 import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import com.kedevjimmy.pesatrack.ui.components.pesaToneContent
 import com.kedevjimmy.pesatrack.ui.components.pesaToneContainer
@@ -806,12 +808,12 @@ fun BillsRemindersScreen(
                 Box(Modifier.weight(1f)) {
                     BillMonthSelector(monthOffset) { monthOffset = it }
                 }
-                OutlinedButton(onClick = { editingBill = null; billEditor = true },
+                if (bills.isNotEmpty() || incompleteBills.isNotEmpty()) OutlinedButton(onClick = { editingBill = null; billEditor = true },
                     modifier = Modifier.heightIn(min = 48.dp),
                     shape = RoundedCornerShape(PesaDesignTokens.controlRadius)) {
                     Icon(Icons.Rounded.Add, null)
                     Spacer(Modifier.width(4.dp))
-                    Text("Add bill")
+                    Text(stringResource(R.string.plan_add_bill))
                 }
             }
         }
@@ -845,18 +847,18 @@ fun BillsRemindersScreen(
             }
         }
 
-        item {
+        if (upcomingBills.isNotEmpty()) item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    "Upcoming on your calendar",
+                    stringResource(R.string.plan_upcoming),
                     modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold
                 )
-                Box {
+                if (upcomingBills.size > 1) Box {
                     TextButton(onClick = { sortExpanded = true }) {
                         Text(
                             "Sort by: " + sort.label,
@@ -886,16 +888,17 @@ fun BillsRemindersScreen(
                 }
             }
         }
-        item { SelectedBillsSummary(bills, ::billMoney) }
+        if (upcomingBills.isNotEmpty()) item { SelectedBillsSummary(bills, ::billMoney) }
 
         if (upcomingBills.isEmpty()) {
-            item {
-                Text(
-                    "No upcoming bills",
-                    modifier = Modifier.padding(vertical = 8.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodyMedium
-                )
+            if (loadError == null && incompleteBills.isEmpty()) item {
+                if (bills.isEmpty()) {
+                    EmptyPlanCard(R.string.plan_empty, R.string.plan_empty_help, R.string.plan_add_bill) {
+                        editingBill = null
+                        billEditor = true
+                    }
+                } else Text(stringResource(R.string.plan_paid),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         } else {
             items(upcomingBills, key = { it.rule.id }) { bill ->

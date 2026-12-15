@@ -1,6 +1,11 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.platform.LocalFocusManager
+import com.kedevjimmy.pesatrack.R
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,17 +39,30 @@ internal fun SavingGoalEditor(
         remember {
             SavingGoalMetadataStore.get(context)
         }
-    val noun = if (bill) "bill" else "goal"
-
-    val existingGoalMetadata =
-        remember(rule?.id, bill) {
-            if (!bill && rule != null) {
-                goalMetadataStore.get(rule.id)
-            } else {
-                null
-            }
+    var existingGoalMetadata by remember(rule?.id, bill) { mutableStateOf<SavingGoalMetadata?>(null) }
+    if (!bill && rule != null) {
+        var ready by remember(rule.id) { mutableStateOf(false) }
+        var failed by remember(rule.id) { mutableStateOf(false) }
+        LaunchedEffect(rule.id) {
+            try {
+                existingGoalMetadata = withContext(Dispatchers.IO) { goalMetadataStore.get(rule.id) }
+                ready = true
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) { failed = true }
         }
-
+        if (!ready) {
+            if (failed) AlertDialog(onDismissRequest = onDismiss,
+                text = { Text(stringResource(R.string.plan_error)) },
+                confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.plan_dismiss)) } })
+            else LinearProgressIndicator(Modifier.fillMaxWidth())
+            return
+        }
+    }
+    val required = stringResource(R.string.plan_required)
+    val positive = stringResource(R.string.plan_positive)
+    val future = stringResource(R.string.plan_future)
+    val saveError = stringResource(R.string.plan_save_error)
     val existingSchedule =
         remember(rule?.id, bill) {
             if (bill && rule != null) {
@@ -172,8 +190,9 @@ internal fun SavingGoalEditor(
     }
 
     fun save(delete: Boolean = false) {
+        if (busy) return
+        busy = true
         scope.launch {
-            busy = true
             try {
                 withContext(Dispatchers.IO) {
                     if (
@@ -197,7 +216,7 @@ internal fun SavingGoalEditor(
                             name.isNotBlank() &&
                                 payee.isNotBlank()
                         ) {
-                            "Add a name and the payee shown in its receipts."
+                            required
                         }
 
                         val minor =
@@ -206,11 +225,7 @@ internal fun SavingGoalEditor(
                                     target
                                 )
                             ) {
-                                if (bill) {
-                                    "Enter a positive bill amount."
-                                } else {
-                                    "Enter a positive monthly target."
-                                }
+                                if (KesMoneyInput.parse(target) == null) KesMoneyInput.FORMAT_MESSAGE else positive
                             }
 
                         val overallTargetMinor =
@@ -226,7 +241,7 @@ internal fun SavingGoalEditor(
                                                 it
                                             )
                                         ) {
-                                            "Enter a positive total goal amount."
+                                            if (KesMoneyInput.parse(it) == null) KesMoneyInput.FORMAT_MESSAGE else positive
                                         }
                                     }
                             } else {
@@ -243,7 +258,7 @@ internal fun SavingGoalEditor(
                                         System
                                             .currentTimeMillis()
                                 ) {
-                                    "Choose a target date in the future."
+                                    future
                                 }
                                 targetDateEpochMs
                             } else {
@@ -332,514 +347,175 @@ internal fun SavingGoalEditor(
                 failure: Exception
             ) {
                 error =
-                    com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Couldn't save. Please try again.")
+                    com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, saveError)
             } finally {
                 busy = false
             }
         }
     }
 
-    val sheetState =
-        rememberModalBottomSheetState(
-            skipPartiallyExpanded = true
-        )
-
-    ModalBottomSheet(
-        onDismissRequest = {
-            if (!busy) {
-                onDismiss()
-            }
-        },
-        sheetState = sheetState,
-        containerColor =
-            MaterialTheme.colorScheme.surface,
-        shape =
-            RoundedCornerShape(
-                topStart = 30.dp,
-                topEnd = 30.dp
-            )
-    ) {
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .imePadding()
-                    .navigationBarsPadding()
-                    .padding(
-                        horizontal = 20.dp
-                    )
-        ) {
-            Text(
-                when {
-                    remove ->
-                        "Remove this $noun?"
-                    rule == null && bill ->
-                        "New bill"
-                    rule == null ->
-                        "New saving goal"
-                    else ->
-                        "Edit $noun"
-                },
-                style =
-                    MaterialTheme
-                        .typography
-                        .headlineSmall
-            )
-
-            Text(
+    val focus = LocalFocusManager.current
+    val scroll = rememberScrollState()
+    val colors = MaterialTheme.colorScheme
+    val heading = when {
+        rule == null && bill -> R.string.plan_new_bill
+        rule == null -> R.string.plan_new_goal
+        bill -> R.string.plan_edit_bill
+        else -> R.string.plan_edit_goal
+    }
+    ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() },
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = colors.surface) {
+        Column(Modifier.fillMaxWidth().imePadding().navigationBarsPadding().padding(horizontal = 20.dp)) {
+            Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(scroll)
+                .padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(if (remove) stringResource(R.string.plan_remove_title, name) else stringResource(heading),
+                    style = MaterialTheme.typography.headlineSmall)
                 if (remove) {
-                    "This stops the $noun and its matching rule. Existing transactions and balances stay unchanged."
-                } else if (bill) {
-                    "Set the bill once. PesaTrack will use real payment activity to keep its status current."
+                    Text(stringResource(R.string.plan_remove_body))
                 } else {
-                    "Track your savings toward something that matters."
-                },
-                modifier =
-                    Modifier.padding(
-                        top = 5.dp
-                    ),
-                style =
-                    MaterialTheme
-                        .typography
-                        .bodyMedium,
-                color =
-                    MaterialTheme
-                        .colorScheme
-                        .onSurfaceVariant
-            )
-
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .weight(
-                            1f,
-                            fill = false
-                        )
-                        .padding(
-                            top = 18.dp
-                        )
-                        .verticalScroll(
-                            rememberScrollState()
-                        ),
-                verticalArrangement =
-                    Arrangement.spacedBy(
-                        13.dp
-                    )
-            ) {
-                if (!remove) {
-                    OutlinedTextField(
-                        value = name,
-                        onValueChange = {
-                            name = it
-                            error = null
-                        },
-                        modifier =
-                            Modifier.fillMaxWidth(),
-                        label = {
-                            Text(
-                                if (bill) {
-                                    "Bill name"
-                                } else {
-                                    "Goal name"
-                                }
-                            )
-                        },
-                        singleLine = true
-                    )
-
+                    PlanLabel(if (bill) R.string.plan_details else R.string.plan_savings)
+                    PlanField(name, if (bill) R.string.plan_bill else R.string.plan_goal, !busy) {
+                        name = it
+                        error = null
+                    }
+                    PlanField(target, when {
+                        !bill -> R.string.plan_target
+                        cadence == BillCadence.WEEKLY -> R.string.plan_week
+                        else -> R.string.plan_month
+                    }, !busy, money = true) { target = it; error = null }
                     if (bill) {
-                        Text(
-                            "How often is it due?",
-                            style =
-                                MaterialTheme
-                                    .typography
-                                    .labelLarge
-                        )
-                        Row(
-                            modifier =
-                                Modifier.fillMaxWidth(),
-                            horizontalArrangement =
-                                Arrangement.spacedBy(
-                                    8.dp
-                                )
-                        ) {
-                            FilterChip(
-                                selected =
-                                    cadence ==
-                                        BillCadence.MONTHLY,
-                                onClick = {
-                                    cadence =
-                                        BillCadence.MONTHLY
-                                },
-                                label = {
-                                    Text("Monthly")
-                                },
-                                modifier =
-                                    Modifier.weight(1f)
-                            )
-                            FilterChip(
-                                selected =
-                                    cadence ==
-                                        BillCadence.WEEKLY,
-                                onClick = {
-                                    cadence =
-                                        BillCadence.WEEKLY
-                                },
-                                label = {
-                                    Text("Weekly")
-                                },
-                                modifier =
-                                    Modifier.weight(1f)
-                            )
+                        PlanLabel(R.string.plan_schedule)
+                        BillFrequency(cadence, weeklyDueDay, monthlyDueDate, !busy,
+                            { cadence = it }, { weeklyDueDay = it }, { monthlyDueDate = it })
+                    } else {
+                        PlanField(totalTarget, R.string.plan_total, !busy, money = true,
+                            hint = R.string.plan_optional) { totalTarget = it; error = null }
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.plan_deadline), Modifier.weight(1f))
+                            Switch(checked = hasTargetDate, enabled = !busy,
+                                onCheckedChange = { hasTargetDate = it; error = null })
                         }
-
-                        if (
-                            cadence ==
-                            BillCadence.MONTHLY
-                        ) {
-                            SalaryReceiptDateButton(
-                                date =
-                                    monthlyDueDate,
-                                enabled = !busy,
-                                label =
-                                    "Due day each month",
-                                allowFuture =
-                                    true
-                            ) {
-                                monthlyDueDate =
-                                    it
-                            }
-                            val dueDay =
-                                Calendar
-                                    .getInstance()
-                                    .apply {
-                                        timeInMillis =
-                                            monthlyDueDate
-                                    }
-                                    .get(
-                                        Calendar.DAY_OF_MONTH
-                                    )
-                            Text(
-                                "Repeats on day $dueDay of each month. Short months use their last day.",
-                                style =
-                                    MaterialTheme
-                                        .typography
-                                        .bodySmall,
-                                color =
-                                    MaterialTheme
-                                        .colorScheme
-                                        .onSurfaceVariant
-                            )
-                        } else {
-                            Text(
-                                "Due every",
-                                style =
-                                    MaterialTheme
-                                        .typography
-                                        .labelMedium
-                            )
-                            Row(
-                                modifier =
-                                    Modifier.fillMaxWidth(),
-                                horizontalArrangement =
-                                    Arrangement.spacedBy(
-                                        4.dp
-                                    )
-                            ) {
-                                listOf(
-                                    Calendar.MONDAY to "M",
-                                    Calendar.TUESDAY to "T",
-                                    Calendar.WEDNESDAY to "W",
-                                    Calendar.THURSDAY to "T",
-                                    Calendar.FRIDAY to "F",
-                                    Calendar.SATURDAY to "S",
-                                    Calendar.SUNDAY to "S"
-                                ).forEach {
-                                        (
-                                            day,
-                                            label
-                                        ) ->
-                                    FilterChip(
-                                        selected =
-                                            weeklyDueDay ==
-                                                day,
-                                        onClick = {
-                                            weeklyDueDay =
-                                                day
-                                        },
-                                        label = {
-                                            Text(label)
-                                        },
-                                        modifier =
-                                            Modifier
-                                                .weight(
-                                                    1f
-                                                )
-                                    )
-                                }
-                            }
-                        }
-                    }
-
-                    OutlinedTextField(
-                        value = target,
-                        onValueChange = {
-                            target = it
+                        if (hasTargetDate) SalaryReceiptDateButton(targetDateEpochMs, !busy,
+                            stringResource(R.string.plan_deadline), allowFuture = true) {
+                            targetDateEpochMs = it
                             error = null
-                        },
-                        modifier =
-                            Modifier.fillMaxWidth(),
-                        label = {
-                            Text(
-                                when {
-                                    bill &&
-                                        cadence ==
-                                        BillCadence.WEEKLY ->
-                                        "Amount each week (KES)"
-                                    bill ->
-                                        "Monthly amount (KES)"
-                                    else ->
-                                        "Monthly saving target (KES)"
-                                }
-                            )
-                        },
-                        singleLine = true,
-                        keyboardOptions =
-                            KeyboardOptions(
-                                keyboardType =
-                                    KeyboardType.Decimal
-                            ),
-                        visualTransformation = MoneyGroupingVisualTransformation
-                    )
-
-                    if (!bill) {
-                        OutlinedTextField(
-                            value = totalTarget,
-                            onValueChange = {
-                                totalTarget = it
-                                error = null
-                            },
-                            modifier =
-                                Modifier.fillMaxWidth(),
-                            label = {
-                                Text(
-                                    "Total goal amount (KES)"
-                                )
-                            },
-                            supportingText = {
-                                Text(
-                                    "Optional · How much do you want to save in total?"
-                                )
-                            },
-                            singleLine = true,
-                            keyboardOptions =
-                                KeyboardOptions(
-                                    keyboardType =
-                                        KeyboardType.Decimal
-                            ),
-                        visualTransformation = MoneyGroupingVisualTransformation
-                        )
-
-                        Row(
-                            modifier =
-                                Modifier.fillMaxWidth(),
-                            verticalAlignment =
-                                androidx.compose.ui.Alignment
-                                    .CenterVertically
-                        ) {
-                            Column(
-                                modifier =
-                                    Modifier.weight(1f)
-                            ) {
-                                Text(
-                                    "Target date",
-                                    style =
-                                        MaterialTheme
-                                            .typography
-                                            .titleSmall
-                                )
-                                Text(
-                                    if (hasTargetDate) {
-                                        "When would you like to reach it?"
-                                    } else {
-                                        "Optional — save at your own pace."
-                                    },
-                                    style =
-                                        MaterialTheme
-                                            .typography
-                                            .bodySmall,
-                                    color =
-                                        MaterialTheme
-                                            .colorScheme
-                                            .onSurfaceVariant
-                                )
-                            }
-                            Switch(
-                                checked =
-                                    hasTargetDate,
-                                onCheckedChange = {
-                                    hasTargetDate =
-                                        it
-                                },
-                                colors = SwitchDefaults.colors(
-                                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceVariant,
-                                    uncheckedBorderColor = MaterialTheme.colorScheme.outline,
-                                    uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            )
-                        }
-
-                        if (hasTargetDate) {
-                            SalaryReceiptDateButton(
-                                date =
-                                    targetDateEpochMs,
-                                enabled = !busy,
-                                label =
-                                    "Goal target date",
-                                allowFuture = true
-                            ) {
-                                targetDateEpochMs =
-                                    it
-                            }
                         }
                     }
-
-                    OutlinedTextField(
-                        value = payee,
-                        onValueChange = {
-                            payee = it
-                            error = null
-                        },
-                        modifier =
-                            Modifier.fillMaxWidth(),
-                        label = {
-                            Text(
-                                if (bill) {
-                                    "Who do you pay?"
-                                } else {
-                                    "Savings account or transfer name"
-                                }
-                            )
-                        },
-                        supportingText = {
-                            Text(
-                                if (bill) {
-                                    "Use the payee/name that appears in the payment message."
-                                } else {
-                                    "Use the exact name in your transfer messages, e.g. M-Shwari."
-                                }
-                            )
-                        },
-                        singleLine = true
-                    )
-
-                    Surface(
-                        modifier =
-                            Modifier.fillMaxWidth(),
-                        shape =
-                            RoundedCornerShape(
-                                16.dp
-                            ),
-                        color =
-                            MaterialTheme
-                                .colorScheme
-                                .surfaceVariant
-                                .copy(alpha = .55f)
-                    ) {
-                        Text(
-                            if (bill) {
-                                "Bills are added only when you choose them. Matching trusted payments mark the current month's bill as paid; PesaTrack never creates or pays a bill automatically."
-                            } else {
-                                "Only matched transfers count as savings. Creating a goal won't move money."
-                            },
-                            modifier =
-                                Modifier.padding(
-                                    13.dp
-                                ),
-                            style =
-                                MaterialTheme
-                                    .typography
-                                    .bodySmall,
-                            color =
-                                MaterialTheme
-                                    .colorScheme
-                                    .onSurfaceVariant
-                        )
-                    }
-
-                    if (rule != null) {
-                        TextButton(
-                            enabled = !busy,
-                            onClick = {
-                                remove = true
-                            }
-                        ) {
-                            Text(
-                                "Remove $noun",
-                                color =
-                                    MaterialTheme
-                                        .colorScheme
-                                        .error
-                            )
-                        }
+                    PlanLabel(if (bill) R.string.plan_match else R.string.plan_transfer)
+                    PlanField(payee, if (bill) R.string.plan_payee else R.string.plan_destination, !busy,
+                        hint = if (bill) R.string.plan_payee_tip else R.string.plan_destination_tip,
+                        done = true) { payee = it; error = null }
+                    Text(stringResource(if (bill) R.string.plan_bill_note else R.string.plan_goal_note),
+                        style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                    if (rule != null) TextButton(enabled = !busy, onClick = {
+                        focus.clearFocus()
+                        error = null
+                        remove = true
+                    }) {
+                        Text(stringResource(if (bill) R.string.plan_remove_bill else R.string.plan_remove_goal),
+                            color = colors.error)
                     }
                 }
-
-                error?.let {
-                    Text(
-                        it,
-                        color =
-                            MaterialTheme
-                                .colorScheme
-                                .error
-                    )
+                error?.let { Text(it, color = colors.error) }
+            }
+            LaunchedEffect(error, remove) {
+                if (error != null) scroll.scrollTo(scroll.maxValue)
+                else if (remove) scroll.scrollTo(0)
+            }
+            HorizontalDivider()
+            Row(Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = {
+                    if (remove) { remove = false; error = null } else onDismiss()
+                }, enabled = !busy, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.plan_cancel))
+                }
+                Button(enabled = !busy, onClick = { focus.clearFocus(); save(remove) },
+                    colors = ButtonDefaults.buttonColors(containerColor = if (remove) colors.error else colors.primary,
+                        contentColor = if (remove) colors.onError else colors.onPrimary),
+                    modifier = Modifier.weight(1.35f).heightIn(min = 48.dp)) {
+                    Text(stringResource(when {
+                        remove -> R.string.plan_remove
+                        bill -> R.string.plan_save_bill
+                        else -> R.string.plan_save_goal
+                    }))
                 }
             }
+        }
+    }
+}
 
-            Row(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            top = 20.dp,
-                            bottom = 18.dp
-                        ),
-                horizontalArrangement =
-                    Arrangement.spacedBy(
-                        10.dp
-                    )
-            ) {
-                OutlinedButton(
-                    enabled = !busy,
-                    onClick = {
-                        if (remove) {
-                            remove = false
-                        } else {
-                            onDismiss()
-                        }
-                    },
-                    modifier =
-                        Modifier.weight(1f)
-                ) {
-                    Text("Cancel")
+@Composable
+private fun PlanLabel(label: Int) {
+    Text(stringResource(label), modifier = Modifier.padding(top = 6.dp),
+        color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
+}
+
+@Composable
+private fun PlanField(value: String, label: Int, enabled: Boolean, money: Boolean = false,
+    hint: Int? = null, done: Boolean = false, change: (String) -> Unit) {
+    OutlinedTextField(value = value, onValueChange = change, enabled = enabled, singleLine = true,
+        modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+        label = { Text(stringResource(label)) },
+        supportingText = if (hint == null) null else { { Text(stringResource(hint)) } },
+        visualTransformation = if (money) MoneyGroupingVisualTransformation
+            else androidx.compose.ui.text.input.VisualTransformation.None,
+        keyboardOptions = KeyboardOptions(keyboardType = if (money) KeyboardType.Decimal else KeyboardType.Text,
+            imeAction = if (done) ImeAction.Done else ImeAction.Next))
+}
+
+@Composable
+private fun BillFrequency(cadence: BillCadence, weekday: Int, date: Long, enabled: Boolean,
+    setCadence: (BillCadence) -> Unit, setDay: (Int) -> Unit, setDate: (Long) -> Unit) {
+    val monthly = cadence == BillCadence.MONTHLY
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        listOf(BillCadence.MONTHLY, BillCadence.WEEKLY).forEach { option ->
+            val selected = cadence == option
+            FilterChip(selected = selected, onClick = { setCadence(option) }, enabled = enabled,
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                label = { Text(stringResource(if (option == BillCadence.MONTHLY)
+                    R.string.plan_monthly else R.string.plan_weekly)) },
+                colors = FilterChipDefaults.filterChipColors(
+                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer))
+        }
+    }
+    if (monthly) {
+        SalaryReceiptDateButton(date, enabled, stringResource(R.string.plan_due), true, setDate)
+        val day = Calendar.getInstance().apply { timeInMillis = date }.get(Calendar.DAY_OF_MONTH)
+        Text(stringResource(R.string.plan_repeats, day), style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+    } else {
+        val names = java.text.DateFormatSymbols.getInstance().weekdays
+        var expanded by remember { mutableStateOf(false) }
+        Box {
+            OutlinedButton(onClick = { expanded = true }, enabled = enabled,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shape = MaterialTheme.shapes.medium) {
+                Text(stringResource(R.string.plan_day), Modifier.weight(1f))
+                Text(names.getOrNull(weekday)?.takeIf { it.isNotBlank() } ?: stringResource(R.string.plan_change))
+            }
+            DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                ((Calendar.MONDAY..Calendar.SATURDAY).toList() + Calendar.SUNDAY).forEach { day ->
+                    DropdownMenuItem(text = { Text(names[day]) }, onClick = {
+                        setDay(day)
+                        expanded = false
+                    })
                 }
-                Button(
-                    enabled = !busy,
-                    onClick = {
-                        save(remove)
-                    },
-                    modifier =
-                        Modifier.weight(1f)
-                ) {
-                    Text(
-                        if (remove) {
-                            "Remove"
-                        } else {
-                            "Save $noun"
-                        }
-                    )
-                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun EmptyPlanCard(title: Int, hint: Int, action: Int, onCreate: () -> Unit) {
+    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(title), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(hint), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Button(onClick = onCreate, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text(stringResource(action))
             }
         }
     }
