@@ -77,7 +77,8 @@ fun MpesaConnectionScreen(
     var errorText by remember { mutableStateOf<String?>(null) }
     fun refresh() { revision++ }
 
-    LaunchedEffect(context, revision) {
+    val unavailable = stringResource(R.string.capture_unavailable)
+    LaunchedEffect(context, revision, unavailable) {
         accessGranted = hasNotificationAccess(context)
         errorText = null
         try {
@@ -87,7 +88,7 @@ fun MpesaConnectionScreen(
             throw cancelled
         } catch (failure: Exception) {
             snapshot = null
-            errorText = UserFacingError.message(failure, context.getString(R.string.capture_unavailable))
+            errorText = UserFacingError.message(failure, unavailable)
         }
     }
 
