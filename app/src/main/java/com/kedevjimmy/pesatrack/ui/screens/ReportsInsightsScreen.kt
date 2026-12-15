@@ -231,7 +231,10 @@ private fun ReportsTopMetrics(data: ReportsInsightData, openActivity: () -> Unit
     val summary = data.current.summary
     val previous = data.previous?.summary?.spentMinor
     val window = data.comparisonWindow
-    val dates = SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault())
+    val locale = androidx.core.os.ConfigurationCompat.getLocales(
+        androidx.compose.ui.platform.LocalConfiguration.current
+    )[0] ?: Locale.ENGLISH
+    val dates = SimpleDateFormat("d MMM yyyy, HH:mm", locale)
     PesaCard {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Total including fees", style = MaterialTheme.typography.titleSmall)
@@ -248,7 +251,7 @@ private fun ReportsTopMetrics(data: ReportsInsightData, openActivity: () -> Unit
                 else -> "Expenses " + label
             }
             Text(comparison, style = MaterialTheme.typography.titleSmall)
-            val day = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
+            val day = SimpleDateFormat("d MMM yyyy", locale)
             val priorEnd = window.priorEndExclusive
             if (window.partial) Text("Through " + dates.format(Date(window.endExclusive - 1)),
                 style = MaterialTheme.typography.bodySmall)
