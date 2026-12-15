@@ -304,6 +304,9 @@ private fun hasNotificationAccess(context: Context): Boolean =
         .contains(context.packageName)
 
 private fun currentGapWarning(context: Context): ListenerHealthPolicy.GapWarning {
+    if (ListenerHealthStore.hasUnscannedHistory(context)) {
+        return ListenerHealthPolicy.GapWarning.OUTAGE_BEYOND_LOOKBACK
+    }
     val coverage = ListenerHealthStore.scanCoverage(context)
     return ListenerHealthPolicy.gapWarning(
         now = System.currentTimeMillis(),
@@ -321,11 +324,9 @@ private fun ListenerGapWarningCard(
     onImportHistoryClick: () -> Unit
 ) {
     val (title, body) = when (warning) {
-        ListenerHealthPolicy.GapWarning.OUTAGE_BEYOND_LOOKBACK -> "Notification access has been off for a while" to
-            "PesaTrack could not confirm live capture was running recently, and the automatic catch-up only " +
-                "looks back so far. Some financial messages from that time may be missing. Use Import history " +
-                "to scan a specific date range, and check your phone's battery/auto-start settings for PesaTrack " +
-                "so MIUI does not keep switching notification access off in the background."
+        ListenerHealthPolicy.GapWarning.OUTAGE_BEYOND_LOOKBACK -> "Some SMS history may be missing" to
+            "Automatic catch-up scans up to 14 days. Use Import history to check the full period " +
+                "since your last successful scan. Check battery and auto-start settings if this happens often."
         ListenerHealthPolicy.GapWarning.ACCESS_MISSING_DURING_OUTAGE -> "SMS access is off, so a gap cannot be checked" to
             "Notification access appears to have been interrupted, and SMS access is currently off, so the " +
                 "automatic catch-up cannot confirm or cover any gap. Use Import history to grant SMS access " +

@@ -16,6 +16,8 @@ import android.content.Context
  */
 object ListenerHealthStore {
     private const val PREFS = "pesatrack_runtime_sync"
+    private const val MISSED_FROM = "unscanned_sms_from"
+    private const val MISSED_TO = "unscanned_sms_to"
     private const val LAST_CONNECTED = "listener_last_connected"
     private const val LAST_DISCONNECTED = "listener_last_disconnected"
     private const val LAST_CATCHUP_SUCCESS = "recent_sms_last_success"
@@ -40,6 +42,20 @@ object ListenerHealthStore {
      */
     @Synchronized
     fun recordCatchUpSuccess(context: Context, finishedAtEpochMs: Long, coveredSinceEpochMs: Long) {
+        if (finishedAtEpochMs <= 0 || coveredSinceEpochMs > finishedAtEpochMs) return
+        val last = lastCatchUpSuccessAtEpochMs(context)
+        val prior = scanCoverage(context)
+        // A successful capped scan cannot prove the older interval was read.
+        // Persist just the bounds. A later short scan must not erase the warning.
+        if (last != null && coveredSinceEpochMs > last &&
+            finishedAtEpochMs - last > ListenerHealthPolicy.MAX_LOOKBACK_MS &&
+            !(prior != null && prior.since <= last && prior.through >= coveredSinceEpochMs)
+        ) {
+            val p = prefs(context)
+            p.edit().putLong(MISSED_FROM, minOf(last, p.getLong(MISSED_FROM, last)))
+                .putLong(MISSED_TO, maxOf(coveredSinceEpochMs, p.getLong(MISSED_TO, coveredSinceEpochMs)))
+                .apply()
+        }
         recordImportCoverage(context, coveredSinceEpochMs, finishedAtEpochMs)
         prefs(context).edit()
             .putLong(LAST_CATCHUP_SUCCESS, finishedAtEpochMs)
@@ -56,10 +72,18 @@ object ListenerHealthStore {
             lastDisconnectedAtEpochMs(context),
             lastConnectedAtEpochMs(context)
         )
-        prefs(context).edit()
+        val p = prefs(context)
+        val update = p.edit()
             .putLong(COVERAGE_SINCE, coverage.since)
             .putLong(COVERAGE_THROUGH, coverage.through)
-            .apply()
+        if (coverage.since <= p.getLong(MISSED_FROM, 0L) &&
+            coverage.through >= p.getLong(MISSED_TO, Long.MAX_VALUE)
+        ) update.remove(MISSED_FROM).remove(MISSED_TO)
+        update.apply()
+    }
+
+    fun hasUnscannedHistory(context: Context): Boolean {
+        return prefs(context).contains(MISSED_FROM)
     }
 
     @Synchronized

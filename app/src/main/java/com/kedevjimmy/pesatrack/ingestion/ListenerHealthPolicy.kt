@@ -37,16 +37,12 @@ object ListenerHealthPolicy {
      * Upper bound on how far back one catch-up pass will ever scan, however long the
      * listener has apparently been disconnected.
      *
-     * PROPOSED — needs owner confirmation. 14 days was chosen to sit well inside the
-     * existing [AutomaticHistoryRepairPolicy.MAX_HISTORY_MS] (100 days): that repair
-     * runs at most once per app update and reprocesses from the earliest captured
-     * message, while this cap bounds a scan that can run every time the app returns
-     * to the foreground. Widening beyond a couple of weeks on every foreground visit
-     * would make routine catch-up as expensive as a historical import. If the owner
-     * wants a different cap, change this constant; nothing else needs to move in
-     * step with it except re-checking it stays below MAX_HISTORY_MS.
+     * Keep routine scans bounded. Longer gaps require a consented history import.
      */
     const val MAX_LOOKBACK_MS = 14L * 24L * 60L * 60L * 1000L
+
+    fun canAttempt(now: Long, lastAttempt: Long): Boolean =
+        lastAttempt <= 0L || lastAttempt > now || now - lastAttempt >= 60_000L
 
     private const val OVERLAP_MS = 5L * 60L * 1000L
 
@@ -58,7 +54,7 @@ object ListenerHealthPolicy {
      *   from the last successful catch-up (or the disconnect time itself, if no catch-up
      *   has run since), uncapped by the 2-day default, since nothing else is covering the
      *   gap while the listener stays down. Still bounded below by [MAX_LOOKBACK_MS].
-     * - Listener connected (or never disconnected): the normal narrow rolling window,
+     * - Listener connected (or never disconnected): resume the last successful scan even without an OS disconnect callback,
      *   picking up from the last successful catch-up with a short overlap - unless an
      *   earlier disconnect was never covered by any catch-up, in which case it still
      *   widens back to that disconnect time (reconnecting alone does not clear it).
@@ -89,11 +85,15 @@ object ListenerHealthPolicy {
             }
             max(floor, basis)
         } else {
-            val rolling = lastSuccess?.let { max(freshDefault, it - OVERLAP_MS) } ?: freshDefault
+            // Android may kill the process without a disconnect callback. Prefer
+            // an explicit uncovered outage when available, otherwise resume the scan.
+            val rolling = lastSuccess?.let { max(floor, it - OVERLAP_MS) } ?: freshDefault
             val uncoveredOutageStart = disconnectedAt
                 ?.takeIf { lastSuccess == null || lastSuccess < it }
                 ?.let { max(floor, it) }
-            if (uncoveredOutageStart != null) min(rolling, uncoveredOutageStart) else rolling
+            if (uncoveredOutageStart != null) {
+                min(max(freshDefault, rolling), uncoveredOutageStart)
+            } else rolling
         }
 
         return since.coerceIn(floor, now)

@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_Phase 2 capture and replay (15 December 2026)_
+
+Catch-up resumes after silent listener stops within the existing 14-day cap. Longer unscanned intervals stay visible in Financial notifications. Incomplete approved batches stop before checkpointing. Notification retries remain eligible after errors. See [handover](docs/DEVELOPMENT_HANDOVER.md) and #772 for build and phone evidence.
+
 _Phase 1 financial accuracy (15 December 2026)_
 
 See [development handover](docs/DEVELOPMENT_HANDOVER.md) and #772 for evidence and next actions. Reports now shows expenses plus fees, with separate reconciliation for cash movement, transfers, investments and unresolved credits. Investment purchases are separated in the common period calculation. Active comparisons use matched cutoffs. Device acceptance remains pending.

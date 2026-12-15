@@ -32,6 +32,7 @@ class SelectiveSmsInboxReader(private val context: Context) {
         acceptSender: ((String?) -> Boolean)? = null,
         bodyContainsReference: String? = null,
         isCancelled: () -> Boolean = { false },
+        requireCompleteBatch: Boolean = false,
         onRow: (row: SelectiveSmsRow, total: Int) -> Boolean
     ): Boolean {
         SmsAccessConsentStore.requireRead(context)
@@ -58,7 +59,17 @@ class SelectiveSmsInboxReader(private val context: Context) {
                             acceptSender(header.sender)
                         }
                     }
-                    if (isCancelled()) emptyMap() else readTrustedBodies(uri, trusted, bodyContainsReference)
+                    if (isCancelled()) emptyMap() else {
+                        val bodies = readTrustedBodies(uri, trusted, bodyContainsReference)
+                        // A provider can return only part of a batch without throwing.
+                        // Fail before delivering any row from that batch to the checkpoint writer.
+                        if (requireCompleteBatch && bodyContainsReference == null) {
+                            check(completeApprovedBatch(trusted.map { it.id }, bodies.keys)) {
+                                "Approved SMS batch incomplete. Please retry."
+                            }
+                        }
+                        bodies
+                    }
                 }
                 for (header in batch) {
                     if (isCancelled()) return false
@@ -135,3 +146,6 @@ class SelectiveSmsInboxReader(private val context: Context) {
         )
     }
 }
+
+internal fun completeApprovedBatch(expected: List<Long>, received: Set<Long>): Boolean =
+    expected.all { it in received }

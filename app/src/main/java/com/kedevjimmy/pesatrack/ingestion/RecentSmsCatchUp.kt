@@ -26,8 +26,6 @@ object RecentSmsCatchUp {
         "pesatrack_runtime_sync"
     private const val LAST_ATTEMPT =
         "recent_sms_last_attempt"
-    private const val MIN_ATTEMPT_GAP_MS =
-        60_000L
     private const val START_DELAY_MS =
         700L
 
@@ -63,10 +61,7 @@ object RecentSmsCatchUp {
                 LAST_ATTEMPT,
                 0L
             )
-        if (
-            now - lastAttempt <
-            MIN_ATTEMPT_GAP_MS
-        ) {
+        if (!ListenerHealthPolicy.canAttempt(now, lastAttempt)) {
             return
         }
         if (!running.compareAndSet(false, true)) {

@@ -5,8 +5,8 @@ Start by reading AGENTS.md and AGENT_WORKING_METHOD.md. Check the tracker for th
 
 | Phase | Scope | Status and next action |
 | --- | --- | --- |
-| 1 | Financial accuracy and reconciliation | Implemented in this change against 5fb222f. See #772 for CI, merge and release. Device acceptance pending. |
-| 2 | Capture and duplicates | Pending. Verify #731 against ListenerHealthPolicy, prolonged offline capture and catch-up on a Redmi. Check #769 and #757 for identical same-minute purchases without codes, multiple sources, conflicting codes and replay. Coordinate #770 before changing date handling. |
+| 1 | Financial accuracy and reconciliation | Merged #773, 51fe37a from 5fb222f, signed 0.1.2634. Android CI 1,916 passed and one skipped. Device acceptance pending. |
+| 2 | Capture and duplicates | Implemented against 51fe37a. See #772 for publication and outstanding device evidence. Verify Redmi catch-up and cross-provider fixtures before closing #731 or #757. |
 | 3 | Merchant learning | Pending. Preview matching rows, preserve explicit corrections, support undo and test uncertain payees. |
 | 4 | Privacy and recovery | Pending. Restore encrypted test backups on a spare device, compare counts, links and totals, then test interruption and upgrade. |
 | 5 | Performance and extraction | Pending. Measure cold start, report read time, lock contention and memory on 10,000 synthetic records before extracting more store logic. |
@@ -27,3 +27,11 @@ Start by reading AGENTS.md and AGENT_WORKING_METHOD.md. Check the tracker for th
 Run the normal Android CI build. Focus on PeriodReconciliationTest, BudgetSpendingProjectionTest, ActivityDesign3MoneyTest, ReportPeriodPolicyTest, ImportedOwnedPaymentPolicyTest, LegacyPendingTransferReplayPolicyTest and ReportPdfContentTest. The SQLite integration fixture uses invented rows with a purchase, a refund, an investment, a transfer and held entries. Expect 3,500 minor units of expenses, 100 fees, 3,600 including fees and -23,600 cash net. Reopening Reports must not change the source rows.
 
 On an isolated test phone, compare the same date range on Home, Activity, Reports and PDF. Open Reconcile totals. Check the difference between cash and expense figures, including refunds in a later month and transaction fees. Verify that an uncertain transfer stays in review, a confirmed own transfer counts once, and an explicit correction survives replay. Check that the original ledger and exported figures survive an in-place update. Do not clear the owner's phone. CI and an APK build alone do not prove these device checks.
+
+## Phase 2 · 15 December 2026
+
+* First scans use two days. Subsequent scans resume from the previous success with five minutes of overlap even without a disconnect callback, bounded by 14 days. An explicit uncovered disconnect still has its own recovery window. Clock rollback no longer blocks scheduling. Only time bounds are saved for older unchecked history. The Financial notifications warning directs users to Import history.
+* A partial approved body query fails before any checkpoint in that batch. Cancellation and sender-approval changes are checked again at completion. Notification suppression starts only when processing returns normally. Failed deliveries can retry. No background permission expansion, new ledger identity, date parsing change, or automatic statement posting.
+* Run Android CI including CaptureContinuityTest, CaptureCoverageStoreTest, CaptureLedgerReplayTest, ListenerHealthPolicyTest, StatementHistoryReportTest and StatementCrossSourceEventPolicyTest. The ledger test uses synthetic parsed messages. #769 separately exercises the interpreter. Keep #770 separate. Identical receipts without distinct facts or timestamps remain ambiguous. Do not invent a second payment.
+* Redmi acceptance pending. Use an isolated test profile. Stop the listener, reopen after a prolonged gap, verify the warning past the cap, run a covering import twice and compare counts. Cancel halfway and resume. Check revoked access, an in-place update and matching SMS and notification references. Keep #731 and #757 open until their remaining evidence is reviewed.
+* Next phase 3. Preview merchant rules and test undo against explicit classifications, transfers, investment buys and unresolved receipts before permitting bulk edits.
