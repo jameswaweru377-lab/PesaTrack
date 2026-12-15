@@ -62,7 +62,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal fun MoneyUntilSalaryCard(snapshot: PayCycleSnapshot) {
     val context = LocalContext.current
-    val ctx = context
+    val ctx = androidx.compose.ui.platform.LocalResources.current
     val repository = remember { SalaryForecastRepository(context) }
     val revision by LedgerUpdateBus.state.collectAsState()
     var current by remember { mutableStateOf<SalaryForecastRead?>(null) }
@@ -152,7 +152,7 @@ internal enum class PlanningAction {
 private fun PlanningActions(
     read: SalaryForecastRead, repository: SalaryForecastRepository, cycleStartId: Long?, saved: () -> Unit
 ) {
-    val ctx = LocalContext.current
+    val ctx = androidx.compose.ui.platform.LocalResources.current
     var editing by remember(cycleStartId) { mutableStateOf(false) }
     var showEvidence by remember { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -254,7 +254,7 @@ private fun ForecastConfirmationForm(
     cycleStartId: Long?,
     onSaved: () -> Unit
 ) {
-    val ctx = LocalContext.current
+    val ctx = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     var date by remember { mutableStateOf(read.confirmation?.dateEpochMs
         ?: read.result.paydayStartEpochMs ?: System.currentTimeMillis()) }
@@ -320,7 +320,7 @@ private fun ForecastConfirmationForm(
 
 @Composable
 private fun ForecastDetails(read: SalaryForecastRead) {
-    val ctx = LocalContext.current
+    val ctx = androidx.compose.ui.platform.LocalResources.current
     val result = read.result
     val period = result.paydayStartEpochMs?.let(::forecastDate)
     val end = result.paydayEndEpochMs?.let(::forecastDate)
