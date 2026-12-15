@@ -2,6 +2,10 @@ package com.kedevjimmy.pesatrack.ui.screens
 
 import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import android.app.DatePickerDialog
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.res.stringResource
+import com.kedevjimmy.pesatrack.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -57,6 +61,10 @@ fun ReportsInsightsScreen(
     var reviewType by remember { mutableStateOf<ReportReviewType?>(null) }
     var expandedCategories by remember { mutableStateOf(false) }
 
+    val overviewScroll = rememberLazyListState()
+    val detailScroll = rememberLazyListState()
+    BackHandler(enabled = expandedCategories && reviewType == null) { expandedCategories = false }
+
     LaunchedEffect(revision.revision, period, selectedEpochMs, retry) {
         data = null
         loadError = null
@@ -68,7 +76,7 @@ fun ReportsInsightsScreen(
             throw cancelled
         } catch (failure: Exception) {
             android.util.Log.e("PesaTrackReports", "Could not load reports")
-            loadError = "Couldn't load the report. Your saved records were not changed."
+            loadError = context.getString(R.string.rpt_error)
         }
     }
 
@@ -78,7 +86,7 @@ fun ReportsInsightsScreen(
     val broad = remember(current) { reportBroadCategoryExpenses(current?.reviewCandidates.orEmpty()) }
     if (reviewType != null) {
         ReportExpenseReviewSheet(
-            type = reviewType!!,
+            type = reviewType ?: return,
             rows = when (reviewType) {
                 ReportReviewType.LARGEST -> largest
                 ReportReviewType.UNCATEGORIZED -> uncategorized
@@ -90,35 +98,42 @@ fun ReportsInsightsScreen(
         )
     }
     LazyColumn(
+        state = if (expandedCategories) detailScroll else overviewScroll,
         modifier = Modifier.padding(scaffoldPadding).sageAppBackground(MaterialTheme.colorScheme.background),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item { ReportsPageTitle(onBack) }
+        item { ReportsPageTitle(expandedCategories) {
+            if (expandedCategories) expandedCategories = false else onBack()
+        } }
         item {
             ReportsPeriodSelector(period, current?.range?.label, selectedEpochMs,
-                onPeriod = { period = it; expandedCategories = false },
+                onPeriod = { period = it },
                 onDate = { selectedEpochMs = it })
         }
         if (loadError != null) {
             item {
                 PesaCard { Column(Modifier.padding(16.dp)) {
-                    Text(loadError!!, color = MaterialTheme.colorScheme.error)
-                    TextButton(onClick = { retry++ }) { Text("Try again") }
+                    Text(loadError.orEmpty(), color = MaterialTheme.colorScheme.error)
+                    TextButton(onClick = { retry++ }) { Text(stringResource(R.string.rpt_retry)) }
                 } }
             }
         } else if (current == null) {
             item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-            item { Text("Preparing this report from your saved Activity…",
+            item { Text(stringResource(R.string.rpt_loading),
                 style = MaterialTheme.typography.bodySmall) }
+        } else if (expandedCategories) {
+            item { CategoryBreakdown(current, broad.size) { reviewType = ReportReviewType.BROAD } }
+            item { ReportsReviewActions(uncategorized.size,
+                { reviewType = ReportReviewType.LARGEST }, { reviewType = ReportReviewType.UNCATEGORIZED }) }
         } else {
             if (current.current.trustedTransactions.isEmpty()) item {
                 PesaCard {
                     Column(Modifier.padding(16.dp)) {
-                        Text("No trusted Activity entries in this period.",
+                        Text(stringResource(R.string.rpt_none),
                             style = MaterialTheme.typography.bodyMedium)
                         TextButton(onClick = onReviewClick,
-                            modifier = Modifier.heightIn(min = 48.dp)) { Text("Open Activity") }
+                            modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.rpt_activity)) }
                     }
                 }
             }
@@ -130,17 +145,7 @@ fun ReportsInsightsScreen(
                 hasReviewCandidates = broad.isNotEmpty(),
                 onReviewCategories = { reviewType = ReportReviewType.BROAD }) }
             item {
-                ReportsCategoryCard(current.spending, expandedCategories,
-                    toggleExpanded = { expandedCategories = !expandedCategories },
-                    onReviewBroad = { reviewType = ReportReviewType.BROAD },
-                    broadCount = broad.size)
-            }
-            item {
-                ReportsReviewActions(
-                    uncategorized.size,
-                    onLargest = { reviewType = ReportReviewType.LARGEST },
-                    onUncategorized = { reviewType = ReportReviewType.UNCATEGORIZED }
-                )
+                CategoryEntry(current.topCategory) { expandedCategories = true }
             }
             if (period == ReportPeriod.YEAR) {
                 item { SharedAccountingReportCard(current.annualAccounting) }
@@ -158,21 +163,20 @@ fun ReportsInsightsScreen(
 }
 
 @Composable
-private fun ReportsPageTitle(onBack: () -> Unit) {
+private fun ReportsPageTitle(categories: Boolean, onBack: () -> Unit) {
     Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
         Text(
-            "Reports & insights",
+            if (categories) stringResource(R.string.rpt_categories) else stringResource(R.string.rpt_title),
             modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1
+            fontWeight = FontWeight.Bold
         )
         IconButton(
             onClick = onBack,
             modifier = Modifier.align(Alignment.CenterStart).size(48.dp)
         ) {
-            Icon(Icons.Rounded.ChevronLeft, contentDescription = "Back",
+            Icon(Icons.Rounded.ChevronLeft, contentDescription = stringResource(R.string.rpt_back),
                 modifier = Modifier.size(28.dp))
         }
     }
@@ -205,7 +209,7 @@ private fun ReportsPeriodSelector(
             Icon(Icons.Rounded.CalendarMonth, contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(24.dp))
-            Text(label ?: "Choose reporting period",
+            Text(label ?: stringResource(R.string.rpt_period),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurface)
             Icon(Icons.Rounded.ExpandMore, contentDescription = null,
@@ -215,9 +219,10 @@ private fun ReportsPeriodSelector(
             ReportPeriod.entries.forEachIndexed { index, candidate ->
                 SegmentedButton(
                     selected = candidate == selected,
+                    icon = {},
                     onClick = { onPeriod(candidate) },
                     shape = SegmentedButtonDefaults.itemShape(index, ReportPeriod.entries.size),
-                    label = { Text(candidate.label, maxLines = 2) },
+                    label = { Text(candidate.label) },
                     modifier = Modifier.heightIn(min = 48.dp)
                 )
             }
@@ -235,19 +240,14 @@ private fun ReportsTopMetrics(data: ReportsInsightData, openActivity: () -> Unit
         androidx.compose.ui.platform.LocalConfiguration.current
     )[0] ?: Locale.ENGLISH
     val dates = SimpleDateFormat("d MMM yyyy, HH:mm", locale)
-    PesaCard {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Total including fees", style = MaterialTheme.typography.titleSmall)
-            Text(data.totalWithFees?.let(::formatKesAmount) ?: "Unavailable",
-                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            ReportAmount("Expenses", summary.spentMinor)
-            ReportAmount("Fees", summary.feesMinor)
-            HorizontalDivider()
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ReportHero(data)
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val label = previous?.let { spendingChangeLabel(data.currentSpent, it) }
             val comparison = when {
-                previous == null -> "No matching date in the previous period."
-                label == null -> "No previous expenses to compare."
-                previous == data.currentSpent -> "Expenses unchanged"
+                previous == null -> stringResource(R.string.rpt_no_previous)
+                label == null -> stringResource(R.string.rpt_no_compare)
+                previous == data.currentSpent -> stringResource(R.string.rpt_unchanged)
                 else -> "Expenses " + label
             }
             Text(comparison, style = MaterialTheme.typography.titleSmall)
@@ -262,7 +262,7 @@ private fun ReportsTopMetrics(data: ReportsInsightData, openActivity: () -> Unit
                     style = MaterialTheme.typography.bodySmall)
             }
             TextButton(onClick = { expanded = !expanded }) {
-                Text(if (expanded) "Hide breakdown" else "Reconcile totals")
+                Text(if (expanded) stringResource(R.string.rpt_hide) else stringResource(R.string.rpt_reconcile))
                 Icon(if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
             }
             if (expanded) {
@@ -271,7 +271,7 @@ private fun ReportsTopMetrics(data: ReportsInsightData, openActivity: () -> Unit
                 Text(report.explanation, style = MaterialTheme.typography.bodySmall)
                 Text("Items needing review · " + summary.needsReviewCount)
                 Text("Possible duplicate pairs · " + report.duplicatePairs)
-                TextButton(onClick = openActivity) { Text("Open Activity") }
+                TextButton(onClick = openActivity) { Text(stringResource(R.string.rpt_activity)) }
             }
         }
     }
@@ -299,18 +299,18 @@ private fun ReportsTrendCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconBubble(Icons.Rounded.ShowChart)
                 Column(Modifier.padding(start = 12.dp)) {
-                    Text("Spending trend", style = MaterialTheme.typography.titleMedium,
+                    Text(stringResource(R.string.rpt_trend), style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold)
                     Text(when (period) {
-                        ReportPeriod.WEEK -> "Daily spending this week"
-                        ReportPeriod.YEAR -> "Monthly spending this year"
-                        else -> "Last 6 months"
+                        ReportPeriod.WEEK -> stringResource(R.string.rpt_daily)
+                        ReportPeriod.YEAR -> stringResource(R.string.rpt_monthly)
+                        else -> stringResource(R.string.rpt_months)
                     }, style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             if (values.isEmpty() || values.all { it.spentMinor == 0L }) {
-                Text("No recorded spending to chart yet.",
+                Text(stringResource(R.string.rpt_no_chart),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
@@ -345,7 +345,7 @@ private fun ReportsTrendCard(
                         }
                         TextButton(onClick = onReviewCategories,
                             modifier = Modifier.heightIn(min = 48.dp)) {
-                            Text("Review categories")
+                            Text(stringResource(R.string.rpt_review_categories))
                             Icon(Icons.Rounded.ChevronRight, contentDescription = null)
                         }
                     }
@@ -444,78 +444,6 @@ internal fun reportsTrendAxisLabel(
     else -> String.format(locale, "%.0f", kes)
 }
 
-@Composable
-private fun ReportsCategoryCard(
-    spending: List<Pair<String, Long>>,
-    expanded: Boolean,
-    toggleExpanded: () -> Unit,
-    onReviewBroad: () -> Unit,
-    broadCount: Int
-) {
-    var showHelp by remember { mutableStateOf(false) }
-    PesaCard {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconBubble(Icons.Rounded.Category)
-                Text("Spending by category", Modifier.padding(start = 12.dp),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold)
-            }
-            if (spending.isEmpty()) {
-                Text("No categorized spending for this period.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } else {
-                val total = spending.fold(java.math.BigDecimal.ZERO) { sum, entry ->
-                    sum.add(java.math.BigDecimal.valueOf(entry.second))
-                }.max(java.math.BigDecimal.ONE)
-                spending.take(if (expanded) spending.size else 4).forEach { (label, minor) ->
-                    val ratio = java.math.BigDecimal.valueOf(minor)
-                        .divide(total, 6, java.math.RoundingMode.HALF_UP).toFloat().coerceIn(0f, 1f)
-                    ReportsCategoryBar(label, minor, ratio)
-                }
-                if (spending.size > 4) TextButton(onClick = toggleExpanded,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Text(if (expanded) "Show top 4" else "See all ${spending.size} categories")
-                }
-            }
-            TextButton(onClick = { showHelp = !showHelp }, modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(if (showHelp) "Hide category explanation" else "About categories")
-                Icon(Icons.Rounded.Info, contentDescription = null,
-                    modifier = Modifier.padding(start = 8.dp))
-            }
-            if (showHelp) Text("Other is a broad spending label. Uncategorized means no " +
-                "category was assigned. Both are included in the relevant totals; " +
-                "choosing a category changes the label, never the transaction amount.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (showHelp && broadCount > 0) TextButton(onClick = onReviewBroad,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                Text("Review Other / Uncategorized entries ($broadCount)")
-            }
-        }
-    }
-}
-
-@Composable
-private fun ReportsCategoryBar(label: String, amountMinor: Long, ratio: Float) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, Modifier.weight(1f), maxLines = 2,
-                overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
-            Column(horizontalAlignment = Alignment.End) {
-                Text(formatKesAmount(amountMinor), style = MaterialTheme.typography.labelLarge)
-                Text(if (amountMinor > 0 && ratio < .01f) "<1%" else "${(ratio * 100).toInt()}%", style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-        LinearProgressIndicator(
-            progress = { ratio }, modifier = Modifier.fillMaxWidth().height(8.dp),
-            color = MaterialTheme.colorScheme.primary,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant
-        )
-    }
-}
-
 private enum class ReportReviewType { LARGEST, UNCATEGORIZED, BROAD }
 
 @Composable
@@ -525,12 +453,12 @@ private fun ReportsReviewActions(
     onUncategorized: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Review transactions", style = MaterialTheme.typography.titleMedium,
+        Text(stringResource(R.string.rpt_transactions), style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ReportsReviewTile("Largest expenses", Icons.Rounded.BarChart,
+            ReportsReviewTile(stringResource(R.string.rpt_largest_entries), Icons.Rounded.BarChart,
                 Modifier.weight(1f), onLargest)
-            ReportsReviewTile("Uncategorized", Icons.Rounded.Label,
+            ReportsReviewTile(stringResource(R.string.rpt_uncategorized), Icons.Rounded.Label,
                 Modifier.weight(1f), onUncategorized, uncategorizedCount)
         }
     }
@@ -567,8 +495,8 @@ private fun ReportsPaycheckEntry(onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically) {
             IconBubble(Icons.Rounded.ReceiptLong)
             Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text("Paycheck analysis", style = MaterialTheme.typography.titleMedium)
-                Text("Salary, deductions & net pay",
+                Text(stringResource(R.string.rpt_paycheck), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.rpt_salary),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -587,9 +515,9 @@ private fun ReportExpenseReviewSheet(
     onTransactionClick: (Long) -> Unit
 ) {
     val title = when (type) {
-        ReportReviewType.LARGEST -> "Largest expenses"
-        ReportReviewType.UNCATEGORIZED -> "Uncategorized expenses"
-        ReportReviewType.BROAD -> "Other / Uncategorized expenses"
+        ReportReviewType.LARGEST -> stringResource(R.string.rpt_largest_entries)
+        ReportReviewType.UNCATEGORIZED -> stringResource(R.string.rpt_uncategorized_entries)
+        ReportReviewType.BROAD -> stringResource(R.string.rpt_broad)
     }
     ModalBottomSheet(onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
@@ -599,14 +527,14 @@ private fun ReportExpenseReviewSheet(
             Text(periodLabel, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Text(if (type == ReportReviewType.LARGEST)
-                "Highest recorded expense entries. Fees, refunds and split payments are not included here."
-            else "Open any transaction to choose a category. The amount will not change.",
+                stringResource(R.string.rpt_limits)
+            else stringResource(R.string.rpt_explain),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (rows.isEmpty()) {
                 Text(if (type == ReportReviewType.LARGEST)
-                    "No eligible recorded expenses in this period."
-                else "All eligible recorded expenses already have a category.",
+                    stringResource(R.string.rpt_no_entries)
+                else stringResource(R.string.rpt_all_sorted),
                     style = MaterialTheme.typography.bodyMedium)
             } else {
                 LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -616,7 +544,7 @@ private fun ReportExpenseReviewSheet(
                                 verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(entry.counterparty?.takeIf { it.isNotBlank() }
-                                        ?: "Expense without a name", maxLines = 2,
+                                        ?: stringResource(R.string.rpt_unnamed), maxLines = 2,
                                         style = MaterialTheme.typography.bodyMedium)
                                     Text(entry.category.replace('_', ' '),
                                         style = MaterialTheme.typography.labelSmall,
