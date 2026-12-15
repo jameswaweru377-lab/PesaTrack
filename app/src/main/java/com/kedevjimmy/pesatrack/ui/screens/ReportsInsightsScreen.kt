@@ -52,6 +52,7 @@ fun ReportsInsightsScreen(
     onTransactionClick: (Long) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val errorMessage = stringResource(R.string.rpt_error)
     val revision by LedgerUpdateBus.state.collectAsState()
     var period by remember { mutableStateOf(ReportPeriod.MONTH) }
     var selectedEpochMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
@@ -76,7 +77,7 @@ fun ReportsInsightsScreen(
             throw cancelled
         } catch (failure: Exception) {
             android.util.Log.e("PesaTrackReports", "Could not load reports")
-            loadError = context.getString(R.string.rpt_error)
+            loadError = errorMessage
         }
     }
 
