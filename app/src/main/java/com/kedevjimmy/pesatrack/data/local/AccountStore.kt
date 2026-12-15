@@ -230,6 +230,9 @@ class AccountStore private constructor(context: Context) {
         @Volatile
         private var instance: AccountStore? = null
 
+        // Match the lifetime of the test database, including tests sharing a sandbox.
+        internal fun resetForTests() { synchronized(this) { instance = null } }
+
         fun get(context: Context): AccountStore =
             instance ?: synchronized(this) {
                 instance ?: AccountStore(context.applicationContext).also { instance = it }

@@ -1794,6 +1794,7 @@ internal class PesaTrackDatabase(context: Context) : SQLiteOpenHelper(
             // A cached store must not reopen the retired helper while another
             // connection holds a migration/restore transaction in a test.
             TransactionStore.resetForTests()
+            AccountStore.resetForTests()
         }
 
         private const val DATABASE_NAME = "pesatrack.db"
