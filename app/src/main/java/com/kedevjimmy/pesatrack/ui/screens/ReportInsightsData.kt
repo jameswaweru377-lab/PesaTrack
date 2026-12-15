@@ -8,7 +8,8 @@ import com.kedevjimmy.pesatrack.data.local.EverydayMoneyStore
 import com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore
 import com.kedevjimmy.pesatrack.data.local.StatementMatchDecisionStore
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
-import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
+import com.kedevjimmy.pesatrack.data.local.CanonicalStoreLock
+import com.kedevjimmy.pesatrack.data.local.isLivingExpense
 import com.kedevjimmy.pesatrack.domain.statements.SharedAccountingReportScopePolicy
 import com.kedevjimmy.pesatrack.domain.statements.SharedAccountingViewPolicy
 import java.math.BigDecimal
@@ -18,17 +19,18 @@ import java.util.Calendar
 internal data class ReportsInsightData(
     val range: ReportPeriodRange,
     val current: ActivityLedgerSnapshot,
-    val previous: ActivityLedgerSnapshot,
+    val previous: ActivityLedgerSnapshot?,
+    val comparisonWindow: ReportComparisonWindow,
     val spending: List<Pair<String, Long>>,
     val reviewCandidates: List<ReportReviewCandidate>,
     val trend: List<ReportTrendValue>,
     val annualAccounting: SharedAccountingViewPolicy.View?
 ) {
     val currentSpent: Long get() = current.summary.spentMinor
-    val spendingChange: Int? get() = reportSpendingChangePercent(currentSpent, previous.summary.spentMinor)
+    val totalWithFees: Long? get() = RecordedOutflowPolicy.available(currentSpent, current.summary.feesMinor)
     val topCategory: Pair<String, Long>? get() = spending.firstOrNull()
-    val pdfContent: ReportPdfContent get() = buildReportPdfContent(
-        range.label, current.summary, spending, trend, reviewCandidates
+    val pdfContent: ReportPdfContent = buildReportPdfContent(
+        range.label, current.summary, spending, trend, reviewCandidates, current.possibleDuplicates.size
     )
 }
 
@@ -41,14 +43,30 @@ internal fun reportSpendingChangePercent(current: Long, previous: Long): Int? {
         BigDecimal.valueOf(Int.MAX_VALUE.toLong())).toInt()
 }
 
+internal fun spendingChangeLabel(current: Long, previous: Long): String? {
+    if (previous <= 0L) return null
+    if (current == previous) return "Same"
+    val magnitude = BigDecimal.valueOf(current).subtract(BigDecimal.valueOf(previous)).abs()
+        .multiply(BigDecimal.valueOf(100)).divide(BigDecimal.valueOf(previous), 0, RoundingMode.DOWN)
+    val amount = if (magnitude.signum() == 0) "<1" else magnitude.toPlainString()
+    return amount + if (current < previous) "% lower" else "% higher"
+}
+
 /** Existing Activity projection and categorization are read-only sources of truth. */
 internal class ReportsInsightsReader(private val context: Context) {
-    fun load(period: ReportPeriod, selectedEpochMs: Long): ReportsInsightData {
+    fun load(period: ReportPeriod, selectedEpochMs: Long): ReportsInsightData =
+        synchronized(CanonicalStoreLock.monitor) { readPeriod(period, selectedEpochMs) }
+
+    private fun readPeriod(period: ReportPeriod, selectedEpochMs: Long): ReportsInsightData {
         val now = System.currentTimeMillis()
         val range = reportPeriodRange(period, selectedEpochMs)
         val store = TransactionStore.get(context)
-        val current = store.activitySnapshotBetween(range.startEpochMs, range.endExclusiveEpochMs, now)
-        val previous = store.activitySnapshotBetween(range.previousStartEpochMs, range.startEpochMs, now)
+        val window = reportComparisonWindow(period, range, now)
+        require(window.endExclusive > range.startEpochMs) { "Future period" }
+        fun snapshot(start: Long, end: Long) =
+            store.activitySnapshotBetween(start, end, now, performMaintenance = false)
+        val current = snapshot(range.startEpochMs, window.endExclusive)
+        val previous = window.priorEndExclusive?.let { snapshot(range.previousStartEpochMs, it) }
         val categoryStore = CategoryStore.get(context)
         val allocations = EverydayMoneyStore(context).allAllocations()
         val shares = PersonalReceivableStore(context).linkedShares()
@@ -69,16 +87,23 @@ internal class ReportsInsightsReader(private val context: Context) {
                 counterparty = row.counterparty,
                 amountMinor = Math.subtractExact(row.amountMinor, shares[row.id]?.lentMinor ?: 0L),
                 category = categoryStore.canonicalId(row.category),
-                isExpense = row.direction == MoneyDirection.EXPENSE.name,
+                isExpense = row.isLivingExpense(),
                 isRefund = row.relationType == TransactionStore.RELATION_REFUND,
                 hasAllocations = allocations[row.id].orEmpty().isNotEmpty()
             )
         }
-        val trend = reportTrendBuckets(period, selectedEpochMs).map { bucket ->
-            ReportTrendValue(bucket.label,
-                store.activitySnapshotBetween(bucket.startEpochMs, bucket.endExclusiveEpochMs, now)
-                    .summary.spentMinor)
-        }
+        val trend = reportTrendBuckets(period, selectedEpochMs)
+            .filter { it.startEpochMs < window.endExclusive }
+            .map { bucket ->
+                val end = minOf(bucket.endExclusiveEpochMs, window.endExclusive)
+                val ledger = when {
+                    bucket.startEpochMs == range.startEpochMs && end == window.endExclusive -> current
+                    bucket.startEpochMs == range.previousStartEpochMs &&
+                        end == window.priorEndExclusive && previous != null -> previous
+                    else -> snapshot(bucket.startEpochMs, end)
+                }
+                ReportTrendValue(bucket.label, ledger.summary.spentMinor)
+            }
         val annualAccounting = if (period == ReportPeriod.YEAR) {
             val year = Calendar.getInstance().apply { timeInMillis = selectedEpochMs }.get(Calendar.YEAR)
             try {
@@ -92,6 +117,6 @@ internal class ReportsInsightsReader(private val context: Context) {
                 null
             }
         } else null
-        return ReportsInsightData(range, current, previous, spending, candidates, trend, annualAccounting)
+        return ReportsInsightData(range, current, previous, window, spending, candidates, trend, annualAccounting)
     }
 }

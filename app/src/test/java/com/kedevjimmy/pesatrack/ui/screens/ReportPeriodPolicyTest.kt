@@ -46,6 +46,33 @@ class ReportPeriodPolicyTest {
         assertEquals("1.50M", reportsTrendAxisLabel(1_500_000.0, Locale.US))
     }
 
+    @Test fun partialMonthUsesTheSameLocalTimeAndClosedMonthsStayWhole() {
+        val now = epoch(2026, 12, 15) + 9 * 3600000L
+        val current = reportPeriodRange(ReportPeriod.MONTH, now, zone)
+        val window = reportComparisonWindow(ReportPeriod.MONTH, current, now, zone)
+        assertEquals(now + 1, window.endExclusive)
+        assertEquals(epoch(2026, 11, 15) + 9 * 3600000L + 1, window.priorEndExclusive)
+        val closed = reportPeriodRange(ReportPeriod.MONTH, epoch(2026, 11, 1), zone)
+        assertEquals(closed.startEpochMs, reportComparisonWindow(ReportPeriod.MONTH, closed, now, zone).priorEndExclusive)
+    }
+
+    @Test fun noFalseBaselineForShortMonthFutureOrLeapDay() {
+        for (date in listOf(epoch(2026, 3, 31), epoch(2024, 2, 29))) {
+            val period = if (date == epoch(2024, 2, 29)) ReportPeriod.YEAR else ReportPeriod.MONTH
+            val range = reportPeriodRange(period, date, zone)
+            assertNull(reportComparisonWindow(period, range, date, zone).priorEndExclusive)
+        }
+        val future = reportPeriodRange(ReportPeriod.MONTH, epoch(2027, 1, 1), zone)
+        assertNull(reportComparisonWindow(ReportPeriod.MONTH, future, epoch(2026, 12, 1), zone).priorEndExclusive)
+    }
+
+    @Test fun fractionalChangesKeepDirection() {
+        assertEquals("<1% higher", spendingChangeLabel(10001, 10000))
+        assertEquals("<1% lower", spendingChangeLabel(9999, 10000))
+        assertEquals("Same", spendingChangeLabel(10000, 10000))
+        assertNull(spendingChangeLabel(50, 0))
+    }
+
     private fun epoch(year: Int, month: Int, day: Int): Long = Calendar.getInstance(zone).apply {
         clear()
         set(year, month - 1, day)

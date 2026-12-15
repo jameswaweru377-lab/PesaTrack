@@ -109,3 +109,34 @@ internal fun reportTrendBuckets(
         ReportTrendBucket(start.timeInMillis, end.timeInMillis, formatter.format(start.time))
     }
 }
+
+internal data class ReportComparisonWindow(
+    val endExclusive: Long,
+    val priorEndExclusive: Long?,
+    val partial: Boolean
+)
+
+/** Compare closed periods in full. For active periods match the local date and clock.
+ * If the previous calendar has no such day, suppress the comparison instead of clamping.
+ */
+internal fun reportComparisonWindow(
+    period: ReportPeriod,
+    range: ReportPeriodRange,
+    now: Long,
+    zone: TimeZone = TimeZone.getDefault()
+): ReportComparisonWindow {
+    if (now >= range.endExclusiveEpochMs) {
+        return ReportComparisonWindow(range.endExclusiveEpochMs, range.startEpochMs, false)
+    }
+    if (now < range.startEpochMs) return ReportComparisonWindow(range.startEpochMs, null, false)
+    val current = Calendar.getInstance(zone).apply { timeInMillis = now }
+    val prior = (current.clone() as Calendar).apply { addWindow(period, forward = false) }
+    val validDay = period == ReportPeriod.WEEK ||
+        current.get(Calendar.DAY_OF_MONTH) == prior.get(Calendar.DAY_OF_MONTH)
+    val validClock = current.get(Calendar.HOUR_OF_DAY) == prior.get(Calendar.HOUR_OF_DAY) &&
+        current.get(Calendar.MINUTE) == prior.get(Calendar.MINUTE)
+    val end = prior.timeInMillis.takeIf {
+        validDay && validClock && it in range.previousStartEpochMs until range.startEpochMs
+    }?.plus(1L)
+    return ReportComparisonWindow(now + 1L, end, true)
+}

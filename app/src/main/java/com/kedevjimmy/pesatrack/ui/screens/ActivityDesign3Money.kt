@@ -3,6 +3,7 @@ package com.kedevjimmy.pesatrack.ui.screens
 import com.kedevjimmy.pesatrack.data.local.ActivityLedgerSnapshot
 import com.kedevjimmy.pesatrack.data.local.IncomeRecognitionProjection
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
+import com.kedevjimmy.pesatrack.data.local.isConfirmedPurchase
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
@@ -29,8 +30,7 @@ internal fun activityTrustedIncomeIds(snapshot: ActivityLedgerSnapshot): Set<Lon
 
 /** A broker transfer or investment label alone is not a confirmed purchase. */
 internal fun isActivityConfirmedInvestmentBuy(item: StoredTransaction): Boolean =
-    item.direction == MoneyDirection.EXPENSE.name &&
-        item.relationType == TransactionStore.RELATION_INVESTMENT_BUY
+    item.isConfirmedPurchase()
 
 /**
  * Investment purchases and ordinary account moves are distinct cards; a
@@ -39,8 +39,6 @@ internal fun isActivityConfirmedInvestmentBuy(item: StoredTransaction): Boolean 
 internal fun activityDesign3Totals(snapshot: ActivityLedgerSnapshot): ActivityDesign3Totals {
     val trusted = snapshot.trustedTransactions
     val invested = CheckedMoney.orNull {
-        // The confirmed investment-buy action is stored as EXPENSE in the
-        // canonical ledger. This card reclassifies its presentation only.
         trusted.filter(::isActivityConfirmedInvestmentBuy).checkedMoneySumOf { it.amountMinor }
     }
     val transfers = CheckedMoney.orNull {
@@ -54,11 +52,7 @@ internal fun activityDesign3Totals(snapshot: ActivityLedgerSnapshot): ActivityDe
     }
     return ActivityDesign3Totals(
         incomeMinor = snapshot.summary.incomeMinor,
-        expensesMinor = invested?.let {
-            CheckedMoney.orNull {
-                CheckedMoney.subtract(snapshot.summary.spentMinor, it)
-            }?.takeIf { remainder -> remainder >= 0L }
-        },
+        expensesMinor = snapshot.summary.spentMinor,
         transfersMinor = transfers,
         investedMinor = invested
     )
@@ -66,7 +60,7 @@ internal fun activityDesign3Totals(snapshot: ActivityLedgerSnapshot): ActivityDe
 
 /**
  * Net *recorded* movement for one date, using the ledger's trusted cash rows.
- * Owned transfers and investment reallocations are neutral; refunds are cash
+ * Owned transfers are neutral. Purchases affect cash, and refunds are cash
  * coming back. Fee amounts attached to recorded rows remain outflows.
  * Separately journalled debt fees are not allocated to a date by this view.
  */

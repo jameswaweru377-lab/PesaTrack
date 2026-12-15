@@ -96,9 +96,9 @@ private class ReportPdfPageWriter(
         heading("Overview")
         val blocks = listOf(
             "Money in" to content.incomeMinor,
-            "Money spent" to content.spentMinor,
+            "Expenses" to content.spentMinor,
             "Fees (separate)" to content.feesMinor,
-            "Own-account transfers" to content.transferMinor
+            "Transfers" to content.transferMinor
         )
         blocks.forEachIndexed { i, (name, amount) ->
             val x = margin + (i % 2) * 261f
@@ -108,6 +108,11 @@ private class ReportPdfPageWriter(
             fitText(money(amount), x + 13f, top + 51f, 226f, paint(ink, 17f, bold = true))
         }
         y += 173f
+        paragraph("Total including fees · " + (content.totalWithFees?.let(::money) ?: "Unavailable"))
+        heading("Reconcile totals")
+        content.reconciliation.forEach { (label, amount) -> paragraph(label + " · " + money(amount)) }
+        paragraph(content.explanation)
+        if (content.duplicatePairs > 0) paragraph("Possible duplicate pairs · " + content.duplicatePairs)
         if (content.needsReviewCount > 0) {
             paragraph("${content.needsReviewCount} Activity items still need review; this report does not turn uncertain evidence into confirmed spending.")
         }
@@ -151,6 +156,7 @@ private class ReportPdfPageWriter(
 
     fun categories() {
         heading("Where your money went")
+        if (content.categoryDifferenceMinor != 0L) paragraph(content.categoryNote)
         if (content.categories.isEmpty()) {
             paragraph("No categorized spending is available for this period.")
             return

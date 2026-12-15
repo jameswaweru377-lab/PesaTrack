@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.data.local.isLivingExpense
 import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import com.kedevjimmy.pesatrack.domain.model.AccountType
 import androidx.compose.foundation.BorderStroke
@@ -1027,9 +1028,7 @@ fun HomeScreen(
     val selectedSpending = chosenActivity?.summary?.let { summary ->
         RecordedOutflowPolicy.available(summary.spentMinor, summary.feesMinor)
     }
-    val selectedNetFlow = if(selectedMoneyIn != null && selectedSpending != null)
-        CheckedMoney.orNull { CheckedMoney.subtract(selectedMoneyIn,selectedSpending) }
-        else null
+    val selectedNetFlow = chosenActivity?.summary?.netMinor
     val comparablePriorSpending = priorActivity?.summary?.let { summary ->
         RecordedOutflowPolicy.available(summary.spentMinor, summary.feesMinor)
     }
@@ -1041,13 +1040,13 @@ fun HomeScreen(
     val uncategorizedFraction = chosenActivity?.let {
         val all = CheckedMoney.orNull {
             selectedTrusted.filter { row ->
-                row.direction == MoneyDirection.EXPENSE.name &&
+                row.isLivingExpense() &&
                     row.reviewState != ReviewState.NEEDS_REVIEW.name
             }.checkedMoneySumOf { row -> row.amountMinor }
         }
         val unknown = CheckedMoney.orNull {
             selectedTrusted.filter { row ->
-                row.direction == MoneyDirection.EXPENSE.name &&
+                row.isLivingExpense() &&
                     row.reviewState != ReviewState.NEEDS_REVIEW.name &&
                     categoryStore.canonicalId(row.category) in setOf("OTHER","UNCATEGORIZED")
             }.checkedMoneySumOf { row -> row.amountMinor }

@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.data.local.isLivingExpense
 import android.content.Context
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.Canvas
@@ -131,7 +132,7 @@ internal fun profileFinancialSignals(
         it.reviewState != ReviewState.EXCLUDED.name
     }
     val reviewedExpenses = trusted.filter {
-        it.direction == MoneyDirection.EXPENSE.name &&
+        it.isLivingExpense() &&
             it.reviewState != ReviewState.NEEDS_REVIEW.name
     }
     val outflow = RecordedOutflowPolicy.available(

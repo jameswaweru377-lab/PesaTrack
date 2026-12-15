@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_Phase 1 financial accuracy (15 December 2026)_
+
+See [development handover](docs/DEVELOPMENT_HANDOVER.md) and #772 for evidence and next actions. Reports now shows expenses plus fees, with separate reconciliation for cash movement, transfers, investments and unresolved credits. Investment purchases are separated in the common period calculation. Active comparisons use matched cutoffs. Device acceptance remains pending.
+
 _Ivory refinement (14 December 2026, phone acceptance pending)_
 
 Home previews two groups and links to the full list. Home, Accounts, Activity and Plan share balance masking for overview amounts. This is a display choice, not a lock on transaction or detail pages. Accounts lists recorded evidence and excluded estimates in its breakdown. Plan filters by local due date and opens the existing bill editor. Profile uses the verified backup timestamp, current palette and installed version. Money wellness moved to Home. Default Sage uses flat ivory and local vector art. No ledger, permission or backup-format changes.

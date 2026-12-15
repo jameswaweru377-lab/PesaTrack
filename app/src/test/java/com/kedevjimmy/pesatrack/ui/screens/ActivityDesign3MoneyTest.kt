@@ -70,7 +70,9 @@ class ActivityDesign3MoneyTest {
         val debtPrincipal = row(3, "TRANSFER", 700_00, category = "DEBT_LOAN")
         val investmentSale = row(4, "TRANSFER", 500_00,
             category = "INVESTMENT", relation = TransactionStore.RELATION_INVESTMENT_SELL)
-        val snapshot = ledger(listOf(ownedMove, purchasedShares, debtPrincipal, investmentSale))
+        val raw = ledger(listOf(ownedMove, purchasedShares, debtPrincipal, investmentSale))
+        // The shared summary already excludes the purchase. Activity must not subtract it twice.
+        val snapshot = raw.copy(summary = raw.summary.copy(spentMinor = 13_240_00, purchasesMinor = 2_500_00))
 
         val totals = activityDesign3Totals(snapshot)
 

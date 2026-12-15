@@ -35,7 +35,6 @@ import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.text.SimpleDateFormat
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.ceil
 
@@ -123,7 +122,10 @@ fun ReportsInsightsScreen(
                     }
                 }
             }
-            item { ReportsTopMetrics(current, period) }
+            item { ReportsTopMetrics(current, onReviewClick) }
+            if (current.pdfContent.categoryDifferenceMinor != 0L) item {
+                Text(current.pdfContent.categoryNote, style = MaterialTheme.typography.bodySmall)
+            }
             item { ReportsTrendCard(current.trend, period, current.spending,
                 hasReviewCandidates = broad.isNotEmpty(),
                 onReviewCategories = { reviewType = ReportReviewType.BROAD }) }
@@ -224,98 +226,62 @@ private fun ReportsPeriodSelector(
 }
 
 @Composable
-private fun ReportsTopMetrics(data: ReportsInsightData, period: ReportPeriod) {
-    var showCashContext by remember { mutableStateOf(false) }
+private fun ReportsTopMetrics(data: ReportsInsightData, openActivity: () -> Unit) {
+    var expanded by remember(data) { mutableStateOf(false) }
+    val summary = data.current.summary
+    val previous = data.previous?.summary?.spentMinor
+    val window = data.comparisonWindow
+    val dates = SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault())
     PesaCard {
-        Column(Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Money spent", style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold)
-            Text(formatKesAmount(data.currentSpent),
-                style = MaterialTheme.typography.headlineMedium,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold)
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-            val change = data.spendingChange
-            if (change != null) {
-                val colour = when {
-                    change < 0 -> MaterialTheme.colorScheme.secondaryContainer
-                    change > 0 -> MaterialTheme.colorScheme.errorContainer
-                    else -> MaterialTheme.colorScheme.surfaceVariant
-                }
-                val ink = when {
-                    change < 0 -> MaterialTheme.colorScheme.onSecondaryContainer
-                    change > 0 -> MaterialTheme.colorScheme.onErrorContainer
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                }
-                val previous = reportsPreviousPeriodLabel(data, period)
-                val comparison = when {
-                    change < 0 -> "${abs(change.toLong())}% lower than $previous"
-                    change > 0 -> "${abs(change.toLong())}% higher than $previous"
-                    else -> "Same as $previous"
-                }
-                Surface(shape = RoundedCornerShape(PesaDesignTokens.innerRadius),
-                    color = colour) {
-                    Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(when {
-                            change < 0 -> Icons.Rounded.TrendingDown
-                            change > 0 -> Icons.Rounded.TrendingUp
-                            else -> Icons.Rounded.Remove
-                        }, contentDescription = null, tint = ink, modifier = Modifier.size(20.dp))
-                        Text(comparison, style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold, color = ink)
-                    }
-                }
-            } else {
-                Text("No previous spending to compare.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Total including fees", style = MaterialTheme.typography.titleSmall)
+            Text(data.totalWithFees?.let(::formatKesAmount) ?: "Unavailable",
+                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            ReportAmount("Expenses", summary.spentMinor)
+            ReportAmount("Fees", summary.feesMinor)
+            HorizontalDivider()
+            val label = previous?.let { spendingChangeLabel(data.currentSpent, it) }
+            val comparison = when {
+                previous == null -> "No matching date in the previous period."
+                label == null -> "No previous expenses to compare."
+                previous == data.currentSpent -> "Expenses unchanged"
+                else -> "Expenses " + label
             }
-            if (data.range.endExclusiveEpochMs > System.currentTimeMillis()) {
-                Text("This period so far",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(comparison, style = MaterialTheme.typography.titleSmall)
+            val day = SimpleDateFormat("d MMM yyyy", Locale.getDefault())
+            val priorEnd = window.priorEndExclusive
+            if (window.partial) Text("Through " + dates.format(Date(window.endExclusive - 1)),
+                style = MaterialTheme.typography.bodySmall)
+            if (priorEnd != null && previous != null) {
+                val end = (if (window.partial) dates else day).format(Date(priorEnd - 1))
+                Text("Compared with " + day.format(Date(data.range.previousStartEpochMs)) +
+                    " to " + end + " · " + formatKesAmount(previous) + " before fees",
+                    style = MaterialTheme.typography.bodySmall)
             }
-            val fees = data.current.summary.feesMinor
-            if (fees != 0L) {
-                Text("Transaction fees: ${formatKesAmount(fees)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton(onClick = { expanded = !expanded }) {
+                Text(if (expanded) "Hide breakdown" else "Reconcile totals")
+                Icon(if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
             }
-            TextButton(onClick = { showCashContext = !showCashContext },
-                modifier = Modifier.heightIn(min = 48.dp)) {
-                Text(if (showCashContext) "Hide money in & transfers"
-                    else "Money in & transfers")
-                Icon(if (showCashContext) Icons.Rounded.ExpandLess
-                    else Icons.Rounded.ChevronRight, contentDescription = null)
-            }
-        }
-    }
-    if (showCashContext) {
-        PesaCard {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Other recorded cash movements",
-                    style = MaterialTheme.typography.titleSmall)
-                Text("Money in ${formatKesAmount(data.current.summary.incomeMinor)}")
-                Text("Transfers ${formatKesAmount(data.current.summary.transferMinor)}")
-                Text("Transfers between your own accounts are not additional income or spending.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (expanded) {
+                val report = data.pdfContent
+                report.reconciliation.forEach { (name, value) -> ReportAmount(name, value) }
+                Text(report.explanation, style = MaterialTheme.typography.bodySmall)
+                Text("Items needing review · " + summary.needsReviewCount)
+                Text("Possible duplicate pairs · " + report.duplicatePairs)
+                TextButton(onClick = openActivity) { Text("Open Activity") }
             }
         }
     }
 }
 
-private fun reportsPreviousPeriodLabel(data: ReportsInsightData, period: ReportPeriod): String =
-    when (period) {
-        ReportPeriod.MONTH -> SimpleDateFormat("MMMM", Locale.getDefault())
-            .format(Date(data.range.previousStartEpochMs))
-        ReportPeriod.WEEK -> "previous week"
-        ReportPeriod.SIX_MONTHS -> "previous 6 months"
-        ReportPeriod.YEAR -> "last year"
+@Composable
+private fun ReportAmount(label: String, minor: Long) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+        Text(formatKesAmount(minor), style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.SemiBold)
     }
+}
 
 @Composable
 private fun ReportsTrendCard(
@@ -535,7 +501,7 @@ private fun ReportsCategoryBar(label: String, amountMinor: Long, ratio: Float) {
                 overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
             Column(horizontalAlignment = Alignment.End) {
                 Text(formatKesAmount(amountMinor), style = MaterialTheme.typography.labelLarge)
-                Text("${(ratio * 100).toInt()}%", style = MaterialTheme.typography.labelSmall,
+                Text(if (amountMinor > 0 && ratio < .01f) "<1%" else "${(ratio * 100).toInt()}%", style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }

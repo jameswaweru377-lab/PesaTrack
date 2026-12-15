@@ -161,6 +161,10 @@ internal fun BrownActivityMonthlyHero(
             color = p.ink, style = MaterialTheme.typography.titleSmall)
         Text(total?.let(::activityKesLabel) ?: "Unavailable", color = p.ink,
             fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineMedium)
+        if (snapshot.summary.purchasesMinor > 0L) {
+            Text("Investment purchases excluded · " + activityKesLabel(snapshot.summary.purchasesMinor),
+                color = p.muted, style = MaterialTheme.typography.bodySmall)
+        }
         HorizontalDivider(color = p.outline)
         Row {
             BrownActivityMinorMetric("Expenses", totals.expensesMinor, Modifier.weight(1f))
