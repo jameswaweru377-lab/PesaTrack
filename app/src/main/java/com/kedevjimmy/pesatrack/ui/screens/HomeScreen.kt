@@ -54,7 +54,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.kedevjimmy.pesatrack.data.local.CanonicalStoreLock
 import com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore
 import com.kedevjimmy.pesatrack.data.local.ReceivableShare
 import com.kedevjimmy.pesatrack.data.local.AccountStore
@@ -434,36 +433,39 @@ fun HomeScreen(
             val accounts = traceFinancialRead("home.accountList") {
                 accountStore.listAccounts(enabledOnly = true)
             }
-            val balanceSnapshots = traceFinancialRead("home.accountBalances") {
-                PaydaySnapshotStore.get(context).currentAccountSnapshots(
-                    accounts = accounts, nowEpochMs = referenceEpochMs
-                )
-            }
-
-            val activityData = traceFinancialRead("home.activityAndBudgetEvidence") {
-                synchronized(CanonicalStoreLock.monitor) {
-                    val activity = transactionStore.activitySnapshot(nowEpochMs = referenceEpochMs)
-                    val shares = PersonalReceivableStore(context).linkedShares()
-                    val allocations = com.kedevjimmy.pesatrack.data.local
-                        .EverydayMoneyStore(context).allAllocations()
-                    val categoryStore = CategoryStore.get(context)
-                    val spendingByCategory = try {
-                        com.kedevjimmy.pesatrack.data.local
-                            .BudgetSpendingProjection.calculate(
-                                trustedRows = activity.trustedTransactions,
-                                trustedOriginal = transactionStore::trustedRefundOriginal,
-                                canonicalCategoryId = categoryStore::canonicalId,
-                                receivableLent = { shares[it]?.lentMinor ?: 0L },
-                                allocations = { allocations[it].orEmpty() }
-                            )
-                    } catch (_: ArithmeticException) {
-                        null
-                    } catch (_: IllegalStateException) {
-                        null
+            val (balanceSnapshots, activityData) = readHomeLedger(
+                balances = {
+                    traceFinancialRead("home.accountBalances") {
+                        PaydaySnapshotStore.get(context).currentAccountSnapshots(
+                            accounts = accounts, nowEpochMs = referenceEpochMs
+                        )
                     }
-                    Triple(activity, shares, spendingByCategory)
+                },
+                activity = {
+                    traceFinancialRead("home.activityAndBudgetEvidence") {
+                        val activity = transactionStore.activitySnapshot(nowEpochMs = referenceEpochMs)
+                        val shares = PersonalReceivableStore(context).linkedShares()
+                        val allocations = com.kedevjimmy.pesatrack.data.local
+                            .EverydayMoneyStore(context).allAllocations()
+                        val categoryStore = CategoryStore.get(context)
+                        val spendingByCategory = try {
+                            com.kedevjimmy.pesatrack.data.local
+                                .BudgetSpendingProjection.calculate(
+                                    trustedRows = activity.trustedTransactions,
+                                    trustedOriginal = transactionStore::trustedRefundOriginal,
+                                    canonicalCategoryId = categoryStore::canonicalId,
+                                    receivableLent = { shares[it]?.lentMinor ?: 0L },
+                                    allocations = { allocations[it].orEmpty() }
+                                )
+                        } catch (_: ArithmeticException) {
+                            null
+                        } catch (_: IllegalStateException) {
+                            null
+                        }
+                        Triple(activity, shares, spendingByCategory)
+                    }
                 }
-            }
+            )
             val budgets = budgetStore.list()
             HomeCoreState(
                 cycleSnapshot = traceFinancialRead("home.payCycleSnapshot") {
@@ -640,6 +642,10 @@ fun HomeScreen(
                             rebuildCycles =
                                 shouldRebuild
                         )
+                    if (!homeRevisionCurrent(loadedRevision, LedgerUpdateBus.state.value.revision)) {
+                        refreshPending = true
+                        continue
+                    }
                     applyHomeCoreState(core)
 
                     // The primary money picture should appear as soon as the
@@ -682,6 +688,10 @@ fun HomeScreen(
 
                     val supplemental =
                         loadHomeSupplementalState()
+                    if (!homeRevisionCurrent(loadedRevision, LedgerUpdateBus.state.value.revision)) {
+                        refreshPending = true
+                        continue
+                    }
                     applyHomeSupplementalState(
                         supplemental
                     )
