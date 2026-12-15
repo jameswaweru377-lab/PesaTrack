@@ -384,7 +384,8 @@ class TransactionStore private constructor(context: Context) {
                             classification
                                 .planningMonth
                         )
-                    } else {
+                    } else if (!useOwnTransfer) {
+                        // A protected payment must not inherit transfer endpoints on replay.
                         if (
                             existingFingerprint.accountId ==
                                 null &&
@@ -1505,20 +1506,9 @@ class TransactionStore private constructor(context: Context) {
             monthTransactions, possibleDuplicateIds + reversedIds, confirmedOwnedAccountIds
         ) { receivableShares[it]?.repaidMinor ?: 0L }
 
-        val grossSpent = effective
-            .filter { it.direction == MoneyDirection.EXPENSE.name }
-            .checkedMoneySumOf { row ->
-                Math.subtractExact(row.amountMinor, receivableShares[row.id]?.lentMinor ?: 0L)
-            }
-
-        val refunds = effective
-            .filter {
-                it.relationType == RELATION_REFUND &&
-                    refundOriginalIsTrusted(it)
-            }
-            .checkedMoneySumOf { it.amountMinor }
-
-        val spent = maxOf(0L, CheckedMoney.subtract(grossSpent, refunds))
+        val spending = PeriodSpending.from(effective, ::trustedRefundOriginal) {
+            receivableShares[it]?.lentMinor ?: 0L
+        }
 
         val transfers = effective
             .filter {
@@ -1537,10 +1527,10 @@ class TransactionStore private constructor(context: Context) {
             transactions = monthTransactions,
             summary = ActivitySummary(
                 incomeMinor = income,
-                spentMinor = spent,
+                spentMinor = spending.expenses,
                 feesMinor = fees,
                 transferMinor = transfers,
-                netMinor = CheckedMoney.total(cashIncome, refunds, CheckedMoney.negate(cashExpense), CheckedMoney.negate(fees)),
+                netMinor = CheckedMoney.total(cashIncome, spending.cashRefunds, CheckedMoney.negate(cashExpense), CheckedMoney.negate(fees)),
                 needsReviewCount = monthTransactions.count {
                     it.id !in possibleDuplicateIds &&
                         (
@@ -1548,8 +1538,14 @@ class TransactionStore private constructor(context: Context) {
                                 it.cycleCandidateReason != null
                             )
                 },
-                refundMinor = refunds,
-                unresolvedCreditsMinor = unresolvedCredits
+                refundMinor = spending.cashRefunds,
+                unresolvedCreditsMinor = unresolvedCredits,
+                purchasesMinor = spending.purchases,
+                grossExpensesMinor = spending.grossExpenses,
+                expenseRefundsMinor = spending.expenseRefunds,
+                lentMinor = spending.lent,
+                cashReceiptsMinor = cashIncome,
+                cashPaymentsMinor = cashExpense
             ),
             reviewGroups = buildReviewGroups(
                 monthTransactions.filterNot {
@@ -2252,14 +2248,6 @@ class TransactionStore private constructor(context: Context) {
                 true
             )
             .apply()
-    }
-
-    private fun refundOriginalIsTrusted(
-        refund: StoredTransaction
-    ): Boolean {
-        val originalId =
-            refund.relatedTransactionId ?: return false
-        return trustedRefundOriginal(originalId) != null
     }
 
     /** Cross-period refund eligibility uses the same exclusions as the ledger. */

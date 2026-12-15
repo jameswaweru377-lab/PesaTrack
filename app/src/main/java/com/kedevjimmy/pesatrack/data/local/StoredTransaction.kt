@@ -54,7 +54,13 @@ data class ActivitySummary(
     val needsReviewCount: Int,
     val refundMinor: Long = 0L,
     /** Observed incoming credits whose economic origin remains unconfirmed. */
-    val unresolvedCreditsMinor: Long = 0L
+    val unresolvedCreditsMinor: Long = 0L,
+    val purchasesMinor: Long = 0L,
+    val grossExpensesMinor: Long = spentMinor,
+    val expenseRefundsMinor: Long = refundMinor,
+    val lentMinor: Long = 0L,
+    val cashReceiptsMinor: Long = incomeMinor,
+    val cashPaymentsMinor: Long = spentMinor
 )
 
 data class ReviewGroup(

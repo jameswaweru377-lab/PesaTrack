@@ -145,3 +145,7 @@ Found a bug or have an idea? Read [Contributing](CONTRIBUTING.md). For a vulnera
 **Publicly visible does not mean open-source licensed.** PesaTrack's original source code is published for inspection, but no general permission to reuse, modify, redistribute, or commercialize it is granted. See [LICENSE](LICENSE) for the proprietary copyright notice and third-party exceptions.
 
 Copyright © 2026 James Waweru and respective rights holders. All rights reserved.
+
+## Development continuity
+
+See the [seven-phase handover](docs/DEVELOPMENT_HANDOVER.md) and [progress log](https://github.com/jameswaweru377-lab/PesaTrack/issues/772). In Reports, open **Reconcile totals** to review expenses, fees, confirmed income, cash flow, and items awaiting review.

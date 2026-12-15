@@ -141,9 +141,9 @@ private fun ActivityTickerStrip(
                 activityUnclassifiedInMinor(summary)?.let {
                     ActivityTickerMetric("Not yet classified", it, p.muted)
                 }
-                ActivityTickerMetric("Money out", summary?.let(::activityTickerMoneyOut),
+                ActivityTickerMetric("Expenses + fees", summary?.let(::activityTickerMoneyOut),
                     if (isDark) PremiumVisualTokens.darkMoneyOut else PremiumVisualTokens.moneyOut)
-                ActivityTickerMetric("Net", summary?.netMinor, p.ink)
+                ActivityTickerMetric("Cash net", summary?.netMinor, p.ink)
                 // Leave a little runway so Net rests near the centre, not clipped at the edge.
                 Spacer(Modifier.width(netRunway))
             }

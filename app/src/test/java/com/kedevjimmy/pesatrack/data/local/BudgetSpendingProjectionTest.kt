@@ -98,6 +98,35 @@ class BudgetSpendingProjectionTest {
         )
     }
 
+    @Test fun confirmedPurchaseAndItsRefundDoNotChangeLivingExpenses() {
+        val buy = row(1, 50000, 50, "EXPENSE", "INVESTMENT").copy(relationType = TransactionStore.RELATION_INVESTMENT_BUY)
+        val refund = row(2, 10000, 0, "TRANSFER").copy(relationType = TransactionStore.RELATION_REFUND, relatedTransactionId = 1)
+        val labelOnly = row(3, 4000, 0, "EXPENSE", "INVESTMENT")
+        val move = row(4, 15000, 20, "TRANSFER")
+        val rows = listOf(buy, refund, labelOnly, move)
+        val figures = PeriodSpending.from(rows, { buy }, { 0L })
+        assertEquals(4000L, figures.expenses)
+        assertEquals(50000L, figures.purchases)
+        assertEquals(10000L, figures.cashRefunds)
+        assertEquals(0L, figures.expenseRefunds)
+        val buckets = BudgetSpendingProjection.calculate(rows, { buy }, { it })
+        assertEquals(4050L, buckets["INVESTMENT"])
+        assertEquals(20L, buckets["TRANSPORT"])
+    }
+
+    @Test fun crossPeriodRefundAndLentPrincipalNeverReduceInvestmentsOrInventIncome() {
+        val buy = row(1, 10000, 0, "EXPENSE").copy(relationType = TransactionStore.RELATION_INVESTMENT_BUY)
+        val meal = row(2, 3000, 0, "EXPENSE")
+        val refund = row(3, 2500, 0, "TRANSFER").copy(relationType = TransactionStore.RELATION_REFUND, relatedTransactionId = 99)
+        val result = PeriodSpending.from(listOf(buy, meal, refund), { row(99, 2500, 0, "EXPENSE") },
+            { if (it == 2L) 1000L else 0L })
+        assertEquals(0L, result.expenses)
+        assertEquals(2000L, result.grossExpenses)
+        assertEquals(2500L, result.expenseRefunds)
+        assertEquals(10000L, result.purchases)
+        assertEquals(2000L, PeriodSpending.from(listOf(meal, refund), { null }, { 1000L }).expenses)
+    }
+
     private fun row(id: Long, amount: Long, fee: Long, direction: String, category: String = "TRANSPORT") =
         StoredTransaction(
             id = id, transactionCode = "INVENTED$id", fingerprint = "invented$id", type = "SENT_MONEY",

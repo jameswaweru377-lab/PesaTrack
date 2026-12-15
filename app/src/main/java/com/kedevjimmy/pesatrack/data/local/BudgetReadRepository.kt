@@ -1,7 +1,6 @@
 package com.kedevjimmy.pesatrack.data.local
 
 import android.content.Context
-import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 
 /** Category spending derived only from the ledger's canonical eligible rows. */
 object BudgetSpendingProjection {
@@ -20,7 +19,7 @@ object BudgetSpendingProjection {
         trustedRows.forEach { row ->
             if (row.relationType == TransactionStore.RELATION_REFUND) {
                 val original = row.relatedTransactionId?.let(trustedOriginal)
-                if (original != null) {
+                if (original?.isLivingExpense() == true) {
                     val parts = allocations(original.id)
                     if (parts.isEmpty()) {
                         // A refund of a loan-linked payment suspends the loan link
@@ -29,7 +28,7 @@ object BudgetSpendingProjection {
                     }
                     else com.kedevjimmy.pesatrack.domain.everyday.EverydayMoneyPolicy.apportion(row.amountMinor, parts).forEach { add(it.category, Math.negateExact(it.minor)) }
                 }
-            } else if (row.direction == MoneyDirection.EXPENSE.name) {
+            } else if (row.isLivingExpense()) {
                 val parts = allocations(row.id)
                 if (parts.isEmpty()) {
                     val lent = receivableLent(row.id)

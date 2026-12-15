@@ -7,12 +7,12 @@ import com.kedevjimmy.pesatrack.data.local.EverydayMoneyStore
 import com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
-import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
+import com.kedevjimmy.pesatrack.data.local.isLivingExpense
 import java.util.Calendar
 
 /** Same canonical principal-only category projection as Reports; never invent sample totals. */
 internal fun approvedCategorySpendingInsight(context: Context, item: StoredTransaction): String {
-    if (item.direction != MoneyDirection.EXPENSE.name) return "Spending comparisons apply to expense transactions."
+    if (!item.isLivingExpense()) return "Spending comparisons apply to expense transactions."
     val now = System.currentTimeMillis()
     val month = Calendar.getInstance().apply {
         timeInMillis = now
@@ -37,17 +37,14 @@ internal fun approvedCategorySpendingInsight(context: Context, item: StoredTrans
         receivableLent = { shares[it]?.lentMinor ?: 0L },
         allocations = { allocations[it].orEmpty() }
     )[id] ?: 0L
-    val currentEnd = now + 1L
-    val elapsed = currentEnd - month.timeInMillis
-    val previousEnd = minOf(prior.timeInMillis + elapsed, month.timeInMillis)
-    val current = total(month.timeInMillis, currentEnd)
-    val previous = total(prior.timeInMillis, previousEnd)
-    val change = reportSpendingChangePercent(current, previous)
+    val window = reportComparisonWindow(ReportPeriod.MONTH, reportPeriodRange(ReportPeriod.MONTH, now), now)
+    val current = total(month.timeInMillis, window.endExclusive)
+    val previous = window.priorEndExclusive?.let { total(prior.timeInMillis, it) }
     val comparison = when {
-        change == null -> " No spending in the comparable period last month."
-        change == 0 -> " About the same as this point last month."
-        change < 0 -> " ${kotlin.math.abs(change.toLong())}% less than the comparable period last month."
-        else -> " $change% more than the comparable period last month."
+        previous == null -> " No matching date last month."
+        previous == 0L -> " No spending in the comparable period last month."
+        current == previous -> " The same as this point last month."
+        else -> " " + spendingChangeLabel(current, previous) + " than at this point last month."
     }
     return "You've spent ${formatTransactionDetailMoney(current)} on $label this month.$comparison"
 }
