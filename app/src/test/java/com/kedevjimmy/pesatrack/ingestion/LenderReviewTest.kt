@@ -6,7 +6,9 @@ import com.kedevjimmy.pesatrack.data.local.*
 import com.kedevjimmy.pesatrack.data.local.PesaTrackDatabase
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.domain.interpretation.FinancialMessageInterpreter
-import com.kedevjimmy.pesatrack.domain.interpretation.ReceiptEventFact
+import com.kedevjimmy.pesatrack.domain.interpretation.DebtDrawdownEventFact
+import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
+import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -89,6 +91,36 @@ class LenderReviewTest {
     @Test fun branchReceiptAloneIsNeitherSalaryNorAnotherLoan() {
         checkReview("TST45INC01", "TST45INC01 Confirmed. You have received Ksh 890.00 from BRANCH BANK LIMITED " +
             "3000000 on 28/9/26 at 7:30 PM. New M-PESA balance is Ksh 990.00.", 89_000L, 0L)
+    }
+
+    @Test fun replayKeepsConfirmedSavingsChoice() {
+        val body = "TST45SAV01 Confirmed. Ksh 635.00 sent to BRANCH MICROFINANCE BANK LIMITED " +
+            "0712000000 on 28/9/26 at 7:10 PM. New M-PESA balance is Ksh 950.00. Transaction cost, Ksh 7.00."
+        val store = TransactionStore.get(context)
+        assertEquals(1, ingest(body).pendingReviewEvents)
+        val first = requireNotNull(store.findByTransactionCode("TST45SAV01"))
+        store.classifyManually(first.id, TransactionCategory.SAVINGS, MoneyDirection.TRANSFER)
+        assertEquals(0, ingest(body).insertedTransactions)
+        val saved = requireNotNull(store.findByTransactionCode("TST45SAV01"))
+        assertEquals("USER_CLASSIFIED", saved.reviewState)
+        assertEquals("SAVINGS", saved.category)
+        assertEquals("TRANSFER", saved.direction)
+    }
+
+    @Test fun shortBranchDisbursementDoesNotImplyAWalletDepositOrACertainPrincipal() {
+        val result = FinancialMessageInterpreter.interpret(
+            title = "BRANCH", body = "Your loan of KES 3,700 has been disbursed."
+        )
+        val event = result.events.single() as DebtDrawdownEventFact
+        assertEquals("BRANCH_LOAN", event.liability.providerKey)
+        assertEquals(370_000L, event.amountMinor)
+        assertTrue(event.amountIsNetProceeds)
+        assertNull(event.outstandingAfterMinor)
+        assertNull(event.proceedsAccount)
+        val status = FinancialMessageInterpreter.interpret(
+            title = "BRANCH", body = "Your transfer of 3,400 has been processed."
+        )
+        assertTrue(status.events.none { it is DebtDrawdownEventFact })
     }
 
     @Test fun unrelatedNameIsNotALender() {
