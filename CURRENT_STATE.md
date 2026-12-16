@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_15 December 2026 · Phone review #785_
+
+Reports uses the existing expense and fee projection in a skyline header. Category detail preserves the period, reconciliation notes and review actions. The trend retains its original buckets, not a simulated cumulative comparison. PDF and paycheck remain available. Device acceptance pending.
+
 _15 December 2026 · Phone review #780_
 
 Transaction details now checks whether a recipient resolves before offering shared memory. Unresolved, self and account identities retain a one-payment option. Preview is read-only. New learning rules, history repair and undo work are separate. Device acceptance pending.
