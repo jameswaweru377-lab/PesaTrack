@@ -243,4 +243,7 @@
     <string name="w_goal_hint">Check your progress towards a goal</string>
     <string name="w_reminders">Reminders</string>
     <string name="w_reminder_hint">Manage notification preferences</string>
+    <string name="appearance_pick">Choose a color theme</string>
+    <string name="appearance_palette_hint">Choose your accent colors. Dark mode controls the background separately.</string>
+    <string name="appearance_reset">Select Sage &amp; Ivory to return to the original palette.</string>
 </resources>

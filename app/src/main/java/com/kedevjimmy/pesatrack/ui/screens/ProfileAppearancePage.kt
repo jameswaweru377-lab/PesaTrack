@@ -84,10 +84,7 @@ internal fun ProfileAppearancePage(padding: PaddingValues, back: () -> Unit,
                 onThemeModeChange(if (enabled) ThemeMode.DARK else ThemeMode.LIGHT)
             }
         }
-        if (themeMode != ThemeMode.DARK) {
-            item { ProfileSection("Theme colors") }
-            item { LightColorThemePicker() }
-        }
+        item { LightColorThemePicker() }
         item { ProfileSection("Home sections") }
         item { HomeSectionPicker() }
         item { ProfileSection("Reading") }
