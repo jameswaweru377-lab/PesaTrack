@@ -744,7 +744,7 @@ object MessagePackCandidateBridge {
         )
     }
 
-    private fun amountToMinor(
+    internal fun amountToMinor(
         raw: String
     ): Long? =
         runCatching {
