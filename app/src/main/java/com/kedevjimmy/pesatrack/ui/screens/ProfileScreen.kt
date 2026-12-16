@@ -45,7 +45,8 @@ fun ProfileScreen(
     onStatementImportClick: (() -> Unit)? = null,
     onReportsClick: (() -> Unit)? = null,
     onPageChanged: (String) -> Unit = {},
-    initialPage: String = "home"
+    initialPage: String = "home",
+    onWellnessRoute: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences("pesatrack_preferences", 0) }
@@ -58,9 +59,6 @@ fun ProfileScreen(
     var settingsSubpage by rememberSaveable { mutableStateOf(false) }
     var backupOpen by rememberSaveable { mutableStateOf(false) }
     val ledgerRevision by LedgerUpdateBus.state.collectAsState()
-    val financialSignals = remember(context, homeCache, ledgerRevision.revision, page) {
-        profileFinancialSignals(context, homeCache, ledgerRevision.revision)
-    }
 
     LaunchedEffect(page) {
         onPageChanged(page)
@@ -86,6 +84,7 @@ fun ProfileScreen(
             onBack()
         } else {
             page = when (page) {
+                "routine" -> "habits"
                 "privacy" -> privacyReturnPage
                 "access" -> accessReturnPage
                 "archive" -> "privacy"
@@ -121,18 +120,22 @@ fun ProfileScreen(
                 }
             }
         }
-        "habits" -> ProfileMoneyHabitsDetails(
-            padding = scaffoldPadding,
-            back = backFromDirectSection,
-            signals = financialSignals,
-            onAction = { destination ->
-                when (destination) {
-                    "activity" -> (onActivityClick ?: onSettingsClick).invoke()
-                    "accounts", "debts" -> (onAccountsClick ?: onSettingsClick).invoke()
-                    else -> (onPlanClick ?: onGoalsClick ?: onSettingsClick).invoke()
-                }
+        "habits", "routine" -> WellnessPage(
+            scaffoldPadding, { if (page == "routine") page = "habits" else backFromDirectSection() },
+            homeCache, ledgerRevision.revision, page == "routine"
+        ) { destination ->
+            when (destination) {
+                "routine" -> page = "routine"
+                "activity" -> (onActivityClick ?: onSettingsClick).invoke()
+                "accounts" -> (onAccountsClick ?: onSettingsClick).invoke()
+                "reports" -> (onReportsClick ?: onActivityClick ?: onSettingsClick).invoke()
+                "goals" -> (onGoalsClick ?: onSettingsClick).invoke()
+                "salary" -> (onPayCycleClick ?: onSettingsClick).invoke()
+                "home", "bills", "debts", "review", "reminders" ->
+                    onWellnessRoute?.invoke(destination) ?: onBack()
+                else -> (onPlanClick ?: onSettingsClick).invoke()
             }
-        )
+        }
         "security" -> ProfileSecurityPage(
             padding = scaffoldPadding,
             back = backFromDirectSection,

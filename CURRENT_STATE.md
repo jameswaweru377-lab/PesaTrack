@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_15 December 2026 · Phone review #786_
+
+Home opens a Money wellness overview with check coverage, local evidence and separate destinations. Better money habits uses the current review queue and existing notification settings. No attendance tracking, invented streaks or new alarm schedule. Device acceptance pending.
+
 _15 December 2026 · Phone review #785_
 
 Reports uses the existing expense and fee projection in a skyline header. Category detail preserves the period, reconciliation notes and review actions. The trend retains its original buckets, not a simulated cumulative comparison. PDF and paycheck remain available. Device acceptance pending.

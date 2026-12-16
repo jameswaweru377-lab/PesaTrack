@@ -777,6 +777,15 @@ fun PesaTrackApp(
                     onStatementsClick = { navController.navigate("statement-activity") { launchSingleTop = true } },
                     onStatementImportClick = { navController.navigate("statement-import") { launchSingleTop = true } },
                     onReportsClick = { navController.navigate("reports") { launchSingleTop = true } },
+                    onWellnessRoute = { target ->
+                        when (target) {
+                            "home" -> navigateToTab(MainTab.HOME)
+                            "review" -> navController.navigate("activity-attention")
+                            "bills", "debts" -> navController.navigate(target)
+                            "reminders" -> navController.navigate("profile?section=notifications")
+                            else -> Unit
+                        }
+                    },
                     initialPage = initialSection
                 ) }
             }
