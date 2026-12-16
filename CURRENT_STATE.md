@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_15 December 2026 · Phone review #780_
+
+Transaction details now checks whether a recipient resolves before offering shared memory. Unresolved, self and account identities retain a one-payment option. Preview is read-only. New learning rules, history repair and undo work are separate. Device acceptance pending.
+
 _15 December 2026 · Phone review #779_
 
 Home reads balances and Activity together under the existing ingestion monitor. Superseded loads retry before publishing. This covers a race, not every cause of an older balance. Check same-minute observations and missing parser evidence separately. Device acceptance pending.

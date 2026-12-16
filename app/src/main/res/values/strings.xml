@@ -154,4 +154,17 @@
     <string name="planning_waiting">No money estimate until the missing evidence is confirmed.</string>
     <string name="planning_excluded">Excluded:</string>
     <string name="planning_close">Close editor</string>
+    <string name="memory_title">Remember this category?</string>
+    <string name="memory_single">Change this payment only?</string>
+    <string name="memory_only">Only this one</string>
+    <string name="memory_both">Remember in both</string>
+    <string name="memory_saving">Saving…</string>
+    <string name="memory_recipient">%1$s → %2$s</string>
+    <string name="memory_blocked">We could not verify a unique external recipient. You can change this payment without changing other payments or saving a rule.</string>
+    <string name="memory_counts">Possible Activity matches: %1$d\nStatement matches: %2$d</string>
+    <string name="memory_explain">Remember for eligible past and future matches in Activity and Statements. Your manual choices stay separate.</string>
+    <string name="memory_show">How were matches found?</string>
+    <string name="memory_hide">Hide scan details</string>
+    <string name="memory_details">Checked %1$d rows across %2$d PDFs. Found %3$d name matches and %4$d verified receipts. %5$d rows are eligible in current reports.</string>
+    <string name="memory_none">No eligible statement changes. Rows may already have categories or lack a clear recipient.</string>
 </resources>
