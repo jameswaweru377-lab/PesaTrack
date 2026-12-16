@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_15 December 2026 · Phone review #792_
+
+Split bill uses fixed side insets and keyboard padding. Other receivable dialogs retain their original sizing. Device acceptance pending.
+
 _15 December 2026 · Phone review #791_
 
 The same saved palette control stays visible in both display modes. This does not change the saved theme or force a mode switch. Device acceptance pending.
