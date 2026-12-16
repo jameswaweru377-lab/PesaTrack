@@ -264,6 +264,18 @@ class DebtStore private constructor(context: Context) {
     }
     }
 
+    private fun repaymentKey(event: DebtRepaymentEventFact, code: String?, fingerprint: String) =
+        debtEventKey(debtEventPrefix(event.liability, "repayment"), code, fingerprint)
+
+    internal fun alreadyPostedRepayment(
+        event: DebtRepaymentEventFact, code: String?, fingerprint: String
+    ): Boolean = synchronized(CanonicalStoreLock.monitor) {
+        database.readableDatabase.rawQuery(
+            "SELECT 1 FROM debt_events WHERE event_key = ? LIMIT 1",
+            arrayOf(repaymentKey(event, code, fingerprint))
+        ).use { it.moveToFirst() }
+    }
+
     fun recordRepayment(
         event: DebtRepaymentEventFact,
         transactionCode: String?,
@@ -295,17 +307,7 @@ class DebtStore private constructor(context: Context) {
                 }
 
         val insert = insertEvent(
-            eventKey = debtEventKey(
-                prefix =
-                    debtEventPrefix(
-                        reference = event.liability,
-                        suffix = "repayment"
-                    ),
-                transactionCode =
-                    transactionCode,
-                rawMessage =
-                    messageFingerprint
-            ),
+            eventKey = repaymentKey(event, transactionCode, messageFingerprint),
             debtAccountId = identity.id,
             type = DebtEventType.REPAYMENT,
             amountMinor = event.amountMinor,

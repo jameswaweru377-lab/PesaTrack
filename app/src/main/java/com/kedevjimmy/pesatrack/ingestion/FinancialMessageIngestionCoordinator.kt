@@ -95,33 +95,15 @@ class FinancialMessageIngestionCoordinator private constructor(
             FinancialDiagnosticMode.RECORD
     ): FinancialMessageIngestionResult {
         synchronized(CanonicalStoreLock.monitor) {
-        val interpretation =
-            FinancialMessageInterpreter.interpret(
-                title = title,
-                body = body,
-                sourcePackage =
-                    sourcePackage,
-                sourceKind =
-                    sourceKind
-            )
-
+        val interpretation = FinancialMessageInterpreter.interpret(title, body, sourcePackage, sourceKind)
         val occurredAtEpochMs =
             TransactionDateResolver.resolve(
                 occurredAtText =
                     interpretation.occurredAtText,
                 fallbackEpochMs = receivedAtEpochMs
             )
-        val fingerprint =
-            FinancialUnderstandingStore.fingerprint(
-                title = title,
-                body = body
-            )
-        val correlationReferences =
-            interpretation.semanticAssessment
-                ?.references
-                ?.map { it.value }
-                ?.toSet()
-                .orEmpty()
+        val fingerprint = FinancialUnderstandingStore.fingerprint(title, body)
+        val correlationReferences = interpretation.semanticAssessment?.references?.map { it.value }?.toSet().orEmpty()
         val canonicalDb =
             PesaTrackDatabase.get(appContext)
                 .writableDatabase
@@ -148,6 +130,13 @@ class FinancialMessageIngestionCoordinator private constructor(
         }
 
         try {
+        LenderReview.recordIfAmbiguous(
+            appContext, interpretation, body, fingerprint, sourcePackage, sourceKind,
+            receivedAtEpochMs, occurredAtEpochMs, rebuildPayCycles, correlationReferences
+        )?.let { result ->
+            finishCanonicalTransaction(successful = true)
+            return result
+        }
         val investmentWrite =
             interpretation.semanticAssessment
                 ?.investment
