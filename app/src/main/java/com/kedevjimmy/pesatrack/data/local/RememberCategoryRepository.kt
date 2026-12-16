@@ -18,7 +18,8 @@ class RememberCategoryRepository(context: Context) {
         val scannedStatementPdfs: Int = 0,
         val statementIdentityMatches: Int = 0,
         val statementReceiptMatches: Int = 0,
-        val reportStatementMatches: Int = 0
+        val reportStatementMatches: Int = 0,
+        val recipientResolved: Boolean = false
     ) {
         val total: Int get() = activity + statements
     }
@@ -36,7 +37,8 @@ class RememberCategoryRepository(context: Context) {
                 scannedStatementPdfs = report.documents,
                 statementIdentityMatches = report.namedMatches,
                 statementReceiptMatches = report.receiptMatches,
-                reportStatementMatches = report.eligibleInReports
+                reportStatementMatches = report.eligibleInReports,
+                recipientResolved = learning.canResolveRecipient(source)
             )
         }
 

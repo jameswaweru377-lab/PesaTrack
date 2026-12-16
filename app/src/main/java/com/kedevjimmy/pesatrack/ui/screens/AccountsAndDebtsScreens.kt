@@ -345,7 +345,10 @@ fun AccountsScreen(
             }
         }
         item { Box(Modifier.padding(horizontal = 16.dp)) {
-            ApprovedInvestmentEntry(observedInvestments) { showInvestmentPositions = true }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ApprovedInvestmentEntry(observedInvestments) { showInvestmentPositions = true }
+                AccountsDebtLink(onDebtsClick)
+            }
         } }
         item { Box(Modifier.padding(horizontal = 16.dp)) {
             ApprovedAccountActivity(recentAccountActivity, accountNames, amountsHidden)
