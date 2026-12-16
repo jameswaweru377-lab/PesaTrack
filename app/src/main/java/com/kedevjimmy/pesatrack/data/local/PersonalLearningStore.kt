@@ -27,6 +27,11 @@ class PersonalLearningStore private constructor(
     private val identityGraphStore =
         IdentityGraphStore.get(appContext)
 
+    internal fun canResolveRecipient(source: StoredTransaction): Boolean =
+        com.kedevjimmy.pesatrack.domain.learning.canRememberCategoryFor(
+            identityGraphStore.resolve(source.counterparty, source.counterpartyPhone)?.node?.kind
+        )
+
     fun remember(
         transaction: StoredTransaction,
         categoryId: String,
@@ -56,12 +61,7 @@ class PersonalLearningStore private constructor(
                 phone = transaction.counterpartyPhone
             ) ?: return null
 
-        if (
-            resolution.node.kind ==
-                IdentityNodeKind.SELF ||
-            resolution.node.kind ==
-                IdentityNodeKind.FINANCIAL_ACCOUNT
-        ) {
+        if (!com.kedevjimmy.pesatrack.domain.learning.canRememberCategoryFor(resolution.node.kind)) {
             return null
         }
 
