@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_15 December 2026 · Phone review #779_
+
+Home reads balances and Activity together under the existing ingestion monitor. Superseded loads retry before publishing. This covers a race, not every cause of an older balance. Check same-minute observations and missing parser evidence separately. Device acceptance pending.
+
 _15 December 2026 · Phone review #781_
 
 Plan’s payday and balance prompts open the same editor. Switching prompts keeps the current draft. Input requirements and the save path are unchanged. Device acceptance pending.
