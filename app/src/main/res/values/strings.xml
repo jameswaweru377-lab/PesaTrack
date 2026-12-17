@@ -257,4 +257,11 @@
     <string name="hero_show_balances">Show balances</string>
     <string name="hero_hide_balances">Hide balances</string>
     <string name="hero_breakdown">See breakdown</string>
+
+    <!-- v2 charts -->
+    <string name="home_week_title">Spent this week</string>
+    <string name="home_week_desc">Spending for each of the last seven days</string>
+    <string name="rpt_ring_title">Where it went</string>
+    <string name="rpt_ring_spent">Spent</string>
+    <string name="rpt_ring_other">Other</string>
 </resources>

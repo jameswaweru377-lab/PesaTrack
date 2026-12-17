@@ -41,6 +41,8 @@ import java.util.Locale
 import java.text.SimpleDateFormat
 import kotlin.math.max
 import kotlin.math.ceil
+import kotlin.math.roundToInt
+import androidx.compose.foundation.shape.CircleShape
 
 /** Approved Reports & Insights Design 2; data stays owned by the existing Activity ledger. */
 @Composable
@@ -145,6 +147,9 @@ fun ReportsInsightsScreen(
             item { ReportsTrendCard(current.trend, period, current.spending,
                 hasReviewCandidates = broad.isNotEmpty(),
                 onReviewCategories = { reviewType = ReportReviewType.BROAD }) }
+            if (current.spending.any { it.second > 0L }) item {
+                SpendingRingCard(current.spending, current.currentSpent)
+            }
             item {
                 CategoryEntry(current.topCategory) { expandedCategories = true }
             }
@@ -284,6 +289,49 @@ private fun ReportAmount(label: String, minor: Long) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Text(formatKesAmount(minor), style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** v2 ring: the top categories as arcs, with the period's recorded spending in the centre. */
+@Composable
+private fun SpendingRingCard(spending: List<Pair<String, Long>>, spentMinor: Long) {
+    val other = stringResource(R.string.rpt_ring_other)
+    val slices = remember(spending, other) { ringSlices(spending, other) }
+    if (slices.isEmpty()) return
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    val colors = slices.map { slice ->
+        if (slice.label == other) muted else categoryIconVisual(slice.label).tint
+    }
+    PesaCard {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Text(stringResource(R.string.rpt_ring_title), style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                SpendingRing(slices, colors, 152.dp,
+                    description = slices.joinToString { "${it.label}, ${formatKesAmount(it.amountMinor)}" }
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(R.string.rpt_ring_spent),
+                            style = MaterialTheme.typography.labelSmall, color = muted)
+                        Text(formatKesAmount(spentMinor), style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    slices.forEachIndexed { index, slice ->
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Box(Modifier.size(10.dp).background(colors[index], CircleShape))
+                            Text(slice.label, Modifier.weight(1f), maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.bodySmall)
+                            Text("${(slice.fraction * 100f).roundToInt()}%",
+                                style = MaterialTheme.typography.labelMedium, color = muted)
+                        }
+                    }
+                }
+            }
+        }
     }
 }
 

@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_17 December 2026 · Redesign v2 charts #813_
+
+Home shows a seven-day "Spent this week" strip (recorded expenses per day, today highlighted, hidden with the balance mask). Insights shows the top spending categories as a ring with a legend. Both read the same trusted Activity entries as before; excluded and unresolved-duplicate rows are left out. The Activity spending-curve header is not part of this change.
+
 _17 December 2026 · Redesign v2 category tiles #811_
 
 Activity and Home recent rows show categories as v2 pastel tiles with a near-black icon in both modes. Amount colours, labels and totals are unchanged. Phone verification pending.
