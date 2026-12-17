@@ -30,6 +30,22 @@ class CanonicalIngestionAtomicityTest {
         context.deleteDatabase(DATABASE_NAME)
     }
 
+    @Test fun repeatedMerchantAcknowledgementNeverPostsMoney() {
+        val coordinator = FinancialMessageIngestionCoordinator.get(context)
+        repeat(2) {
+            val result = coordinator.ingest("EQUITY",
+                "Confirmed. Payment of KES 85 to Sample Supplies Till Number 001234 has been received. Ref XZ02345678",
+                null, "TEST_SMS", TEST_RECEIVED_AT_EPOCH_MS)
+            assertEquals(true, result.handledWithoutLedgerMovement)
+            assertEquals(0, result.insertedTransactions)
+        }
+        val db = PesaTrackDatabase.get(context).readableDatabase
+        db.rawQuery("SELECT COUNT(*) FROM transactions", null).use {
+            it.moveToFirst()
+            assertEquals(0, it.getInt(0))
+        }
+    }
+
     @Test
     fun downstreamFinancialEventFailureRollsBackWholeCanonicalMessage() {
         val db =

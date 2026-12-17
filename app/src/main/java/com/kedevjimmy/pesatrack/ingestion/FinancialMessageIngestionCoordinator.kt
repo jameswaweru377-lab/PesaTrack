@@ -94,6 +94,42 @@ class FinancialMessageIngestionCoordinator private constructor(
             FinancialDiagnosticMode =
             FinancialDiagnosticMode.RECORD
     ): FinancialMessageIngestionResult {
+        val partner = PartnerReceipt.parse(title, body)
+        val result = if (partner?.acknowledgement == true) {
+            FinancialMessageIngestionResult(
+                recognized = true, consumesLegacyTransactionParsing = true, changed = false,
+                insertedTransactions = 0, insertedFinancialEvents = 0, pendingReviewEvents = 0,
+                handledWithoutLedgerMovement = true, semanticallyUnderstood = true
+            )
+        } else {
+            ingestMovement(title, body, sourcePackage, sourceKind, receivedAtEpochMs, rebuildPayCycles, diagnosticMode)
+        }
+        if (partner == null) return result
+        // Re-read both trusted originals outside the ledger lock. Neither delivery order
+        // nor a notification alone can create a verified merchant label.
+        val labelled = runCatching {
+            val rows = mutableListOf<PartnerReceipt>()
+            val radius = 30L * 60L * 1000L
+            val complete = SelectiveSmsInboxReader(appContext).scan(
+                selection = "date BETWEEN ? AND ?",
+                selectionArgs = arrayOf((receivedAtEpochMs - radius).toString(), (receivedAtEpochMs + radius).toString()),
+                sortOrder = "date DESC",
+                bodyContainsReference = partner.code
+            ) { row, _ ->
+                PartnerReceipt.parse(row.sender, row.body.orEmpty())?.let { rows.add(it) }
+                true
+            }
+            if (!complete || partner !in rows) return@runCatching false
+            val label = PartnerReceipt.match(rows, partner.minor) ?: return@runCatching false
+            transactionStore.attachPartnerLabel(partner.code, partner.minor, partner.bank, label)
+        }.getOrDefault(false)
+        return if (labelled) result.copy(changed = true) else result
+    }
+
+    private fun ingestMovement(
+        title: String?, body: String, sourcePackage: String?, sourceKind: String,
+        receivedAtEpochMs: Long, rebuildPayCycles: Boolean, diagnosticMode: FinancialDiagnosticMode
+    ): FinancialMessageIngestionResult {
         synchronized(CanonicalStoreLock.monitor) {
         val interpretation = FinancialMessageInterpreter.interpret(title, body, sourcePackage, sourceKind)
         val occurredAtEpochMs =

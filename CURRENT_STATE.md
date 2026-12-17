@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_17 December 2026 · #800_
+
+Treat explicit merchant acknowledgements as non-posting. Attach display evidence only for a unique trusted wallet and bank pair with matching provider, full reference, minor units and till within a 30 minute inbox search. Display depends on #802. Existing conflicts and manual choices stay untouched. Phone verification pending.
+
 _16 December 2026 · Lender evidence #797_
 
 The coordinated import path holds new, ambiguous Branch wallet payments and receipts and the unnamed repayment shape for review. Explicit M-Shwari evidence and known Fuliza events retain their existing paths. Preserve the reported wallet amounts and charges. No estimate of excise duty or link by amount alone. Existing postings are not retroactively repaired. Test duplicate import, manual corrections and wallet balances on device. This is separate from #795, which tests the interpreter.
