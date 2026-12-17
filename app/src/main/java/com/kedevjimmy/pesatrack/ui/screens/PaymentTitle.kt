@@ -12,4 +12,7 @@ internal fun paymentTitle(type: String, name: String?): String? {
     return name.take(marker.range.first).trim().ifBlank { name }
 }
 
-internal fun StoredTransaction.paymentDisplayName(): String? = paymentTitle(type, counterparty)
+internal fun StoredTransaction.paymentDisplayName(): String? =
+    evidenceLabel?.takeIf {
+        evidenceSource == "verified_paybill_receipt" && evidenceConfidence == "HIGH" && it.isNotBlank()
+    } ?: paymentTitle(type, counterparty)
