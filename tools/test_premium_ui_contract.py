@@ -363,5 +363,18 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertGreaterEqual(contrast_ratio(values["card"], "0C0F0E"), 4.5)
 
 
+    def test_v2_charts_are_drawn_from_real_data_and_tokens(self):
+        charts = source(SCREENS / "V2Charts.kt")
+        home = source(SCREENS / "HomeScreen.kt")
+        insights = source(SCREENS / "ReportsInsightsScreen.kt")
+        strings = source(ROOT / "app/src/main/res/values/strings.xml")
+        self.assertNotIn("Color(0x", charts)
+        self.assertIn("bucketByDay(", home)
+        self.assertIn("EXPENSE", home[home.index("bucketByDay("):home.index("bucketByDay(") + 400])
+        self.assertIn("SpendingRingCard(current.spending", insights)
+        for key in ("home_week_title", "rpt_ring_title", "rpt_ring_other"):
+            with self.subTest(key=key):
+                self.assertIn(f'name="{key}"', strings)
+
 if __name__ == "__main__":
     unittest.main()

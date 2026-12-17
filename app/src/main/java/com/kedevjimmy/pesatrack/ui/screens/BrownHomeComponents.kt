@@ -51,6 +51,42 @@ internal fun BrownHomeHero(available: String, onAccounts: () -> Unit, partial: B
         hidden, onToggle, onAccounts)
 }
 
+/** Eight midnight boundaries (device time zone) covering today and the six days before it. */
+internal fun homeWeekDayStarts(nowMs: Long = System.currentTimeMillis()): List<Long> {
+    val cal = Calendar.getInstance().apply {
+        timeInMillis = nowMs
+        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        add(Calendar.DAY_OF_YEAR, -6)
+    }
+    return List(8) { cal.timeInMillis.also { cal.add(Calendar.DAY_OF_YEAR, 1) } }
+}
+
+/** v2 week strip: recorded spending per day for the last seven days, today highlighted. */
+@Composable
+internal fun HomeWeekCard(values: List<Long>, dayStarts: List<Long>, hidden: Boolean,
+    format: (Long) -> String) {
+    val colors = MaterialTheme.colorScheme
+    val locale = LocalConfiguration.current.locales[0]
+    val labels = remember(dayStarts, locale) {
+        val dayFormat = SimpleDateFormat("EEEEE", locale)
+        dayStarts.dropLast(1).map { dayFormat.format(Date(it)) }
+    }
+    val total = values.sum()
+    Surface(shape = MaterialTheme.shapes.large, color = colors.surface) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column {
+                Text(stringResource(R.string.home_week_title), style = MaterialTheme.typography.labelLarge,
+                    color = colors.onSurfaceVariant)
+                Text(if (hidden) "••••••" else format(total),
+                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
+            }
+            WeekBars(values, labels, values.lastIndex,
+                stringResource(R.string.home_week_desc))
+        }
+    }
+}
+
 private data class BrownShortcut(val label: String, val icon: ImageVector)
 
 @Composable

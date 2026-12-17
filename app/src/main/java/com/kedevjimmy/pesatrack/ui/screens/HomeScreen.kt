@@ -1107,6 +1107,19 @@ fun HomeScreen(
             isCurrentMonth = selectedHomeMonthOffset==0
         )
     )
+    val weekDayStarts = remember(activitySnapshot) { homeWeekDayStarts() }
+    val weekValues = remember(activitySnapshot, unresolvedDuplicateSecondIds, weekDayStarts) {
+        bucketByDay(
+            activitySnapshot.trustedTransactions
+                .filter {
+                    it.direction == MoneyDirection.EXPENSE.name &&
+                        it.reviewState != ReviewState.EXCLUDED.name &&
+                        it.id !in unresolvedDuplicateSecondIds
+                }
+                .map { it.occurredAtEpochMs to it.amountMinor },
+            weekDayStarts
+        )
+    }
     val monthTransactions = if (selectedHomeMonthOffset == 0)
         recentCanonicalTransactions.take(4)
     else selectedTrusted.sortedByDescending { it.occurredAtEpochMs }.take(4)
@@ -1317,6 +1330,9 @@ fun HomeScreen(
                 onAccountsClick, currentSpendable.spendablePartial, balancesHidden,
                 onToggle = { balancesHidden = !balancesHidden }
             )
+        }
+        if (weekValues.any { it > 0L }) item(key = "v2-week") {
+            HomeWeekCard(weekValues, weekDayStarts, balancesHidden, ::formatMoney)
         }
         item(key = "brown-shortcuts") {
             BrownHomeShortcuts({ addingEntry = true }, onBudgetClick, onGoalsClick, onReportsClick)
