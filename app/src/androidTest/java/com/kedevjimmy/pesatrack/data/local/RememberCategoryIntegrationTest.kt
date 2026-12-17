@@ -27,6 +27,25 @@ class RememberCategoryIntegrationTest {
             put("account_id", AccountStore.DEFAULT_MPESA_ID); put("relation_type", relation)
         })
     }
+    @Test fun repeatPaymentKeepsExplicitCategoryAcrossAmountsAndPreservesCorrections() {
+        val source = insert(0, "Sample Cafe")
+        val repo = RememberCategoryRepository(context)
+        repo.remember(source, "EATING_OUT")
+        val learning = PersonalLearningStore.get(context)
+        listOf(8500L, 12500L, 17000L).forEachIndexed { i, amount ->
+            val id = insert(i + 1, "SAMPLE\u200BCAFE")
+            db.execSQL("UPDATE transactions SET amount_minor=? WHERE id=?", arrayOf(amount, id))
+            assertEquals(1, learning.applyHighConfidenceTo(store.recentlyInsertedForLearning(1)))
+            val row = requireNotNull(store.getById(id))
+            assertEquals("EATING_OUT", row.category)
+            assertEquals(amount, row.amountMinor)
+            assertNull(row.relationType)
+        }
+        val manual = insert(4, "Sample Cafe", category = "SHOPPING", review = "USER_CLASSIFIED")
+        assertEquals(0, learning.applyHighConfidenceTo(store.recentlyInsertedForLearning(1)))
+        assertEquals("SHOPPING", store.getById(manual)?.category)
+    }
+
     @Test fun rememberInvestmentUpdatesAllMonthsBeyondFiveHundredAndFutureImports() {
         val source = insert(0)
         repeat(505) { insert(it + 1) }

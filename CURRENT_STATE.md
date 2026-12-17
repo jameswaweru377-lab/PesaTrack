@@ -8,6 +8,10 @@ _17 December 2026 · #799_
 
 Show the merchant before the separate ‘for account’ clause on payment rows in Home, Activity and details. Keep stored names, references and categories intact. Phone verification pending.
 
+_17 December 2026 · #801_
+
+Match explicit category memory across ordinary and zero-width word spacing. Do not collapse conflicting masked phone identifiers into a name match. No fuzzy spelling match or automatic debt. The specific phone example remains unverified. Phone verification pending.
+
 _16 December 2026 · Lender evidence #797_
 
 The coordinated import path holds new, ambiguous Branch wallet payments and receipts and the unnamed repayment shape for review. Explicit M-Shwari evidence and known Fuliza events retain their existing paths. Preserve the reported wallet amounts and charges. No estimate of excise duty or link by amount alone. Existing postings are not retroactively repaired. Test duplicate import, manual corrections and wallet balances on device. This is separate from #795, which tests the interpreter.
