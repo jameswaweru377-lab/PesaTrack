@@ -270,6 +270,9 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertIn('SageBalanceCard("Available money"', hero)
         card = source(SCREENS / "SageBalanceCard.kt")
         self.assertIn('if (hidden) "••••••" else amount', card)
+        # v2 hero: one solid card, no decorative photography behind the figure.
+        self.assertNotIn("painterResource(", card)
+        self.assertIn("fun heroColors(dark: Boolean)", card)
         self.assertNotIn("HorizontalPager(", card)
         self.assertNotIn("HorizontalPager(", hero)
         self.assertNotIn("pager.currentPage", hero)
@@ -350,6 +353,14 @@ class PremiumUiContractTest(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertIn(f'name="{key}"', strings)
         self.assertIn("PesaDesignTokens.minimumTouchTarget", nav[nav.index("private fun BrownNavTab("):])
+
+    def test_v2_hero_text_stays_readable_on_its_card(self):
+        tokens = source(THEME / "PremiumVisualTokens.kt")
+        values = dict(re.findall(r"val (\w+) = Color\(0xFF([0-9A-F]{6})\)", tokens))
+        # Dark: near-black on lime. Light: lime and white on near-black (Lime & Night palette).
+        self.assertGreaterEqual(contrast_ratio(values["darkCanvas"], "D4F55B"), 4.5)
+        self.assertGreaterEqual(contrast_ratio("D4F55B", "0C0F0E"), 4.5)
+        self.assertGreaterEqual(contrast_ratio(values["card"], "0C0F0E"), 4.5)
 
 
 if __name__ == "__main__":

@@ -253,4 +253,8 @@
     <string name="nav_accounts">Accounts</string>
     <string name="nav_add">Add a payment or import</string>
     <string name="nav_profile">Profile</string>
+    <!-- v2 balance hero -->
+    <string name="hero_show_balances">Show balances</string>
+    <string name="hero_hide_balances">Hide balances</string>
+    <string name="hero_breakdown">See breakdown</string>
 </resources>

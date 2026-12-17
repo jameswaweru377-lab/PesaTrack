@@ -1,61 +1,77 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import androidx.annotation.DrawableRes
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 
+/** v2 hero colours: lime with near-black text in dark mode, near-black with a lime amount in light mode. */
+internal data class HeroColors(
+    val container: androidx.compose.ui.graphics.Color,
+    val content: androidx.compose.ui.graphics.Color,
+    val amount: androidx.compose.ui.graphics.Color,
+    val chip: androidx.compose.ui.graphics.Color
+)
+
+internal fun heroColors(dark: Boolean): HeroColors = if (dark) HeroColors(
+    container = PremiumVisualTokens.leaf, content = PremiumVisualTokens.darkCanvas,
+    amount = PremiumVisualTokens.darkCanvas, chip = PremiumVisualTokens.darkCanvas.copy(alpha = .09f)
+) else HeroColors(
+    container = PremiumVisualTokens.forestDeep, content = PremiumVisualTokens.card,
+    amount = PremiumVisualTokens.leaf, chip = PremiumVisualTokens.card.copy(alpha = .10f)
+)
+
+/** One ledger-backed figure, large, with its caption and a privacy toggle. */
 @Composable
 internal fun SageBalanceCard(
-    title: String, amount: String, caption: String, @DrawableRes artwork: Int,
+    title: String, amount: String, caption: String,
     hidden: Boolean, onToggle: () -> Unit, onBreakdown: (() -> Unit)? = null
 ) {
-    val deep = PremiumVisualTokens.forestDeep
-    Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
-        color = deep, contentColor = Color.White) {
-        Box(Modifier.fillMaxWidth()) {
-            Box(Modifier.matchParentSize()) {
-                Image(painterResource(artwork), contentDescription = null,
-                    modifier = Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(.48f),
-                    contentScale = ContentScale.Fit, alpha = .58f,
-                    colorFilter = ColorFilter.tint(PremiumVisualTokens.sand, BlendMode.SrcIn))
-                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-                    0f to deep, .51f to deep, 1f to deep.copy(alpha = .25f))))
-            }
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(title, Modifier.weight(1f, fill = false), fontWeight = FontWeight.Medium)
-                    IconButton(onClick = onToggle) {
-                        Icon(if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                            if (hidden) "Show balances" else "Hide balances")
-                    }
-                }
-                Text(if (hidden) "••••••" else amount, style = MaterialTheme.typography.headlineLarge,
+    val dark = MaterialTheme.colorScheme.background == PremiumVisualTokens.darkCanvas
+    val c = heroColors(dark)
+    Surface(shape = RoundedCornerShape(PesaDesignTokens.heroRadius), color = c.container, contentColor = c.content) {
+        Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 8.dp, bottom = 16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold)
-                Text(caption, style = MaterialTheme.typography.bodySmall)
-                if (onBreakdown != null) TextButton(onClick = onBreakdown,
-                    contentPadding = PaddingValues(0.dp),
-                    colors = ButtonDefaults.textButtonColors(contentColor = Color.White)) {
-                    Text("See breakdown  ›", fontWeight = FontWeight.Bold)
+                IconButton(onClick = onToggle) {
+                    Icon(if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                        stringResource(if (hidden) R.string.hero_show_balances else R.string.hero_hide_balances))
+                }
+            }
+            Text(if (hidden) "••••••" else amount, Modifier.padding(end = 12.dp), color = c.amount,
+                style = MaterialTheme.typography.displayMedium)
+            Row(Modifier.padding(top = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(Modifier.weight(1f, fill = false), shape = RoundedCornerShape(PesaDesignTokens.chipRadius),
+                    color = c.chip, contentColor = c.content) {
+                    Text(caption, Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        style = MaterialTheme.typography.labelLarge)
+                }
+                if (onBreakdown != null) {
+                    val label = stringResource(R.string.hero_breakdown)
+                    Row(Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget).clip(RoundedCornerShape(PesaDesignTokens.chipRadius))
+                        .clickable(onClickLabel = label, role = Role.Button, onClick = onBreakdown)
+                        .padding(start = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
+                        Icon(Icons.Rounded.ChevronRight, null, Modifier.size(20.dp))
+                    }
                 }
             }
         }

@@ -35,6 +35,9 @@ object PesaDesignTokens {
 
     // An accessible hit area can be larger than its visible icon/pill.
     val minimumTouchTarget = 48.dp
+    /** v2 hero card and its caption chip. */
+    val heroRadius = 28.dp
+    val chipRadius = 12.dp
     val lockKeypadKeySize = 56.dp
     val bottomBarHeight = 64.dp
     val selectedTabHeight = 48.dp
