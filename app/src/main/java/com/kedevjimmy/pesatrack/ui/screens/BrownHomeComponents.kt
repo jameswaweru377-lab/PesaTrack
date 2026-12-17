@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import com.kedevjimmy.pesatrack.data.local.PaydayAccountSnapshot
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
@@ -252,23 +253,18 @@ internal fun BrownHomeRecent(
             val expense = row.direction == MoneyDirection.EXPENSE.name
             val title = row.paymentDisplayName()?.takeIf(String::isNotBlank)
                 ?: if (income) "Income" else if (expense) "Expense" else "Transfer"
-            val icon = when {
-                income -> Icons.Rounded.SouthWest
-                expense -> categoryIconVisual(row.category).icon
-                else -> Icons.Rounded.SwapHoriz
+            val visual = when {
+                income -> categoryIconVisual("Income")
+                expense -> categoryIconVisual(row.category)
+                else -> categoryIconVisual("Transfer")
             }
             Row(Modifier.fillMaxWidth().heightIn(min = 54.dp)
                 .clickable(onClick = { onOpen(row.id) }),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp))
-                    .background(p.cream), contentAlignment = Alignment.Center) {
-                    Icon(icon, null, Modifier.size(21.dp),
-                        tint = homeReadableMovementColor(
-                            runCatching { MoneyDirection.valueOf(row.direction) }
-                                .getOrDefault(MoneyDirection.NEUTRAL),
-                            p.canvas == PremiumVisualTokens.darkCanvas
-                        ))
+                Box(Modifier.size(PesaDesignTokens.iconBubble).clip(RoundedCornerShape(PesaDesignTokens.iconRadius))
+                    .background(visual.container), contentAlignment = Alignment.Center) {
+                    Icon(visual.icon, null, Modifier.size(21.dp), tint = PremiumVisualTokens.darkCanvas)
                 }
                 Column(Modifier.weight(1f)) {
                     Text(title, fontSize = 13.sp, color = p.ink,

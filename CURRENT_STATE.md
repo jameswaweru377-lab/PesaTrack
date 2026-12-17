@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_17 December 2026 · Redesign v2 category tiles #811_
+
+Activity and Home recent rows show categories as v2 pastel tiles with a near-black icon in both modes. Amount colours, labels and totals are unchanged. Phone verification pending.
+
 _17 December 2026 · Redesign v2 hero #809_
 
 The balance hero on Home and Accounts uses the v2 card: near-black with a lime amount in light mode, lime with dark text in dark mode, the caption in a chip. Same figures and labels; the hide toggle and breakdown are unchanged. Phone verification pending.

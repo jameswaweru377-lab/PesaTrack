@@ -3,12 +3,18 @@ package com.kedevjimmy.pesatrack.ui.screens
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.ui.theme.CategoryIconPalette as C
 
 /** One icon and colour language for category selection and the Activity ledger. */
-internal data class CategoryIconVisual(val icon: ImageVector, val tint: Color)
+internal data class CategoryIconVisual(val icon: ImageVector, val tint: Color) {
+    /** v2 tile: a pastel of the category hue, drawn behind a near-black icon in both themes. */
+    val container: Color get() = lerp(tint, Color.White, TILE_LIGHTEN)
+}
+
+private const val TILE_LIGHTEN = .72f
 
 internal fun categoryIconVisual(label: String): CategoryIconVisual {
     val name = label.trim().lowercase()
