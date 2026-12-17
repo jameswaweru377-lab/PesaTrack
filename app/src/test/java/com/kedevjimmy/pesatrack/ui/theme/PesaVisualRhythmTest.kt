@@ -20,8 +20,8 @@ class PesaVisualRhythmTest {
     fun neutralCardsStayLightAndHeadingsStayReadable() {
         assertEquals(1.dp, PesaDesignTokens.lightCardElevation)
         assertEquals(20.dp, PesaDesignTokens.cardRadius)
-        assertEquals(FontWeight.Bold, PesaTypography.displaySmall.fontWeight)
-        assertEquals(FontWeight.Bold, PesaTypography.headlineLarge.fontWeight)
+        assertEquals(FontWeight.ExtraBold, PesaTypography.displaySmall.fontWeight)
+        assertEquals(FontWeight.ExtraBold, PesaTypography.headlineLarge.fontWeight)
         assertEquals(FontWeight.SemiBold, PesaTypography.titleMedium.fontWeight)
         assertEquals(FontWeight.Normal, PesaTypography.bodyMedium.fontWeight)
     }
