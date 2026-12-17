@@ -1325,29 +1325,37 @@ fun HomeScreen(
             TextButton(onClick = { refresh() }) { Text("Retry") }
         }
         item(key = "brown-money-hero") {
-            BrownHomeHero(
+            val days = cycleSnapshot.estimatedDaysRemaining
+            if (days != null) HomeSafeHero(
+                HomeSafeHeroData(
+                    safeToSpend = formatMoney(cycleSnapshot.availableToLiveMinor),
+                    daysToPayday = days,
+                    perDay = cycleSnapshot.safeTodayMinor?.let(::formatMoney),
+                    billsAhead = formatMoney(cycleSnapshot.remainingCommitmentsMinor)
+                ), balancesHidden, { balancesHidden = !balancesHidden }, onAccountsClick
+            ) else BrownHomeHero(
                 homeSummary.currentAvailableMinor?.let(::formatMoney) ?: "Unavailable",
                 onAccountsClick, currentSpendable.spendablePartial, balancesHidden,
                 onToggle = { balancesHidden = !balancesHidden }
             )
         }
-        if (weekValues.any { it > 0L }) item(key = "v2-week") {
-            HomeWeekCard(weekValues, weekDayStarts, balancesHidden, ::formatMoney)
-        }
-        item(key = "brown-shortcuts") {
-            BrownHomeShortcuts({ addingEntry = true }, onBudgetClick, onGoalsClick, onReportsClick)
-        }
-        item(key = "brown-review") {
+        item(key = "home-actions") {
             val uncategorized = chosenActivity?.trustedTransactions?.count {
                 it.reviewState != ReviewState.EXCLUDED.name &&
                     it.reviewState != ReviewState.NEEDS_REVIEW.name &&
                     categoryStore.canonicalId(it.category) in setOf("UNCATEGORIZED", "OTHER")
             }
-            BrownHomeReviewStatus(
-                pending = if (uncategorized == null) null
-                    else uncategorized + (chosenActivity?.summary?.needsReviewCount ?: 0),
-                onReview = onAttentionClick
+            HomeQuickActions(
+                pendingReview = uncategorized?.let { it + (chosenActivity?.summary?.needsReviewCount ?: 0) },
+                onAdd = { addingEntry = true }, onReview = onAttentionClick,
+                onBudgets = onBudgetClick, onInsights = onReportsClick
             )
+        }
+        val showUpcoming = HomeSection.UPCOMING.name !in hiddenSections
+        if (showUpcoming || weekValues.any { it > 0L }) item(key = "home-week-upcoming") {
+            HomeWeekAndUpcoming(weekValues, weekDayStarts, balancesHidden, ::formatMoney,
+                if (showUpcoming) upcomingReferenceItems else emptyList(),
+                onPlanClick, onBillsClick, onSalaryClick)
         }
         if (HomeSection.ACCOUNTS.name !in hiddenSections) item(key = "brown-accounts") {
             BrownHomeAccounts(visibleAccountGroups, accountBalanceSnapshots,
@@ -1359,10 +1367,6 @@ fun HomeScreen(
         }
         item(key = "home-debts") {
             TextButton(onClick = onDebtsClick) { Text("Debts and repayments  ›") }
-        }
-        if (HomeSection.UPCOMING.name !in hiddenSections) item(key = "brown-upcoming") {
-            BrownHomeUpcoming(upcomingReferenceItems, onPlanClick,
-                onBillsClick, onSalaryClick)
         }
         val showMonth = HomeSection.MONTH.name !in hiddenSections
         val showTip = HomeSection.INSIGHTS.name !in hiddenSections && chosenActivity != null &&

@@ -347,7 +347,7 @@ class PremiumUiContractTest(unittest.TestCase):
                 self.assertIn(f"BrownNavTab(MainTab.{tab}", bar)
         # Profile is no longer a tab, so it must stay reachable from the headers.
         self.assertNotIn("MainTab.MORE", bar)
-        self.assertIn("ProfileAvatarButton(onProfile)", nav)
+        self.assertIn("HomeGreetingHeader(name, unread, onProfile, onNotifications)", nav)
         self.assertIn("ProfileAvatarButton(onProfileClick)", shell)
         self.assertIn("onAdd = { toolsOpen = true }", shell)
         for key in ("nav_home", "nav_activity", "nav_plan", "nav_accounts", "nav_add", "nav_profile"):
@@ -428,4 +428,19 @@ if __name__ == "__main__":
         self.assertNotIn("PlanVibrant.violet, PremiumVisualTokens.coffee", vib)
         cycle = source(SCREENS / "PlanVibrantComponents.kt")
         self.assertIn(".background(PremiumVisualTokens.forestDeep)", cycle)
+
+    def test_v2_home_follows_approved_layout_with_existing_figures(self):
+        screen = source(SCREENS / "HomeScreen.kt")
+        for key in ("brown-money-hero", "home-actions", "home-week-upcoming"):
+            self.assertIn(key, screen)
+        # Safe-to-spend figures come straight from the pay-cycle snapshot, never recomputed here.
+        for field in ("availableToLiveMinor", "safeTodayMinor", "remainingCommitmentsMinor", "estimatedDaysRemaining"):
+            self.assertIn("cycleSnapshot." + field, screen)
+        # Everything that used to sit on Home is still reachable below the new top section.
+        for key in ("brown-accounts", "brown-recent", "home-debts", "brown-monthly-snapshot", "money-wellness"):
+            self.assertIn(key, screen)
+        v2 = source(SCREENS / "HomeV2.kt")
+        self.assertIn("fun HomeSafeHero(", v2)
+        self.assertIn("fun HomeQuickActions(", v2)
+        self.assertIn("fun HomeWeekAndUpcoming(", v2)
 

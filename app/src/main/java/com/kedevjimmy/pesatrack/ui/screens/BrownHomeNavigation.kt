@@ -77,30 +77,12 @@ internal fun BrownHomeHeader(onNotifications: () -> Unit, onProfile: () -> Unit)
         com.kedevjimmy.pesatrack.planning.LocalNotificationInboxStore.list(context)
             .count { !it.read }
     }
-    Box(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp)) {
-        Row(Modifier.align(Alignment.CenterStart).padding(end = 96.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Image(painterResource(R.drawable.ic_pesatrack_home_mark), null,
-                Modifier.size(32.dp), colorFilter = com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.markColorFilter())
-            Text("PesaTrack", color = p.onBackground, fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.headlineSmall)
-        }
-        Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(48.dp)
-            .clickable(onClickLabel = if (unread > 0) "Notifications, $unread unread" else "Notifications",
-                onClick = onNotifications),
-            contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.NotificationsNone, "Notifications", Modifier.size(26.dp), tint = p.onBackground)
-            if (unread > 0) {
-                Box(Modifier.align(Alignment.TopEnd).size(18.dp)
-                    .background(p.primary, CircleShape), contentAlignment = Alignment.Center) {
-                    Text(if (unread > 9) "9+" else "$unread", color = p.onPrimary, fontSize = 9.sp,
-                        fontWeight = FontWeight.Bold)
-                }
-            }
-        }
-        ProfileAvatarButton(onProfile)
-        }
+    val name = remember(context) {
+        context.getSharedPreferences("pesatrack_preferences", 0).getString("profile_name", "").orEmpty()
+            .trim().substringBefore(' ')
+    }
+    Box(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 4.dp)) {
+        HomeGreetingHeader(name, unread, onProfile, onNotifications)
     }
 }
 
