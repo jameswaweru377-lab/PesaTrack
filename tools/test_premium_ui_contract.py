@@ -327,6 +327,11 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertIn("R.font.plus_jakarta_sans_regular", source(THEME / "Type.kt"))
         self.assertIn("?: LIME", source(THEME / "AppColorThemes.kt"))
 
+    def test_dark_mode_is_detected_by_token_not_by_an_old_hex_value(self):
+        home = source(SCREENS / "BrownHomeComponents.kt")
+        self.assertNotIn("0xFF080706", home)
+        self.assertNotIn("0xFFD5C8C0", home)
+
 
 
 if __name__ == "__main__":
