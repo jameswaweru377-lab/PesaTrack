@@ -35,16 +35,16 @@ object PremiumVisualTokens {
     val moneyOut = Color(0xFFB4233D)
     val transfer = Color(0xFF285C90)
 
-    val darkCanvas = Color(0xFF080706)
-    val darkCard = Color(0xFF242120)
-    val darkSurface = Color(0xFF2D2927)
-    val darkBorder = Color(0xFF51433B)
-    val darkText = Color(0xFFF8EEE7)
-    val darkMuted = Color(0xFFD5C8C0)
-    val darkCoffee = Color(0xFFE6AD82)
+    val darkCanvas = Color(0xFF0C0F0E)
+    val darkCard = Color(0xFF161B1A)
+    val darkSurface = Color(0xFF222A28)
+    val darkBorder = Color(0xFF2C3533)
+    val darkText = Color(0xFFF2F5F3)
+    val darkMuted = Color(0xFFA7B3AE)
+    val darkCoffee = Color(0xFFD4F55B)
 
-    // Contrast-safe movement colours on the coffee-black canvas.
-    val darkMoneyIn = Color(0xFFB5D58D)
+    // Contrast-safe movement colours on the v2 near-black canvas.
+    val darkMoneyIn = Color(0xFFD4F55B)
     val darkMoneyOut = Color(0xFFFF9CA6)
     val darkTransfer = Color(0xFF9FCAFF)
 

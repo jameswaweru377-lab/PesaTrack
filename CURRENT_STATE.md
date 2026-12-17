@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_17 December 2026 · Redesign v2 foundation #805_
+
+Owner-approved v2 look, step one: the default palette is now Lime & Night (near-black ink, lime accent), dark mode uses the v2 near-black surfaces with a lime primary, Plus Jakarta Sans is bundled, and corners are rounder. Saved palettes are kept. No money, storage or navigation change. Phone verification pending.
+
 _17 December 2026 · #800_
 
 Treat explicit merchant acknowledgements as non-posting. Attach display evidence only for a unique trusted wallet and bank pair with matching provider, full reference, minor units and till within a 30 minute inbox search. Display depends on #802. Existing conflicts and manual choices stay untouched. Phone verification pending.

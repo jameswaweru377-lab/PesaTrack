@@ -230,7 +230,7 @@ private fun homeReadableMovementColor(direction: MoneyDirection, dark: Boolean):
         MoneyDirection.INCOME -> PremiumVisualTokens.darkMoneyIn
         MoneyDirection.EXPENSE -> PremiumVisualTokens.darkMoneyOut
         MoneyDirection.TRANSFER -> PremiumVisualTokens.darkTransfer
-        else -> Color(0xFFD5C8C0)
+        else -> PremiumVisualTokens.darkMuted
     }
 
 @Composable
@@ -267,7 +267,7 @@ internal fun BrownHomeRecent(
                         tint = homeReadableMovementColor(
                             runCatching { MoneyDirection.valueOf(row.direction) }
                                 .getOrDefault(MoneyDirection.NEUTRAL),
-                            p.canvas == Color(0xFF080706)
+                            p.canvas == PremiumVisualTokens.darkCanvas
                         ))
                 }
                 Column(Modifier.weight(1f)) {
@@ -281,7 +281,7 @@ internal fun BrownHomeRecent(
                     color = homeReadableMovementColor(
                         runCatching { MoneyDirection.valueOf(row.direction) }
                             .getOrDefault(MoneyDirection.NEUTRAL),
-                        p.canvas == Color(0xFF080706)
+                        p.canvas == PremiumVisualTokens.darkCanvas
                     ), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
             HorizontalDivider(color = p.outline.copy(alpha = .35f))
