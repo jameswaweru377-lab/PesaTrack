@@ -6,10 +6,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 
-/** The default theme uses solid ivory. Other selected palettes retain their gradients. */
+/** Plain-canvas themes use a solid fill. Other selected palettes retain their gradients. */
 internal fun Modifier.sageAppBackground(canvas: Color): Modifier = drawBehind {
     drawRect(canvas)
-    if (AppColorThemes.selected != AppColorTheme.SAGE && canvas == PremiumVisualTokens.cream) {
+    if (!AppColorThemes.selected.plainCanvas && canvas == PremiumVisualTokens.cream) {
         val radius = ApprovedDetailDimensions.backgroundRadius.toPx()
         drawRect(Brush.radialGradient(
             listOf(PremiumVisualTokens.sage, PremiumVisualTokens.sage.copy(alpha = 0f)),
@@ -23,7 +23,7 @@ internal fun Modifier.sageAppBackground(canvas: Color): Modifier = drawBehind {
 /** Opaque sticky headers never reveal scrolling text beneath them. */
 internal fun Modifier.sageHeaderBackground(canvas: Color): Modifier = drawBehind {
     drawRect(canvas)
-    if (AppColorThemes.selected != AppColorTheme.SAGE &&
+    if (!AppColorThemes.selected.plainCanvas &&
         (canvas == PremiumVisualTokens.cream || canvas == PremiumVisualTokens.card)) {
         drawRect(Brush.horizontalGradient(listOf(
             androidx.compose.ui.graphics.lerp(canvas, PremiumVisualTokens.sage, .65f),

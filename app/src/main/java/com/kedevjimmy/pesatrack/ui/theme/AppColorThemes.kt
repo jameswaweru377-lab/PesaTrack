@@ -23,13 +23,21 @@ internal data class LightColorPalette(
 internal enum class AppColorTheme(
     val label: String,
     val description: String,
-    val palette: LightColorPalette
+    val palette: LightColorPalette,
+    /** Solid canvas without the decorative corner gradients. */
+    val plainCanvas: Boolean = false
 ) {
+    // Owner-approved v2 default (17 Dec 2026): near-black ink with one lime accent.
+    LIME("Lime & Night", "Near-black and fresh lime", LightColorPalette(
+        Color(0xFF0C0F0E), Color(0xFF2E3A36), Color(0xFF0C0F0E),
+        Color(0xFFD4F55B), Color(0xFFE9F9B5), Color(0xFFF2F3EF),
+        Color(0xFFE9ECE6), Color(0xFFE0E4DE), Color(0xFFD4F55B)
+    ), plainCanvas = true),
     SAGE("Sage & Ivory", "Forest green and warm ivory", LightColorPalette(
         Color(0xFF123D2B), Color(0xFF326B49), Color(0xFF123D2B),
         Color(0xFFD4E8C8), Color(0xFFFFEBB0), Color(0xFFF8F8F3),
         Color(0xFFE8F1DF), Color(0xFFE5E9E3), Color(0xFFA9C98C)
-    )),
+    ), plainCanvas = true),
     COFFEE("Coffee & Cream", "Warm brown and cream", LightColorPalette(
         Color(0xFF68351D), Color(0xFF92502D), Color(0xFF4D291B),
         Color(0xFFEAD2BA), Color(0xFFFFE5CE), Color(0xFFFAF3EB),
@@ -53,7 +61,7 @@ internal enum class AppColorTheme(
 
     companion object {
         fun fromStored(value: String?): AppColorTheme =
-            entries.firstOrNull { it.name == value } ?: SAGE
+            entries.firstOrNull { it.name == value } ?: LIME
     }
 }
 
@@ -62,7 +70,7 @@ internal object AppColorThemes {
     private const val PREFS = "pesatrack_appearance"
     private const val KEY = "light_color_theme"
 
-    var selected by mutableStateOf(AppColorTheme.SAGE)
+    var selected by mutableStateOf(AppColorTheme.LIME)
         private set
 
     val palette: LightColorPalette get() = selected.palette
@@ -81,5 +89,5 @@ internal object AppColorThemes {
 
     /** The Android launcher remains the permanent brand; non-default in-app marks follow the theme. */
     fun markColorFilter(): ColorFilter? =
-        if (selected == AppColorTheme.SAGE) null else ColorFilter.tint(palette.mid)
+        if (selected.plainCanvas) null else ColorFilter.tint(palette.mid)
 }

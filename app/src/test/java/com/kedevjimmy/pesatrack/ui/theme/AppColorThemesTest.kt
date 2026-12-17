@@ -6,6 +6,8 @@ import com.kedevjimmy.pesatrack.ui.screens.HomeReferencePalette
 import com.kedevjimmy.pesatrack.ui.screens.statementPalette
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Test
@@ -28,11 +30,21 @@ class AppColorThemesTest {
     }
 
     @Test
-    fun missingOrUnknownValueFallsBackToSage() {
-        assertEquals(AppColorTheme.SAGE, AppColorThemes.selected)
+    fun missingOrUnknownValueFallsBackToLime() {
+        assertEquals(AppColorTheme.LIME, AppColorThemes.selected)
         prefs.edit().putString("light_color_theme", "obsolete").commit()
         AppColorThemes.load(context)
+        assertEquals(AppColorTheme.LIME, AppColorThemes.selected)
+    }
+
+    @Test
+    fun aPreviouslySavedPaletteIsKeptAfterTheNewDefault() {
+        prefs.edit().putString("light_color_theme", "SAGE").commit()
+        AppColorThemes.load(context)
         assertEquals(AppColorTheme.SAGE, AppColorThemes.selected)
+        assertTrue(AppColorTheme.LIME.plainCanvas)
+        assertTrue(AppColorTheme.SAGE.plainCanvas)
+        assertFalse(AppColorTheme.COFFEE.plainCanvas)
     }
 
     @Test

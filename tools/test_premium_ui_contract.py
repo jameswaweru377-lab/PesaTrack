@@ -296,8 +296,8 @@ class PremiumUiContractTest(unittest.TestCase):
         palette = source(THEME / "PremiumVisualTokens.kt")
         values = dict(re.findall(r"val (\w+) = Color\(0xFF([0-9A-F]{6})\)", palette))
         palettes = source(THEME / "AppColorThemes.kt")
-        blocks = re.findall(r'([A-Z]+)\("[^"]+", "[^"]+", LightColorPalette\((.*?)\n    \)\)', palettes, re.S)
-        self.assertEqual({name for name, _ in blocks}, {"SAGE", "COFFEE", "ROSE", "OCEAN", "PLUM"})
+        blocks = re.findall(r'([A-Z]+)\("[^"]+", "[^"]+", LightColorPalette\((.*?)\n    \)(?:, plainCanvas = true)?\)', palettes, re.S)
+        self.assertEqual({name for name, _ in blocks}, {"LIME", "SAGE", "COFFEE", "ROSE", "OCEAN", "PLUM"})
         for name, block in blocks:
             colors = re.findall(r"Color\(0xFF([0-9A-F]{6})\)", block)
             self.assertEqual(len(colors), 9)
@@ -313,8 +313,19 @@ class PremiumUiContractTest(unittest.TestCase):
                 with self.subTest(theme=name, foreground=foreground, background=background):
                     self.assertGreaterEqual(contrast_ratio(foreground, background), 4.5)
             self.assertLess(contrast_ratio(accent, values["card"]), 4.5)
-        for foreground in ("darkText", "darkCoffee"):
+        for foreground in ("darkText", "darkCoffee", "darkMuted", "darkMoneyIn"):
             self.assertGreaterEqual(contrast_ratio(values[foreground], values["darkCanvas"]), 4.5)
+            self.assertGreaterEqual(contrast_ratio(values[foreground], values["darkCard"]), 4.5)
+        # v2: dark primary is lime, so text on it must be the near-black canvas.
+        self.assertGreaterEqual(contrast_ratio(values["darkCanvas"], values["darkCoffee"]), 4.5)
+
+    def test_v2_font_is_bundled_and_lime_is_the_default_palette(self):
+        fonts = ROOT / "app/src/main/res/font"
+        for weight in ("regular", "medium", "semibold", "bold", "extrabold"):
+            with self.subTest(weight=weight):
+                self.assertTrue((fonts / f"plus_jakarta_sans_{weight}.ttf").exists())
+        self.assertIn("R.font.plus_jakarta_sans_regular", source(THEME / "Type.kt"))
+        self.assertIn("?: LIME", source(THEME / "AppColorThemes.kt"))
 
 
 
