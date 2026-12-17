@@ -93,12 +93,10 @@ internal fun ApprovedAccountsList(lines: List<AccountDisplayLine>, savings: List
                 Icon(Icons.Rounded.Add, null, Modifier.padding(start = 4.dp).size(18.dp), tint = MaterialTheme.colorScheme.primary)
             }
         }
-        Surface(shape = RoundedCornerShape(22.dp), color = MaterialTheme.colorScheme.surface) {
-            Column(Modifier.padding(horizontal = 12.dp, vertical = 5.dp)) {
-                val hasMpesa = lines.any { it.name.contains("M-Pesa", true) }
-                lines.forEachIndexed { index, line ->
-                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant
-                        .copy(alpha = PesaDesignTokens.faintDividerAlpha))
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            val hasMpesa = lines.any { it.name.contains("M-Pesa", true) }
+            lines.forEach { line ->
+                AccountCard {
                     AccountMainRow(line, hidden,
                         expandable = line.name.contains("M-Pesa", true) && savings.isNotEmpty(),
                         expanded = expanded,
@@ -118,9 +116,9 @@ internal fun ApprovedAccountsList(lines: List<AccountDisplayLine>, savings: List
                             AccountSavingsBranches(savings, hidden, onAccountClick)
                         }
                 }
-                if (!hasMpesa) savings.forEach { line ->
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant
-                        .copy(alpha = PesaDesignTokens.faintDividerAlpha))
+            }
+            if (!hasMpesa) savings.forEach { line ->
+                AccountCard {
                     AccountMainRow(line, hidden, false, false,
                         onBalanceClick = line.accountId?.let { id ->
                             onBalanceClick?.let { callback -> { callback(id) } }
@@ -130,6 +128,15 @@ internal fun ApprovedAccountsList(lines: List<AccountDisplayLine>, savings: List
                 }
             }
         }
+    }
+}
+
+/** v2 wallet card: each account sits on its own rounded surface instead of one divided list. */
+@Composable
+private fun AccountCard(content: @Composable ColumnScope.() -> Unit) {
+    Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
+        color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), content = content)
     }
 }
 

@@ -264,4 +264,8 @@
     <string name="rpt_ring_title">Where it went</string>
     <string name="rpt_ring_spent">Spent</string>
     <string name="rpt_ring_other">Other</string>
+    <!-- v2 plan and wallets -->
+    <string name="plan_ring_set_up">Set up</string>
+    <string name="plan_ring_over_limit">over the limit</string>
+    <string name="plan_bill_upcoming">Upcoming</string>
 </resources>

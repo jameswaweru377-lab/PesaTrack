@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_17 December 2026 · Redesign v2 Plan and Wallets #815_
+
+Plan shows Budget and Savings goals as progress rings (red when over the limit), upcoming bills as cards with category tiles, and drops the decorative artwork on the money card. Accounts shows each account on its own rounded card. All figures and tap targets are unchanged.
+
 _17 December 2026 · Redesign v2 charts #813_
 
 Home shows a seven-day "Spent this week" strip (recorded expenses per day, today highlighted, hidden with the balance mask). Insights shows the top spending categories as a ring with a legend. Both read the same trusted Activity entries as before; excluded and unresolved-duplicate rows are left out. The Activity spending-curve header is not part of this change.

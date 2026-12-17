@@ -53,8 +53,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.res.stringResource
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
+import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -82,13 +84,37 @@ internal fun ApprovedCoffeePlanOverview(
         val due = if (date == null) data.bills.take(2) else billsOnPlanDate(data.bills, date)
         ApprovedPlanComingUp(due, onBills, onAddBill, date)
         Text("Your plans", color = p.ink, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PlanRingCard("Budget", data.budgetPercent, Icons.Rounded.Wallet, onBudget, Modifier.weight(1f))
+            PlanRingCard("Savings goals", data.goalPercent, Icons.Rounded.Flag, onGoals, Modifier.weight(1f))
+        }
         Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = p.white) {
-            Column {
-                ApprovedPlanProgress("Budget", data.budgetPercent, Icons.Rounded.Wallet, onBudget)
-                HorizontalDivider(color = p.outline)
-                ApprovedPlanProgress("Savings goals", data.goalPercent, Icons.Rounded.Flag, onGoals)
-                HorizontalDivider(color = p.outline)
-                ApprovedPlanProgress("Payday", null, Icons.Rounded.CalendarMonth, onSalary, "View salary")
+            ApprovedPlanProgress("Payday", null, Icons.Rounded.CalendarMonth, onSalary, "View salary")
+        }
+    }
+}
+
+/** v2 plan tile: a progress ring (red past the limit) with the plan's name; opens that plan. */
+@Composable
+private fun PlanRingCard(title: String, percent: Int?,
+    icon: androidx.compose.ui.graphics.vector.ImageVector, onClick: () -> Unit, modifier: Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val over = ringOverLimit(percent)
+    val label = percent?.let { "$it%" } ?: stringResource(R.string.plan_ring_set_up)
+    val overText = stringResource(R.string.plan_ring_over_limit)
+    Surface(modifier.heightIn(min = 148.dp).clickable(role = Role.Button, onClick = onClick),
+        shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = colors.surface) {
+        Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            ProgressRing(ringFraction(percent), if (over) colors.error else colors.primary,
+                colors.surfaceVariant, "$title $label" + if (over) ", $overText" else "") {
+                Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold,
+                    color = if (over) colors.error else colors.onSurface)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Icon(icon, null, Modifier.size(18.dp), tint = colors.onSurfaceVariant)
+                Text(title, style = MaterialTheme.typography.labelLarge, maxLines = 1)
             }
         }
     }
@@ -134,9 +160,6 @@ private fun ApprovedPlanMoneyCard(data: PlanJourneyView, onDetails: () -> Unit) 
     var masked by balanceMaskState()
     Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = p.cream) {
         Box(Modifier.fillMaxWidth()) {
-            Icon(androidx.compose.ui.res.painterResource(R.drawable.ivory_savings), null,
-                modifier = Modifier.align(Alignment.CenterEnd).fillMaxWidth(.38f).height(96.dp),
-                tint = p.coffee.copy(alpha = .38f))
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Spendable money", color = p.ink, fontWeight = FontWeight.SemiBold)
@@ -244,25 +267,30 @@ internal fun ApprovedPlanComingUp(bills: List<PlanJourneyBill>, onBills: () -> U
         }
         if (bills.isEmpty()) PlanBillEmpty(onAddBill)
         else bills.forEach { bill ->
-            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                .clickable(role = Role.Button, onClick = onBills),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Surface(shape = RoundedCornerShape(PesaDesignTokens.controlRadius),
-                    color = p.coffee, modifier = Modifier.size(8.dp)) {}
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    val date = bill.dueEpochMs?.let {
-                        SimpleDateFormat("EEE · d MMM", locale).format(Date(it))
-                    } ?: "UPCOMING"
-                    Text(date.uppercase(locale), color = p.coffee,
-                        fontWeight = FontWeight.SemiBold, fontSize = 11.sp)
-                    Text(bill.label, color = p.ink, fontWeight = FontWeight.SemiBold,
-                        fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val visual = categoryIconVisual(bill.label)
+            Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)
+                    .clickable(role = Role.Button, onClick = onBills)) {
+                Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(PesaDesignTokens.iconBubble)
+                        .clip(RoundedCornerShape(PesaDesignTokens.iconRadius))
+                        .background(visual.container), contentAlignment = Alignment.Center) {
+                        Icon(visual.icon, null, Modifier.size(21.dp), tint = PremiumVisualTokens.darkCanvas)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        val due = bill.dueEpochMs?.let {
+                            SimpleDateFormat("EEE · d MMM", locale).format(Date(it))
+                        } ?: stringResource(R.string.plan_bill_upcoming)
+                        Text(bill.label, color = p.ink, fontWeight = FontWeight.SemiBold,
+                            fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(due, color = p.muted, fontSize = 12.sp, maxLines = 1)
+                    }
+                    Text(bill.amount, color = p.ink, fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp, maxLines = 1)
                 }
-                Text(bill.amount, color = p.ink, fontWeight = FontWeight.SemiBold,
-                    fontSize = 13.sp, maxLines = 1)
             }
-            if (bill != bills.last()) HorizontalDivider(color = p.outline.copy(alpha = 0.5f))
         }
     }
 }
