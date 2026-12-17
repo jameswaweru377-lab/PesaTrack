@@ -278,7 +278,8 @@ internal fun BrownHomeRecent(
 ) {
     val p = homeColors()
     val locale = LocalConfiguration.current.locales[0]
-    val categories = remember(LocalContext.current) { CategoryStore.get(LocalContext.current) }
+    val context = LocalContext.current
+    val categories = remember(context) { CategoryStore.get(context) }
     val timeFormat = remember(locale) { SimpleDateFormat("d MMM · h:mm a", locale) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         BrownHomeSectionTitle("Recent activity", "View all", onSeeAll)
