@@ -250,7 +250,7 @@ internal fun BrownHomeRecent(
         rows.take(4).forEach { row ->
             val income = row.direction == MoneyDirection.INCOME.name
             val expense = row.direction == MoneyDirection.EXPENSE.name
-            val title = row.counterparty?.takeIf(String::isNotBlank)
+            val title = row.paymentDisplayName()?.takeIf(String::isNotBlank)
                 ?: if (income) "Income" else if (expense) "Expense" else "Transfer"
             val icon = when {
                 income -> Icons.Rounded.SouthWest

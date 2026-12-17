@@ -87,7 +87,7 @@ internal fun TransactionRedesignHeader(
     val outgoing = item.direction == MoneyDirection.EXPENSE.name
     val transfer = item.direction == MoneyDirection.TRANSFER.name
     val incoming = item.direction == MoneyDirection.INCOME.name
-    val name = item.counterparty?.takeIf(String::isNotBlank)
+    val name = item.paymentDisplayName()?.takeIf(String::isNotBlank)
         ?: item.evidenceLabel?.takeIf(String::isNotBlank) ?: "Transaction"
     val foreground = Color(0xFF0B103A)
     val muted = Color(0xFF626B98)
