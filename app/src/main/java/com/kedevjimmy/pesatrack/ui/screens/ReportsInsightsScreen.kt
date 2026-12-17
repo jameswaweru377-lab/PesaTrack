@@ -299,21 +299,19 @@ private fun SpendingRingCard(spending: List<Pair<String, Long>>, spentMinor: Lon
     val slices = remember(spending, other) { ringSlices(spending, other) }
     if (slices.isEmpty()) return
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val colors = slices.map { slice ->
-        if (slice.label == other) muted else categoryIconVisual(slice.label).tint
-    }
+    val colors = ringColors(slices.map { it.label }, other, muted)
     PesaCard {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Text(stringResource(R.string.rpt_ring_title), style = MaterialTheme.typography.titleMedium)
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                SpendingRing(slices, colors, 152.dp,
+                SpendingRing(slices, colors, 160.dp,
                     description = slices.joinToString { "${it.label}, ${formatKesAmount(it.amountMinor)}" }
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(stringResource(R.string.rpt_ring_spent),
                             style = MaterialTheme.typography.labelSmall, color = muted)
-                        Text(formatKesAmount(spentMinor), style = MaterialTheme.typography.titleMedium,
+                        Text(formatKesAmount(spentMinor), style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.ExtraBold, maxLines = 1)
                     }
                 }

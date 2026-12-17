@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.pesaSwitchColors
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -59,7 +60,7 @@ internal fun AppearanceSwitch(label: String, active: Boolean, change: (Boolean) 
         .toggleable(value = active, role = Role.Switch, onValueChange = change).padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(label, Modifier.weight(1f), color = MaterialTheme.colorScheme.onBackground)
-        Switch(checked = active, onCheckedChange = null)
+        Switch(colors = pesaSwitchColors(), checked = active, onCheckedChange = null)
     }
 }
 

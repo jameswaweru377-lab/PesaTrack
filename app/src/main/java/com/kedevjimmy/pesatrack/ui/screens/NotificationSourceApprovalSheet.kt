@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.pesaSwitchColors
 import android.content.pm.PackageManager
 import android.provider.Telephony
 import androidx.compose.foundation.layout.*
@@ -85,6 +86,7 @@ internal fun NotificationSourceApprovalContent(
                         if (details) Text(source.packageName, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(
+                        colors = pesaSwitchColors(),
                         modifier = Modifier.semantics {
                             contentDescription = "Approve financial notifications from ${source.label}"
                         },

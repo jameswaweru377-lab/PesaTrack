@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
+import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 
 /** One arc of the spending ring; [fraction] is the share of the total, 0..1. */
 internal data class RingSlice(val label: String, val amountMinor: Long, val fraction: Float)
@@ -60,6 +61,26 @@ internal fun bucketByDay(points: List<Pair<Long, Long>>, dayStartsMs: List<Long>
         if (day in sums.indices) sums[day] += amount
     }
     return sums.toList()
+}
+
+/**
+ * One colour per slice: the category's own tint when it is distinct, otherwise the next unused
+ * accent, and [muted] for the grouped remainder, so two slices never share a colour.
+ */
+internal fun ringColors(labels: List<String>, otherLabel: String, muted: Color): List<Color> {
+    val fallback = listOf(
+        PremiumVisualTokens.darkCoffee, PremiumVisualTokens.gold, PremiumVisualTokens.forestMid,
+        PremiumVisualTokens.transfer, PremiumVisualTokens.leafReadable
+    )
+    val used = mutableListOf<Color>()
+    return labels.map { label ->
+        if (label == otherLabel) return@map muted
+        val own = categoryIconVisual(label).tint
+        val pick = if (own !in used && label.lowercase() !in setOf("other", "uncategorized")) own
+            else fallback.firstOrNull { it !in used } ?: own
+        used += pick
+        pick
+    }
 }
 
 /** Donut drawn from [slices]; [content] sits in the centre. Colours come from the caller's tokens. */

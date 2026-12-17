@@ -75,4 +75,22 @@ class AppColorThemesTest {
         }
         assertNotEquals(AppColorTheme.SAGE, AppColorThemes.selected)
     }
+
+    @Test
+    fun v2MigrationMovesSageAndUnsetToLimeOnce() {
+        assertEquals("LIME", AppColorThemes.v2Migrated(null, false))
+        assertEquals("LIME", AppColorThemes.v2Migrated("SAGE", false))
+        assertEquals("SAGE", AppColorThemes.v2Migrated("SAGE", true))
+        assertEquals("GOLD", AppColorThemes.v2Migrated("GOLD", false))
+    }
+
+    @Test
+    fun loadAppliesMigrationOnlyOnce() {
+        prefs.edit().clear().putString("light_color_theme", "SAGE").commit()
+        AppColorThemes.load(context)
+        assertEquals(AppColorTheme.LIME, AppColorThemes.selected)
+        AppColorThemes.choose(context, AppColorTheme.SAGE)
+        AppColorThemes.load(context)
+        assertEquals(AppColorTheme.SAGE, AppColorThemes.selected)
+    }
 }

@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.pesaSwitchColors
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -89,6 +90,7 @@ internal fun BillReminderSettings(
                         Modifier.weight(1f)
                     )
                     Switch(
+                        colors = pesaSwitchColors(),
                         checked =
                             enabled &&
                                 hasSchedule,

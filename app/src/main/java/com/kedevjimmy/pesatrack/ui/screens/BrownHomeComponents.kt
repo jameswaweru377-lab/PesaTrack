@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.sp
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
+import com.kedevjimmy.pesatrack.data.local.CategoryStore
 import com.kedevjimmy.pesatrack.data.local.PaydayAccountSnapshot
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
@@ -277,6 +278,8 @@ internal fun BrownHomeRecent(
 ) {
     val p = homeColors()
     val locale = LocalConfiguration.current.locales[0]
+    val context = LocalContext.current
+    val categories = remember(context) { CategoryStore.get(context) }
     val timeFormat = remember(locale) { SimpleDateFormat("d MMM · h:mm a", locale) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         BrownHomeSectionTitle("Recent activity", "View all", onSeeAll)
@@ -306,7 +309,7 @@ internal fun BrownHomeRecent(
                     Text(title, fontSize = 13.sp, color = p.ink,
                         fontWeight = FontWeight.SemiBold, maxLines = 1,
                         overflow = TextOverflow.Ellipsis)
-                    Text("${row.category} · ${timeFormat.format(Date(row.occurredAtEpochMs))}",
+                    Text("${categories.labelFor(row.category)} · ${timeFormat.format(Date(row.occurredAtEpochMs))}",
                         color = p.muted, fontSize = 11.sp, maxLines = 1)
                 }
                 Text((if (income) "+" else if (expense) "−" else "") + money(row.amountMinor),

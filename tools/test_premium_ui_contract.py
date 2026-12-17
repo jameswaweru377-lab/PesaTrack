@@ -403,3 +403,18 @@ if __name__ == "__main__":
         self.assertIn("CircleShape", keypad[keypad.index("private fun RowScope.LockDigitKey("):])
         self.assertIn('"Unlock with fingerprint"', keypad)
 
+    def test_v2_polish_moves_everyone_to_lime_and_removes_old_artwork(self):
+        themes = source(THEME / "AppColorThemes.kt")
+        self.assertIn("v2Migrated", themes)
+        self.assertIn("v2_palette_applied", themes)
+        switch = source(THEME / "PesaSwitch.kt")
+        self.assertIn("uncheckedThumbColor", switch)
+        for name in ("ReportCategoryDetail", "ProfileCoverHeader", "WellnessPage"):
+            text = source(SCREENS / (name + ".kt"))
+            self.assertNotIn("ivory_skyline", text)
+            self.assertNotIn("profile_default_nairobi_cover", text)
+        home = source(SCREENS / "BrownHomeComponents.kt")
+        self.assertIn("categories.labelFor(row.category)", home)
+        charts = source(SCREENS / "V2Charts.kt")
+        self.assertIn("fun ringColors(", charts)
+

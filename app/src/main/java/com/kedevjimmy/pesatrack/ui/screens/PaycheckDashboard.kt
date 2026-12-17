@@ -73,13 +73,10 @@ private fun breakdown(summary: PayrollSummary): List<DeductionSlice> {
 @Composable
 private fun PaycheckPanel(modifier: Modifier = Modifier, tint: Color? = null, content: @Composable ColumnScope.() -> Unit) {
     val background = MaterialTheme.colorScheme.surfaceContainerLow
-    val outline = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+    val outline = (tint ?: MaterialTheme.colorScheme.outlineVariant).copy(alpha = if (tint == null) 0.65f else 0.35f)
     val shape = RoundedCornerShape(22.dp)
-    val panelBackground = if (tint == null) Modifier.background(background)
-        else Modifier.background(Brush.linearGradient(listOf(
-            tint.copy(alpha = if (MaterialTheme.colorScheme.background.luminance() < .5f) .25f else .11f),
-            background
-        )))
+    // Flat card in the v2 style; the tint only colours the border so panels stay distinguishable.
+    val panelBackground = Modifier.background(background)
     Column(
         modifier
             .clip(shape)
@@ -380,7 +377,7 @@ private fun PaycheckImportAction(
         Modifier.fillMaxWidth().heightIn(min=68.dp)
             .clip(shape)
             .background(if(manual) Brush.linearGradient(listOf(background,background))
-            else Brush.horizontalGradient(listOf(PremiumVisualTokens.forestMid, PremiumVisualTokens.coffee)))
+            else Brush.horizontalGradient(listOf(PremiumVisualTokens.forestMid, PremiumVisualTokens.forestMid)))
             .border(1.dp,if(manual) MaterialTheme.colorScheme.outlineVariant
                 else DashPurple.copy(alpha=.7f),shape)
             .clickable(enabled=enabled,onClick=onClick)
