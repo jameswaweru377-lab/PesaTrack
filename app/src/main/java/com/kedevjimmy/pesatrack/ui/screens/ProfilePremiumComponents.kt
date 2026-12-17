@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.pesaSwitchColors
 import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import com.kedevjimmy.pesatrack.ui.theme.sageHeaderBackground
 import androidx.compose.foundation.BorderStroke
@@ -168,9 +169,7 @@ internal fun ProfilePremiumGroup(items: List<ProfilePremiumItem>) {
                         }
                     } else if (item.checked != null) {
                         Switch(checked = item.checked, onCheckedChange = null, enabled = item.enabled,
-                            colors = SwitchDefaults.colors(checkedTrackColor = MaterialTheme.colorScheme.primary,
-                                checkedThumbColor = Color.White, uncheckedTrackColor = MaterialTheme.colorScheme.outlineVariant,
-                                uncheckedThumbColor = Color.White))
+                            colors = pesaSwitchColors())
                     } else if (item.onClick != null) {
                         Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }

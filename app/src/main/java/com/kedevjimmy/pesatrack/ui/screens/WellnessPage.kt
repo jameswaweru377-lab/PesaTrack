@@ -95,11 +95,8 @@ private fun WellnessHero(signals: HomeFinancialSignals?) {
     Surface(shape = MaterialTheme.shapes.extraLarge, color = colors.surfaceVariant) {
         Box(Modifier.fillMaxWidth()) {
             Box(Modifier.matchParentSize()) {
-                Image(painterResource(R.drawable.profile_default_nairobi_cover), null,
-                    modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(
-                    0f to colors.surfaceVariant, .57f to colors.surfaceVariant.copy(alpha = .96f),
-                    1f to colors.surfaceVariant.copy(alpha = .12f))))
+                    0f to colors.surfaceVariant, 1f to colors.primary.copy(alpha = .14f))))
             }
             Column(Modifier.fillMaxWidth(.68f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(stringResource(R.string.w_picture), style = MaterialTheme.typography.headlineSmall,

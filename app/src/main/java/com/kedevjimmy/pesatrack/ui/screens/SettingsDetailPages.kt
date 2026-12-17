@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.pesaSwitchColors
 import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -89,16 +90,7 @@ internal fun ChoiceSwitch(title: String, description: String, checked: Boolean, 
             checked = checked,
             onCheckedChange = null,
             enabled = enabled,
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = Color.White,
-                checkedTrackColor = MaterialTheme.colorScheme.primary,
-                checkedBorderColor = MaterialTheme.colorScheme.primary,
-                uncheckedThumbColor = C.muted,
-                uncheckedTrackColor = C.lilac,
-                uncheckedBorderColor = C.outline,
-                disabledUncheckedTrackColor = C.lilac,
-                disabledUncheckedThumbColor = C.muted
-            )
+            colors = pesaSwitchColors()
         )
     } }
 }

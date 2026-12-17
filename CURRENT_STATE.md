@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_17 December 2026 · Redesign v2 polish #819_
+
+Everyone moves once to the Lime & Night palette (a later manual choice in Appearance is kept). The Insights ring legend names the grouped remainder "Everything else", gives each slice its own colour and fits the centre amount. Home recent activity shows readable category names. Switches share one clearly visible style. The skyline and Nairobi photo artwork are removed from the Reports header, profile cover and wellness card, and Paycheck panels are flat cards. Still old: Statement Import, Salary, Savings goals and the goal editor, dialogs, and the Home shortcuts and banner. Phone verification pending.
+
 _17 December 2026 · Redesign v2 first run and lock #817_
 
 The first-run welcome and splash are now dark with a lime ring motif instead of the café photo (the photo file is removed). The lock keypad uses round keys and slightly larger PIN dots. PIN entry, biometric, recovery and screen-capture protection are unchanged.

@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.pesaSwitchColors
 import android.Manifest
 import android.app.DatePickerDialog
 import android.content.ComponentName
@@ -1959,7 +1960,7 @@ internal fun MpesaConfirmationPage(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodySmall)
                     }
-                    Switch(
+                    Switch(colors = pesaSwitchColors(), 
                         checked = lockedAccountChecked,
                         onCheckedChange = onLockedAccountChanged,
                         enabled = !busy,

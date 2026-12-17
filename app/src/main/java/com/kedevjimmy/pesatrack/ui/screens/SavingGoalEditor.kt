@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.pesaSwitchColors
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.res.stringResource
@@ -393,7 +394,7 @@ internal fun SavingGoalEditor(
                             hint = R.string.plan_optional) { totalTarget = it; error = null }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.plan_deadline), Modifier.weight(1f))
-                            Switch(checked = hasTargetDate, enabled = !busy,
+                            Switch(colors = pesaSwitchColors(), checked = hasTargetDate, enabled = !busy,
                                 onCheckedChange = { hasTargetDate = it; error = null })
                         }
                         if (hasTargetDate) SalaryReceiptDateButton(targetDateEpochMs, !busy,

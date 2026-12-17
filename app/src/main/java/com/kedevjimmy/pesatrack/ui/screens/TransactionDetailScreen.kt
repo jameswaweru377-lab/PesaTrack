@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.pesaSwitchColors
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 
 import androidx.compose.ui.res.stringResource
@@ -1650,7 +1651,7 @@ private fun ClassificationCard(
                     Text(confidenceLabel, style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Switch(checked = learningPreferenceActive, onCheckedChange = onRememberChanged, enabled = canRemember)
+                Switch(colors = pesaSwitchColors(), checked = learningPreferenceActive, onCheckedChange = onRememberChanged, enabled = canRemember)
             }
             if (!canRemember) Text("Category memory is unavailable for this transaction.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             appliedRule?.let { rule ->

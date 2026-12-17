@@ -263,7 +263,7 @@
     <string name="home_week_desc">Spending for each of the last seven days</string>
     <string name="rpt_ring_title">Where it went</string>
     <string name="rpt_ring_spent">Spent</string>
-    <string name="rpt_ring_other">Other</string>
+    <string name="rpt_ring_other">Everything else</string>
     <!-- v2 plan and wallets -->
     <string name="plan_ring_set_up">Set up</string>
     <string name="plan_ring_over_limit">over the limit</string>

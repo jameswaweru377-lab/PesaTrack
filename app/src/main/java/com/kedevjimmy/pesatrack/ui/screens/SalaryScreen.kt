@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.pesaSwitchColors
 import com.kedevjimmy.pesatrack.R
 import androidx.compose.ui.res.stringResource
 import android.Manifest
@@ -318,7 +319,7 @@ fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPayc
                         Switch(reminders, onCheckedChange = { enabled ->
                             if (enabled && Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
                             else { reminders = enabled; SalaryReminders.setEnabled(context, enabled) }
-                        }, enabled = !busy && rule != null)
+                        }, enabled = !busy && rule != null, colors = pesaSwitchColors())
                     }
                 }
             }

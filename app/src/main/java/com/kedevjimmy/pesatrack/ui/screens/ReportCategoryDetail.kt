@@ -31,13 +31,11 @@ internal fun categoryFractions(values: List<Long>): List<Float> {
 internal fun ReportHero(data: ReportsInsightData) {
     Surface(shape = MaterialTheme.shapes.extraLarge, color = T.forestDeep, contentColor = T.card) {
         Box(Modifier.fillMaxWidth()) {
-            Image(painterResource(R.drawable.ivory_skyline), null, alpha = .16f,
-                modifier = Modifier.align(Alignment.TopEnd).fillMaxWidth(.42f),
-                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(T.card))
             Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.rpt_total), style = MaterialTheme.typography.titleSmall)
                 Text(data.totalWithFees?.let(::formatKesAmount) ?: stringResource(R.string.home_unavailable),
-                    style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                    style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold,
+                    color = T.darkCoffee)
                 HorizontalDivider(color = T.card.copy(alpha = .4f))
                 val summary = data.current.summary
                 if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f) {

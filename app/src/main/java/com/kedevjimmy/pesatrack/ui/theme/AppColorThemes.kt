@@ -75,10 +75,23 @@ internal object AppColorThemes {
 
     val palette: LightColorPalette get() = selected.palette
 
+    private const val V2_KEY = "v2_palette_applied"
+
+    /** One-time move off the old default (Sage, or nothing saved) onto Lime & Night. */
+    internal fun v2Migrated(stored: String?, alreadyApplied: Boolean): String? =
+        if (!alreadyApplied && (stored == null || stored == AppColorTheme.SAGE.name))
+            AppColorTheme.LIME.name else stored
+
     fun load(context: Context) {
-        selected = AppColorTheme.fromStored(
-            context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
-        )
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val stored = prefs.getString(KEY, null)
+        val migrated = v2Migrated(stored, prefs.getBoolean(V2_KEY, false))
+        if (!prefs.getBoolean(V2_KEY, false)) {
+            prefs.edit().putBoolean(V2_KEY, true).apply {
+                if (migrated != stored) putString(KEY, migrated)
+            }.apply()
+        }
+        selected = AppColorTheme.fromStored(migrated)
     }
 
     fun choose(context: Context, theme: AppColorTheme) {

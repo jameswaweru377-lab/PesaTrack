@@ -128,9 +128,9 @@ private fun ProfileCoverArtwork(
     var menuOpen by remember { mutableStateOf(false) }
     Box(Modifier.fillMaxWidth().height(164.dp).background(MaterialTheme.colorScheme.surfaceVariant)) {
         if (cover == null) {
-            Image(painterResource(R.drawable.profile_default_nairobi_cover),
-                "Default Nairobi cover photo", Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop)
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
+                MaterialTheme.colorScheme.primary.copy(alpha = .22f),
+                MaterialTheme.colorScheme.surfaceVariant))))
         } else {
             Image(cover.asImageBitmap(), "Your cover photo", Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop)
