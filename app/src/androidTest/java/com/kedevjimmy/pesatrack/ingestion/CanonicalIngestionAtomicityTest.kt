@@ -30,6 +30,39 @@ class CanonicalIngestionAtomicityTest {
         context.deleteDatabase(DATABASE_NAME)
     }
 
+    @Test fun merchantEvidenceIsIdempotentAndPreservesTheLedger() {
+        val db = PesaTrackDatabase.get(context).writableDatabase
+        val store = com.kedevjimmy.pesatrack.data.local.TransactionStore.get(context)
+        val provider = "Equity Paybill for account 001234"
+        val code = "XZ02345678"
+        val values = android.content.ContentValues().apply {
+            put("fingerprint", "partner-test")
+            put("transaction_code", code)
+            put("type", "PAY_BILL")
+            put("counterparty", provider)
+            put("amount_minor", 8500L)
+            put("fee_minor", 300L)
+            put("balance_minor", 91200L)
+            put("occurred_at_epoch_ms", TEST_RECEIVED_AT_EPOCH_MS)
+            put("received_at_epoch_ms", TEST_RECEIVED_AT_EPOCH_MS)
+            put("created_at_epoch_ms", TEST_RECEIVED_AT_EPOCH_MS)
+            put("source_kind", "historical_financial_message")
+            put("account_id", com.kedevjimmy.pesatrack.data.local.AccountStore.DEFAULT_MPESA_ID)
+            put("category", "OTHER")
+            put("direction", "EXPENSE")
+            put("review_state", "USER_CLASSIFIED")
+        }
+        db.insertOrThrow("transactions", null, values)
+        fun attach() = store.attachPartnerLabel(code, 8500L, "equity", "Sample Supplies")
+        assertEquals(false, attach())
+        db.execSQL("UPDATE transactions SET review_state='NEEDS_REVIEW' WHERE transaction_code=?", arrayOf(code))
+        val before = requireNotNull(store.findByTransactionCode(code))
+        assertEquals(true, attach())
+        assertEquals(false, attach())
+        assertEquals(before.copy(evidenceLabel = "Sample Supplies", evidenceSource = "verified_paybill_receipt",
+            evidenceConfidence = "HIGH"), store.findByTransactionCode(code))
+    }
+
     @Test fun repeatedMerchantAcknowledgementNeverPostsMoney() {
         val coordinator = FinancialMessageIngestionCoordinator.get(context)
         repeat(2) {
