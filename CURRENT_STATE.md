@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_17 December 2026 · #800_
+
+Treat explicit merchant acknowledgements as non-posting. Attach display evidence only for a unique trusted wallet and bank pair with matching provider, full reference, minor units and till within a 30 minute inbox search. Display depends on #802. Existing conflicts and manual choices stay untouched. Phone verification pending.
+
 _17 December 2026 · #799_
 
 Show the merchant before the separate ‘for account’ clause on payment rows in Home, Activity and details. Keep stored names, references and categories intact. Phone verification pending.

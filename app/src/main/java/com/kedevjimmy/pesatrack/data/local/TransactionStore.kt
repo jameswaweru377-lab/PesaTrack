@@ -1055,6 +1055,27 @@ class TransactionStore private constructor(context: Context) {
         }
     }
 
+    internal fun attachPartnerLabel(code: String, minor: Long, bank: String, label: String): Boolean =
+        synchronized(CanonicalStoreLock.monitor) {
+            val row = findByTransactionCode(code) ?: return@synchronized false
+            if (row.accountId != AccountStore.DEFAULT_MPESA_ID || row.amountMinor != minor ||
+                row.direction != "EXPENSE" || row.type !in setOf("SENT_MONEY", "PAY_BILL") ||
+                row.reviewState !in setOf("AUTO_CLASSIFIED", "NEEDS_REVIEW") ||
+                row.relationType != null || row.ruleId != null || row.reversalOfCode != null ||
+                row.evidenceSource != null || row.evidenceLabel != null ||
+                !row.counterparty.orEmpty().startsWith(bank + " ", ignoreCase = true) ||
+                !row.counterparty.orEmpty().replace(" ", "").contains("paybill", ignoreCase = true)
+            ) return@synchronized false
+            val values = ContentValues().apply {
+                put("evidence_label", label)
+                put("evidence_source", "verified_paybill_receipt")
+                put("evidence_confidence", "HIGH")
+            }
+            database.writableDatabase.update("transactions", values,
+                "id = ? AND evidence_source IS NULL AND evidence_label IS NULL",
+                arrayOf(row.id.toString())) == 1
+        }
+
     fun findByTransactionCode(
         transactionCode: String
     ): StoredTransaction? = synchronized(CanonicalStoreLock.monitor) {
