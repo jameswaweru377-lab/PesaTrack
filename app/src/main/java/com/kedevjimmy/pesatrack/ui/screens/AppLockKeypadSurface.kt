@@ -32,6 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -149,7 +150,7 @@ private fun LockPinIndicators(enteredDigits: Int, expectedDigits: Int) {
         contentDescription = lockPinProgressDescription(enteredDigits)
     }, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         repeat(expectedDigits) { index ->
-            Box(Modifier.size(12.dp).background(
+            Box(Modifier.size(14.dp).background(
                 if (index < enteredDigits) PremiumVisualTokens.darkCoffee
                 else PremiumVisualTokens.darkSurface,
                 androidx.compose.foundation.shape.CircleShape))
@@ -193,9 +194,13 @@ private fun RowScope.LockDigitKey(
     digit: Char, onClick: () -> Unit
 ) {
     Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-        Box(Modifier.size(PesaDesignTokens.lockKeypadKeySize).clickable(role = Role.Button,
+        Box(Modifier.size(PesaDesignTokens.lockKeypadKeySize)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(PremiumVisualTokens.darkSurface)
+            .clickable(role = Role.Button,
             onClickLabel = "Enter $digit", onClick = onClick), contentAlignment = Alignment.Center) {
-            Text(digit.toString(), fontSize = 24.sp, color = PremiumVisualTokens.darkText)
+            Text(digit.toString(), fontSize = 24.sp, fontWeight = FontWeight.SemiBold,
+                color = PremiumVisualTokens.darkText)
         }
     }
 }

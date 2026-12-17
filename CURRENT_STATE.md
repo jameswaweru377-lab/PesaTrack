@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_17 December 2026 · Redesign v2 first run and lock #817_
+
+The first-run welcome and splash are now dark with a lime ring motif instead of the café photo (the photo file is removed). The lock keypad uses round keys and slightly larger PIN dots. PIN entry, biometric, recovery and screen-capture protection are unchanged.
+
 _17 December 2026 · Redesign v2 Plan and Wallets #815_
 
 Plan shows Budget and Savings goals as progress rings (red when over the limit), upcoming bills as cards with category tiles, and drops the decorative artwork on the money card. Accounts shows each account on its own rounded card. All figures and tap targets are unchanged.

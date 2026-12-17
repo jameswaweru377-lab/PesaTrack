@@ -138,7 +138,7 @@ class PremiumUiContractTest(unittest.TestCase):
     def test_onboarding_welcome_is_short_and_uncluttered(self):
         welcome = source(SCREENS / "PesaTrackWelcomePage.kt")
         self.assertIn("Understand M-PESA, banks and transfers", welcome)
-        self.assertIn("onboarding_cafe_clean", welcome)
+        self.assertNotIn("onboarding_cafe_clean", welcome)
         self.assertNotIn("onSkip", welcome)
         self.assertNotIn("ApprovedReferenceHero(", welcome)
         self.assertNotIn("Understand spending and debts", welcome)
@@ -154,7 +154,8 @@ class PremiumUiContractTest(unittest.TestCase):
         splash = source(SCREENS / "StartupSplashScreen.kt")
         welcome = source(SCREENS / "PesaTrackWelcomePage.kt")
         for file in (splash, welcome):
-            self.assertIn("R.drawable.onboarding_cafe_clean", file)
+            self.assertNotIn("onboarding_cafe_clean", file)
+            self.assertIn("PremiumVisualTokens.darkCanvas", file)
         self.assertIn("PesaLogoMark(size = 88.dp)", splash)
         self.assertIn('Text("YOUR MONEY.\\nYOUR PLANS."', welcome)
         self.assertIn("colors = ButtonDefaults.buttonColors(", welcome)
@@ -393,3 +394,12 @@ if __name__ == "__main__":
         self.assertIn("categoryIconVisual(bill.label)", plan)
         self.assertNotIn("RoundedCornerShape(22.dp)", accounts)
         self.assertIn("private fun AccountCard(", accounts)
+
+    def test_v2_lock_keypad_keeps_pin_behaviour_and_touch_targets(self):
+        keypad = source(SCREENS / "AppLockKeypadSurface.kt")
+        self.assertIn("PesaDesignTokens.lockKeypadKeySize", keypad)
+        self.assertIn('onClickLabel = "Enter $digit"', keypad)
+        self.assertIn("lockPinProgressDescription(enteredDigits)", keypad)
+        self.assertIn("CircleShape", keypad[keypad.index("private fun RowScope.LockDigitKey("):])
+        self.assertIn('"Unlock with fingerprint"', keypad)
+

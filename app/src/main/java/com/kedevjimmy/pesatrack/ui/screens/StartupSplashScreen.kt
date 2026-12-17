@@ -77,22 +77,16 @@ private fun ReturningStartupSplash() {
 
 @Composable
 private fun FirstRunCafeSplash() {
-    Box(Modifier.fillMaxSize().background(PremiumVisualTokens.cream)) {
-        Image(painter = painterResource(R.drawable.onboarding_cafe_clean),
-            contentDescription = null, contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
-            PremiumVisualTokens.cream.copy(alpha = .90f), PremiumVisualTokens.cream.copy(alpha = .88f), PremiumVisualTokens.cream
-        ))))
+    Box(Modifier.fillMaxSize().background(PremiumVisualTokens.darkCanvas)) {
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
-            Box(Modifier.size(96.dp).background(PremiumVisualTokens.sand, RoundedCornerShape(24.dp)),
+            Box(Modifier.size(96.dp).background(PremiumVisualTokens.darkSurface, RoundedCornerShape(PesaDesignTokens.heroRadius)),
                 contentAlignment = Alignment.Center) {
                 PesaLogoMark(size = 88.dp)
             }
             Spacer(Modifier.height(10.dp))
-            Text("PesaTrack", color = PremiumVisualTokens.ink, fontFamily = FontFamily.SansSerif,
-                fontSize = 37.sp, fontWeight = FontWeight.Bold)
-            Text("YOUR MONEY, YOUR PLANS", color = PremiumVisualTokens.coffee,
+            Text("PesaTrack", color = PremiumVisualTokens.darkText, fontFamily = FontFamily.SansSerif,
+                fontSize = 37.sp, fontWeight = FontWeight.ExtraBold)
+            Text("YOUR MONEY, YOUR PLANS", color = PremiumVisualTokens.darkCoffee,
                 fontSize = 11.sp, letterSpacing = 2.sp)
         }
     }
