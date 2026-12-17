@@ -86,7 +86,7 @@ class AppColorThemesTest {
 
     @Test
     fun loadAppliesMigrationOnlyOnce() {
-        prefs.edit().putString("light_color_theme", "SAGE").commit()
+        prefs.edit().clear().putString("light_color_theme", "SAGE").commit()
         AppColorThemes.load(context)
         assertEquals(AppColorTheme.LIME, AppColorThemes.selected)
         AppColorThemes.choose(context, AppColorTheme.SAGE)
