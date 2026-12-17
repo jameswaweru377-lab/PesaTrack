@@ -13,10 +13,11 @@ def contents(name):
 
 
 class CompactOnboardingContract(unittest.TestCase):
-    def test_approved_photo_and_current_logo(self):
+    def test_v2_welcome_has_no_photo_and_current_logo(self):
         welcome = contents("PesaTrackWelcomePage.kt")
         logo = (COMPONENTS / "PesaComponents.kt").read_text(encoding="utf-8")
-        self.assertIn("onboarding_cafe_clean", welcome)
+        self.assertNotIn("onboarding_cafe_clean", welcome)
+        self.assertIn("PremiumVisualTokens.darkCanvas", welcome)
         self.assertNotIn("onSkip", welcome)
         self.assertIn("ic_pesatrack_home_mark", logo)
 
