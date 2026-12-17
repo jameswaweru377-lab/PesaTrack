@@ -378,3 +378,18 @@ class PremiumUiContractTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_v2_plan_and_wallet_cards_use_tokens_and_keep_every_action(self):
+        plan = source(SCREENS / "ApprovedCoffeePlanOverview.kt")
+        accounts = source(SCREENS / "ApprovedAccountsSurface.kt")
+        rings = source(SCREENS / "V2Rings.kt")
+        self.assertNotIn("Color(0x", rings)
+        self.assertNotIn("ivory_savings", plan)
+        # Budget, goals and payday must stay reachable after the ring redesign.
+        for call in ("onBudget, Modifier.weight(1f)", "onGoals, Modifier.weight(1f)", "onSalary, \"View salary\""):
+            with self.subTest(call=call):
+                self.assertIn(call, plan)
+        self.assertIn("ringOverLimit(percent)", plan)
+        self.assertIn("categoryIconVisual(bill.label)", plan)
+        self.assertNotIn("RoundedCornerShape(22.dp)", accounts)
+        self.assertIn("private fun AccountCard(", accounts)
