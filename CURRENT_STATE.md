@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_17 December 2026 · Redesign v2 navigation #807_
+
+Owner-approved v2 navigation: a floating bar with Home, Activity, a central Add button, Plan and Accounts. Add opens the existing Add & tools sheet. Profile moves from the bar to a round button in the Home, Plan and Accounts headers. No money or storage change. Phone verification pending.
+
 _17 December 2026 · Redesign v2 foundation #805_
 
 Owner-approved v2 look, step one: the default palette is now Lime & Night (near-black ink, lime accent), dark mode uses the v2 near-black surfaces with a lime primary, Plus Jakarta Sans is bundled, and corners are rounder. Saved palettes are kept. No money, storage or navigation change. Phone verification pending.

@@ -21,6 +21,7 @@ import com.kedevjimmy.pesatrack.ui.screens.ActivityMoneyActions
 import com.kedevjimmy.pesatrack.ui.screens.BrownHomeHeader
 import com.kedevjimmy.pesatrack.ui.screens.BrownCompactTabTitle
 import com.kedevjimmy.pesatrack.ui.screens.BrownHomeBottomBar
+import com.kedevjimmy.pesatrack.ui.screens.ProfileAvatarButton
 import com.kedevjimmy.pesatrack.ui.screens.BrownHomePalette
 import com.kedevjimmy.pesatrack.ui.screens.HomeReferencePalette
 import kotlinx.coroutines.launch
@@ -49,10 +50,9 @@ internal fun showCompactTopHeader(currentTab: MainTab?, showTopBar: Boolean): Bo
     showTopBar && (currentTab == MainTab.PLAN || currentTab == MainTab.ACCOUNTS)
 
 /**
- * Primary navigation uses Home, Activity, Plan, Accounts and Profile.
- * Home owns the full branded header; Plan and Accounts use compact fixed titles.
- * Activity owns a sticky ledger header and inline search.
- * The shared five-tab bottom navigation remains anchored by this scaffold.
+ * Primary navigation (v2, owner-approved 17 Dec 2026): Home, Activity, Plan and Accounts
+ * around a central Add button. Profile opens from the round button in the Home, Plan and
+ * Accounts headers. Activity owns a sticky ledger header and inline search.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,6 +78,7 @@ fun AppScaffold(
             if (showBrandedTopHeader(currentTab, showTopBar)) {
                 Box(Modifier.sageHeaderBackground(MaterialTheme.colorScheme.background).statusBarsPadding()) {
                     BrownHomeHeader(
+                        onProfile = onProfileClick,
                         onNotifications = {
                             when {
                                 onNotificationsClick != null -> onNotificationsClick()
@@ -93,17 +94,14 @@ fun AppScaffold(
                         .statusBarsPadding()
                         .padding(horizontal = 16.dp, vertical = 6.dp)
                 ) {
-                    currentTab?.let { BrownCompactTabTitle(it.label, actions = headerAction) }
+                    currentTab?.let { BrownCompactTabTitle(it.label, actions = { headerAction(); ProfileAvatarButton(onProfileClick) }) }
                 }
             }
         },
         bottomBar = {
             if (currentTab != null) {
-                Surface(
-                    modifier = Modifier.fillMaxWidth().navigationBarsPadding(),
-                    color = MaterialTheme.colorScheme.surface
-                ) {
-                    BrownHomeBottomBar(currentTab, onTabSelected, onProfileClick)
+                Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
+                    BrownHomeBottomBar(currentTab, onTabSelected, onAdd = { toolsOpen = true })
                 }
             }
         },

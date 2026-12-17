@@ -246,4 +246,11 @@
     <string name="appearance_pick">Choose a color theme</string>
     <string name="appearance_palette_hint">Choose your accent colors. Dark mode controls the background separately.</string>
     <string name="appearance_reset">Select Sage &amp; Ivory to return to the original palette.</string>
+    <!-- v2 floating navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_activity">Activity</string>
+    <string name="nav_plan">Plan</string>
+    <string name="nav_accounts">Accounts</string>
+    <string name="nav_add">Add a payment or import</string>
+    <string name="nav_profile">Profile</string>
 </resources>
