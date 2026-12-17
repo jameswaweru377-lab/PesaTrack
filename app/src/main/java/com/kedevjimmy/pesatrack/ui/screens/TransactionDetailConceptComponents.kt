@@ -45,7 +45,7 @@ internal fun TransactionDetailSummary(item: StoredTransaction, icon: ImageVector
                 Icon(icon, null, Modifier.padding(14.dp).size(28.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(item.counterparty?.takeIf { it.isNotBlank() } ?: "Transaction", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                Text(item.paymentDisplayName()?.takeIf { it.isNotBlank() } ?: "Transaction", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(item.type.lowercase().replace('_', ' ').replaceFirstChar { it.titlecase() }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(formatTransactionDetailMoney(item.amountMinor), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(detailDate(item.occurredAtEpochMs), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -84,7 +84,7 @@ internal fun TransactionDetailFacts(
     )
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val clipboard = LocalClipboardManager.current
-    val payee = transactionFactsPayee(item.counterparty)
+    val payee = transactionFactsPayee(item.paymentDisplayName())
     val categoryLabel = CategoryStore.get(LocalContext.current).labelFor(item.category)
     val reference = item.transactionCode?.trim()?.takeIf { it.isNotBlank() }
     Column(

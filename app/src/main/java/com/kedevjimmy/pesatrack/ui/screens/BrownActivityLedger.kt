@@ -86,7 +86,7 @@ internal fun BrownActivityRow(
         item = item,
         rawDisplayName = item.evidenceLabel?.takeIf {
             item.evidenceSource?.startsWith("entity_intelligence:") == true
-        } ?: item.counterparty ?: humanize(item.type),
+        } ?: item.paymentDisplayName() ?: humanize(item.type),
         accountName = accountName
     )
     Surface(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),

@@ -53,7 +53,7 @@ internal fun transactionPreviewColors(): TransactionPreviewColors {
 }
 
 internal fun transactionPreviewName(item: StoredTransaction): String =
-    item.counterparty?.takeIf { it.isNotBlank() }
+    item.paymentDisplayName()?.takeIf { it.isNotBlank() }
         ?: item.evidenceLabel?.takeIf { it.isNotBlank() } ?: "Transaction"
 
 private fun previewDate(item: StoredTransaction): String =

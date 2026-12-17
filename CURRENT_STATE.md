@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_17 December 2026 · #799_
+
+Show the merchant before the separate ‘for account’ clause on payment rows in Home, Activity and details. Keep stored names, references and categories intact. Phone verification pending.
+
 _17 December 2026 · #801_
 
 Match explicit category memory across ordinary and zero-width word spacing. Do not collapse conflicting masked phone identifiers into a name match. No fuzzy spelling match or automatic debt. The specific phone example remains unverified. Phone verification pending.
