@@ -11,11 +11,14 @@ object RememberedCategoryMatchPolicy {
         if (sourceNumber != null || number != null) {
             return sourceNumber != null && sourceNumber == number
         }
+        // Two unresolved numbers are not proof of a shared recipient.
+        if (!sourcePhone.isNullOrBlank() || !phone.isNullOrBlank()) return false
         val source = normalize(sourceName) ?: return false
         return source == normalize(name)
     }
 
     private fun normalize(value: String?): String? = value
+        ?.replace('\u200B', ' ')
         ?.replace(Regex("[\\s\\p{Zs}]+"), " ")?.trim()
         ?.uppercase(Locale.ROOT)?.takeIf { it.isNotBlank() }
 }
