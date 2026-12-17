@@ -101,12 +101,11 @@ internal fun BrownActivityRow(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(PesaDesignTokens.iconBubble),
                     contentAlignment = Alignment.Center) {
-                    Surface(shape = RoundedCornerShape(PesaDesignTokens.iconRadius),
-                        color = if (dark) p.white else p.cream) {
+                    val visual = activityCategoryIconVisual(categories.labelFor(categoryId), direction)
+                    Surface(shape = RoundedCornerShape(PesaDesignTokens.iconRadius), color = visual.container) {
                         Box(Modifier.size(PesaDesignTokens.iconBubble),
                             contentAlignment = Alignment.Center) {
-                            val visual = activityCategoryIconVisual(categories.labelFor(categoryId), direction)
-                            Icon(visual.icon, null, Modifier.size(21.dp), tint = visual.tint)
+                            Icon(visual.icon, null, Modifier.size(21.dp), tint = PremiumVisualTokens.darkCanvas)
                         }
                     }
                     if (needsReview) {

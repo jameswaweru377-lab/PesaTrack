@@ -70,6 +70,22 @@ class CategoryIconVisualsTest {
         }
     }
 
+    @Test fun v2TilesKeepTheNearBlackIconReadableOnEveryCategoryPastel() {
+        val ink = com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens.darkCanvas
+        val labels = listOf(
+            "Rent", "Electricity", "Water", "Internet", "Phone & data", "Groceries", "Shopping",
+            "Eating out", "Health", "Education", "Entertainment", "Personal care", "Family support",
+            "Fees", "Debt repayment", "Other", "Savings", "Investments", "Income", "Transport",
+            "Transfer", "Uncategorized", "Something new"
+        )
+        for (label in labels) {
+            val tile = categoryIconVisual(label).container
+            assertTrue("$label tile contrast is ${contrastRatio(ink, tile)}", contrastRatio(ink, tile) >= 4.5)
+            // A pastel, never the saturated hue itself.
+            assertNotEquals(categoryIconVisual(label).tint, tile)
+        }
+    }
+
     private fun contrastRatio(a: Color, b: Color): Double {
         val light = max(relativeLuminance(a), relativeLuminance(b))
         val dark = min(relativeLuminance(a), relativeLuminance(b))
