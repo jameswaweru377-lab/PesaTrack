@@ -47,7 +47,7 @@ internal fun brownHomeBalanceSubtitle(partial: Boolean): String =
 internal fun BrownHomeHero(available: String, onAccounts: () -> Unit, partial: Boolean,
     hidden: Boolean, onToggle: () -> Unit) {
     SageBalanceCard("Available money", available, brownHomeBalanceSubtitle(partial),
-        R.drawable.ivory_skyline, hidden, onToggle, onAccounts)
+        hidden, onToggle, onAccounts)
 }
 
 private data class BrownShortcut(val label: String, val icon: ImageVector)

@@ -42,7 +42,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import com.kedevjimmy.pesatrack.data.local.ObservedInvestmentPosition
@@ -74,7 +73,6 @@ internal fun ApprovedBalanceHero(
         amount = summary.totalMinor?.let(::formatKesAmount) ?: "Unavailable",
         caption = if (summary.complete) "Balances from ${summary.accountCount} accounts"
             else "${summary.recordedCount} of ${summary.accountCount} balances recorded · estimates excluded",
-        artwork = R.drawable.ivory_bank,
         hidden = hidden, onToggle = onToggleHidden, onBreakdown = onBreakdown
     )
 }

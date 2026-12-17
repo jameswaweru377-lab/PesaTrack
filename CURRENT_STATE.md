@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_17 December 2026 · Redesign v2 hero #809_
+
+The balance hero on Home and Accounts uses the v2 card: near-black with a lime amount in light mode, lime with dark text in dark mode, the caption in a chip. Same figures and labels; the hide toggle and breakdown are unchanged. Phone verification pending.
+
 _17 December 2026 · Redesign v2 navigation #807_
 
 Owner-approved v2 navigation: a floating bar with Home, Activity, a central Add button, Plan and Accounts. Add opens the existing Add & tools sheet. Profile moves from the bar to a round button in the Home, Plan and Accounts headers. No money or storage change. Phone verification pending.
