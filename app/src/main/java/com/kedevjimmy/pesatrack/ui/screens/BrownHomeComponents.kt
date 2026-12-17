@@ -282,12 +282,12 @@ internal fun BrownHomeRecent(
     val categories = remember(context) { CategoryStore.get(context) }
     val timeFormat = remember(locale) { SimpleDateFormat("d MMM · h:mm a", locale) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        BrownHomeSectionTitle("Recent activity", "View all", onSeeAll)
+        BrownHomeSectionTitle(stringResource(R.string.home_recent_title), "See all", onSeeAll)
         if (rows.isEmpty()) {
             Text("No recorded activity this month", Modifier.clickable(onClick = onSeeAll)
                 .padding(vertical = 10.dp), color = p.muted, fontSize = 13.sp)
         }
-        rows.take(4).forEach { row ->
+        rows.take(3).forEach { row ->
             val income = row.direction == MoneyDirection.INCOME.name
             val expense = row.direction == MoneyDirection.EXPENSE.name
             val title = row.paymentDisplayName()?.takeIf(String::isNotBlank)
