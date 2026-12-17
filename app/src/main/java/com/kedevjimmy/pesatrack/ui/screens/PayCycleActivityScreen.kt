@@ -352,9 +352,7 @@ private fun VibrantCycleHero(
         color = PlanVibrant.violet
     ) {
         Column(
-            Modifier.fillMaxWidth().background(Brush.linearGradient(
-                listOf(PremiumVisualTokens.forestMid, PlanVibrant.violet, PremiumVisualTokens.coffee)
-            )).padding(16.dp),
+            Modifier.fillMaxWidth().background(PremiumVisualTokens.forestDeep).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(13.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -362,7 +360,7 @@ private fun VibrantCycleHero(
                     Text("CONFIRMED SALARY", color = Color.White.copy(alpha = .90f),
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.Bold)
-                    Text(salary, color = Color.White, fontSize = 27.sp,
+                    Text(salary, color = PremiumVisualTokens.darkCoffee, fontSize = 27.sp,
                         lineHeight = 33.sp, fontWeight = FontWeight.ExtraBold)
                 }
                 Column(

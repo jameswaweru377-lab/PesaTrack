@@ -418,3 +418,14 @@ if __name__ == "__main__":
         charts = source(SCREENS / "V2Charts.kt")
         self.assertIn("fun ringColors(", charts)
 
+    def test_v2_home_cards_goals_and_salary_use_tokens_and_rings(self):
+        home = source(SCREENS / "BrownHomeComponents.kt")
+        self.assertIn("RoundedCornerShape(PesaDesignTokens.iconRadius)", home[home.index("fun BrownHomeShortcuts("):])
+        goals = source(SCREENS / "SelectedGoalsDesign.kt")
+        self.assertIn("ProgressRing(", goals)
+        self.assertNotIn("LinearProgressIndicator(", goals)
+        vib = source(SCREENS / "PayCycleActivityScreen.kt")
+        self.assertNotIn("PlanVibrant.violet, PremiumVisualTokens.coffee", vib)
+        cycle = source(SCREENS / "PlanVibrantComponents.kt")
+        self.assertIn(".background(PremiumVisualTokens.forestDeep)", cycle)
+

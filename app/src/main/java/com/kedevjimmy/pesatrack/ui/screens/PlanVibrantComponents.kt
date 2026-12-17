@@ -202,9 +202,7 @@ internal fun VibrantPlanHero(
     Box(
         Modifier.fillMaxWidth().height(176.dp)
             .clip(RoundedCornerShape(22.dp))
-            .background(Brush.linearGradient(listOf(
-                PremiumVisualTokens.forestMid, PremiumVisualTokens.coffee, PremiumVisualTokens.forestDeep
-            )))
+            .background(PremiumVisualTokens.forestDeep)
             .semantics {
                 contentDescription = "This pay cycle: $period. $available available after commitments. " +
                     if (safeToday == null) "Daily guide unavailable." else "Safe today: $safeToday."
@@ -212,9 +210,7 @@ internal fun VibrantPlanHero(
     ) {
         Box(
             Modifier.align(Alignment.TopEnd).offset(x = 24.dp, y = (-76).dp).size(155.dp)
-                .background(Brush.linearGradient(listOf(
-                    PremiumVisualTokens.sage, PremiumVisualTokens.forestMid, PremiumVisualTokens.coffee
-                )), CircleShape)
+                .background(PremiumVisualTokens.leaf.copy(alpha = .12f), CircleShape)
         )
         Box(
             Modifier.align(Alignment.BottomEnd).offset(x = 75.dp, y = 90.dp).size(200.dp)

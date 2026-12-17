@@ -107,13 +107,13 @@ internal fun BrownHomeShortcuts(
             Column(Modifier.weight(1f).clickable(onClick = actions[index]),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Surface(Modifier.size(48.dp), shape = CircleShape,
-                    color = if (p.canvas == PremiumVisualTokens.darkCanvas) p.cream else PremiumVisualTokens.sage.copy(alpha = .75f)) {
+                Surface(Modifier.size(56.dp), shape = RoundedCornerShape(PesaDesignTokens.iconRadius),
+                    color = p.cream) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(shortcut.icon, null, Modifier.size(24.dp), tint = p.coffee)
                     }
                 }
-                Text(shortcut.label, color = p.ink, fontSize = 12.sp)
+                Text(shortcut.label, color = p.ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -195,12 +195,12 @@ internal fun BrownHomeUpcoming(
     val p = homeColors()
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         BrownHomeSectionTitle("Coming up", "View plan", onPlan)
-        Surface(color = p.cream, shape = RoundedCornerShape(16.dp)) {
+        Surface(color = p.cream, shape = RoundedCornerShape(PesaDesignTokens.cardRadius)) {
             Row(Modifier.fillMaxWidth().padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp))
-                    .background(PremiumVisualTokens.sand), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(48.dp).clip(RoundedCornerShape(PesaDesignTokens.iconRadius))
+                    .background(p.white), contentAlignment = Alignment.Center) {
                     Icon(Icons.Rounded.CalendarMonth, null, Modifier.size(27.dp), tint = p.coffee)
                 }
                 Column(Modifier.weight(1f)) {
@@ -235,7 +235,7 @@ internal fun HomeMonthCard(
     onMonth: () -> Unit, onGuidance: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(shape = MaterialTheme.shapes.large, color = colors.surface) {
+    Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceVariant) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
             if (showMonth) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(onClick = onMonth),
@@ -328,7 +328,7 @@ internal fun BrownHomeRecent(
 internal fun BrownHomeReviewStatus(pending: Int?, onReview: () -> Unit) {
     val p = homeColors()
     Row(Modifier.fillMaxWidth().heightIn(min = 48.dp)
-        .clip(RoundedCornerShape(12.dp)).background(if ((pending ?: 0) > 0) if (p.canvas == PremiumVisualTokens.darkCanvas) p.attention.copy(alpha = .18f) else PremiumVisualTokens.gold.copy(alpha = .65f) else p.cream)
+        .clip(RoundedCornerShape(PesaDesignTokens.cardRadius)).background(if ((pending ?: 0) > 0) p.attention.copy(alpha = .16f) else p.cream)
         .clickable(onClick = onReview).padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)) {

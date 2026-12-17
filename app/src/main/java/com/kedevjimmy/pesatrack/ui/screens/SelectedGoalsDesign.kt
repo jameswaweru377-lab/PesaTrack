@@ -67,9 +67,13 @@ internal fun SelectedFeaturedGoal(
                         color = p.ink)
                 }
             }
-            if (hasTotalTarget) LinearProgressIndicator(progress = { progress },
-                modifier = Modifier.fillMaxWidth().height(12.dp),
-                color = p.coffee, trackColor = p.outline)
+            if (hasTotalTarget) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                ProgressRing(progress, p.coffee, p.outline, "${(progress * 100).toInt()} percent saved",
+                    diameter = 96.dp) {
+                    Text("${(progress * 100).toInt()}%", color = p.ink,
+                        fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleMedium)
+                }
+            }
             Text(if (hasTotalTarget) "${(progress * 100).toInt()}% of ${money(targetMinor)}"
                 else "Monthly savings target: ${money(targetMinor)}",
                 color = p.ink, style = MaterialTheme.typography.bodyMedium)
@@ -102,10 +106,11 @@ internal fun SelectedOtherGoal(
     Row(Modifier.fillMaxWidth().heightIn(min = 80.dp).clickable(onClick = onClick),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(shape = RoundedCornerShape(PesaDesignTokens.iconRadius), color = p.cream) {
-            Box(Modifier.size(PesaDesignTokens.iconBubble), contentAlignment = Alignment.Center) {
-                Icon(selectedGoalIcon(title), contentDescription = null, tint = p.coffee)
-            }
+        ProgressRing(if (hasTotalTarget) progress else null, p.coffee, p.cream,
+            if (hasTotalTarget) "${(progress * 100).toInt()} percent saved" else title,
+            diameter = 56.dp) {
+            Icon(selectedGoalIcon(title), contentDescription = null, tint = p.coffee,
+                modifier = Modifier.size(22.dp))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -118,9 +123,6 @@ internal fun SelectedOtherGoal(
             Text(if (hasTotalTarget) "${money(savedMinor)} / ${money(targetMinor)}" else
                 "${money(savedMinor)} saved · Monthly target ${money(targetMinor)}", color = p.muted,
                 style = MaterialTheme.typography.labelMedium)
-            if (hasTotalTarget) LinearProgressIndicator(progress = { progress },
-                modifier = Modifier.fillMaxWidth().height(8.dp), color = p.coffee,
-                trackColor = p.cream)
         }
     }
 }

@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_18 December 2026 · Redesign v2 screens #821
+
+Home shortcuts are rounded tiles, the review banner and Coming up card use the shared card radius and tokens, and Savings goals show progress rings instead of flat bars. The confirmed-salary and pay-cycle cards are solid deep green with a lime amount, no gradients. Figures and tap targets are unchanged. Still old: Statement Import, goal editor, dialogs, Review cards, Activity curve. Phone verification pending.
+
 _17 December 2026 · Redesign v2 polish #819_
 
 Everyone moves once to the Lime & Night palette (a later manual choice in Appearance is kept). The Insights ring legend names the grouped remainder "Everything else", gives each slice its own colour and fits the centre amount. Home recent activity shows readable category names. Switches share one clearly visible style. The skyline and Nairobi photo artwork are removed from the Reports header, profile cover and wellness card, and Paycheck panels are flat cards. Still old: Statement Import, Salary, Savings goals and the goal editor, dialogs, and the Home shortcuts and banner. Phone verification pending.
