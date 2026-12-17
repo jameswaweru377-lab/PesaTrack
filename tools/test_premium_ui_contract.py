@@ -333,6 +333,24 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertNotIn("0xFFD5C8C0", home)
 
 
+    def test_v2_floating_navigation_keeps_every_destination_reachable(self):
+        nav = source(SCREENS / "BrownHomeNavigation.kt")
+        shell = source(COMPONENTS / "AppScaffold.kt")
+        strings = source(ROOT / "app/src/main/res/values/strings.xml")
+        bar = nav[nav.index("internal fun BrownHomeBottomBar("):nav.index("private fun BrownNavTab(")]
+        for tab in ("HOME", "ACTIVITY", "PLAN", "ACCOUNTS"):
+            with self.subTest(tab=tab):
+                self.assertIn(f"BrownNavTab(MainTab.{tab}", bar)
+        # Profile is no longer a tab, so it must stay reachable from the headers.
+        self.assertNotIn("MainTab.MORE", bar)
+        self.assertIn("ProfileAvatarButton(onProfile)", nav)
+        self.assertIn("ProfileAvatarButton(onProfileClick)", shell)
+        self.assertIn("onAdd = { toolsOpen = true }", shell)
+        for key in ("nav_home", "nav_activity", "nav_plan", "nav_accounts", "nav_add", "nav_profile"):
+            with self.subTest(key=key):
+                self.assertIn(f'name="{key}"', strings)
+        self.assertIn("PesaDesignTokens.minimumTouchTarget", nav[nav.index("private fun BrownNavTab("):])
+
 
 if __name__ == "__main__":
     unittest.main()

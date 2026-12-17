@@ -69,7 +69,7 @@ internal fun homeColors(): HomeColors {
 }
 
 @Composable
-internal fun BrownHomeHeader(onNotifications: () -> Unit) {
+internal fun BrownHomeHeader(onNotifications: () -> Unit, onProfile: () -> Unit) {
     val p = MaterialTheme.colorScheme
     val context = androidx.compose.ui.platform.LocalContext.current
     val revision by com.kedevjimmy.pesatrack.planning.LocalNotificationInboxStore.revision.collectAsState()
@@ -78,14 +78,15 @@ internal fun BrownHomeHeader(onNotifications: () -> Unit) {
             .count { !it.read }
     }
     Box(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp)) {
-        Row(Modifier.align(Alignment.CenterStart).padding(end = 48.dp),
+        Row(Modifier.align(Alignment.CenterStart).padding(end = 96.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Image(painterResource(R.drawable.ic_pesatrack_home_mark), null,
                 Modifier.size(32.dp), colorFilter = com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.markColorFilter())
             Text("PesaTrack", color = p.onBackground, fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.headlineSmall)
         }
-        Box(Modifier.align(Alignment.CenterEnd).size(48.dp)
+        Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(48.dp)
             .clickable(onClickLabel = if (unread > 0) "Notifications, $unread unread" else "Notifications",
                 onClick = onNotifications),
             contentAlignment = Alignment.Center) {
@@ -97,6 +98,8 @@ internal fun BrownHomeHeader(onNotifications: () -> Unit) {
                         fontWeight = FontWeight.Bold)
                 }
             }
+        }
+        ProfileAvatarButton(onProfile)
         }
     }
 }
@@ -126,68 +129,88 @@ internal fun BrownCompactTabTitle(
     }
 }
 
+/** v2 floating navigation: four tabs around a central add button (owner-approved 17 Dec 2026). */
 @Composable
 internal fun BrownHomeBottomBar(
     currentTab: MainTab,
     onSelected: (MainTab) -> Unit,
-    onProfile: () -> Unit
+    onAdd: () -> Unit
 ) {
     val p = MaterialTheme.colorScheme
-    Surface(color = p.surface, shadowElevation = 4.dp,
-        shape = androidx.compose.ui.graphics.RectangleShape) {
-        Column {
-        HorizontalDivider(color = p.outlineVariant)
-        Row(Modifier.fillMaxWidth().height(PesaDesignTokens.bottomBarHeight).padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            BrownNavTab(MainTab.HOME, currentTab, "Home", Icons.Rounded.Home,
-                Modifier.weight(1f)) { onSelected(MainTab.HOME) }
-            BrownNavTab(MainTab.ACTIVITY, currentTab, "Activity", Icons.Rounded.FormatListBulleted,
-                Modifier.weight(1f)) { onSelected(MainTab.ACTIVITY) }
-            BrownNavTab(MainTab.PLAN, currentTab, "Plan", Icons.Rounded.CalendarMonth,
-                Modifier.weight(1f)) { onSelected(MainTab.PLAN) }
-            BrownNavTab(MainTab.ACCOUNTS, currentTab, "Accounts", Icons.Rounded.AccountBalanceWallet,
-                Modifier.weight(1f)) { onSelected(MainTab.ACCOUNTS) }
-            BrownNavTab(MainTab.MORE, currentTab, "Profile", Icons.Rounded.Person,
-                Modifier.weight(1f), onProfile)
-        }
+    Surface(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
+            .height(PesaDesignTokens.bottomBarHeight + 4.dp),
+        shape = CircleShape,
+        color = p.surface,
+        shadowElevation = 8.dp,
+        border = androidx.compose.foundation.BorderStroke(1.dp, p.outlineVariant)
+    ) {
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            BrownNavTab(MainTab.HOME, currentTab, R.string.nav_home, Icons.Rounded.Home) { onSelected(MainTab.HOME) }
+            BrownNavTab(MainTab.ACTIVITY, currentTab, R.string.nav_activity, Icons.Rounded.SwapVert) { onSelected(MainTab.ACTIVITY) }
+            val addLabel = androidx.compose.ui.res.stringResource(R.string.nav_add)
+            Box(
+                Modifier.size(52.dp).clip(CircleShape).background(p.onBackground)
+                    .clickable(onClickLabel = addLabel, role = Role.Button, onClick = onAdd),
+                contentAlignment = Alignment.Center
+            ) { Icon(Icons.Rounded.Add, addLabel, Modifier.size(26.dp), tint = p.background) }
+            BrownNavTab(MainTab.PLAN, currentTab, R.string.nav_plan, Icons.Rounded.DonutLarge) { onSelected(MainTab.PLAN) }
+            BrownNavTab(MainTab.ACCOUNTS, currentTab, R.string.nav_accounts, Icons.Rounded.AccountBalanceWallet) { onSelected(MainTab.ACCOUNTS) }
         }
     }
 }
 
+/** The selected tab is a lime pill with its label; the others show the icon only. */
 @Composable
 private fun BrownNavTab(
     tab: MainTab,
     current: MainTab,
-    label: String,
+    @androidx.annotation.StringRes label: Int,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    modifier: Modifier,
     onClick: () -> Unit
 ) {
     val selected = current == tab
     val view = androidx.compose.ui.platform.LocalView.current
     val p = MaterialTheme.colorScheme
-    val indicator by androidx.compose.animation.animateColorAsState(
-        if (selected) p.primaryContainer else Color.Transparent, label = "Selected tab")
-    Column(modifier.fillMaxHeight().selectable(selected, role = Role.Tab, onClick = {
-        if (!selected) view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-        onClick()
-    }),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center) {
-        Box(Modifier.width(56.dp).height(32.dp).clip(CircleShape)
-            .background(indicator),
-            contentAlignment = Alignment.Center) {
-            val shown = if (selected) icon else when (tab) {
-                MainTab.HOME -> Icons.Outlined.Home
-                MainTab.ACTIVITY -> Icons.Outlined.FormatListBulleted
-                MainTab.PLAN -> Icons.Outlined.CalendarMonth
-                MainTab.ACCOUNTS -> Icons.Outlined.AccountBalanceWallet
-                else -> Icons.Outlined.Person
-            }
-            Icon(shown, null, Modifier.size(24.dp),
-                tint = if (selected) p.primary else p.onBackground)
+    val text = androidx.compose.ui.res.stringResource(label)
+    val pill = if (selected) PremiumVisualTokens.leaf else Color.Transparent
+    Row(
+        Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget).widthIn(min = PesaDesignTokens.minimumTouchTarget)
+            .clip(CircleShape).background(pill)
+            .selectable(selected, role = Role.Tab, onClick = {
+                if (!selected) view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                onClick()
+            })
+            .padding(horizontal = if (selected) 16.dp else 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+    ) {
+        // Lime is light in both themes, so the selected content is always near-black.
+        Icon(icon, if (selected) null else text, Modifier.size(22.dp),
+            tint = if (selected) PremiumVisualTokens.darkCanvas else p.onSurfaceVariant)
+        if (selected) {
+            Text(text, color = PremiumVisualTokens.darkCanvas, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold,
+                maxLines = 1)
         }
-        Text(label, color = if (selected) p.primary else p.onBackground, fontSize = 11.sp,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+    }
+}
+
+/** Profile now lives behind this round button in the Home, Plan and Accounts headers. */
+@Composable
+internal fun ProfileAvatarButton(onClick: () -> Unit) {
+    val p = MaterialTheme.colorScheme
+    val label = androidx.compose.ui.res.stringResource(R.string.nav_profile)
+    Box(
+        Modifier.size(PesaDesignTokens.minimumTouchTarget).clip(CircleShape)
+            .clickable(onClickLabel = label, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(PremiumVisualTokens.leaf), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Person, label, Modifier.size(22.dp), tint = PremiumVisualTokens.darkCanvas)
+        }
     }
 }
