@@ -1,35 +1,27 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.systemBarsPadding
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.ui.components.PesaCard
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
+import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 
 /**
  * Full-screen transaction statement workspace, intentionally separate from the
@@ -56,95 +48,96 @@ internal fun StatementImportWorkspace(
         ) {
             Column(Modifier.fillMaxSize().systemBarsPadding()) {
                 Row(
-                    Modifier.fillMaxWidth().padding(start = 8.dp, end = 16.dp, top = 8.dp, bottom = 10.dp),
+                    Modifier.fillMaxWidth().padding(PesaDesignTokens.compactGap),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    IconButton(
-                        onClick = onDismiss,
-                        enabled = !busy,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Icon(Icons.Rounded.ArrowBack, contentDescription = "Close statement import")
+                    IconButton(onClick = onDismiss, enabled = !busy,
+                        modifier = Modifier.size(PesaDesignTokens.minimumTouchTarget)) {
+                        Icon(Icons.Rounded.ArrowBack, stringResource(R.string.statement_v2_close))
                     }
-                    Column(Modifier.weight(1f).padding(start = 8.dp)) {
-                        Text(
-                            "Statement Import",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            "Import privately, review confidently",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Icon(
-                        Icons.Rounded.Description,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
+                    Text(
+                        stringResource(R.string.statement_v2_title),
+                        modifier = Modifier.weight(1f),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.ExtraBold
                     )
+                    StatementImportIconTile(Icons.Rounded.Description)
                 }
-                HorizontalDivider()
                 LazyColumn(
                     modifier = Modifier.fillMaxWidth().weight(1f).imePadding(),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                    contentPadding = PaddingValues(PesaDesignTokens.screenHorizontalPadding),
+                    verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)
                 ) {
-                    item {
-                        PesaCard {
-                            Column(
-                                Modifier.padding(16.dp),
-                                verticalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.Security,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.primary
-                                    )
-                                    Text(
-                                        "Private statement review",
-                                        style = MaterialTheme.typography.titleMedium
-                                    )
-                                }
-                                Text(
-                                    "Three simple steps. Nothing is saved until you approve the reviewed entries.",
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                                Row(
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    listOf("1  Account", "2  Document", "3  Review").forEach { step ->
-                                        Surface(
-                                            modifier = Modifier.weight(1f),
-                                            shape = androidx.compose.foundation.shape.RoundedCornerShape(12.dp),
-                                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f)
-                                        ) {
-                                            Text(step,
-                                                modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp),
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = MaterialTheme.colorScheme.onSurface,
-                                                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                                                maxLines = 1)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    item(key = "statement-private-review") { StatementImportPrivacyCard() }
                     content()
-                    item {
+                    item(key = "statement-confirmation-reminder") {
                         Text(
-                            "Statements are read on your device. We never add transactions until you confirm the review.",
-                            style = MaterialTheme.typography.bodySmall,
+                            stringResource(R.string.statement_v2_confirmation),
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatementImportPrivacyCard() {
+    PesaCard(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(PesaDesignTokens.cardContentPadding),
+            verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+            StatementImportSectionHeading(Icons.Rounded.Security,
+                stringResource(R.string.statement_v2_private))
+            Text(stringResource(R.string.statement_v2_privacy_copy),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** A neutral decorative tile, not an inferred transaction category or assurance status. */
+@Composable
+internal fun StatementImportIconTile(icon: ImageVector) {
+    Surface(shape = RoundedCornerShape(PesaDesignTokens.iconRadius),
+        color = categoryIconVisual("Other").container) {
+        Box(Modifier.size(PesaDesignTokens.iconBubble), contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = PremiumVisualTokens.darkCanvas,
+                modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+@Composable
+internal fun StatementImportSectionHeading(icon: ImageVector, title: String) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+        StatementImportIconTile(icon)
+        Text(title, modifier = Modifier.weight(1f),
+            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** All supplied strings are original source evidence; this component only lays them out. */
+@Composable
+internal fun StatementImportEvidenceRow(
+    title: String, metadata: String, movement: String, balance: String
+) {
+    PesaCard(Modifier.fillMaxWidth()) {
+        Row(Modifier.fillMaxWidth().padding(PesaDesignTokens.cardContentPadding),
+            horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap),
+            verticalAlignment = Alignment.Top) {
+            StatementImportIconTile(Icons.Rounded.Description)
+            Column(Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(metadata, style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Text(movement, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(balance, style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

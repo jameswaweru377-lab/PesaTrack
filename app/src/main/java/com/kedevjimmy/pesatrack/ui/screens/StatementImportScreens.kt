@@ -18,6 +18,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import com.kedevjimmy.pesatrack.R
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
@@ -243,11 +246,9 @@ private fun readStatement(c:Context,uri:Uri):String {
  StatementImportWorkspace(busy,onDismiss) {
   item {
    PesaCard {
-    Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-      Icon(Icons.Rounded.AccountBalanceWallet,null,tint=MaterialTheme.colorScheme.primary)
-      Text("01 · Source account",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
-     }
+    Column(Modifier.padding(PesaDesignTokens.cardContentPadding),verticalArrangement=Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+     StatementImportSectionHeading(Icons.Rounded.AccountBalanceWallet,
+      stringResource(R.string.statement_v2_source))
      Text("Select the account that appears on your statement.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
      ChoiceField("Account",if(otherBankSource) "Other" else accounts.firstOrNull{it.id==accountId}?.name ?: "Choose account",
       accounts.map {it.id to it.name} + (OTHER_BANK_SOURCE to "Other"),
@@ -316,11 +317,9 @@ private fun readStatement(c:Context,uri:Uri):String {
   }
   if(accountId.isNotEmpty() && !statementOnly) item {
    PesaCard {
-    Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-      Icon(Icons.Rounded.CalendarMonth,null,tint=MaterialTheme.colorScheme.primary)
-      Text("02 · Dates to include",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
-     }
+    Column(Modifier.padding(PesaDesignTokens.cardContentPadding),verticalArrangement=Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+     StatementImportSectionHeading(Icons.Rounded.CalendarMonth,
+      stringResource(R.string.statement_v2_dates))
      ChoiceField("Import dates",if(customDates)"Custom date range"else"All statement dates",listOf("all" to "All statement dates","custom" to "Custom date range"),!busy){val next=it=="custom";if(customDates!=next){invalidatePreview();customDates=next}}
      if(customDates) {
       StatementImportDateButton("From date",fromDay,!busy){if(fromDay!=it){invalidatePreview();fromDay=it}}
@@ -332,11 +331,9 @@ private fun readStatement(c:Context,uri:Uri):String {
   }
   if(accountId.isNotEmpty()) item {
    PesaCard {
-    Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-      Icon(Icons.Rounded.UploadFile,null,tint=MaterialTheme.colorScheme.primary)
-      Text(if(statementOnly)"02 · Choose your statement PDF"else"03 · Choose a document",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
-     }
+    Column(Modifier.padding(PesaDesignTokens.cardContentPadding),verticalArrangement=Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+     StatementImportSectionHeading(Icons.Rounded.UploadFile,
+      stringResource(if(statementOnly) R.string.statement_v2_pdf else R.string.statement_v2_document))
      if(!statementOnly) {
       Text("Choose a supported CSV or verified PDF.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
       OutlinedButton(onClick={picker.launch(arrayOf("text/csv","text/comma-separated-values","application/csv","text/plain","application/octet-stream"))},enabled=!busy&&accountId.isNotEmpty(),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Icon(Icons.Rounded.TableChart,null);Spacer(Modifier.width(8.dp));Text("Select CSV file")}
@@ -387,8 +384,8 @@ private fun readStatement(c:Context,uri:Uri):String {
   }
   stagedPdf?.let{ready->item{
    PesaCard {
-    Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(10.dp)){
-     Text("Local PDF verification",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
+    Column(Modifier.padding(PesaDesignTokens.cardContentPadding),verticalArrangement=Arrangement.spacedBy(PesaDesignTokens.compactGap)){
+     StatementImportSectionHeading(Icons.Rounded.Security, stringResource(R.string.statement_v2_verification))
      Text("${ready.pages} pages · ${ready.lines.size} source rows · ${ready.proof.cashRows} cash movements · ${ready.informationalRows} M-Shwari informational events.")
      Text("Official Paid In: ${toolMoney(ready.paidInMinor)} · Paid Out: ${toolMoney(ready.paidOutMinor)}.")
      Text("${ready.sourceCharacters} source characters checked for ownership by physical cells.",style=MaterialTheme.typography.bodySmall)
@@ -457,18 +454,14 @@ private fun readStatement(c:Context,uri:Uri):String {
   stagedPdf?.let { ready ->
    items(ready.lines.size,key={it}){i->
     val record=ready.lines[i]
-    PesaCard {
-     Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(3.dp)){
-      Text(record.description,style=MaterialTheme.typography.bodyMedium)
-      Text("Page ${record.page}, row ${record.row} · ${record.reference}",
-       style=MaterialTheme.typography.bodySmall)
-      Text(if(record.informational)"Informational only — no M-Pesa movement"
+    StatementImportEvidenceRow(
+     title = record.description,
+     metadata = "Page ${record.page}, row ${record.row} · ${record.reference}",
+     movement = if(record.informational)"Informational only — no M-Pesa movement"
        else if(record.movementMinor>0)"Paid In ${toolMoney(record.movementMinor)}"
        else "Withdrawn ${toolMoney(-record.movementMinor)}",
-       style=MaterialTheme.typography.bodySmall)
-      Text("Printed balance ${toolMoney(record.balanceMinor)}",style=MaterialTheme.typography.bodySmall)
-     }
-    }
+     balance = "Printed balance ${toolMoney(record.balanceMinor)}"
+    )
    }
   }
   stagedBankPdf?.let { ready ->
@@ -522,13 +515,13 @@ private fun readStatement(c:Context,uri:Uri):String {
    }}
    items(ready.admitted.legs.size,key={it}){i->
     val row=ready.admitted.legs[i]
-    PesaCard {Column(Modifier.padding(12.dp),verticalArrangement=Arrangement.spacedBy(3.dp)) {
-     Text(row.description,style=MaterialTheme.typography.bodyMedium)
-     Text("${statementDate(row.occurredAt)} · Page ${row.pageNumber}, row ${row.rowNumber}",style=MaterialTheme.typography.bodySmall)
-     Text(if(row.movementMinor>=0)"Money in ${toolMoney(row.movementMinor)}"
-      else "Money out ${toolMoney(-row.movementMinor)}",style=MaterialTheme.typography.bodySmall)
-     Text("Printed balance ${toolMoney(row.runningBalanceMinor)}",style=MaterialTheme.typography.bodySmall)
-    }}
+    StatementImportEvidenceRow(
+     title = row.description,
+     metadata = "${statementDate(row.occurredAt)} · Page ${row.pageNumber}, row ${row.rowNumber}",
+     movement = if(row.movementMinor>=0)"Money in ${toolMoney(row.movementMinor)}"
+      else "Money out ${toolMoney(-row.movementMinor)}",
+     balance = "Printed balance ${toolMoney(row.runningBalanceMinor)}"
+    )
    }
   }
   StatementProvisionalSelectionPolicy.visible(provisionalBankPdf,accountId,documentToken)?.let { result ->
@@ -542,7 +535,7 @@ private fun readStatement(c:Context,uri:Uri):String {
     Text("Some selected dates fall outside the dates of entries in this file. Only available entries can be imported.",style=MaterialTheme.typography.bodySmall)}
   }}
   if(previewSource==selection && preview.isNotEmpty()){
-   item {PesaCard {Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {Text("04 · Review transactions",style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold);Text("${preview.count{!it.duplicate&&!it.possibleMatch}} new · ${preview.count{!it.duplicate&&it.possibleMatch}} possible matches · ${preview.count{it.duplicate}} already recorded",style=MaterialTheme.typography.bodyMedium);Text("Only selected, validated transactions will be added.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}}}
+   item {PesaCard {Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {StatementImportSectionHeading(Icons.Rounded.CheckCircle, stringResource(R.string.statement_v2_review));Text("${preview.count{!it.duplicate&&!it.possibleMatch}} new · ${preview.count{!it.duplicate&&it.possibleMatch}} possible matches · ${preview.count{it.duplicate}} already recorded",style=MaterialTheme.typography.bodyMedium);Text("Only selected, validated transactions will be added.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}}}
    item {Button(onClick={
     val source=selection;val reviewed=previewSource
     val chosen=preview.mapIndexedNotNull {i,p->if(selected[i]==true&&!p.duplicate)p.row else null}
@@ -561,13 +554,13 @@ private fun readStatement(c:Context,uri:Uri):String {
    items(preview.size,key={it}){i->
     val p=preview[i]
     PesaCard {
-     Row(Modifier.fillMaxWidth().padding(10.dp),verticalAlignment=Alignment.CenterVertically){
+     Row(Modifier.fillMaxWidth().padding(PesaDesignTokens.compactGap),verticalAlignment=Alignment.CenterVertically){
       Checkbox(checked=selected[i]==true,onCheckedChange={selected[i]=it},enabled=!busy&&!p.duplicate)
-      Column(Modifier.weight(1f)){
-       Text(p.row.description,style=MaterialTheme.typography.titleSmall)
-       Text(StatementImportDates.day(p.row.date,zoneId)+(if(p.duplicate)" · Already recorded"else if(p.possibleMatch)" · Possible match"else""),style=MaterialTheme.typography.bodySmall)
+      Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(PesaDesignTokens.compactGap)){
+       Text(p.row.description,style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.SemiBold)
+       Text(StatementImportDates.day(p.row.date,zoneId)+(if(p.duplicate)" · Already recorded"else if(p.possibleMatch)" · Possible match"else""),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
+       Text(toolMoney(p.row.signedMinor),style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Bold)
       }
-      Text(toolMoney(p.row.signedMinor),style=MaterialTheme.typography.bodySmall)
      }
     }
    }

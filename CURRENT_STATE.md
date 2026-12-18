@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_18 December 2026 · Redesign v2 Statement Import #829_
+
+Statement Import uses the v2 title, shared icon tiles, clear account/date/document/review sections and more readable source evidence and CSV selection cards. All source evidence, amounts, password protection, consent, file picker routes, assurance levels, import and archive writes remain unchanged. No change to statement admission or support. Phone verification pending.
+
 _18 December 2026 · Redesign v2 Activity #827_
 
 Activity has Week, Month and Year controls, with the historical month chooser and pay cycle retained. The spending card reads the same fee-inclusive canonical Activity projection. Its comparison uses full prior-period recorded outflow, with cumulative points read from canonical sub-period snapshots; the line is omitted when unavailable. Income and review shortcuts, category chips, and grouped transaction rows use existing filters and read-only state. Daily net remains explicitly labelled as all recorded activity, not the filtered-row subtotal. No parsing, ledger writes, permissions, storage or security changes. Phone verification pending.

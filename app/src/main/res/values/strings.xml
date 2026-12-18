@@ -313,4 +313,16 @@
     <string name="activity_v2_hide_breakdown">Hide breakdown</string>
     <string name="activity_v2_comparison_loading">Loading comparison…</string>
     <string name="activity_v2_unclassified">Not yet classified · %1$s</string>
+    <!-- v2 statement import -->
+    <string name="statement_v2_title">Statement Import</string>
+    <string name="statement_v2_close">Close statement import</string>
+    <string name="statement_v2_confirmation">Statements are read on your device. We never add transactions until you confirm the review.</string>
+    <string name="statement_v2_private">Private statement review</string>
+    <string name="statement_v2_privacy_copy">Choose your account and document, then review the source entries before saving.</string>
+    <string name="statement_v2_source">Source account</string>
+    <string name="statement_v2_dates">Dates to include</string>
+    <string name="statement_v2_pdf">Choose your statement PDF</string>
+    <string name="statement_v2_document">Choose a document</string>
+    <string name="statement_v2_verification">Local PDF verification</string>
+    <string name="statement_v2_review">Review transactions</string>
 </resources>

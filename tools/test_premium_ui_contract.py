@@ -449,6 +449,21 @@ class PremiumUiContractTest(unittest.TestCase):
         # Unknown balances stay unknown: no guessed amount is drawn on a card.
         self.assertIn('?: "Unknown"', accounts)
 
+    def test_v2_statement_import_preserves_review_and_protected_workspace(self):
+        workspace = source(SCREENS / "StatementImportWorkspace.kt")
+        screen = source(SCREENS / "StatementImportScreens.kt")
+        for needle in ("rememberCaptureAwareDialogPolicy()", "securePolicy = securePolicy",
+                       "if (!busy) onDismiss()", "enabled = !busy",
+                       "PesaDesignTokens.iconRadius", "StatementImportEvidenceRow"):
+            self.assertIn(needle, workspace)
+        for needle in ("statementPdfApproved", "SecureFlagPolicy.SecureOn",
+                       "StatementImportDates.requireReviewed", "StatementBankArchiveStore(c).save",
+                       "StatementActivityStore(c).save", "store.importRows",
+                       "StatementImportSectionHeading", "StatementImportEvidenceRow",
+                       "record.balanceMinor", "row.runningBalanceMinor", "!p.duplicate"):
+            self.assertIn(needle, screen)
+        self.assertNotIn("RoundedCornerShape(12.dp)", workspace)
+
 
 if __name__ == "__main__":
     unittest.main()
