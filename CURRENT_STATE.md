@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_18 December 2026 · Redesign v2 Activity #827_
+
+Activity has Week, Month and Year controls, with the historical month chooser and pay cycle retained. The spending card reads the same fee-inclusive canonical Activity projection. Its comparison uses full prior-period recorded outflow, with cumulative points read from canonical sub-period snapshots; the line is omitted when unavailable. Income and review shortcuts, category chips, and grouped transaction rows use existing filters and read-only state. Daily net remains explicitly labelled as all recorded activity, not the filtered-row subtotal. No parsing, ledger writes, permissions, storage or security changes. Phone verification pending.
+
 _18 December 2026 · Redesign v2 Accounts deck #825
 
 Accounts now show as a stack of provider-tinted wallet cards (M-Pesa, bank, M-Shwari) as in the approved design. The front card shows its details; tap a card behind it to bring it forward; tap the front card to open the account (M-Pesa still expands to its savings branches). Balances, "Est." marking, Add balance and hide-balances behave as before; an unknown balance shows "Unknown", never a guess. Phone verification pending. Activity screen redesign is not done yet.

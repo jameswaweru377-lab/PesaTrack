@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
@@ -19,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.CategoryStore
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
@@ -50,16 +52,19 @@ internal fun BrownActivityDateHeader(dayEpochMs: Long, netMinor: Long?) {
         "$dayName · $shortDate" else dayName
     val panel = if (p.canvas == PremiumVisualTokens.darkCanvas) p.cream else p.white
     Surface(modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        shape = RoundedCornerShape(topStart = PesaDesignTokens.innerRadius, topEnd = PesaDesignTokens.innerRadius),
         color = panel) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, Modifier.weight(1f), color = p.ink,
                 fontFamily = FontFamily.SansSerif, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Text(brownActivityNetLabel(netMinor), color = p.coffee, fontSize = 12.sp,
-                fontWeight = FontWeight.SemiBold, maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
+            Column(horizontalAlignment = Alignment.End, modifier = Modifier.weight(1f)) {
+                Text(brownActivityNetLabel(netMinor), color = p.ink,
+                    fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.activity_v2_daily_net_all), color = p.muted,
+                    fontSize = 12.sp)
+            }
         }
     }
 }
@@ -92,7 +97,7 @@ internal fun BrownActivityRow(
     Surface(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = if (position == ActivityGroupPosition.LAST ||
             position == ActivityGroupPosition.ONLY)
-            RoundedCornerShape(bottomStart = 16.dp, bottomEnd = 16.dp)
+            RoundedCornerShape(bottomStart = PesaDesignTokens.innerRadius, bottomEnd = PesaDesignTokens.innerRadius)
         else RoundedCornerShape(0.dp), color = panel) {
         Column {
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp)
@@ -123,7 +128,7 @@ internal fun BrownActivityRow(
                     else -> categories.labelFor(categoryId)
                 }
                 BrownActivityRowDescription(displayName, subtitle,
-                    activityPaymentMethod(item), item.occurredAtEpochMs, dark,
+                    activityPaymentMethod(item), item.occurredAtEpochMs,
                     modifier = Modifier.weight(1f))
                 BrownActivityRowAmount(item, direction, refund)
             }
@@ -139,31 +144,18 @@ internal fun BrownActivityRow(
 @Composable
 private fun BrownActivityRowDescription(
     title: String, category: String, method: String?, epochMs: Long,
-    dark: Boolean, modifier: Modifier = Modifier
+    modifier: Modifier = Modifier
 ) {
     val p = homeColors()
     val time = SimpleDateFormat("h:mm a", LocalConfiguration.current.locales[0])
         .format(Date(epochMs))
     Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-            color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Row(verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            if (method != null) {
-                Surface(color = if (dark) p.white else p.cream,
-                    shape = RoundedCornerShape(PesaDesignTokens.iconRadius)) {
-                    Text(method, Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                        color = p.ink, fontWeight = FontWeight.Medium,
-                        fontSize = 9.sp, maxLines = 1)
-                }
-                Text("·", color = p.muted, fontSize = 10.sp)
-            }
-            Text(category, Modifier.weight(1f, fill = false),
-                fontSize = 10.sp, color = p.muted, maxLines = 1,
-                overflow = TextOverflow.Ellipsis)
-            Text("·", color = p.muted, fontSize = 10.sp)
-            Text(time, fontSize = 10.sp, color = p.muted, maxLines = 1)
-        }
+        Text(title, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+            color = p.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(category, color = p.muted, fontSize = 12.sp,
+            maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(listOfNotNull(method, time).joinToString(" · "), color = p.muted,
+            fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -177,7 +169,7 @@ private fun BrownActivityRowAmount(
             .replace("+ KES", "+KES").replace("- KES", "−KES"),
             modifier = Modifier.widthIn(max = 124.dp),
             color = themeMoneyMovementColor(direction, refund),
-            fontWeight = FontWeight.SemiBold, fontSize = 12.sp,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
+            fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
+            maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }

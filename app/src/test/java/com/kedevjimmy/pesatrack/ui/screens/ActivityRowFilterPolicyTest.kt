@@ -49,6 +49,18 @@ class ActivityRowFilterPolicyTest {
             filter(records, "Money In", emptySet(), setOf(14L)).map { it.id })
     }
 
+    @Test fun categoryFiltersMatchOnlyTheirCategoryAndExcludeHeldRows() {
+        val food = row(21, "EXPENSE", "AUTO_CLASSIFIED").copy(category = "FOOD")
+        val transport = row(22, "EXPENSE", "AUTO_CLASSIFIED").copy(category = "TRANSPORT")
+        val excluded = row(23, "EXPENSE", "EXCLUDED").copy(category = "FOOD")
+        val held = row(24, "EXPENSE", "AUTO_CLASSIFIED").copy(category = "FOOD")
+        val records = listOf(food, transport, excluded, held)
+        assertEquals(listOf(21L), filter(records, activityCategoryKey("FOOD"), emptySet(), setOf(24L)).map { it.id })
+        assertEquals(emptyList<Long>(), filter(records, activityCategoryKey("RENT"), emptySet()).map { it.id })
+        assertEquals(listOf(activityCategoryKey("FOOD"), activityCategoryKey("TRANSPORT")),
+            activityCategoryFilters(records) { it }.map { it.key })
+    }
+
     private fun filter(
         records: List<StoredTransaction>,
         filter: String,
