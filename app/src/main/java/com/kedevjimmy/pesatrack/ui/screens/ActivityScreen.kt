@@ -679,15 +679,23 @@ fun ActivityScreen(
         return
     }
 
-    val selectedMonthLabel =
-        monthLabel(selectedMonthEpochMs)
-    val displaySnapshot = if (payCycleMode) cycleSnapshot else snapshot
-    val displayPrevious = if (payCycleMode) cyclePrevious else previousSnapshot
-    val periodReady = !payCycleMode ||
-        (chosenCycle != null && loadedCycleStart == chosenCycle.startTransactionId &&
-            !cycleLoading && !cycleError)
+    var activityPeriod by rememberSaveable { mutableStateOf(ReportPeriod.MONTH) }
+    var activityPeriodRetry by remember { mutableIntStateOf(0) }
+    val activityAnchor = remember(selectedMonthEpochMs, currentMonthEpochMs) {
+        if (selectedMonthEpochMs == currentMonthEpochMs) System.currentTimeMillis() else selectedMonthEpochMs
+    }
+    val activityRange = rememberActivityV2Data(context, activityPeriod, activityAnchor,
+        ledgerUpdateState.revision, !payCycleMode, activityPeriodRetry)
+    val periodReady = if (payCycleMode)
+        chosenCycle != null && loadedCycleStart == chosenCycle.startTransactionId && !cycleLoading && !cycleError
+        else activityRange.snapshot != null || activityPeriod == ReportPeriod.MONTH
+    val displaySnapshot = if (payCycleMode) cycleSnapshot
+        else activityRange.snapshot ?: snapshot.takeIf { activityPeriod == ReportPeriod.MONTH }
+    val emptyPeriod = remember { emptyActivityLedgerSnapshot() }
+    val shownSnapshot = displaySnapshot.takeIf { periodReady } ?: emptyPeriod
+    val activityCategories = rememberActivityCategoryFilters(context, shownSnapshot, ledgerUpdateState.revision)
     val periodLabel = when {
-        !payCycleMode -> selectedMonthLabel
+        !payCycleMode -> activityRange.range.label
         chosenCycle == null -> "Salary cycle"
         else -> approvedMoneyCardPeriodLabel(monthLabel(chosenCycle.startEpochMs), salaryMode = true)
     }
@@ -696,9 +704,9 @@ fun ActivityScreen(
     val monthDiagnostics =
         financialDiagnostics.filter { diagnostic ->
             diagnostic.receivedAtEpochMs >=
-                selectedMonthEpochMs &&
+                (if (payCycleMode) selectedMonthEpochMs else activityRange.range.startEpochMs) &&
                 diagnostic.receivedAtEpochMs <
-                    nextMonthEpochMs
+                    (if (payCycleMode) nextMonthEpochMs else activityRange.range.endExclusiveEpochMs)
         }
     val ownedAccountGroups =
         AccountDisplayPolicy.groups(
@@ -776,15 +784,14 @@ fun ActivityScreen(
             .sortedByDescending {
                 it.receivedAtEpochMs
             }
-    val possibleDuplicateIds = (displaySnapshot ?: snapshot).possibleDuplicates
+    val possibleDuplicateIds = shownSnapshot.possibleDuplicates
         .flatMap { listOf(it.first.id, it.second.id) }
         .toSet()
     // Match Money In rows to the same trusted ledger used by the headline total.
     // Uncertain receipts remain in Needs Review, never silently counted as income.
-    val trustedIncomeIds = activityTrustedIncomeIds(displaySnapshot ?: snapshot)
+    val trustedIncomeIds = activityTrustedIncomeIds(shownSnapshot)
     val filtered = activityFilteredRows(
-        transactions = if (payCycleMode && !periodReady) emptyList()
-            else (displaySnapshot ?: snapshot).transactions,
+        transactions = shownSnapshot.transactions,
         selectedFilter = selectedFilter,
         searchQuery = searchQuery,
         possibleDuplicateIds = possibleDuplicateIds,
@@ -797,7 +804,7 @@ fun ActivityScreen(
     // Progressive UI materialization. The complete monthly ledger still owns
     // money totals, classification, reviews and duplicate exclusion.
     var visibleActivityCount by remember(
-        selectedMonthEpochMs, payCycleMode, chosenCycle?.startTransactionId,
+        selectedMonthEpochMs, activityPeriod, payCycleMode, chosenCycle?.startTransactionId,
         selectedFilter, searchQuery, selectedGlobalQueue, selectedFinancialSource,
         ledgerUpdateState.revision
     ) { mutableIntStateOf(ACTIVITY_FIRST_BATCH) }
@@ -810,7 +817,7 @@ fun ActivityScreen(
     val visibleFiltered = activityVisibleRows(sortedFiltered, visibleActivityCount)
     // Day totals are calculated over the complete trusted ledger, independent
     // of search, filter selection and progressive list materialization.
-    val trustedForDailyNet = (displaySnapshot ?: snapshot).trustedTransactions
+    val trustedForDailyNet = (shownSnapshot).trustedTransactions
     val dailyNetByDay = remember(trustedForDailyNet) {
         trustedForDailyNet.groupBy { dayStart(it.occurredAtEpochMs) }
             .mapValues { (day, records) -> activityDesign3DailyNet(day, records) }
@@ -837,14 +844,14 @@ fun ActivityScreen(
         }
         visibleActivityCount = next
     }
-    LaunchedEffect(selectedMonthEpochMs, payCycleMode, chosenCycle?.startTransactionId) {
+    LaunchedEffect(selectedMonthEpochMs, activityPeriod, payCycleMode, chosenCycle?.startTransactionId) {
         activityListState.scrollToItem(0)
     }
     // The attention card changes the filter; move past the overview and filters.
     LaunchedEffect(selectedFilter, selectedGlobalQueue, stickyActivityHeaderHeightPx) {
         if (selectedFilter == "Needs Review" && selectedGlobalQueue == "Attention" &&
             stickyActivityHeaderHeightPx > 0) {
-            val hasAttentionCard = (displaySnapshot ?: snapshot).summary.unresolvedCreditsMinor > 0L ||
+            val hasAttentionCard = (shownSnapshot).summary.unresolvedCreditsMinor > 0L ||
                 activityPendingReviewCount(globalOverview, relationshipReviews.size,
                     reviewableFinancialEntities.size, identityReviewCount) > 0
             val firstReviewItem = 3 + (if (hasAttentionCard) 1 else 0) +
@@ -886,15 +893,21 @@ fun ActivityScreen(
             }
             brownActivityControlItems(
                 view = BrownActivityControlView(
-                    periodLabel, payCycleMode, displaySnapshot ?: snapshot,
-                    recordedBalance, showSearch, searchQuery,
+                    periodLabel, payCycleMode, shownSnapshot,
+                    recordedBalance.takeIf { activityPeriod == ReportPeriod.MONTH || payCycleMode }, showSearch, searchQuery,
                     showExtraFilters, selectedFilter,
                     activityPendingReviewCount(globalOverview, relationshipReviews.size,
-                        reviewableFinancialEntities.size, identityReviewCount)
+                        reviewableFinancialEntities.size, identityReviewCount),
+                    activityPeriod, periodReady, activityRange.takeUnless { payCycleMode },
+                    activityCategories
                 ),
                 actions = BrownActivityControlActions(
-                    onMonthMode = { payCycleMode = false },
-                    onChooseMonth = { payCycleMode = false; showMonthPicker = true },
+                    onSelectPeriod = { period ->
+                        payCycleMode = false; activityPeriod = period; selectedFilter = "All"
+                        selectedGlobalQueue = null; selectedFinancialSource = null
+                    },
+                    onChooseMonth = { payCycleMode = false; activityPeriod = ReportPeriod.MONTH; showMonthPicker = true },
+                    onRetryPeriod = { activityPeriodRetry++ },
                     onCycle = { showCyclePicker = true },
                     onToggleSearch = { if (showSearch) searchQuery = ""; showSearch = !showSearch },
                     onQuery = { searchQuery = it },
@@ -1287,11 +1300,11 @@ fun ActivityScreen(
                 }
             }
 
-            (if(payCycleMode) listOf(ActivityMonthBucket(
-                monthStartEpochMs=chosenCycle?.startEpochMs ?: selectedMonthEpochMs,
-                transactionCount=displaySnapshot?.transactions?.size ?: 0))
+            (if (!periodReady) emptyList() else if(payCycleMode || activityPeriod != ReportPeriod.MONTH) listOf(ActivityMonthBucket(
+                monthStartEpochMs=if (payCycleMode) chosenCycle?.startEpochMs ?: selectedMonthEpochMs else activityRange.range.startEpochMs,
+                transactionCount=shownSnapshot.transactions.size))
               else monthBuckets.filter { it.monthStartEpochMs == selectedMonthEpochMs }).forEach { bucket ->
-                val isExpanded = if(payCycleMode) true else expandedMonthEpochMs == bucket.monthStartEpochMs
+                val isExpanded = payCycleMode || activityPeriod != ReportPeriod.MONTH || expandedMonthEpochMs == bucket.monthStartEpochMs
 
                 if (isExpanded) {
                     if (selectedFinancialSource != null) {
@@ -1386,11 +1399,11 @@ fun ActivityScreen(
                                 selectedFilter =
                                     selectedFilter,
                                 capturedCount =
-                                    snapshot
+                                    shownSnapshot
                                         .transactions
                                         .size,
                                 monthLabel =
-                                    selectedMonthLabel
+                                    periodLabel
                             )
                         }
                     } else {

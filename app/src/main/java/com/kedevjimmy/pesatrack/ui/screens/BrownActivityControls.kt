@@ -2,6 +2,10 @@ package com.kedevjimmy.pesatrack.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.fillMaxWidth
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
@@ -28,12 +32,17 @@ internal data class BrownActivityControlView(
     val searchQuery: String,
     val extraFiltersOpen: Boolean,
     val selectedFilter: String,
-    val pendingReviewCount: Int
+    val pendingReviewCount: Int,
+    val period: ReportPeriod,
+    val periodReady: Boolean,
+    val range: ActivityV2Data?,
+    val categoryFilters: List<BrownActivityFilter>
 )
 
 /** Callbacks deliberately delegate to the existing ledger/review owner, ActivityScreen. */
 internal data class BrownActivityControlActions(
-    val onMonthMode: () -> Unit,
+    val onSelectPeriod: (ReportPeriod) -> Unit,
+    val onRetryPeriod: () -> Unit,
     val onChooseMonth: () -> Unit,
     val onCycle: () -> Unit,
     val onToggleSearch: () -> Unit,
@@ -63,7 +72,8 @@ internal fun LazyListScope.brownActivityControlItems(
             searchQuery = view.searchQuery,
             filtersActive = view.extraFiltersOpen ||
                 brownActivityPrimaryFilters.none { it.key == view.selectedFilter },
-            onMonthMode = actions.onMonthMode,
+            period = view.period,
+            onSelectPeriod = actions.onSelectPeriod,
             onChooseMonth = actions.onChooseMonth,
             onCycle = actions.onCycle,
             onToggleSearch = actions.onToggleSearch,
@@ -74,7 +84,9 @@ internal fun LazyListScope.brownActivityControlItems(
     }
     item(key = "activity-period-overview") {
         Box(Modifier.padding(bottom = 8.dp)) {
-            BrownActivityMonthlyHero(view.snapshot, view.payCycleMode, view.balance)
+            ActivityV2Hero(view.snapshot, view.payCycleMode, view.balance, view.periodReady,
+                view.payCycleMode || view.period == ReportPeriod.MONTH, view.range, view.pendingReviewCount,
+                { actions.onSelectFilter("Money In") }, actions.onShowReview, actions.onRetryPeriod)
         }
     }
     if (view.snapshot.summary.unresolvedCreditsMinor > 0L || view.pendingReviewCount > 0) {
@@ -89,8 +101,21 @@ internal fun LazyListScope.brownActivityControlItems(
         }
     }
     item(key = "premium-filters") {
-        Box(Modifier.padding(bottom = 4.dp)) {
+        Column(Modifier.padding(bottom = 4.dp)) {
             BrownActivitySegmentedFilters(view.selectedFilter, actions.onSelectFilter)
+            if (view.categoryFilters.isNotEmpty()) LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)
+            ) {
+                view.categoryFilters.forEach { filter ->
+                    item(key = filter.key) {
+                        FilterChip(selected = view.selectedFilter == filter.key,
+                            onClick = { actions.onSelectFilter(if (view.selectedFilter == filter.key) "All" else filter.key) },
+                            modifier = Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget),
+                            label = { Text(filter.label) })
+                    }
+                }
+            }
         }
     }
     if (view.extraFiltersOpen) item(key = "activity-flow-ticker") {

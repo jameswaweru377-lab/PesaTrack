@@ -41,7 +41,7 @@ internal fun activityFilteredRows(
             "Money In" -> item.id in trustedIncomeIds
             "Transfers" -> item.direction == MoneyDirection.TRANSFER.name &&
                 item.relationType != TransactionStore.RELATION_REFUND
-            else -> true
+            else -> activityCategoryKey(item.category) == selectedFilter || !selectedFilter.startsWith(ACTIVITY_CATEGORY_PREFIX)
         }
 
         val matchesSearch = query.isBlank() ||
@@ -52,3 +52,12 @@ internal fun activityFilteredRows(
         matchesFilter && matchesSearch
     }
 }
+
+internal const val ACTIVITY_CATEGORY_PREFIX = "Category:"
+internal fun activityCategoryKey(category: String): String = ACTIVITY_CATEGORY_PREFIX + category
+
+internal fun activityCategoryFilters(rows: List<StoredTransaction>, labelFor: (String) -> String): List<BrownActivityFilter> =
+    rows.asSequence().filter { it.reviewState != ReviewState.EXCLUDED.name }
+        .map { it.category }.distinct()
+        .map { BrownActivityFilter(labelFor(it), activityCategoryKey(it)) }
+        .sortedBy { it.label }.toList()

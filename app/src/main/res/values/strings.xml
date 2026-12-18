@@ -284,4 +284,33 @@
     <string name="home_recent_title">Recent</string>
     <string name="home_upcoming_title">Coming up</string>
     <string name="home_upcoming_empty">Nothing scheduled yet</string>
+    <!-- v2 Activity -->
+    <string name="activity_v2_title">Activity</string>
+    <string name="activity_v2_week">Week</string>
+    <string name="activity_v2_month">Month</string>
+    <string name="activity_v2_year">Year</string>
+    <string name="activity_v2_pay_cycle">Pay cycle</string>
+    <string name="activity_v2_choose_period">Choose Activity month: %1$s</string>
+    <string name="activity_v2_cycle_total">Pay cycle spending + fees</string>
+    <string name="activity_v2_spent">Spending + fees</string>
+    <string name="activity_v2_load_error">Activity could not load. Your saved data is unchanged.</string>
+    <string name="activity_v2_loading">Loading recorded activity…</string>
+    <string name="activity_v2_retry">Try again</string>
+    <string name="activity_v2_unavailable">Unavailable</string>
+    <string name="activity_v2_income">Money in</string>
+    <string name="activity_v2_to_review">To review</string>
+    <string name="activity_v2_no_comparison">Prior period comparison unavailable</string>
+    <string name="activity_v2_prior">Full prior period · %1$s</string>
+    <string name="activity_v2_excluded">Investment purchases excluded · %1$s</string>
+    <string name="activity_v2_expenses">Expenses</string>
+    <string name="activity_v2_fees">Fees</string>
+    <string name="activity_v2_partial_balance">Partial balance</string>
+    <string name="activity_v2_balance">Balance</string>
+    <string name="activity_v2_chart_description">Cumulative recorded spending and fees, current and full prior period</string>
+    <string name="activity_v2_chart_legend">Solid: current · Dashed: prior</string>
+    <string name="activity_v2_daily_net_all">All recorded activity</string>
+    <string name="activity_v2_show_breakdown">Show breakdown</string>
+    <string name="activity_v2_hide_breakdown">Hide breakdown</string>
+    <string name="activity_v2_comparison_loading">Loading comparison…</string>
+    <string name="activity_v2_unclassified">Not yet classified · %1$s</string>
 </resources>

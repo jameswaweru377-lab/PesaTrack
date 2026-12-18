@@ -31,8 +31,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -74,7 +76,8 @@ internal fun BrownActivityHeader(
     searchOpen: Boolean,
     searchQuery: String,
     filtersActive: Boolean,
-    onMonthMode: () -> Unit,
+    period: ReportPeriod,
+    onSelectPeriod: (ReportPeriod) -> Unit,
     onChooseMonth: () -> Unit,
     onCycle: () -> Unit,
     onToggleSearch: () -> Unit,
@@ -87,7 +90,7 @@ internal fun BrownActivityHeader(
         .onSizeChanged { onHeaderHeightChanged(it.height) }
         .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        BrownCompactTabTitle("Activity") {
+        BrownCompactTabTitle(stringResource(R.string.activity_v2_title)) {
             IconButton(onClick = onToggleSearch, modifier = Modifier.size(48.dp)) {
                 Icon(if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search,
                     if (searchOpen) "Close search" else "Search transactions",
@@ -98,40 +101,48 @@ internal fun BrownActivityHeader(
                     Modifier.size(24.dp), tint = if (filtersActive) p.coffee else p.ink)
             }
         }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+            activityV2Periods.forEach { option ->
+                BrownActivityPeriodPill(
+                    stringResource(when (option) {
+                        ReportPeriod.WEEK -> R.string.activity_v2_week
+                        ReportPeriod.YEAR -> R.string.activity_v2_year
+                        else -> R.string.activity_v2_month
+                    }), selected = !payCycleMode && period == option,
+                    onClick = { onSelectPeriod(option) }, modifier = Modifier.weight(1f))
+            }
+        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            BrownActivityPeriodPill("Month", selected = !payCycleMode,
-                onClick = onMonthMode)
-            BrownActivityPeriodPill("Pay cycle", selected = payCycleMode,
-                onClick = onCycle)
-            Spacer(Modifier.weight(1f))
+            horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+            val chooseDescription = stringResource(R.string.activity_v2_choose_period, month)
             Surface(onClick = onChooseMonth, color = Color.Transparent,
-                modifier = Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)
-                    .widthIn(max = 155.dp)
-                    .semantics { contentDescription = "Choose Activity month: $month" }) {
-                Row(verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(month, color = p.coffee, fontSize = 14.sp,
-                        fontWeight = FontWeight.SemiBold, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis)
-                    Icon(Icons.Rounded.ExpandMore, null, Modifier.size(20.dp), tint = p.coffee)
+                modifier = Modifier.weight(1f).heightIn(min = PesaDesignTokens.minimumTouchTarget)
+                    .semantics { contentDescription = chooseDescription }) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(month, color = p.ink, style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Icon(Icons.Rounded.ExpandMore, null, Modifier.size(24.dp), tint = p.ink)
                 }
             }
+            BrownActivityPeriodPill(stringResource(R.string.activity_v2_pay_cycle), selected = payCycleMode,
+                onClick = onCycle, modifier = Modifier.weight(1f))
         }
         if (searchOpen) BrownActivityInlineSearch(searchQuery, onQuery)
     }
 }
 
 @Composable
-private fun BrownActivityPeriodPill(label: String, selected: Boolean, onClick: () -> Unit) {
+private fun BrownActivityPeriodPill(label: String, selected: Boolean, onClick: () -> Unit,
+    modifier: Modifier = Modifier) {
     val p = homeColors()
     Surface(onClick = onClick,
-        modifier = Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget),
+        modifier = modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)
+            .semantics { this.selected = selected },
         color = p.canvas) {
         Box(Modifier.padding(vertical = 4.dp), contentAlignment = Alignment.Center) {
             Surface(shape = RoundedCornerShape(PesaDesignTokens.iconRadius),
                 color = if (selected) p.coffee else p.white) {
-                Box(Modifier.height(40.dp).padding(horizontal = 12.dp),
+                Box(Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget).padding(horizontal = 8.dp),
                     contentAlignment = Alignment.Center) {
                     Text(label, color = if (selected) MaterialTheme.colorScheme.onPrimary else p.muted,
                         fontSize = 13.sp,
