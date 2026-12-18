@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_18 December 2026 · Secondary screen presentation #831_
+
+Salary setup and receipt, Paycheck and payroll forms, the shared goals/bills editor, Profile banners and Settings use shared v2 shapes, tiles and type. Large system fonts use one column for paycheck metrics. Date selection and salary/payroll removal dialogs use shared corner tokens. No change to payroll arithmetic, salary eligibility, saving, deletion, security or navigation. Transaction Details and Review remain outside this pass. Physical phone checks pending.
+
 _18 December 2026 · Redesign v2 Statement Import #829_
 
 Statement Import uses the v2 title, shared icon tiles, clear account/date/document/review sections and more readable source evidence and CSV selection cards. All source evidence, amounts, password protection, consent, file picker routes, assurance levels, import and archive writes remain unchanged. No change to statement admission or support. Phone verification pending.

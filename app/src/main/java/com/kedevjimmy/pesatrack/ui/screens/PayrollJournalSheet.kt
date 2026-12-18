@@ -1,5 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
+
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -120,7 +122,7 @@ private data class PayrollLineInput(val key: String=UUID.randomUUID().toString()
     }
     val details: LazyListScope.() -> Unit = {
         item {
-            Text(if(editing==null) "New payroll record" else "Edit payroll record",style=MaterialTheme.typography.titleMedium)
+            SecondaryHeading(if(editing==null) "New payroll record" else "Edit payroll record", Icons.Rounded.ReceiptLong)
             Text("Payroll facts only: saving does not record money received.")
             Text("Only employer, period and reviewed monetary payroll fields are saved. Staff number, name, email and address are not collected.",style=MaterialTheme.typography.bodySmall)
             if(editing!=null) {
@@ -242,10 +244,10 @@ private data class PayrollLineInput(val key: String=UUID.randomUUID().toString()
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        item {OutlinedTextField(employer,{employer=it;reviewed=false},label={Text("Employer")},singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth().testTag("payroll-employer"))}
-        item {OutlinedTextField(period,{period=it;reviewed=false},label={Text("Payroll month · yyyy-MM")},singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth().testTag("payroll-month"))}
-        item {OutlinedTextField(gross,{gross=it;reviewed=false},label={Text("Gross earnings · KES")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),visualTransformation=MoneyGroupingVisualTransformation,enabled=!busy,modifier=Modifier.fillMaxWidth().testTag("payroll-gross"))}
-        item {OutlinedTextField(net,{net=it;reviewed=false},label={Text("Net payable · KES")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),visualTransformation=MoneyGroupingVisualTransformation,enabled=!busy,modifier=Modifier.fillMaxWidth().testTag("payroll-net"))}
+        item {OutlinedTextField(employer,{employer=it;reviewed=false},shape=RoundedCornerShape(PesaDesignTokens.controlRadius),label={Text("Employer")},singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth().testTag("payroll-employer"))}
+        item {OutlinedTextField(period,{period=it;reviewed=false},shape=RoundedCornerShape(PesaDesignTokens.controlRadius),label={Text("Payroll month · yyyy-MM")},singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth().testTag("payroll-month"))}
+        item {OutlinedTextField(gross,{gross=it;reviewed=false},shape=RoundedCornerShape(PesaDesignTokens.controlRadius),label={Text("Gross earnings · KES")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),visualTransformation=MoneyGroupingVisualTransformation,enabled=!busy,modifier=Modifier.fillMaxWidth().testTag("payroll-gross"))}
+        item {OutlinedTextField(net,{net=it;reviewed=false},shape=RoundedCornerShape(PesaDesignTokens.controlRadius),label={Text("Net payable · KES")},singleLine=true,keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Decimal),visualTransformation=MoneyGroupingVisualTransformation,enabled=!busy,modifier=Modifier.fillMaxWidth().testTag("payroll-net"))}
         item {
             Text("Employee deductions reduce net payable. Employer contributions are separate.",style=MaterialTheme.typography.bodySmall)
             OutlinedButton(enabled=!busy&&lines.size<PayrollJournalPolicy.MAX_LINES,onClick={
@@ -266,7 +268,7 @@ private data class PayrollLineInput(val key: String=UUID.randomUUID().toString()
                 reviewed = false
             }
             val expanded = expandedLineKey == input.key
-            OutlinedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
+            OutlinedCard(Modifier.fillMaxWidth(), shape = RoundedCornerShape(PesaDesignTokens.cardRadius)) {
                 Column(
                     Modifier.padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -431,7 +433,8 @@ private data class PayrollLineInput(val key: String=UUID.randomUUID().toString()
             }
         }
     } else MoneyToolSheet("Payroll details","Record employer-reported earnings, deductions and contributions separately from money received. KES only. A payslip does not prove a bank deposit, remittance, savings balance or loan balance. One record per employer/month; edit existing records for corrections. Receipt matching and multiple-payslip aggregation are not available here.",busy,onDismiss,details)
-    deleting?.let {record ->AlertDialog(onDismissRequest={if(!busy)deleting=null},title={Text("Delete payroll details?")},
+    deleting?.let {record ->AlertDialog(onDismissRequest={if(!busy)deleting=null},
+        shape = RoundedCornerShape(PesaDesignTokens.heroRadius),title={Text("Delete payroll details?")},
         text={Text("Only this employer/month payroll record is removed. Salary receipts and financial history stay unchanged.")},
         dismissButton={TextButton(enabled=!busy,onClick={deleting=null}) {Text("Cancel")}},
         confirmButton={TextButton(enabled=!busy,onClick={perform {

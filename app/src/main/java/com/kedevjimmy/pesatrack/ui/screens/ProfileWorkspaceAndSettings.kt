@@ -94,9 +94,7 @@ private fun ProfileWorkspaceRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Surface(color = colors.primaryContainer, shape = RoundedCornerShape(PesaDesignTokens.iconRadius)) {
-            Icon(icon, null, tint = colors.primary, modifier = Modifier.padding(8.dp).size(24.dp))
-        }
+        SecondaryTile(icon)
         Column(Modifier.weight(1f)) {
             Text(name, color = colors.onSurface, style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold)
@@ -144,7 +142,7 @@ internal fun ProfileSettingsHub(
                 IconButton(onClick = back) {
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
                 }
-                Text("Settings", style = MaterialTheme.typography.headlineSmall,
+                Text("Settings", style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold, color = colors.onBackground)
             }
         }
@@ -160,9 +158,9 @@ private fun SettingsSection(
     val colors = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(title, style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold, color = colors.primary)
+            fontWeight = FontWeight.ExtraBold, color = colors.onSurface)
         Surface(
-            shape = RoundedCornerShape(PesaDesignTokens.innerRadius),
+            shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
             color = colors.surface
         ) {
             Column {

@@ -1,5 +1,11 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
+import androidx.compose.material.icons.rounded.Work
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
+import androidx.compose.foundation.shape.RoundedCornerShape
+
 import com.kedevjimmy.pesatrack.ui.theme.pesaSwitchColors
 import com.kedevjimmy.pesatrack.R
 import androidx.compose.ui.res.stringResource
@@ -141,15 +147,15 @@ fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPayc
         message = "Salary recorded from the existing payment."
     }
     LazyColumn(Modifier.fillMaxSize().padding(scaffoldPadding).imePadding().testTag("salary-page"),
-        state = listState, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        state = listState, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
                 Column(Modifier.weight(1f)) {
                     Text(
                         if (tab == "Overview") "Salary" else "Add salary",
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.ExtraBold
                     )
                     Text(
                         when (tab) {
@@ -172,16 +178,8 @@ fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPayc
             }
         }
         item {
-            TabRow(selectedTabIndex = listOf("Overview", "Source", "Add salary").indexOf(tab)) {
-                listOf("Overview", "Source", "Add salary").forEach { label ->
-                    Tab(selected = tab == label, onClick = { if (!busy) { tab = label; message = null } },
-                        enabled = ready && !busy && (label != "Add salary" || rule != null),
-                        text = { Text(stringResource(when (label) {
-                            "Source" -> R.string.plan_source
-                            "Add salary" -> R.string.plan_receipt
-                            else -> R.string.plan_overview
-                        })) }, modifier = Modifier.testTag("salary-tab-$label"))
-                }
+            SalaryNavigation(tab, ready && !busy, rule != null) { label ->
+                if (!busy) { tab = label; message = null }
             }
         }
         if (!ready || busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
@@ -203,27 +201,14 @@ fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPayc
                     if (latest != null) {
                         Column(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.CenterHorizontally
+                            horizontalAlignment = Alignment.Start
                         ) {
-                            Surface(
-                                modifier = Modifier.size(72.dp),
-                                shape = androidx.compose.foundation.shape.CircleShape,
-                                color = MaterialTheme.colorScheme.primary
-                            ) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(
-                                        Icons.Rounded.CheckCircle,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.size(44.dp)
-                                    )
-                                }
-                            }
                             Text(
                                 salaryMoney(latest.amountMinor),
-                                modifier = Modifier.padding(top = 10.dp),
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold
+                                modifier = Modifier.padding(vertical = PesaDesignTokens.compactGap),
+                                style = MaterialTheme.typography.headlineLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                                fontWeight = FontWeight.ExtraBold
                             )
                             rule?.let { active ->
                                 Text(
@@ -285,7 +270,7 @@ fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPayc
         }
         if (ready && tab == "Source") {
             item {
-                SalarySection("Where does your salary come from?") {
+                SalarySection(stringResource(R.string.secondary_salary_source), icon = Icons.Rounded.Work) {
                     OutlinedTextField(payer, { payer = it }, label = { Text("Employer") },
                         supportingText = { Text("Use the name shown in your payment message.") }, singleLine = true,
                         modifier = Modifier.fillMaxWidth(), enabled = !busy)
@@ -294,7 +279,7 @@ fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPayc
                 }
             }
             item {
-                SalarySection("Payday & reminders") {
+                SalarySection(stringResource(R.string.secondary_salary_payday), icon = Icons.Rounded.CalendarMonth) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Expected payday", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -355,7 +340,7 @@ fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPayc
         if (ready && tab == "Add salary") {
             val active = rule
             item {
-                SalarySection("What did you receive?") {
+                SalarySection(stringResource(R.string.secondary_salary_receipt), icon = Icons.Rounded.AccountBalanceWallet) {
                     if (active == null) {
                         Text("Set your salary source once to get started.")
                         Button(onClick = { tab = "Source" }) { Text("Set up salary source") }
@@ -367,7 +352,7 @@ fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPayc
                             visualTransformation = MoneyGroupingVisualTransformation, singleLine = true,
                             modifier = Modifier.fillMaxWidth().testTag("salary-amount"), enabled = !busy)
                         SalaryReceiptDateButton(parseSalaryDate(receiptDate) ?: System.currentTimeMillis(), !busy) { receiptDate = salaryDate(it) }
-                        Button(enabled = !busy, modifier = Modifier.fillMaxWidth().testTag("salary-record"), onClick = {
+                        Button(enabled = !busy, modifier = Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget).testTag("salary-record"), onClick = {
                             val minor = parseSalaryAmount(amount); val date = parseSalaryDate(receiptDate)
                             if (minor == null || date == null || date > System.currentTimeMillis()) {
                                 message = "Enter a positive amount and select its receipt date."; failure = true
@@ -389,6 +374,7 @@ fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPayc
     if (showPayroll) PayrollJournalSheet(onDismiss = { showPayroll = false })
     removal?.let { receipt ->
         AlertDialog(onDismissRequest = { if (!busy) removal = null },
+            shape = RoundedCornerShape(PesaDesignTokens.heroRadius),
             title = { Text("Remove salary?") },
             text = { Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(salaryMoney(receipt.amountMinor) + " · " + salaryDisplayDate(receipt.receivedAtEpochMs), fontWeight = FontWeight.SemiBold)
@@ -419,6 +405,32 @@ private fun SalaryReceiptRow(receipt: SalaryReceipt, accountName: String?, enabl
             }
             IconButton(enabled = enabled, onClick = onRemove, modifier = Modifier.testTag("salary-remove-${receipt.transactionId}")) {
                 Icon(Icons.Rounded.DeleteOutline, contentDescription = "Remove salary entry")
+            }
+        }
+    }
+}
+
+@Composable
+private fun SalaryNavigation(tab: String, enabled: Boolean, hasSource: Boolean, select: (String) -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    val labels = listOf("Overview" to R.string.plan_overview, "Source" to R.string.plan_source,
+        "Add salary" to R.string.plan_receipt)
+    Surface(color = colors.surface, shape = RoundedCornerShape(PesaDesignTokens.cardRadius)) {
+        Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            labels.forEach { (label, resource) ->
+                val active = tab == label
+                Surface(selected = active, onClick = { select(label) },
+                    enabled = enabled && (label != "Add salary" || hasSource),
+                    modifier = Modifier.weight(1f).heightIn(min = PesaDesignTokens.minimumTouchTarget)
+                        .testTag("salary-tab-$label"),
+                    shape = RoundedCornerShape(PesaDesignTokens.innerRadius),
+                    color = if (active) colors.primary else colors.surface,
+                    contentColor = if (active) colors.onPrimary else colors.onSurface) {
+                    Box(Modifier.padding(4.dp), contentAlignment = Alignment.Center) {
+                        Text(stringResource(resource), style = MaterialTheme.typography.labelLarge,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                    }
+                }
             }
         }
     }

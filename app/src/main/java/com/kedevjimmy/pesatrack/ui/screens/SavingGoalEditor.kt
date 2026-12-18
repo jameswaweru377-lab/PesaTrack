@@ -1,5 +1,10 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.ui.text.font.FontWeight
+
 import com.kedevjimmy.pesatrack.ui.theme.pesaSwitchColors
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.Alignment
@@ -366,12 +371,13 @@ internal fun SavingGoalEditor(
     }
     ModalBottomSheet(onDismissRequest = { if (!busy) onDismiss() },
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = RoundedCornerShape(topStart = PesaDesignTokens.heroRadius, topEnd = PesaDesignTokens.heroRadius),
         containerColor = colors.surface) {
-        Column(Modifier.fillMaxWidth().imePadding().navigationBarsPadding().padding(horizontal = 20.dp)) {
+        Column(Modifier.fillMaxWidth().imePadding().navigationBarsPadding().padding(horizontal = PesaDesignTokens.screenHorizontalPadding)) {
             Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(scroll)
                 .padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(if (remove) stringResource(R.string.plan_remove_title, name) else stringResource(heading),
-                    style = MaterialTheme.typography.headlineSmall)
+                    style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
                 if (remove) {
                     Text(stringResource(R.string.plan_remove_body))
                 } else {
@@ -449,15 +455,20 @@ internal fun SavingGoalEditor(
 
 @Composable
 private fun PlanLabel(label: Int) {
-    Text(stringResource(label), modifier = Modifier.padding(top = 6.dp),
-        color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleSmall)
+    val icon = when (label) {
+        R.string.plan_schedule -> Icons.Rounded.CalendarMonth
+        R.string.plan_savings -> Icons.Rounded.Savings
+        R.string.plan_details -> Icons.Rounded.ReceiptLong
+        else -> Icons.Rounded.SyncAlt
+    }
+    SecondaryHeading(stringResource(label), icon, Modifier.padding(top = PesaDesignTokens.compactGap))
 }
 
 @Composable
 private fun PlanField(value: String, label: Int, enabled: Boolean, money: Boolean = false,
     hint: Int? = null, done: Boolean = false, change: (String) -> Unit) {
     OutlinedTextField(value = value, onValueChange = change, enabled = enabled, singleLine = true,
-        modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium,
+        modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(PesaDesignTokens.controlRadius),
         label = { Text(stringResource(label)) },
         supportingText = if (hint == null) null else { { Text(stringResource(hint)) } },
         visualTransformation = if (money) MoneyGroupingVisualTransformation
