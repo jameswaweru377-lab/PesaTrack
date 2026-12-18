@@ -325,4 +325,10 @@
     <string name="statement_v2_document">Choose a document</string>
     <string name="statement_v2_verification">Local PDF verification</string>
     <string name="statement_v2_review">Review transactions</string>
+    <string name="secondary_salary_source">Where does your salary come from?</string>
+    <string name="secondary_salary_payday">Payday &amp; reminders</string>
+    <string name="secondary_salary_receipt">What did you receive?</string>
+    <string name="secondary_pay_manual">Enter paycheck manually</string>
+    <string name="secondary_pay_pdf">Import payslip PDF</string>
+    <string name="secondary_pay_title">Paycheck Analysis</string>
 </resources>

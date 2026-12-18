@@ -64,9 +64,6 @@ internal fun ProfilePremiumPage(
     content: LazyListScope.() -> Unit
 ) {
     Box(Modifier.fillMaxSize().sageAppBackground(MaterialTheme.colorScheme.background)) {
-        if (MaterialTheme.colorScheme.background != PremiumVisualTokens.darkCanvas) {
-            ProfileSoftWaves(Modifier.fillMaxWidth().height(280.dp))
-        }
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
@@ -78,7 +75,7 @@ internal fun ProfilePremiumPage(
                     IconButton(onClick = back) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back", tint = MaterialTheme.colorScheme.onBackground)
                     }
-                    Text(title, style = MaterialTheme.typography.headlineSmall,
+                    Text(title, style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onBackground, fontWeight = FontWeight.Bold)
                 }
             }
@@ -113,9 +110,9 @@ internal fun ProfileSoftWaves(modifier: Modifier = Modifier) {
 
 @Composable
 internal fun ProfileTile(icon: ImageVector, tone: ProfileTone, size: Dp = 48.dp) {
-    Surface(Modifier.size(size), shape = RoundedCornerShape(PesaDesignTokens.iconRadius), color = tone.wash()) {
+    Surface(Modifier.size(size), shape = RoundedCornerShape(PesaDesignTokens.iconRadius), color = CategoryIconVisual(icon, tone.ink()).container) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(icon, null, tint = tone.ink(), modifier = Modifier.size(size * .52f))
+            Icon(icon, null, tint = PremiumVisualTokens.darkCanvas, modifier = Modifier.size(size * .52f))
         }
     }
 }
@@ -137,7 +134,7 @@ internal fun ProfilePremiumGroup(items: List<ProfilePremiumItem>) {
     Surface(
         shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 2.dp,
+        shadowElevation = 0.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column {
@@ -163,8 +160,8 @@ internal fun ProfilePremiumGroup(items: List<ProfilePremiumItem>) {
                         Text(item.subtitle, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                     }
                     if (item.selected) {
-                        Surface(shape = CircleShape, color = C.violet) {
-                            Icon(Icons.Rounded.Check, "Selected", tint = Color.White,
+                        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary) {
+                            Icon(Icons.Rounded.Check, "Selected", tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(28.dp).padding(4.dp))
                         }
                     } else if (item.checked != null) {
@@ -198,24 +195,13 @@ internal fun ProfileBanner(
     art: ProfileHeroArt = ProfileHeroArt.GENERIC,
     modifier: Modifier = Modifier
 ) {
-    val night = MaterialTheme.colorScheme.background == PremiumVisualTokens.darkCanvas
-    val useDarkArt = dark || night
-    Box(
-        modifier.fillMaxWidth().heightIn(min = 156.dp)
-            .clip(RoundedCornerShape(PesaDesignTokens.cardRadius))
-            .background(if (night) Brush.linearGradient(listOf(PremiumVisualTokens.darkSurface, PremiumVisualTokens.darkCard))
-                else if (dark) Brush.linearGradient(listOf(C.violetBright, C.violetDeep))
-                else Brush.linearGradient(listOf(C.lilac, C.blueSoft, C.lilac)))
-    ) {
-        if (!night) ProfileBannerWavesPublic(Modifier.matchParentSize(), dark)
-        Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(headline, color = if (useDarkArt) Color.White else C.ink,
-                    fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.headlineSmall)
-                Text(description, color = if (useDarkArt) Color.White.copy(alpha = .9f) else C.muted,
-                    style = MaterialTheme.typography.bodyMedium)
-            }
-            ProfileHeroArtwork(illustration, useDarkArt, art)
+    val colors = MaterialTheme.colorScheme
+    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
+        color = colors.surface) {
+        Column(Modifier.padding(PesaDesignTokens.cardContentPadding),
+            verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+            SecondaryHeading(headline, illustration)
+            Text(description, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }
@@ -285,18 +271,9 @@ internal fun ProfileHint(message: String, icon: ImageVector = Icons.Rounded.Lock
 
 @Composable
 internal fun ProfileGradientButton(text: String, enabled: Boolean = true, action: () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(PesaDesignTokens.innerRadius))
-            .clickable(enabled = enabled, onClick = action),
-        color = Color.Transparent,
-        shadowElevation = 3.dp
-    ) {
-        Box(Modifier.fillMaxWidth().background(
-            Brush.horizontalGradient(listOf(C.violetBright, C.violetDeep))),
-            contentAlignment = Alignment.Center) {
-            Text(text, color = Color.White, fontWeight = FontWeight.Bold,
-                style = MaterialTheme.typography.titleMedium)
-        }
+    Button(onClick = action, enabled = enabled,
+        modifier = Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget),
+        shape = RoundedCornerShape(PesaDesignTokens.innerRadius)) {
+        Text(text, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
     }
 }

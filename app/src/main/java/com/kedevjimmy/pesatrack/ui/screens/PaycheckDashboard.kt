@@ -1,5 +1,9 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
+import androidx.compose.ui.res.stringResource
+import com.kedevjimmy.pesatrack.R
+
 import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -72,9 +76,9 @@ private fun breakdown(summary: PayrollSummary): List<DeductionSlice> {
 
 @Composable
 private fun PaycheckPanel(modifier: Modifier = Modifier, tint: Color? = null, content: @Composable ColumnScope.() -> Unit) {
-    val background = MaterialTheme.colorScheme.surfaceContainerLow
+    val background = MaterialTheme.colorScheme.surface
     val outline = (tint ?: MaterialTheme.colorScheme.outlineVariant).copy(alpha = if (tint == null) 0.65f else 0.35f)
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(PesaDesignTokens.cardRadius)
     // Flat card in the v2 style; the tint only colours the border so panels stay distinguishable.
     val panelBackground = Modifier.background(background)
     Column(
@@ -90,8 +94,8 @@ private fun PaycheckPanel(modifier: Modifier = Modifier, tint: Color? = null, co
 
 @Composable
 private fun IconDisc(icon: ImageVector, color: Color, modifier: Modifier = Modifier, diameter: Dp = 46.dp) {
-    Box(modifier.size(diameter).background(color.copy(alpha = .16f), CircleShape), contentAlignment = Alignment.Center) {
-        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size((diameter.value * .5f).dp))
+    Box(modifier.size(diameter).background(CategoryIconVisual(icon, color).container, RoundedCornerShape(PesaDesignTokens.iconRadius)), contentAlignment = Alignment.Center) {
+        Icon(icon, contentDescription = null, tint = PremiumVisualTokens.darkCanvas, modifier = Modifier.size((diameter.value * .5f).dp))
     }
 }
 
@@ -105,13 +109,12 @@ private fun PaycheckMetric(
             verticalAlignment = Alignment.CenterVertically) {
             IconDisc(icon, accent, diameter = if (compact) 31.dp else 36.dp)
             Text(title, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier=Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
+                modifier = Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
         }
-        Text(amount, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold,
-            fontSize = if (compact) 16.sp else 20.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(caption, color = accent, style = MaterialTheme.typography.labelSmall,
-            maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(amount, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.ExtraBold,
+            style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge)
+        Text(caption, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodyMedium)
     }
 }
 
@@ -133,7 +136,7 @@ private fun PaycheckMetricGrid(record: PayrollRecord?, summary: PayrollSummary?)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val available = maxWidth
         val columns = when {
-            available < 340.dp -> 1
+            available < 320.dp || androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.25f -> 1
             available >= 760.dp -> 4
             else -> 2
         }
@@ -369,19 +372,16 @@ private fun InsightItem(label:String,headline:String,detail:String,accent:Color,
 private fun PaycheckImportAction(
     enabled:Boolean, onClick:()->Unit, manual:Boolean = false
 ) {
-    val shape=RoundedCornerShape(20.dp)
-    val onDark=Color.White
-    val foreground=if(manual) MaterialTheme.colorScheme.primary else onDark
-    val background=if(manual) MaterialTheme.colorScheme.surfaceContainerLow else DashPurple
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(PesaDesignTokens.cardRadius)
+    val foreground = if (manual) colors.onSurface else colors.onPrimary
+    val background = if (manual) colors.surface else colors.primary
     Row(
-        Modifier.fillMaxWidth().heightIn(min=68.dp)
-            .clip(shape)
-            .background(if(manual) Brush.linearGradient(listOf(background,background))
-            else Brush.horizontalGradient(listOf(PremiumVisualTokens.forestMid, PremiumVisualTokens.forestMid)))
-            .border(1.dp,if(manual) MaterialTheme.colorScheme.outlineVariant
-                else DashPurple.copy(alpha=.7f),shape)
+        Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget)
+            .clip(shape).background(background)
+            .border(PesaDesignTokens.cardOutlineWidth, if (manual) colors.outlineVariant else colors.primary, shape)
             .clickable(enabled=enabled,onClick=onClick)
-            .padding(horizontal=16.dp,vertical=15.dp)
+            .padding(PesaDesignTokens.cardContentPadding)
             .testTag(if(manual)"paycheck-manual" else "paycheck-import"),
         verticalAlignment=Alignment.CenterVertically,
         horizontalArrangement=Arrangement.spacedBy(12.dp)
@@ -389,13 +389,13 @@ private fun PaycheckImportAction(
         Icon(if(manual)Icons.Rounded.Edit else Icons.Rounded.PictureAsPdf,
             contentDescription=null,tint=foreground,modifier=Modifier.size(29.dp))
         Column(Modifier.weight(1f)) {
-            Text(if(manual)"Enter paycheck manually" else "Import payslip PDF",
+            Text(stringResource(if (manual) R.string.secondary_pay_manual else R.string.secondary_pay_pdf),
                 fontWeight=FontWeight.SemiBold,color=foreground,
                 style=MaterialTheme.typography.titleSmall)
             if(!manual) Text(if(Build.VERSION.SDK_INT>=35)
                 "Read locally · private payroll review" else "Requires Android 15+",
-                style=MaterialTheme.typography.labelSmall,
-                color=Color.White.copy(alpha=.9f))
+                style=MaterialTheme.typography.bodyMedium,
+                color=foreground)
         }
         Icon(Icons.Rounded.ChevronRight,null,tint=foreground)
     }
@@ -487,8 +487,8 @@ internal fun PaycheckDashboard(
                 Row(verticalAlignment=Alignment.CenterVertically,
                     horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text("Paycheck Analysis",style=MaterialTheme.typography.headlineMedium,
-                            fontWeight=FontWeight.Bold,maxLines=2)
+                        Text(stringResource(R.string.secondary_pay_title),style=MaterialTheme.typography.headlineMedium,
+                            fontWeight=FontWeight.ExtraBold)
                         Text("Privately reviewed payslip insights",
                             style=MaterialTheme.typography.bodySmall,
                             color=MaterialTheme.colorScheme.onSurfaceVariant)

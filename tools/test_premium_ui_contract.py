@@ -464,6 +464,27 @@ class PremiumUiContractTest(unittest.TestCase):
             self.assertIn(needle, screen)
         self.assertNotIn("RoundedCornerShape(12.dp)", workspace)
 
+    def test_secondary_v2_keeps_existing_actions_and_form_guards(self):
+        salary = source(SCREENS / "SalaryScreen.kt")
+        payroll = source(SCREENS / "PayrollJournalSheet.kt")
+        goal = source(SCREENS / "SavingGoalEditor.kt")
+        pay = source(SCREENS / "PaycheckDashboard.kt")
+        profile = source(SCREENS / "ProfileWorkspaceAndSettings.kt")
+        self.assertIn('label != "Add salary" || hasSource', salary)
+        self.assertIn("repository.recordManualSalary(minor, date, active)", salary)
+        self.assertIn("SalaryDatePickerPolicy.toReceiptMillis", source(SCREENS / "SalaryUiComponents.kt"))
+        self.assertIn("payroll-reviewed", payroll)
+        self.assertIn("payroll-save", payroll)
+        self.assertIn("paycheck-import", pay)
+        self.assertIn("paycheck-manual", pay)
+        self.assertNotIn("Brush.horizontalGradient", pay)
+        self.assertIn("imePadding()", goal)
+        self.assertIn("save(remove)", goal)
+        self.assertIn("onDestination(item.route)", profile)
+        self.assertIn("SecondaryTile(icon)", profile)
+        self.assertIn("SecondaryHeading(headline, illustration)", source(SCREENS / "ProfilePremiumComponents.kt"))
+        self.assertNotIn("Color(0x", source(SCREENS / "SecondaryV2.kt"))
+
 
 if __name__ == "__main__":
     unittest.main()

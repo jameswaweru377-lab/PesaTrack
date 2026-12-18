@@ -1,5 +1,10 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
+import androidx.compose.material.icons.rounded.Work
+import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.ui.graphics.vector.ImageVector
+
 import com.kedevjimmy.pesatrack.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.BorderStroke
@@ -62,7 +67,7 @@ internal fun SalaryAccountGrid(accounts: List<MoneyAccount>, selectedId: String,
                     Surface(
                         modifier = Modifier.weight(1f).testTag("salary-account-${account.id}")
                             .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = { onSelect(account.id) }),
-                        shape = RoundedCornerShape(14.dp),
+                        shape = RoundedCornerShape(PesaDesignTokens.controlRadius),
                         color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
                         border = BorderStroke(1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)
                     ) {
@@ -86,8 +91,8 @@ internal fun SalaryAccountGrid(accounts: List<MoneyAccount>, selectedId: String,
 internal fun SalaryReceiptDateButton(date: Long, enabled: Boolean, label: String = "Received on", allowFuture: Boolean = false, onDate: (Long) -> Unit) {
     var open by remember { mutableStateOf(false) }
     OutlinedButton(onClick = { open = true }, enabled = enabled,
-        modifier = Modifier.fillMaxWidth().testTag("salary-receipt-date"), shape = RoundedCornerShape(14.dp),
-        contentPadding = PaddingValues(14.dp)) {
+        modifier = Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget).testTag("salary-receipt-date"), shape = RoundedCornerShape(PesaDesignTokens.controlRadius),
+        contentPadding = PaddingValues(PesaDesignTokens.sectionGap)) {
         Icon(Icons.Rounded.CalendarMonth, contentDescription = null)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
@@ -103,6 +108,7 @@ internal fun SalaryReceiptDateButton(date: Long, enabled: Boolean, label: String
                 override fun isSelectableDate(utcTimeMillis: Long) = allowFuture || utcTimeMillis <= today
             })
         DatePickerDialog(onDismissRequest = { open = false },
+            shape = RoundedCornerShape(PesaDesignTokens.heroRadius),
             confirmButton = { TextButton(enabled = state.selectedDateMillis != null, onClick = {
                 state.selectedDateMillis?.let { onDate(SalaryDatePickerPolicy.toReceiptMillis(it)) }
                 open = false
@@ -114,12 +120,18 @@ internal fun SalaryReceiptDateButton(date: Long, enabled: Boolean, label: String
 }
 
 @Composable
-internal fun SalarySection(title: String, highlighted: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = if (highlighted) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            content()
+internal fun SalarySection(title: String, highlighted: Boolean = false,
+    icon: ImageVector = if (highlighted) Icons.Rounded.Work else Icons.Rounded.ReceiptLong,
+    content: @Composable ColumnScope.() -> Unit) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(PesaDesignTokens.cardOutlineWidth,
+            if (highlighted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant)) {
+        Column(Modifier.padding(PesaDesignTokens.cardContentPadding),
+            verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
+            SecondaryHeading(title, icon)
+            val section = this
+            SecondaryEditorTheme { content(section) }
         }
     }
 }
