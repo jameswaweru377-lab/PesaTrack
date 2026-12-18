@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_18 December 2026 · Redesign v2 Accounts deck #825
+
+Accounts now show as a stack of provider-tinted wallet cards (M-Pesa, bank, M-Shwari) as in the approved design. The front card shows its details; tap a card behind it to bring it forward; tap the front card to open the account (M-Pesa still expands to its savings branches). Balances, "Est." marking, Add balance and hide-balances behave as before; an unknown balance shows "Unknown", never a guess. Phone verification pending. Activity screen redesign is not done yet.
+
 _18 December 2026 · Redesign v2 Home layout #823
 
 Home now follows the approved design: a greeting header (initial avatar, date, "Habari" plus your first name from Personal details, notification bell); a "Safe to spend" hero with days to payday, a day track, Per day and Bills ahead; four action tiles (Add, Review with a count badge, Budgets, Insights); This week beside Coming up; and a shorter Recent list. The hero uses the pay-cycle figures the Plan screen already shows (available after commitments, safe today, remaining commitments, estimated days); no new calculation. Until a pay cycle has an estimated length, Home keeps the old balance hero. Accounts, Debts, month snapshot and wellness are unchanged and sit below Recent. Goals is no longer a Home shortcut (it stays on Plan). Phone verification pending.
