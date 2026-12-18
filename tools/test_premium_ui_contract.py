@@ -377,9 +377,6 @@ class PremiumUiContractTest(unittest.TestCase):
             with self.subTest(key=key):
                 self.assertIn(f'name="{key}"', strings)
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_v2_plan_and_wallet_cards_use_tokens_and_keep_every_action(self):
         plan = source(SCREENS / "ApprovedCoffeePlanOverview.kt")
         accounts = source(SCREENS / "ApprovedAccountsSurface.kt")
@@ -444,3 +441,14 @@ if __name__ == "__main__":
         self.assertIn("fun HomeQuickActions(", v2)
         self.assertIn("fun HomeWeekAndUpcoming(", v2)
 
+    def test_v2_wallets_use_a_stacked_deck_that_keeps_every_action(self):
+        accounts = source(SCREENS / "ApprovedAccountsSurface.kt")
+        for needle in ("fun WalletCard(", "WALLET_STRIP", "zIndex", "frontKey",
+                       "onBalanceClick", "View M-Pesa details", "AccountSavingsBranches(savings"):
+            self.assertIn(needle, accounts)
+        # Unknown balances stay unknown: no guessed amount is drawn on a card.
+        self.assertIn('?: "Unknown"', accounts)
+
+
+if __name__ == "__main__":
+    unittest.main()

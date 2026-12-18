@@ -34,6 +34,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -93,39 +95,78 @@ internal fun ApprovedAccountsList(lines: List<AccountDisplayLine>, savings: List
                 Icon(Icons.Rounded.Add, null, Modifier.padding(start = 4.dp).size(18.dp), tint = MaterialTheme.colorScheme.primary)
             }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            val hasMpesa = lines.any { it.name.contains("M-Pesa", true) }
-            lines.forEach { line ->
-                AccountCard {
-                    AccountMainRow(line, hidden,
-                        expandable = line.name.contains("M-Pesa", true) && savings.isNotEmpty(),
-                        expanded = expanded,
-                        onBalanceClick = line.accountId?.let { id ->
-                            onBalanceClick?.let { callback -> { callback(id) } }
-                        },
-                        onClick = {
-                            if (line.name.contains("M-Pesa", true) && savings.isNotEmpty())
-                                expanded = !expanded
-                            else line.accountId?.let { onAccountClick?.invoke(it) }
-                        })
-                    if (line.name.contains("M-Pesa", true) && savings.isNotEmpty() && expanded)
-                        Column {
-                            line.accountId?.let { id ->
-                                TextButton(onClick = { onAccountClick?.invoke(id) }) { Text("View M-Pesa details") }
-                            }
-                            AccountSavingsBranches(savings, hidden, onAccountClick)
+        val hasMpesa = lines.any { it.name.contains("M-Pesa", true) }
+        val deck = if (hasMpesa) lines else lines + savings
+        var frontKey by rememberSaveable { mutableStateOf<String?>(null) }
+        val front = deck.firstOrNull { (it.accountId ?: it.name) == frontKey } ?: deck.lastOrNull()
+        val ordered = deck.filter { it !== front } + listOfNotNull(front)
+        val mpesaFront = front != null && front.name.contains("M-Pesa", true) && savings.isNotEmpty()
+        if (ordered.isNotEmpty()) Box(Modifier.fillMaxWidth()
+            .height(WALLET_STRIP * (ordered.size - 1) + WALLET_CARD_HEIGHT)) {
+            ordered.forEachIndexed { index, line ->
+                val isFront = line === front
+                WalletCard(line, index, hidden, isFront,
+                    Modifier.offset(y = WALLET_STRIP * index).zIndex(index.toFloat()),
+                    onBalanceClick = line.accountId?.let { id -> onBalanceClick?.let { cb -> { cb(id) } } },
+                    onClick = {
+                        when {
+                            !isFront -> frontKey = line.accountId ?: line.name
+                            mpesaFront -> expanded = !expanded
+                            else -> line.accountId?.let { onAccountClick?.invoke(it) }
                         }
-                }
+                    })
             }
-            if (!hasMpesa) savings.forEach { line ->
-                AccountCard {
-                    AccountMainRow(line, hidden, false, false,
-                        onBalanceClick = line.accountId?.let { id ->
-                            onBalanceClick?.let { callback -> { callback(id) } }
-                        }) {
-                        line.accountId?.let { onAccountClick?.invoke(it) }
-                    }
-                }
+        }
+        if (mpesaFront && expanded) AccountCard {
+            front?.accountId?.let { id ->
+                TextButton(onClick = { onAccountClick?.invoke(id) }) { Text("View M-Pesa details") }
+            }
+            AccountSavingsBranches(savings, hidden, onAccountClick)
+        }
+    }
+}
+
+private val WALLET_CARD_HEIGHT = 132.dp
+private val WALLET_STRIP = 68.dp
+
+/** v2 wallet deck card: provider-tinted, the front card shows its details, the others peek out above it. */
+@Composable
+private fun WalletCard(
+    line: AccountDisplayLine, index: Int, hidden: Boolean, isFront: Boolean, modifier: Modifier,
+    onBalanceClick: (() -> Unit)?, onClick: () -> Unit
+) {
+    val pastel = when {
+        line.name.contains("M-Pesa", true) -> PremiumVisualTokens.leaf
+        line.name.contains("I&M", true) || line.name.contains("bank", true) ->
+            androidx.compose.ui.graphics.lerp(PremiumVisualTokens.transfer, Color.White, .6f)
+        line.name.contains("Shwari", true) || line.name.contains("lock", true) -> PremiumVisualTokens.gold
+        else -> listOf(PremiumVisualTokens.leaf, PremiumVisualTokens.gold)[index % 2]
+    }
+    val ink = PremiumVisualTokens.darkCanvas
+    val amount = if (hidden) "••••" else line.balanceMinor?.let {
+        if (line.quality == com.kedevjimmy.pesatrack.data.local.PaydayBalanceQuality.RECONSTRUCTED)
+            "Est. " + formatKesAmount(it) else formatKesAmount(it)
+    } ?: "Unknown"
+    val label = compactAccountLabel(line.name)
+    Surface(modifier.fillMaxWidth().height(WALLET_CARD_HEIGHT)
+        .clickable(onClickLabel = if (isFront) null else "Bring $label to front", role = Role.Button, onClick = onClick),
+        shape = RoundedCornerShape(PesaDesignTokens.heroRadius), color = pastel, contentColor = ink) {
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                AccountProviderMark(line.name, Modifier.size(32.dp))
+                Text(label, Modifier.weight(1f).padding(start = 10.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
+                Text(amount, maxLines = 1, style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.ExtraBold)
+            }
+            Spacer(Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                val meta = if (!hidden) evidenceTime(line.observedAt) else null
+                Text(meta ?: if (line.balanceMinor == null) "Tap to add the balance once" else "",
+                    Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = .72f))
+                if (!hidden && line.balanceMinor == null && onBalanceClick != null && isFront)
+                    TextButton(onClick = onBalanceClick) { Text("Add balance", color = ink, fontWeight = FontWeight.ExtraBold) }
             }
         }
     }
