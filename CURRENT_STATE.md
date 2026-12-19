@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_19 December 2026 · Review: Loan to me saved as a loan received #839_
+
+Review's "Loan to me" now keeps the payment as money in with the Debt and loan category, the same way lender loans are saved, so Activity shows it as "Loan" and it is never counted as income. Before this, the answer saved it as a neutral transfer that Activity labelled "Loan repayment". Owner decision, 19 December 2026. Transaction Details' category picker is unchanged, and rows saved earlier are not rewritten. Phone verification pending.
+
 _19 December 2026 · Redesign v2 Review, one question at a time #835_
 
 Home's Review button opens a new Review screen: progress segments, one transaction card, one question and large answer tiles. Money in asks "What is this money?" with Income, Loan to me and My own money; spending asks "What was this for?" with likely category tiles and More. "Not sure, ask me later" saves nothing. Every answer uses an existing save step: category writes and per-sender learning now run through one shared helper used by both Review and Transaction Details, with the same memory dialog and the same own-transfer confirmation. Unclassified money still never counts as income without an answer. "Paying me back" follows in its own PR (owner decision, 19 December 2026). Identity, duplicate and account checks stay in Activity. Phone verification pending.

@@ -16,11 +16,13 @@ internal fun reviewQuestionKind(direction: String): ReviewQuestionKind = when (d
 /**
  * Money-in answers. Each one uses a save step the app already has: a category for
  * [INCOME] and [LOAN_TO_ME], and the own-account transfer correction for [OWN_MONEY].
- * "Paying me back" needs a new save step and is added separately.
+ * [direction] is set only where the category alone would change it: a loan received stays
+ * money in (shown as "Loan", never income), as lender loans are saved (owner decision,
+ * 19 December 2026). "Paying me back" needs a new save step and is added separately.
  */
-internal enum class MoneyInAnswer(val categoryId: String?) {
+internal enum class MoneyInAnswer(val categoryId: String?, val direction: MoneyDirection? = null) {
     INCOME(TransactionCategory.INCOME.name),
-    LOAN_TO_ME(TransactionCategory.DEBT_LOAN.name),
+    LOAN_TO_ME(TransactionCategory.DEBT_LOAN.name, MoneyDirection.INCOME),
     OWN_MONEY(null)
 }
 

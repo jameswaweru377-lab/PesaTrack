@@ -49,12 +49,17 @@ internal class TransactionCategoryDecisions(context: Context) {
     /**
      * Saves [categoryId] for this one transaction. When a learned category had been applied,
      * it is corrected first, and the kind of correction is returned for the screen's message.
+     * The direction is normally worked out from the category; Review passes [directionOverride]
+     * only to keep a loan
+     * received as money in, the way lender loans are saved.
      */
-    fun classifyOnly(current: StoredTransaction, categoryId: String): PersonalLearningCorrectionAction? {
+    fun classifyOnly(
+        current: StoredTransaction, categoryId: String, directionOverride: MoneyDirection? = null
+    ): PersonalLearningCorrectionAction? {
         val existingDirection = runCatching { MoneyDirection.valueOf(current.direction) }
             .getOrDefault(MoneyDirection.NEUTRAL)
         val canonicalId = categoryStore.canonicalId(categoryId)
-        val direction = categoryStore.directionFor(
+        val direction = directionOverride ?: categoryStore.directionFor(
             categoryId = canonicalId,
             existingDirection = existingDirection
         )
