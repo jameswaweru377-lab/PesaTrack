@@ -83,7 +83,8 @@ internal fun HomeWeekCard(values: List<Long>, dayStarts: List<Long>, hidden: Boo
                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
             }
             WeekBars(values, labels, values.lastIndex,
-                stringResource(R.string.home_week_desc))
+                stringResource(if (hidden) R.string.home_week_hidden_desc else R.string.home_week_desc),
+                hidden)
         }
     }
 }

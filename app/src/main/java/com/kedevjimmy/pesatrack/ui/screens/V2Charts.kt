@@ -114,21 +114,33 @@ internal fun SpendingRing(
     }
 }
 
+private const val MIN_BAR_SHARE = 0.06f
+private const val HIDDEN_BAR_SHARE = 0.5f
+
+/**
+ * Each bar's height as a share of the tallest day. When balances are [hidden], every bar gets the
+ * same placeholder height, so the chart cannot reveal how much was spent on one day against another.
+ */
+internal fun weekBarShares(values: List<Long>, hidden: Boolean): List<Float> {
+    if (hidden) return List(values.size) { HIDDEN_BAR_SHARE }
+    val top = (values.maxOrNull() ?: 0L).coerceAtLeast(1L)
+    return values.map { (it.toFloat() / top.toFloat()).coerceIn(MIN_BAR_SHARE, 1f) }
+}
+
 /** Seven rounded bars; the bar at [todayIndex] uses the accent, the rest a soft tint of it. */
 @Composable
 internal fun WeekBars(
     values: List<Long>, labels: List<String>, todayIndex: Int, description: String,
-    modifier: Modifier = Modifier
+    hidden: Boolean, modifier: Modifier = Modifier
 ) {
-    val top = (values.maxOrNull() ?: 0L).coerceAtLeast(1L)
+    val shares = weekBarShares(values, hidden)
     val accent = MaterialTheme.colorScheme.primary
     Row(modifier.fillMaxWidth().height(112.dp).semantics { contentDescription = description },
         horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        values.forEachIndexed { index, value ->
+        shares.forEachIndexed { index, share ->
             Column(Modifier.weight(1f).fillMaxHeight(),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                    val share = (value.toFloat() / top.toFloat()).coerceIn(0.06f, 1f)
                     Box(Modifier.fillMaxWidth().fillMaxHeight(share)
                         .background(
                             if (index == todayIndex) accent else accent.copy(alpha = 0.28f),
