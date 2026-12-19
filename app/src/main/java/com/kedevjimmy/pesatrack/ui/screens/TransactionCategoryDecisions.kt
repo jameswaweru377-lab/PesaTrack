@@ -1,0 +1,93 @@
+package com.kedevjimmy.pesatrack.ui.screens
+
+import android.content.Context
+import com.kedevjimmy.pesatrack.data.local.CategoryStore
+import com.kedevjimmy.pesatrack.data.local.PersonalLearningStore
+import com.kedevjimmy.pesatrack.data.local.StoredTransaction
+import com.kedevjimmy.pesatrack.data.local.TransactionStore
+import com.kedevjimmy.pesatrack.domain.learning.PersonalLearningCorrectionAction
+import com.kedevjimmy.pesatrack.domain.learning.PersonalLearningPolicy
+import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
+import com.kedevjimmy.pesatrack.domain.model.ReviewState
+import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
+
+/** A sender PesaTrack can learn from: a phone number, or a name of at least two characters. */
+internal fun canLearnIdentity(item: StoredTransaction): Boolean {
+    if (!item.counterpartyPhone.isNullOrBlank()) return true
+    return item.counterparty?.trim().orEmpty().length >= 2
+}
+
+/**
+ * Whether choosing [canonicalId] should first offer to remember the category for matching
+ * payments. Shared by Transaction Details and Review so both ask in exactly the same cases.
+ */
+internal fun offersCategoryMemory(
+    item: StoredTransaction, canonicalId: String, direction: MoneyDirection
+): Boolean =
+    item.ruleId == null && item.relationType == null &&
+        item.direction == MoneyDirection.EXPENSE.name &&
+        item.category in setOf(TransactionCategory.OTHER.name, TransactionCategory.UNCATEGORIZED.name) &&
+        item.reviewState in setOf(ReviewState.NEEDS_REVIEW.name, ReviewState.AUTO_CLASSIFIED.name) &&
+        PersonalLearningPolicy.isLearnableCategory(canonicalId, direction) &&
+        canLearnIdentity(item)
+
+/** Whether a movement can still be marked as money moving between the owner's own accounts. */
+internal fun canMarkOwnTransfer(item: StoredTransaction): Boolean =
+    item.relationType == null &&
+        item.direction != MoneyDirection.TRANSFER.name &&
+        item.reviewState != ReviewState.EXCLUDED.name
+
+/**
+ * The existing category writes, moved out of Transaction Details unchanged so Review uses the
+ * same code. Call from a background thread.
+ */
+internal class TransactionCategoryDecisions(context: Context) {
+    private val store = TransactionStore.get(context)
+    private val categoryStore = CategoryStore.get(context)
+    private val learning = PersonalLearningStore.get(context)
+
+    /**
+     * Saves [categoryId] for this one transaction. When a learned category had been applied,
+     * it is corrected first, and the kind of correction is returned for the screen's message.
+     */
+    fun classifyOnly(current: StoredTransaction, categoryId: String): PersonalLearningCorrectionAction? {
+        val existingDirection = runCatching { MoneyDirection.valueOf(current.direction) }
+            .getOrDefault(MoneyDirection.NEUTRAL)
+        val canonicalId = categoryStore.canonicalId(categoryId)
+        val direction = categoryStore.directionFor(
+            categoryId = canonicalId,
+            existingDirection = existingDirection
+        )
+        val hadLearningApplication = learning.applicationFor(current.id) != null
+        val correctionAction = if (hadLearningApplication) {
+            PersonalLearningPolicy.correctionAction(categoryId = canonicalId, direction = direction)
+        } else null
+        if (hadLearningApplication) {
+            learning.correctLearnedPreference(
+                transaction = current,
+                categoryId = canonicalId,
+                direction = direction
+            )
+        }
+        store.classifyManually(
+            id = current.id,
+            categoryId = canonicalId,
+            direction = direction,
+            markTransfer = canonicalId == TransactionCategory.TRANSFER.name
+        )
+        return correctionAction
+    }
+
+    /** Marks the latest saved copy as an own-account transfer; false when it no longer can be. */
+    fun markOwnTransfer(transactionId: Long): Boolean {
+        val latest = store.getById(transactionId) ?: return false
+        if (!canMarkOwnTransfer(latest)) return false
+        store.classifyManually(
+            id = latest.id,
+            category = TransactionCategory.TRANSFER,
+            direction = MoneyDirection.TRANSFER,
+            markTransfer = true
+        )
+        return true
+    }
+}
