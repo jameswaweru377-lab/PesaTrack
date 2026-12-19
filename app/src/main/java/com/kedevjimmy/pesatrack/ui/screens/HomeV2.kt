@@ -210,7 +210,9 @@ internal fun HomeWeekAndUpcoming(
                     style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 Text(if (hidden) "••••••" else format(weekValues.sum()), color = p.ink, maxLines = 1,
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-                WeekBars(weekValues, labels, weekValues.lastIndex, stringResource(R.string.home_week_desc))
+                WeekBars(weekValues, labels, weekValues.lastIndex,
+                    stringResource(if (hidden) R.string.home_week_hidden_desc else R.string.home_week_desc),
+                    hidden)
             }
         }
         Surface(Modifier.weight(1f).fillMaxHeight().clickable(role = Role.Button, onClick = onPlan),

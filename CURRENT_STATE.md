@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_19 December 2026 · Home week bars respect hidden balances #833_
+
+When balances are hidden on Home, the This week bars now all show the same placeholder height and the screen reader says daily spending is hidden, so the chart no longer reveals which days had more spending (Redmi audit PTA-08). Shown balances draw the bars as before. No change to how spending is counted or stored. Phone verification pending.
+
 _18 December 2026 · Secondary screen presentation #831_
 
 Salary setup and receipt, Paycheck and payroll forms, the shared goals/bills editor, Profile banners and Settings use shared v2 shapes, tiles and type. Large system fonts use one column for paycheck metrics. Date selection and salary/payroll removal dialogs use shared corner tokens. No change to payroll arithmetic, salary eligibility, saving, deletion, security or navigation. Transaction Details and Review remain outside this pass. Physical phone checks pending.
