@@ -50,4 +50,20 @@ class V2ChartsTest {
         assertTrue(starts.zipWithNext().all { (a, b) -> b > a })
         assertTrue(1_800_000_000_000L in starts[6] until starts[7])
     }
+
+    @Test
+    fun hiddenWeekBarsHaveOneHeightWhateverWasSpent() {
+        val quiet = weekBarShares(listOf(0L, 100L, 0L, 0L, 0L, 0L, 50L), hidden = true)
+        val busy = weekBarShares(listOf(900_000L, 1L, 45_000L, 0L, 7L, 300L, 2_000_000L), hidden = true)
+        assertEquals(7, quiet.size)
+        assertEquals(quiet, busy)
+        assertEquals(1, quiet.toSet().size)
+    }
+
+    @Test
+    fun visibleWeekBarsFollowSpendingWithAVisibleFloor() {
+        val shares = weekBarShares(listOf(200L, 100L, 0L, 50L, 0L, 0L, 400L), hidden = false)
+        assertEquals(listOf(0.5f, 0.25f, 0.06f, 0.125f, 0.06f, 0.06f, 1f), shares)
+        assertTrue(weekBarShares(emptyList(), hidden = false).isEmpty())
+    }
 }

@@ -261,6 +261,7 @@
     <!-- v2 charts -->
     <string name="home_week_title">Spent this week</string>
     <string name="home_week_desc">Spending for each of the last seven days</string>
+    <string name="home_week_hidden_desc">Daily spending is hidden</string>
     <string name="rpt_ring_title">Where it went</string>
     <string name="rpt_ring_spent">Spent</string>
     <string name="rpt_ring_other">Everything else</string>
