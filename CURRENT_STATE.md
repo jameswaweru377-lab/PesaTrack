@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_19 December 2026 · Review: Paying me back #841_
+
+Review's money-in question now has "Paying me back". You pick someone who owes you money (the sender's number comes first) and the amount, which can't be more than the payment or what they owe. If part of the payment is left over, Review asks what the rest is: Income, where only the rest counts as income, or Loan to me, where none of it does. The payment stays money in and carries the repayment link, so the repaid share is never income. The category and the link save together in one database transaction, so a refused link leaves the payment waiting for review. Owner decisions, 19 December 2026. Phone verification pending.
+
 _19 December 2026 · Review: Loan to me saved as a loan received #839_
 
 Review's "Loan to me" now keeps the payment as money in with the Debt and loan category, the same way lender loans are saved, so Activity shows it as "Loan" and it is never counted as income. Before this, the answer saved it as a neutral transfer that Activity labelled "Loan repayment". Owner decision, 19 December 2026. Transaction Details' category picker is unchanged, and rows saved earlier are not rewritten. Phone verification pending.

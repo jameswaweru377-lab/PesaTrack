@@ -3,6 +3,8 @@ package com.kedevjimmy.pesatrack.ui.screens
 import android.content.Context
 import com.kedevjimmy.pesatrack.data.local.CategoryStore
 import com.kedevjimmy.pesatrack.data.local.PersonalLearningStore
+import com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore
+import com.kedevjimmy.pesatrack.data.local.ReceivablePerson
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.domain.learning.PersonalLearningCorrectionAction
@@ -45,6 +47,7 @@ internal class TransactionCategoryDecisions(context: Context) {
     private val store = TransactionStore.get(context)
     private val categoryStore = CategoryStore.get(context)
     private val learning = PersonalLearningStore.get(context)
+    private val receivables = PersonalReceivableStore(context)
 
     /**
      * Saves [categoryId] for this one transaction. When a learned category had been applied,
@@ -81,6 +84,19 @@ internal class TransactionCategoryDecisions(context: Context) {
             markTransfer = canonicalId == TransactionCategory.TRANSFER.name
         )
         return correctionAction
+    }
+
+    /**
+     * Review's "Paying me back": saves the payment as money in with [repaymentSaveCategory] and
+     * links [amountMinor] to [person] as a repayment, all or nothing.
+     */
+    fun recordReviewRepayment(
+        current: StoredTransaction, person: ReceivablePerson, amountMinor: Long, leftover: MoneyInAnswer?
+    ): Long {
+        val (categoryId, direction) = repaymentSaveCategory(leftover)
+        return receivables.recordReviewRepayment(person.id, person.name, person.phone, amountMinor, current) {
+            classifyOnly(current, categoryId, direction)
+        }
     }
 
     /** Marks the latest saved copy as an own-account transfer; false when it no longer can be. */

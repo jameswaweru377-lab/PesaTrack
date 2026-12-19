@@ -357,4 +357,16 @@
     <string name="review_show_skipped">Ask me about those now</string>
     <string name="review_other_checks">See other checks in Activity</string>
     <string name="review_done">Done</string>
+    <string name="review_answer_paying_back">Paying me back</string>
+    <string name="review_repay_title">Who is paying you back?</string>
+    <string name="review_repay_owes">%1$s owes %2$s</string>
+    <string name="review_repay_amount">Amount paid back</string>
+    <string name="review_repay_nobody">Nobody owes you money in PesaTrack yet. Record the money you lent in Debts first, then come back to this payment.</string>
+    <string name="review_repay_next">Next</string>
+    <string name="review_repay_save">Save</string>
+    <string name="review_repay_leftover_title">The rest of this payment</string>
+    <string name="review_repay_leftover">What is the other %1$s?</string>
+    <string name="review_repay_zero">Enter an amount above zero.</string>
+    <string name="review_repay_more_than_payment">That is more than this payment.</string>
+    <string name="review_repay_more_than_owed">That is more than %1$s owes.</string>
 </resources>
