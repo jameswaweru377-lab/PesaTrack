@@ -39,3 +39,25 @@ internal fun CategoryMemoryExplanation(
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     }
 }
+
+/** Asks whether a category applies to this payment only, or to matching payments too. */
+@Composable
+internal fun CategoryMemoryDialog(
+    preview: MatchingPreview, category: String, recipient: String, error: String?, busy: Boolean,
+    onDismiss: () -> Unit, onOnlyThis: () -> Unit, onRememberBoth: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(stringResource(if (preview.recipientResolved)
+            R.string.memory_title else R.string.memory_single)) },
+        text = { CategoryMemoryExplanation(preview, category, recipient, error) },
+        dismissButton = {
+            TextButton(enabled = !busy, onClick = onOnlyThis) { Text(stringResource(R.string.memory_only)) }
+        },
+        confirmButton = {
+            if (preview.recipientResolved) Button(enabled = !busy, onClick = onRememberBoth) {
+                Text(stringResource(if (busy) R.string.memory_saving else R.string.memory_both))
+            }
+        }
+    )
+}

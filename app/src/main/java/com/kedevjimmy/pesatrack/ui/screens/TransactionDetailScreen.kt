@@ -144,6 +144,7 @@ fun TransactionDetailScreen(
     val context = LocalContext.current
     val store = remember { TransactionStore.get(context) }
     val learningRepository = remember { RememberCategoryRepository(context) }
+    val categoryDecisions = remember { TransactionCategoryDecisions(context) }
     val scope = rememberCoroutineScope()
     var learningBusy by remember(transactionId) { mutableStateOf(false) }
     var learningError by remember(transactionId) { mutableStateOf<String?>(null) }
@@ -279,53 +280,8 @@ fun TransactionDetailScreen(
         current: StoredTransaction,
         categoryId: String
     ) {
-        val existingDirection = runCatching {
-            MoneyDirection.valueOf(current.direction)
-        }.getOrDefault(MoneyDirection.NEUTRAL)
-        val canonicalId = categoryStore.canonicalId(categoryId)
-        val direction = categoryStore.directionFor(
-            categoryId = canonicalId,
-            existingDirection = existingDirection
-        )
-        val hadLearningApplication =
-            personalLearningStore
-                .applicationFor(
-                    current.id
-                ) != null
-        val correctionAction =
-            if (hadLearningApplication) {
-                PersonalLearningPolicy
-                    .correctionAction(
-                        categoryId =
-                            canonicalId,
-                        direction =
-                            direction
-                    )
-            } else {
-                null
-            }
-
-        if (hadLearningApplication) {
-            personalLearningStore
-                .correctLearnedPreference(
-                    transaction =
-                        current,
-                    categoryId =
-                        canonicalId,
-                    direction =
-                        direction
-                )
-        }
-
-        store.classifyManually(
-            id = current.id,
-            categoryId = canonicalId,
-            direction = direction,
-            markTransfer =
-                canonicalId == TransactionCategory.TRANSFER.name
-        )
-
-        if (hadLearningApplication) {
+        val correctionAction = categoryDecisions.classifyOnly(current, categoryId)
+        if (correctionAction != null) {
             learnedMessage =
                 when (correctionAction) {
                     PersonalLearningCorrectionAction
@@ -335,8 +291,6 @@ fun TransactionDetailScreen(
                     PersonalLearningCorrectionAction
                         .FORGET_PREFERENCE ->
                         "Correction saved. The old learned category was removed for this identity."
-
-                    null -> null
                 }
         }
         refresh()
@@ -352,20 +306,11 @@ fun TransactionDetailScreen(
         scope.launch {
             try {
                 val count = withContext(Dispatchers.IO) {
-                    if (current.ruleId == null && current.relationType == null &&
-                        current.direction == MoneyDirection.EXPENSE.name &&
-                        current.category in setOf(TransactionCategory.OTHER.name, TransactionCategory.UNCATEGORIZED.name) &&
-                        current.reviewState in setOf(ReviewState.NEEDS_REVIEW.name, ReviewState.AUTO_CLASSIFIED.name) &&
-                        PersonalLearningPolicy.isLearnableCategory(canonicalId, direction) && canLearnIdentity(current)) {
+                    if (offersCategoryMemory(current, canonicalId, direction)) {
                         learningRepository.matchingPreview(current, canonicalId)
                     } else RememberCategoryRepository.MatchingPreview(0, 0)
                 }
-                if (PersonalLearningPolicy.isLearnableCategory(canonicalId, direction) &&
-                    canLearnIdentity(current) && current.ruleId == null &&
-                    current.relationType == null &&
-                    current.direction == MoneyDirection.EXPENSE.name &&
-                    current.category in setOf(TransactionCategory.OTHER.name, TransactionCategory.UNCATEGORIZED.name) &&
-                    current.reviewState in setOf(ReviewState.NEEDS_REVIEW.name, ReviewState.AUTO_CLASSIFIED.name)) {
+                if (offersCategoryMemory(current, canonicalId, direction)) {
                     // Explicit choice also matters when zero history matches:
                     // it teaches future PDFs rather than silently changing one row.
                     matches = count
@@ -452,18 +397,7 @@ fun TransactionDetailScreen(
                                             latest.relationType == TransactionStore.RELATION_REFUND &&
                                                 store.unlinkRefund(latest.id)
                                         selectedAction == TransactionCorrectionAction.MARK_OWN_TRANSFER ->
-                                            if (latest.relationType != null ||
-                                                latest.direction == MoneyDirection.TRANSFER.name ||
-                                                latest.reviewState == ReviewState.EXCLUDED.name
-                                            ) false else {
-                                                store.classifyManually(
-                                                    id = latest.id,
-                                                    category = TransactionCategory.TRANSFER,
-                                                    direction = MoneyDirection.TRANSFER,
-                                                    markTransfer = true
-                                                )
-                                                true
-                                            }
+                                            categoryDecisions.markOwnTransfer(latest.id)
                                         selectedAction == TransactionCorrectionAction.EXCLUDE_ENTRY ->
                                             if (latest.reviewState == ReviewState.EXCLUDED.name) false
                                             else {
@@ -579,15 +513,14 @@ fun TransactionDetailScreen(
 
     if (current != null && pendingCategoryId != null) {
         val categoryId = pendingCategoryId ?: return
-        AlertDialog(
-            onDismissRequest = { if (!learningBusy) pendingCategoryId = null },
-            title = { Text(stringResource(if (matches.recipientResolved)
-                R.string.memory_title else R.string.memory_single)) },
-            text = {
-                CategoryMemoryExplanation(matches, categoryStore.labelFor(categoryId),
-                    current.counterparty ?: current.counterpartyPhone.orEmpty(), learningError)
-            },
-            dismissButton = { TextButton(enabled = !learningBusy, onClick = {
+        CategoryMemoryDialog(
+            preview = matches,
+            category = categoryStore.labelFor(categoryId),
+            recipient = current.counterparty ?: current.counterpartyPhone.orEmpty(),
+            error = learningError,
+            busy = learningBusy,
+            onDismiss = { pendingCategoryId = null },
+            onOnlyThis = {
                 learningBusy = true
                 scope.launch {
                     try {
@@ -599,8 +532,8 @@ fun TransactionDetailScreen(
                         learningError = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Could not save. Please try again.")
                     } finally { learningBusy = false }
                 }
-            }) { Text(stringResource(R.string.memory_only)) } },
-            confirmButton = { if (matches.recipientResolved) Button(enabled = !learningBusy, onClick = {
+            },
+            onRememberBoth = {
                 learningBusy = true
                 learningError = null
                 scope.launch {
@@ -619,7 +552,7 @@ fun TransactionDetailScreen(
                         learningError = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Could not save. Please try again.")
                     } finally { learningBusy = false }
                 }
-            }) { Text(stringResource(if (learningBusy) R.string.memory_saving else R.string.memory_both)) } }
+            }
         )
     }
 
@@ -2503,13 +2436,4 @@ private fun learningMatchReason(
     return "$match that $evidence"
 }
 
-private fun canLearnIdentity(item: StoredTransaction): Boolean {
-    if (!item.counterpartyPhone.isNullOrBlank()) return true
-
-    val name = item.counterparty?.trim().orEmpty()
-    if (name.isBlank()) return false
-
-    return name.length >= 2
-
-}
 

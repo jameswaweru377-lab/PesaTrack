@@ -62,6 +62,7 @@ import com.kedevjimmy.pesatrack.ui.screens.ReportsInsightsScreen
 import com.kedevjimmy.pesatrack.ui.screens.SavingGoalsScreen
 import com.kedevjimmy.pesatrack.ui.screens.SettingsScreen
 import com.kedevjimmy.pesatrack.ui.screens.SmartOnboardingSetupScreen
+import com.kedevjimmy.pesatrack.ui.screens.ReviewQuestionScreen
 import com.kedevjimmy.pesatrack.ui.screens.TransactionDetailScreen
 import com.kedevjimmy.pesatrack.ui.theme.ThemeMode
 import com.kedevjimmy.pesatrack.ui.theme.MoreMonochromeTheme
@@ -270,7 +271,7 @@ fun PesaTrackApp(
         composable(MainTab.HOME.route) {
             AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } },
                 onNotificationsClick = { navController.navigate("notifications") { launchSingleTop = true } },
-                onReviewClick = { navController.navigate("activity-attention") { launchSingleTop = true } },
+                onReviewClick = { navController.navigate("review") { launchSingleTop = true } },
                 onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } },
                 currentTab = MainTab.HOME,
                 useBrownHome = true,
@@ -284,9 +285,7 @@ fun PesaTrackApp(
                         navController.navigate("profile")
                     },
                     onAttentionClick = {
-                        navController.navigate(
-                            "activity-attention"
-                        )
+                        navController.navigate("review") { launchSingleTop = true }
                     },
                     onActivityClick = {
                         navigateToTab(
@@ -452,6 +451,21 @@ fun PesaTrackApp(
             }
         }
 
+        composable("review") {
+            AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } },
+                currentTab = MainTab.HOME,
+                onTabSelected = ::navigateToTab,
+                showTopBar = false,
+                useBrownHome = true
+            ) { padding ->
+                ReviewQuestionScreen(
+                    scaffoldPadding = padding,
+                    onBack = { navController.popBackStack() },
+                    onTransactionClick = { id -> navController.navigate("transaction-detail/$id") },
+                    onOtherChecks = { navController.navigate("activity-attention") { launchSingleTop = true } }
+                )
+            }
+        }
         composable("activity-attention") {
             AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, 
                 currentTab = MainTab.ACTIVITY,

@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_19 December 2026 · Redesign v2 Review, one question at a time #835_
+
+Home's Review button opens a new Review screen: progress segments, one transaction card, one question and large answer tiles. Money in asks "What is this money?" with Income, Loan to me and My own money; spending asks "What was this for?" with likely category tiles and More. "Not sure, ask me later" saves nothing. Every answer uses an existing save step: category writes and per-sender learning now run through one shared helper used by both Review and Transaction Details, with the same memory dialog and the same own-transfer confirmation. Unclassified money still never counts as income without an answer. "Paying me back" follows in its own PR (owner decision, 19 December 2026). Identity, duplicate and account checks stay in Activity. Phone verification pending.
+
 _18 December 2026 · Secondary screen presentation #831_
 
 Salary setup and receipt, Paycheck and payroll forms, the shared goals/bills editor, Profile banners and Settings use shared v2 shapes, tiles and type. Large system fonts use one column for paycheck metrics. Date selection and salary/payroll removal dialogs use shared corner tokens. No change to payroll arithmetic, salary eligibility, saving, deletion, security or navigation. Transaction Details and Review remain outside this pass. Physical phone checks pending.
