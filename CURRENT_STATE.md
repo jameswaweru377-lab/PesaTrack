@@ -3,6 +3,7 @@
 _19 December 2026 · Redesign v2 Review, one question at a time #835_
 
 Home's Review button opens a new Review screen: progress segments, one transaction card, one question and large answer tiles. Money in asks "What is this money?" with Income, Loan to me and My own money; spending asks "What was this for?" with likely category tiles and More. "Not sure, ask me later" saves nothing. Every answer uses an existing save step: category writes and per-sender learning now run through one shared helper used by both Review and Transaction Details, with the same memory dialog and the same own-transfer confirmation. Unclassified money still never counts as income without an answer. "Paying me back" follows in its own PR (owner decision, 19 December 2026). Identity, duplicate and account checks stay in Activity. Phone verification pending.
+
 _19 December 2026 · Home week bars respect hidden balances #833_
 
 When balances are hidden on Home, the This week bars now all show the same placeholder height and the screen reader says daily spending is hidden, so the chart no longer reveals which days had more spending (Redmi audit PTA-08). Shown balances draw the bars as before. No change to how spending is counted or stored. Phone verification pending.
