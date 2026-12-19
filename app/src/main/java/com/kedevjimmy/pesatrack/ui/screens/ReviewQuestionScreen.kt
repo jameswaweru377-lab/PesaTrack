@@ -162,8 +162,8 @@ private class ReviewAnswerActions(
         }
     }
 
-    fun classify(categoryId: String) = save {
-        withContext(Dispatchers.IO) { decisions.classifyOnly(transaction, categoryId) }
+    fun classify(categoryId: String, direction: MoneyDirection? = null) = save {
+        withContext(Dispatchers.IO) { decisions.classifyOnly(transaction, categoryId, direction) }
     }
 
     /** Same rule as Transaction Details: offer category memory first when it applies. */
@@ -185,7 +185,7 @@ private class ReviewAnswerActions(
 
     fun answerMoneyIn(answer: MoneyInAnswer) {
         val categoryId = answer.categoryId
-        if (categoryId != null) classify(categoryId) else confirmOwnMoney = true
+        if (categoryId != null) classify(categoryId, answer.direction) else confirmOwnMoney = true
     }
 
     fun onlyThis(pending: PendingMemory) = save {

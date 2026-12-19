@@ -1,5 +1,8 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.data.local.IncomeRecognitionPolicy
+import com.kedevjimmy.pesatrack.data.local.IncomeRecognitionReason
+import com.kedevjimmy.pesatrack.data.local.IncomeRecognitionStatus
 import com.kedevjimmy.pesatrack.data.local.ReviewGroup
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
@@ -25,6 +28,20 @@ class ReviewQuestionPolicyTest {
         assertEquals("DEBT_LOAN", MoneyInAnswer.LOAN_TO_ME.categoryId)
         assertNull(MoneyInAnswer.OWN_MONEY.categoryId)
         assertEquals(3, MoneyInAnswer.values().size)
+    }
+
+    @Test
+    fun loanToMeStaysMoneyInLikeLenderLoansAndIsNeverIncome() {
+        assertEquals(MoneyDirection.INCOME, MoneyInAnswer.LOAN_TO_ME.direction)
+        assertNull(MoneyInAnswer.INCOME.direction)
+        assertNull(MoneyInAnswer.OWN_MONEY.direction)
+        val answer = MoneyInAnswer.LOAN_TO_ME
+        val saved = row(MoneyDirection.INCOME.name, "OTHER", ReviewState.NEEDS_REVIEW.name, "Kamau")
+            .copy(category = answer.categoryId!!, direction = answer.direction!!.name,
+                reviewState = ReviewState.USER_CLASSIFIED.name)
+        val decision = IncomeRecognitionPolicy.classify(saved, emptySet())
+        assertEquals(IncomeRecognitionStatus.NOT_INCOME, decision.status)
+        assertEquals(IncomeRecognitionReason.LOAN_PRINCIPAL, decision.reason)
     }
 
     @Test
