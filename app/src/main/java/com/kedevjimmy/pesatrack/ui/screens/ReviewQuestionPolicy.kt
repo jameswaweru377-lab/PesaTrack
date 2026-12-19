@@ -1,6 +1,8 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.data.local.ReceivablePerson
 import com.kedevjimmy.pesatrack.data.local.ReviewGroup
+import com.kedevjimmy.pesatrack.domain.receivables.ReceivableHistoryPolicy
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
 
@@ -23,7 +25,51 @@ internal fun reviewQuestionKind(direction: String): ReviewQuestionKind = when (d
 internal enum class MoneyInAnswer(val categoryId: String?, val direction: MoneyDirection? = null) {
     INCOME(TransactionCategory.INCOME.name),
     LOAN_TO_ME(TransactionCategory.DEBT_LOAN.name, MoneyDirection.INCOME),
+    PAYING_ME_BACK(null),
     OWN_MONEY(null)
+}
+
+/** Why a typed repayment amount can't be saved. */
+internal enum class RepaymentProblem { NOT_AN_AMOUNT, NOT_ABOVE_ZERO, MORE_THAN_PAYMENT, MORE_THAN_OWED }
+
+/** People who can be paying back: someone who still owes money, the sender's number first. */
+internal fun repaymentPeople(people: List<ReceivablePerson>, senderPhone: String?): List<ReceivablePerson> {
+    val sender = ReceivableHistoryPolicy.normalizedPhone(senderPhone)
+    return people.filter { (it.outstandingMinor ?: 0L) > 0L }
+        .sortedByDescending { sender != null && ReceivableHistoryPolicy.normalizedPhone(it.phone) == sender }
+}
+
+/** The amount to suggest: the whole payment, or what the person owes if that is less. */
+internal fun suggestedRepaymentMinor(paymentMinor: Long, owedMinor: Long): Long = minOf(paymentMinor, owedMinor)
+
+internal fun repaymentProblem(amountMinor: Long?, paymentMinor: Long, owedMinor: Long): RepaymentProblem? = when {
+    amountMinor == null -> RepaymentProblem.NOT_AN_AMOUNT
+    amountMinor <= 0L -> RepaymentProblem.NOT_ABOVE_ZERO
+    amountMinor > paymentMinor -> RepaymentProblem.MORE_THAN_PAYMENT
+    amountMinor > owedMinor -> RepaymentProblem.MORE_THAN_OWED
+    else -> null
+}
+
+/** The part of the payment that isn't a repayment; Review asks what it is when above zero. */
+internal fun repaymentLeftoverMinor(paymentMinor: Long, amountMinor: Long): Long =
+    Math.subtractExact(paymentMinor, amountMinor)
+
+/**
+ * Answers for the leftover of a partial repayment (owner decision, 19 December 2026: ask each
+ * time). My own money is left out because a repayment link needs the payment to stay money in.
+ */
+internal val repaymentLeftoverAnswers = listOf(MoneyInAnswer.INCOME, MoneyInAnswer.LOAN_TO_ME)
+
+/**
+ * Category saved with a repayment. The payment stays money in so it can carry the link; the
+ * repaid share is then never income. A full repayment, or a leftover the person calls income,
+ * saves Income (only the leftover counts); a leftover loan saves the loan category.
+ */
+internal fun repaymentSaveCategory(leftover: MoneyInAnswer?): Pair<String, MoneyDirection> = when (leftover) {
+    null, MoneyInAnswer.INCOME -> TransactionCategory.INCOME.name to MoneyDirection.INCOME
+    MoneyInAnswer.LOAN_TO_ME -> TransactionCategory.DEBT_LOAN.name to MoneyDirection.INCOME
+    MoneyInAnswer.PAYING_ME_BACK, MoneyInAnswer.OWN_MONEY ->
+        throw IllegalArgumentException("Choose income or a loan for the rest of this payment.")
 }
 
 private val commonSpendingCategories = listOf(

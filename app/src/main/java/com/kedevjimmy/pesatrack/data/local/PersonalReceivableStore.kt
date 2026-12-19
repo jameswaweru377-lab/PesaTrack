@@ -231,6 +231,39 @@ class PersonalReceivableStore(context: Context) {
         }
     }
 
+    /**
+     * Review's "Paying me back" for money in that still needs review. A repayment link needs a
+     * reviewed incoming payment, so [classify] saves the person's answer first, then
+     * [amountMinor] is linked to the person as a repayment. Both run in one database
+     * transaction: if the link is refused (for example, more than they owe), the category
+     * write is rolled back too, and the payment stays waiting for review.
+     */
+    fun recordReviewRepayment(
+        personId: String,
+        name: String,
+        phone: String?,
+        amountMinor: Long,
+        expected: StoredTransaction,
+        classify: () -> Unit
+    ): Long = synchronized(CanonicalStoreLock.monitor) {
+        require(expected.direction == MoneyDirection.INCOME.name) { "Only money in can be a repayment." }
+        val db = database.writableDatabase
+        db.beginTransaction()
+        try {
+            require(transactions.getById(expected.id) == expected) {
+                "The payment changed. Close and reopen it before saving."
+            }
+            classify()
+            val eventId = record(personId, name, phone, REPAID, amountMinor,
+                expected.occurredAtEpochMs, transactionId = expected.id)
+            db.setTransactionSuccessful()
+            eventId
+        } finally {
+            db.endTransaction()
+            LedgerUpdateBus.notifyChanged()
+        }
+    }
+
     /** Removes only the loan annotation, never the canonical bank/M-Pesa movement. */
     fun removeEvent(eventId: Long) = synchronized(CanonicalStoreLock.monitor) {
         val db = database.writableDatabase

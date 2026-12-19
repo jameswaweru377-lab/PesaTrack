@@ -37,6 +37,7 @@ import com.kedevjimmy.pesatrack.data.local.CategoryStore
 import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
 import com.kedevjimmy.pesatrack.data.local.OwnedTransferReviewStore
 import com.kedevjimmy.pesatrack.data.local.PesaCategory
+import com.kedevjimmy.pesatrack.data.local.ReceivablePerson
 import com.kedevjimmy.pesatrack.data.local.PersonalLearningStore
 import com.kedevjimmy.pesatrack.data.local.RememberCategoryRepository
 import com.kedevjimmy.pesatrack.data.local.ReviewGroup
@@ -150,6 +151,7 @@ private class ReviewAnswerActions(
     var pendingMemory by mutableStateOf<PendingMemory?>(null)
     var confirmOwnMoney by mutableStateOf(false)
     var chooserOpen by mutableStateOf(false)
+    var repaymentOpen by mutableStateOf(false)
 
     fun save(work: suspend () -> Unit) {
         if (busy) return
@@ -185,7 +187,11 @@ private class ReviewAnswerActions(
 
     fun answerMoneyIn(answer: MoneyInAnswer) {
         val categoryId = answer.categoryId
-        if (categoryId != null) classify(categoryId, answer.direction) else confirmOwnMoney = true
+        when {
+            categoryId != null -> classify(categoryId, answer.direction)
+            answer == MoneyInAnswer.PAYING_ME_BACK -> repaymentOpen = true
+            else -> confirmOwnMoney = true
+        }
     }
 
     fun onlyThis(pending: PendingMemory) = save {
@@ -196,6 +202,11 @@ private class ReviewAnswerActions(
     fun rememberBoth(pending: PendingMemory) = save {
         withContext(Dispatchers.IO) { learning.remember(pending.item.id, pending.categoryId) }
         pendingMemory = null
+    }
+
+    fun recordRepayment(person: ReceivablePerson, amountMinor: Long, leftover: MoneyInAnswer?) = save {
+        withContext(Dispatchers.IO) { decisions.recordReviewRepayment(transaction, person, amountMinor, leftover) }
+        repaymentOpen = false
     }
 
     fun markOwnMoney() = save {
@@ -241,6 +252,9 @@ private fun ReviewAnswerDialogs(actions: ReviewAnswerActions, categoryStore: Cat
             onRememberBoth = { actions.rememberBoth(pending) }
         )
     }
+    if (actions.repaymentOpen) ReviewRepaymentDialog(transaction, actions.busy, actions.error,
+        onDismiss = { actions.repaymentOpen = false },
+        onSave = { person, amount, leftover -> actions.recordRepayment(person, amount, leftover) })
     if (actions.confirmOwnMoney) OwnMoneyConfirmDialog(actions.busy,
         onDismiss = { actions.confirmOwnMoney = false },
         onConfirm = { actions.markOwnMoney() })

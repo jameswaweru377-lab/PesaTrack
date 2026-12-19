@@ -1,6 +1,8 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import com.kedevjimmy.pesatrack.data.local.IncomeRecognitionPolicy
+import com.kedevjimmy.pesatrack.data.local.IncomeRecognitionProjection
+import com.kedevjimmy.pesatrack.data.local.ReceivablePerson
 import com.kedevjimmy.pesatrack.data.local.IncomeRecognitionReason
 import com.kedevjimmy.pesatrack.data.local.IncomeRecognitionStatus
 import com.kedevjimmy.pesatrack.data.local.ReviewGroup
@@ -27,7 +29,9 @@ class ReviewQuestionPolicyTest {
         assertEquals("INCOME", MoneyInAnswer.INCOME.categoryId)
         assertEquals("DEBT_LOAN", MoneyInAnswer.LOAN_TO_ME.categoryId)
         assertNull(MoneyInAnswer.OWN_MONEY.categoryId)
-        assertEquals(3, MoneyInAnswer.values().size)
+        assertNull(MoneyInAnswer.PAYING_ME_BACK.categoryId)
+        assertEquals(listOf(MoneyInAnswer.INCOME, MoneyInAnswer.LOAN_TO_ME, MoneyInAnswer.PAYING_ME_BACK,
+            MoneyInAnswer.OWN_MONEY), MoneyInAnswer.values().toList())
     }
 
     @Test
@@ -106,4 +110,46 @@ class ReviewQuestionPolicyTest {
         linkedAccountId = null, payCycleId = null, cycleCandidateReason = null,
         cycleOverride = null, relationType = null
     )
+
+    @Test
+    fun repaymentOffersOnlyPeopleWhoOweWithTheSenderFirst() {
+        val people = listOf(
+            ReceivablePerson("a", "Achieng", "0700 000 001", 1_000_00, null),
+            ReceivablePerson("b", "Baraka", null, 0L, null),
+            ReceivablePerson("c", "Chebet", "+254 700 000 002", 500_00, null),
+            ReceivablePerson("d", "Daudi", null, null, null)
+        )
+        assertEquals(listOf("c", "a"), repaymentPeople(people, "0700000002").map { it.id })
+        assertEquals(listOf("a", "c"), repaymentPeople(people, null).map { it.id })
+    }
+
+    @Test
+    fun repaymentAmountMustFitThePaymentAndWhatIsOwed() {
+        assertEquals(3_000_00L, suggestedRepaymentMinor(5_000_00, 3_000_00))
+        assertEquals(5_000_00L, suggestedRepaymentMinor(5_000_00, 9_000_00))
+        assertNull(repaymentProblem(3_000_00, 5_000_00, 3_000_00))
+        assertEquals(RepaymentProblem.NOT_AN_AMOUNT, repaymentProblem(null, 5_000_00, 3_000_00))
+        assertEquals(RepaymentProblem.NOT_ABOVE_ZERO, repaymentProblem(0, 5_000_00, 3_000_00))
+        assertEquals(RepaymentProblem.MORE_THAN_PAYMENT, repaymentProblem(6_000_00, 5_000_00, 9_000_00))
+        assertEquals(RepaymentProblem.MORE_THAN_OWED, repaymentProblem(4_000_00, 5_000_00, 3_000_00))
+        assertEquals(2_000_00L, repaymentLeftoverMinor(5_000_00, 3_000_00))
+    }
+
+    @Test
+    fun repaidShareIsNeverIncomeAndTheLeftoverCountsOnlyWhenCalledIncome() {
+        // KES 5,000 arrives; KES 3,000 of it repays a loan.
+        val payment = 5_000_00L
+        val repaid = 3_000_00L
+        fun incomeFor(leftover: MoneyInAnswer?, repaidMinor: Long): Long {
+            val (category, direction) = repaymentSaveCategory(leftover)
+            val saved = row(direction.name, category, ReviewState.USER_CLASSIFIED.name, "Wanjiku")
+                .copy(amountMinor = payment)
+            return IncomeRecognitionProjection.confirmedAmountMinor(saved, emptySet(), repaidMinor)
+        }
+        assertEquals(0L, incomeFor(null, payment))
+        assertEquals(2_000_00L, incomeFor(MoneyInAnswer.INCOME, repaid))
+        assertEquals(0L, incomeFor(MoneyInAnswer.LOAN_TO_ME, repaid))
+        assertEquals(listOf(MoneyInAnswer.INCOME, MoneyInAnswer.LOAN_TO_ME), repaymentLeftoverAnswers)
+        assertTrue(runCatching { repaymentSaveCategory(MoneyInAnswer.OWN_MONEY) }.isFailure)
+    }
 }

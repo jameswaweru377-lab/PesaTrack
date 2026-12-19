@@ -17,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.MoreHoriz
+import androidx.compose.material.icons.rounded.VolunteerActivism
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -148,12 +149,13 @@ internal fun ReviewMoneyInAnswers(ownMoneyAllowed: Boolean, enabled: Boolean, on
     val answers = MoneyInAnswer.values().toList()
     ReviewTileGrid(answers.size, columns = 2) { index, modifier ->
         val answer = answers[index]
-        val (label, visualName) = when (answer) {
-            MoneyInAnswer.INCOME -> stringResource(R.string.review_answer_income) to "Income"
-            MoneyInAnswer.LOAN_TO_ME -> stringResource(R.string.review_answer_loan) to "Loan"
-            MoneyInAnswer.OWN_MONEY -> stringResource(R.string.review_answer_own_money) to "Transfer"
+        val (label, visual) = when (answer) {
+            MoneyInAnswer.INCOME -> stringResource(R.string.review_answer_income) to categoryIconVisual("Income")
+            MoneyInAnswer.LOAN_TO_ME -> stringResource(R.string.review_answer_loan) to categoryIconVisual("Loan")
+            MoneyInAnswer.PAYING_ME_BACK -> stringResource(R.string.review_answer_paying_back) to
+                CategoryIconVisual(Icons.Rounded.VolunteerActivism, categoryIconVisual("Family").tint)
+            MoneyInAnswer.OWN_MONEY -> stringResource(R.string.review_answer_own_money) to categoryIconVisual("Transfer")
         }
-        val visual = categoryIconVisual(visualName)
         ReviewAnswerTile(label, visual.icon, visual.tint,
             enabled = enabled && (answer != MoneyInAnswer.OWN_MONEY || ownMoneyAllowed),
             modifier = modifier) { onAnswer(answer) }
