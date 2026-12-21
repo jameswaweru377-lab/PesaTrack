@@ -1,6 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
+import com.kedevjimmy.pesatrack.data.local.AccountStore
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.data.local.IncomeRecognitionPolicy
 import com.kedevjimmy.pesatrack.data.local.IncomeRecognitionStatus
@@ -39,6 +40,9 @@ internal fun activityFilteredRows(
             "Money Out" -> item.direction == MoneyDirection.EXPENSE.name
             "Invested" -> isActivityConfirmedInvestmentBuy(item)
             "Money In" -> item.id in trustedIncomeIds
+            "M-Pesa" -> item.accountId == AccountStore.DEFAULT_MPESA_ID &&
+                item.reviewState != ReviewState.NEEDS_REVIEW.name
+            "Fees" -> item.feeMinor > 0L && item.reviewState != ReviewState.NEEDS_REVIEW.name
             "Transfers" -> item.direction == MoneyDirection.TRANSFER.name &&
                 item.relationType != TransactionStore.RELATION_REFUND
             else -> activityCategoryKey(item.category) == selectedFilter || !selectedFilter.startsWith(ACTIVITY_CATEGORY_PREFIX)

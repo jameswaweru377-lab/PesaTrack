@@ -21,13 +21,16 @@ internal fun activityCurveEnds(start: Long, end: Long): List<Long> {
         .filter { it > start }.distinct()
 }
 
+internal data class ActivityWeekBar(val label: String, val income: Long, val outflow: Long)
+internal data class ActivityWeekBars(val startLabel: String, val days: List<ActivityWeekBar>)
 internal data class ActivityV2Curve(val current: List<Long>, val previous: List<Long>)
 internal data class ActivityV2Data(
     val range: ReportPeriodRange,
     val snapshot: ActivityLedgerSnapshot? = null,
     val previous: ActivityLedgerSnapshot? = null,
     val curve: ActivityV2Curve? = null,
-    val failed: Boolean = false
+    val failed: Boolean = false,
+    val weekBars: ActivityWeekBars? = null
 )
 
 /** Existing canonical reads; no ledger mutation or independent money calculation. */
@@ -62,7 +65,21 @@ private fun loadActivityV2Curve(context: Context, data: ActivityV2Data): Activit
     return ActivityV2Curve(current, previous)
 }
 
-/** Changing range or ledger revision immediately invalidates the old totals and curve. */
+private fun loadActivityWeekBars(context: Context, anchor: Long): ActivityWeekBars? {
+    val store = TransactionStore.get(context)
+    val now = System.currentTimeMillis()
+    val week = reportPeriodRange(ReportPeriod.WEEK, anchor)
+    val days = reportTrendBuckets(ReportPeriod.WEEK, anchor)
+        .filter { it.startEpochMs <= now }.map { bucket ->
+            val snapshot = store.activitySnapshotBetween(bucket.startEpochMs,
+                minOf(bucket.endExclusiveEpochMs, now + 1L), now, performMaintenance = false)
+            ActivityWeekBar(bucket.label, snapshot.summary.incomeMinor,
+                activityTickerMoneyOut(snapshot.summary) ?: return null)
+        }
+    return days.takeIf { it.isNotEmpty() }?.let { ActivityWeekBars(week.label, it) }
+}
+
+/** Changing range or ledger revision immediately invalidates the old totals and chart. */
 @Composable
 internal fun rememberActivityV2Data(
     context: Context, period: ReportPeriod, anchor: Long, revision: Long,
@@ -77,8 +94,8 @@ internal fun rememberActivityV2Data(
             if (LedgerUpdateBus.state.value.revision != revision) return@LaunchedEffect
             data = loaded
             try {
-                val curve = withContext(Dispatchers.IO) { loadActivityV2Curve(context, loaded) }
-                if (LedgerUpdateBus.state.value.revision == revision) data = loaded.copy(curve = curve)
+                val weekBars = withContext(Dispatchers.IO) { loadActivityWeekBars(context, anchor) }
+                if (LedgerUpdateBus.state.value.revision == revision) data = loaded.copy(weekBars = weekBars)
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { Log.w("PesaTrackActivity", "Activity comparison unavailable") }
         } catch (cancelled: CancellationException) { throw cancelled }

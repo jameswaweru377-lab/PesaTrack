@@ -11,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -48,11 +49,15 @@ internal fun ActivityV2Hero(
                 if (range?.failed == true) TextButton(onClick = onRetry) {
                     Text(stringResource(R.string.activity_v2_retry))
                 }
+            } else if (balanceMaskState().value) {
+                Text(stringResource(R.string.phase2_amounts_hidden), style = MaterialTheme.typography.bodyMedium)
+                TextButton(onClick = onReview) { Text(stringResource(R.string.activity_v2_to_review)) }
             } else {
                 val total = activityTickerMoneyOut(snapshot.summary)
                 Text(total?.let(::activityKesLabel) ?: stringResource(R.string.activity_v2_unavailable),
                     style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold, color = p.ink)
                 ActivityV2Comparison(range, total)
+                range?.weekBars?.let { ActivityWeekComparison(it) }
                 var expanded by rememberSaveable { mutableStateOf(false) }
                 TextButton(onClick = { expanded = !expanded }) {
                     Text(stringResource(if (expanded) R.string.activity_v2_hide_breakdown
@@ -151,5 +156,36 @@ private fun ActivityV2CurveChart(curve: ActivityV2Curve) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(activityKesLabel(0L), style = MaterialTheme.typography.bodyMedium, color = p.muted)
         Text(stringResource(R.string.activity_v2_chart_legend), style = MaterialTheme.typography.bodyMedium, color = p.muted)
+    }
+}
+
+@Composable
+private fun ActivityWeekComparison(week: ActivityWeekBars) {
+    val colors = MaterialTheme.colorScheme
+    val incomeColor = colors.primary
+    val outflowColor = colors.tertiary
+    val peak = week.days.maxOfOrNull { maxOf(it.income, it.outflow) } ?: return
+    if (peak <= 0L) return
+    val heading = stringResource(R.string.phase2_week_chart, week.startLabel)
+    val description = stringResource(R.string.phase2_week_chart_description)
+    Text(heading, style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
+    Canvas(Modifier.fillMaxWidth().height(84.dp).semantics { contentDescription = description }) {
+        val group = size.width / week.days.size
+        week.days.forEachIndexed { i, day ->
+            fun bar(amount: Long, offset: Float, color: androidx.compose.ui.graphics.Color) {
+                val height = size.height * (amount.toDouble() / peak.toDouble()).toFloat().coerceIn(0f, 1f)
+                if (height > 0f) drawRect(color, Offset(i * group + offset, size.height - height),
+                    Size(group * 0.26f, height))
+            }
+            bar(day.income, group * 0.16f, incomeColor)
+            bar(day.outflow, group * 0.52f, outflowColor)
+        }
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        week.days.forEach { day -> Text(day.label, style = MaterialTheme.typography.labelSmall) }
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
+        Text(stringResource(R.string.phase2_income), color = incomeColor, style = MaterialTheme.typography.labelMedium)
+        Text(stringResource(R.string.phase2_outflow), color = outflowColor, style = MaterialTheme.typography.labelMedium)
     }
 }

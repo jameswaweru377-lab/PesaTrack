@@ -37,6 +37,12 @@ class BrownActivityPresentationTest {
             brownActivitySecondaryFilters.map { it.key })
     }
 
+    @Test fun phaseTwoAddsExplicitChipsWithoutMovingLegacyAdvancedKinds() {
+        assertEquals(listOf("All", "M-Pesa", "Money In", "Money Out", "Fees"),
+            brownActivityPhase2Filters.map { it.key })
+        assertEquals(listOf("Transfers", "Needs Review"), brownActivityAdvancedFilters.map { it.key })
+    }
+
     @Test fun compactOverviewKeepsOnlyIncomeAndRecordedBalance() {
         assertEquals(listOf("Money in", "Balance"),
             brownActivityHeroFooterLabels(partialBalance = false))

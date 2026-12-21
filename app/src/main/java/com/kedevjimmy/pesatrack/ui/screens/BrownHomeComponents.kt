@@ -279,7 +279,7 @@ private fun homeReadableMovementColor(direction: MoneyDirection, dark: Boolean):
 @Composable
 internal fun BrownHomeRecent(
     rows: List<StoredTransaction>, money: (Long) -> String,
-    onOpen: (Long) -> Unit, onSeeAll: () -> Unit
+    onOpen: (Long) -> Unit, onSeeAll: () -> Unit, hidden: Boolean = false, mpesaOnly: Boolean = false
 ) {
     val p = homeColors()
     val locale = LocalConfiguration.current.locales[0]
@@ -287,7 +287,8 @@ internal fun BrownHomeRecent(
     val categories = remember(context) { CategoryStore.get(context) }
     val timeFormat = remember(locale) { SimpleDateFormat("d MMM · h:mm a", locale) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        BrownHomeSectionTitle(stringResource(R.string.home_recent_title), "See all", onSeeAll)
+        BrownHomeSectionTitle(stringResource(if (mpesaOnly) R.string.phase2_recent_mpesa else R.string.home_recent_title),
+            "See all", onSeeAll)
         if (rows.isEmpty()) {
             Text("No recorded activity this month", Modifier.clickable(onClick = onSeeAll)
                 .padding(vertical = 10.dp), color = p.muted, fontSize = 13.sp)
@@ -317,7 +318,8 @@ internal fun BrownHomeRecent(
                     Text("${categories.labelFor(row.category)} · ${timeFormat.format(Date(row.occurredAtEpochMs))}",
                         color = p.muted, fontSize = 11.sp, maxLines = 1)
                 }
-                Text((if (income) "+" else if (expense) "−" else "") + money(row.amountMinor),
+                Text(if (hidden) stringResource(R.string.phase2_amounts_hidden)
+                    else (if (income) "+" else if (expense) "−" else "") + money(row.amountMinor),
                     color = homeReadableMovementColor(
                         runCatching { MoneyDirection.valueOf(row.direction) }
                             .getOrDefault(MoneyDirection.NEUTRAL),

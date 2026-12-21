@@ -1622,3 +1622,7 @@ B2 review update: the user reinstated the instrumentation pause. Automatic B2 PR
 _22 December 2026: Phase 1 cash-flow labels and spending read safeguard (#860)_
 
 Home explains recorded outflow separately from net cash movement. Activity identifies fees as recorded fees without assigning them to a provider. A malformed saved receivable share makes the affected period unavailable rather than reporting a guessed total; no stored rows are changed. Unused Plan overview parameters and unreachable legacy metric controls are removed. Nairobi clock changes are excluded from #861. Device acceptance remains pending.
+
+_22 December 2026: Phase 2 Home, Activity and Reports (#861) candidate_
+
+The Home dashboard uses existing trusted money-in and outflow values, an emerald Safe to Spend card, and fee-excluded category spending. Activity adds evidence-based M-Pesa and entry-fee filters and a weekly comparison. Reports adds a day view and merchant/biller payments, and keeps native local export. The five deferred Nairobi clock files, schema and permissions are unchanged. Device acceptance remains pending.

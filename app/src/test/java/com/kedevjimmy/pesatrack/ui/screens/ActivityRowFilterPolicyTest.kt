@@ -104,4 +104,16 @@ class ActivityRowFilterPolicyTest {
         linkedAccountId = null, payCycleId = null, cycleCandidateReason = null,
         cycleOverride = null, relationType = null
     )
+
+    @Test fun phaseTwoFeeAndMpesaChipsUseExplicitEvidence() {
+        val wallet = com.kedevjimmy.pesatrack.data.local.AccountStore.DEFAULT_MPESA_ID
+        val mpesa = row(61, "EXPENSE", "AUTO_CLASSIFIED").copy(accountId = wallet, feeMinor = 50L)
+        val plain = row(62, "EXPENSE", "AUTO_CLASSIFIED").copy(accountId = "sample-bank")
+        val bankFee = row(63, "TRANSFER", "AUTO_CLASSIFIED").copy(accountId = "sample-bank", feeMinor = 20L)
+        val held = row(64, "EXPENSE", "NEEDS_REVIEW").copy(accountId = wallet, feeMinor = 200L)
+        val duplicate = row(65, "EXPENSE", "AUTO_CLASSIFIED").copy(accountId = wallet, feeMinor = 50L)
+        val rows = listOf(mpesa, plain, bankFee, held, duplicate)
+        assertEquals(listOf(61L, 63L), filter(rows, "Fees", emptySet(), setOf(65L)).map { it.id })
+        assertEquals(listOf(61L), filter(rows, "M-Pesa", emptySet(), setOf(65L)).map { it.id })
+    }
 }

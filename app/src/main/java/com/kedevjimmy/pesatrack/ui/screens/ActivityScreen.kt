@@ -667,7 +667,7 @@ fun ActivityScreen(
         Column(
             modifier = Modifier.padding(scaffoldPadding)
                 .fillMaxSize()
-                .sageAppBackground(MaterialTheme.colorScheme.background)
+                .sageAppBackground(phaseTwoCanvasColor())
                 .padding(horizontal = 12.dp, vertical = 6.dp)
         ) {
             if (activityError) {
@@ -868,7 +868,7 @@ fun ActivityScreen(
     Column(
         modifier = Modifier
             .padding(scaffoldPadding)
-            .sageAppBackground(MaterialTheme.colorScheme.background)
+            .sageAppBackground(phaseTwoCanvasColor())
     ) {
         LazyColumn(
             state = activityListState,

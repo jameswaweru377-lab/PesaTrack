@@ -883,7 +883,7 @@ fun HomeScreen(
     if (!homeLoaded) {
         Box(
             Modifier.fillMaxSize().padding(scaffoldPadding)
-                .sageAppBackground(MaterialTheme.colorScheme.background)
+                .sageAppBackground(phaseTwoCanvasColor())
         ) {
             if (!homeError) OverviewPlaceholder("Loading Home")
             if (homeError) {
@@ -1036,6 +1036,23 @@ fun HomeScreen(
         priorAlignedSnapshot else null
     addBalanceId?.let { id -> AccountBalanceCheckSheet(id) { addBalanceId = null } }
     if (addingEntry) ManualEntrySheet(onDismiss = { addingEntry = false }, onChanged = { refresh() })
+    var visibleCategorySpending by remember(chosenActivity, balancesHidden, ledgerUpdateState.revision) {
+        mutableStateOf(emptyList<Pair<String, Long>>())
+    }
+    LaunchedEffect(chosenActivity, balancesHidden, ledgerUpdateState.revision) {
+        val snapshot = chosenActivity ?: return@LaunchedEffect
+        if (balancesHidden || snapshot.trustedTransactions.isEmpty()) return@LaunchedEffect
+        try {
+            visibleCategorySpending = withContext(Dispatchers.IO) {
+                readHomeCategorySpending(context.applicationContext, snapshot)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            visibleCategorySpending = emptyList()
+        }
+    }
+
     val selectedMoneyIn = chosenActivity?.summary?.incomeMinor
     val selectedSpending = chosenActivity?.summary?.let { summary ->
         RecordedOutflowPolicy.available(summary.spentMinor, summary.feesMinor)
@@ -1317,7 +1334,7 @@ fun HomeScreen(
     val hiddenSections = hiddenHomeSections()
     LazyColumn(
         modifier = Modifier.padding(scaffoldPadding)
-            .sageAppBackground(MaterialTheme.colorScheme.background),
+            .sageAppBackground(phaseTwoCanvasColor()),
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -1364,8 +1381,9 @@ fun HomeScreen(
                 ::formatMoney, onAccountsClick, balancesHidden) { addBalanceId = it }
         }
         if (HomeSection.RECENT.name !in hiddenSections) item(key = "brown-recent") {
-            BrownHomeRecent(monthTransactions, ::formatMoney,
-                onTransactionClick, onActivityClick)
+            val walletRows = monthTransactions.filter { it.accountId == AccountStore.DEFAULT_MPESA_ID }
+            BrownHomeRecent(walletRows.ifEmpty { monthTransactions }, ::formatMoney,
+                onTransactionClick, onActivityClick, balancesHidden, walletRows.isNotEmpty())
         }
         item(key = "home-debts") {
             TextButton(onClick = onDebtsClick) { Text("Debts and repayments  ›") }
@@ -1373,9 +1391,19 @@ fun HomeScreen(
         val showMonth = HomeSection.MONTH.name !in hiddenSections
         val showTip = HomeSection.INSIGHTS.name !in hiddenSections && chosenActivity != null &&
             financialHealth.actions.isNotEmpty()
+        if (showMonth) {
+            item(key = "home-trusted-money-flow") {
+                HomeMonthLedgerTiles(selectedMoneyIn?.let(::formatMoney), selectedSpending?.let(::formatMoney), balancesHidden)
+            }
+            if (!balancesHidden && visibleCategorySpending.isNotEmpty()) item(key = "home-category-spending") {
+                HomeCategoryDonut(homeCategorySlices(visibleCategorySpending,
+                    stringResource(R.string.phase2_other_categories)), balancesHidden)
+            }
+        }
         if (showMonth || showTip) item(key = "brown-monthly-snapshot") {
             HomeMonthCard(
-                homeSummary.monthLabel, selectedSpending?.let(::formatMoney),
+                homeSummary.monthLabel, if (balancesHidden) stringResource(R.string.phase2_amounts_hidden)
+                    else selectedSpending?.let(::formatMoney),
                 showMonth, if (showTip) financialHealth.actions.firstOrNull() else null,
                 onMonth = { showHomeMonthPicker = true },
                 onGuidance = { showHomeHealthInfo = true },

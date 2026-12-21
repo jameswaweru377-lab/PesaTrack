@@ -7,6 +7,10 @@ import androidx.compose.ui.unit.dp
  * Screens should prefer these values over introducing one-off radii/gaps.
  */
 object PesaDesignTokens {
+    val emeraldCanvas = androidx.compose.ui.graphics.Color(0xFFF7F9FC)
+    val emeraldHero = androidx.compose.ui.graphics.Color(0xFF059669)
+    val emeraldHeroInk = androidx.compose.ui.graphics.Color(0xFF06140E)
+    val emeraldHeroDark = androidx.compose.ui.graphics.Color(0xFF08775B)
     val screenHorizontalPadding =
         16.dp
     val screenVerticalPadding =
