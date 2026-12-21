@@ -1,4 +1,27 @@
 <resources>
+    <string name="profile_setup_kicker">PesaTrack onboarding</string>
+    <string name="profile_setup_title">Your money, your space.</string>
+    <string name="profile_setup_local">Your details stay on this phone.</string>
+    <string name="profile_setup_about_you">About you</string>
+    <string name="profile_setup_full_name">Full name</string>
+    <string name="profile_setup_mpesa_phone">M-Pesa phone number</string>
+    <string name="profile_setup_phone_hint">Helps find possible matches. You choose which accounts are yours after scanning.</string>
+    <string name="profile_setup_app_lock">App lock</string>
+    <string name="profile_setup_pin">Create PIN</string>
+    <string name="profile_setup_pin_hint">6 to 8 digits</string>
+    <string name="profile_setup_confirm_pin">Confirm PIN</string>
+    <string name="profile_setup_financial_sms">Financial SMS</string>
+    <string name="profile_setup_consent_scope">PesaTrack checks sender names and reads messages only from recognised or approved financial senders to find transactions.</string>
+    <string name="profile_setup_consent_check">I agree to financial SMS scanning</string>
+    <string name="profile_setup_manage_access">Manage access anytime in Android settings.</string>
+    <string name="profile_setup_android_prompt">Android may separately ask you to allow SMS access.</string>
+    <string name="profile_setup_start_scan">Start scanning</string>
+    <string name="profile_setup_error_name">Enter at least your first and last name.</string>
+    <string name="profile_setup_error_phone">Enter a valid Kenyan mobile phone number.</string>
+    <string name="profile_setup_error_pin">Choose a 6 to 8 digit PIN.</string>
+    <string name="profile_setup_error_confirmation">Your PINs do not match.</string>
+    <string name="profile_setup_error_consent">Agree to financial SMS scanning before continuing.</string>
+    <string name="profile_setup_error_save">Could not securely save your setup. Please try again.</string>
     <string name="app_name">PesaTrack</string>
     <string name="backup_recovery_retry_message">Restore recovery could not finish. Free storage and reopen PesaTrack to retry. Your recovery file is retained.</string>
     <string name="backup_recovery_retry_action">Retry recovery</string>
