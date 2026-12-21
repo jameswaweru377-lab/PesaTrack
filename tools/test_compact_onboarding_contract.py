@@ -24,14 +24,30 @@ class CompactOnboardingContract(unittest.TestCase):
     def test_local_profile_pin_and_consent_before_native_sms(self):
         profile = contents("OnboardingLocalProfilePage.kt")
         setup = contents("SmartOnboardingSetupScreen.kt")
-        self.assertIn('"Full name"', profile)
-        self.assertIn('"M-PESA phone number"', profile)
-        self.assertIn('"Confirm PIN"', profile)
+        self.assertIn("R.string.profile_setup_full_name", profile)
+        self.assertIn("R.string.profile_setup_mpesa_phone", profile)
+        self.assertIn("R.string.profile_setup_confirm_pin", profile)
         self.assertIn("AppLockManager", profile)
         self.assertIn("SmsAccessConsentStore.setAccepted", profile)
         self.assertIn("SmartSetupStage.PROFILE", setup)
         self.assertIn("RequestPermission()", setup)
         self.assertNotIn("SmartSmsPermissionPage(", setup)
+
+    def test_profile_setup_uses_dark_grouped_ui_without_preselecting_consent(self):
+        profile = contents("OnboardingLocalProfilePage.kt")
+        strings = (ROOT / "app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
+        self.assertIn("background(PremiumVisualTokens.darkCanvas)", profile)
+        self.assertIn("R.string.profile_setup_about_you", profile)
+        self.assertIn("R.string.profile_setup_app_lock", profile)
+        self.assertIn("R.string.profile_setup_financial_sms", profile)
+        self.assertIn("mutableStateOf(false)", profile)
+        self.assertIn("!accepted ->", profile)
+        self.assertIn("KeyboardType.NumberPassword, secret = true", profile)
+        self.assertIn("PasswordVisualTransformation()", profile)
+        self.assertIn("verticalScroll(rememberScrollState())", profile)
+        self.assertNotIn("RequestPermission(", profile)
+        self.assertIn("profile_setup_consent_scope", strings)
+        self.assertIn("only from recognised or approved financial senders", strings)
 
     def test_all_history_with_light_ring_and_no_progress_card(self):
         setup = contents("SmartOnboardingSetupScreen.kt")

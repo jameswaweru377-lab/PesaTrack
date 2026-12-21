@@ -209,7 +209,9 @@ class PremiumUiContractTest(unittest.TestCase):
                          "After granting SMS permission, a second range page must not interrupt import")
         self.assertIn("stage = SmartSetupStage.ANALYZE", sms_result)
         self.assertIn("RequestPermission()", setup)
-        self.assertIn("Start scanning", privacy)
+        self.assertIn("R.string.profile_setup_start_scan", privacy)
+        self.assertIn('name="profile_setup_start_scan">Start scanning</string>',
+                      source(ROOT / "app/src/main/res/values/strings.xml"))
         self.assertNotIn("Change dates", privacy)
 
     def test_local_pin_setup_follows_reference_without_remote_registration(self):
