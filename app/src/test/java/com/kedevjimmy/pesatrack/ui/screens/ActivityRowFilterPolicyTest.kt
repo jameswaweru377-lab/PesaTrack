@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import org.junit.Assert.assertEquals
@@ -59,6 +60,29 @@ class ActivityRowFilterPolicyTest {
         assertEquals(emptyList<Long>(), filter(records, activityCategoryKey("RENT"), emptySet()).map { it.id })
         assertEquals(listOf(activityCategoryKey("FOOD"), activityCategoryKey("TRANSPORT")),
             activityCategoryFilters(records) { it }.map { it.key })
+    }
+
+    @Test fun activeSharedBillAndRepaymentDoNotBecomeEarnedIncomeOrExposeHeldDuplicates() {
+        val bill = row(31, "EXPENSE", "USER_CLASSIFIED").copy(amountMinor = 10_000L, feeMinor = 1_000L)
+        val repayment = row(32, "INCOME", "USER_CLASSIFIED").copy(amountMinor = 4_000L)
+        val heldRepayment = row(33, "INCOME", "AUTO_CLASSIFIED").copy(amountMinor = 4_000L)
+        val records = listOf(bill, repayment, heldRepayment)
+        val links = mapOf(
+            bill.id to ReceivableActivityLink(PersonalReceivableStore.LENT, "Synthetic Borrower",
+                4_000L, active = true, sharedBill = true, paymentMinor = 10_000L),
+            repayment.id to ReceivableActivityLink(PersonalReceivableStore.REPAID, "Synthetic Borrower",
+                4_000L, active = true),
+            heldRepayment.id to ReceivableActivityLink(PersonalReceivableStore.REPAID, "Synthetic Borrower",
+                4_000L, active = true)
+        )
+        fun ids(name: String) = activityFilteredRows(
+            records, name, "", setOf(heldRepayment.id), emptySet(), links
+        ) { it }.map { it.id }
+        assertEquals(listOf(bill.id), ids("Owed to me"))
+        assertEquals(listOf(bill.id), ids("Money Out"))
+        assertEquals(listOf(repayment.id), ids("Repayments"))
+        assertEquals(emptyList<Long>(), ids("Money In"))
+        assertEquals(listOf(heldRepayment.id), ids("Needs Review"))
     }
 
     private fun filter(
