@@ -400,4 +400,5 @@
     <string name="welcome_example_salary">Salary</string>
     <string name="welcome_example_rent">Rent</string>
     <string name="welcome_example_from_sms">From SMS</string>
+    <string name="profile_setup_continue_without_sms">Set up without SMS</string>
 </resources>

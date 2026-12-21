@@ -36,7 +36,7 @@ import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 
 /** Local-only setup. Identity hints must never automatically confirm account ownership. */
 @Composable
-internal fun OnboardingLocalProfilePage(onProceed: () -> Unit) {
+internal fun OnboardingLocalProfilePage(onProceed: (requestSms: Boolean) -> Unit) {
     val context = LocalContext.current
     var fullName by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("") }
@@ -44,6 +44,30 @@ internal fun OnboardingLocalProfilePage(onProceed: () -> Unit) {
     var confirmPin by remember { mutableStateOf("") }
     var accepted by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<Int?>(null) }
+
+    fun saveProfile(requestSms: Boolean) {
+        val normalized = OwnAccountTransferDetector.normalizeKenyanPhone(phone)
+        error = when {
+            fullName.trim().split(Regex("\\s+")).size < 2 -> R.string.profile_setup_error_name
+            normalized == null -> R.string.profile_setup_error_phone
+            pin.length !in 6..8 -> R.string.profile_setup_error_pin
+            pin != confirmPin -> R.string.profile_setup_error_confirmation
+            requestSms && !accepted -> R.string.profile_setup_error_consent
+            else -> null
+        }
+        if (error == null && normalized != null) {
+            val saved = runCatching {
+                val preferences = context.getSharedPreferences("pesatrack_preferences", Context.MODE_PRIVATE)
+                check(preferences.edit()
+                    .putString("profile_name", fullName.trim().replace(Regex("\\s+"), " "))
+                    .putString("profile_mpesa_phone", normalized).commit())
+                AppLockManager(context).setPin(pin)
+                check(SmsAccessConsentStore.setAccepted(context, requestSms))
+            }
+            if (saved.isSuccess) onProceed(requestSms)
+            else error = R.string.profile_setup_error_save
+        }
+    }
 
     Column(
         Modifier.fillMaxSize().background(PremiumVisualTokens.darkCanvas)
@@ -107,29 +131,7 @@ internal fun OnboardingLocalProfilePage(onProceed: () -> Unit) {
                     color = PremiumVisualTokens.darkMoneyOut, style = MaterialTheme.typography.bodyMedium)
             }
             Button(
-                onClick = {
-                    val normalized = OwnAccountTransferDetector.normalizeKenyanPhone(phone)
-                    error = when {
-                        fullName.trim().split(Regex("\\s+")).size < 2 -> R.string.profile_setup_error_name
-                        normalized == null -> R.string.profile_setup_error_phone
-                        pin.length !in 6..8 -> R.string.profile_setup_error_pin
-                        pin != confirmPin -> R.string.profile_setup_error_confirmation
-                        !accepted -> R.string.profile_setup_error_consent
-                        else -> null
-                    }
-                    if (error == null && normalized != null) {
-                        val saved = runCatching {
-                            val preferences = context.getSharedPreferences("pesatrack_preferences", Context.MODE_PRIVATE)
-                            check(preferences.edit()
-                                .putString("profile_name", fullName.trim().replace(Regex("\\s+"), " "))
-                                .putString("profile_mpesa_phone", normalized).commit())
-                            AppLockManager(context).setPin(pin)
-                            check(SmsAccessConsentStore.setAccepted(context, true))
-                        }
-                        if (saved.isSuccess) onProceed()
-                        else error = R.string.profile_setup_error_save
-                    }
-                },
+                onClick = { saveProfile(requestSms = true) },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
@@ -139,6 +141,12 @@ internal fun OnboardingLocalProfilePage(onProceed: () -> Unit) {
             ) { Text(stringResource(R.string.profile_setup_start_scan), fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
             Text(stringResource(R.string.profile_setup_android_prompt), color = PremiumVisualTokens.darkMuted,
                 style = MaterialTheme.typography.bodySmall, modifier = Modifier.align(Alignment.CenterHorizontally))
+            TextButton(
+                onClick = { saveProfile(requestSms = false) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget)
+            ) {
+                Text(stringResource(R.string.profile_setup_continue_without_sms), color = PremiumVisualTokens.darkText)
+            }
         }
     }
 }

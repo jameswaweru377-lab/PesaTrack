@@ -1797,13 +1797,21 @@ fun SmartOnboardingSetupScreen(
         return
     }
     if (stage == SmartSetupStage.PROFILE) {
-        OnboardingLocalProfilePage(onProceed = {
-            disclosureAccepted = SmsAccessConsentStore.hasConsent(context)
-            importMonths = ALL_HISTORY_SELECTION
-            accessStarted = true
-            smsPromptLaunched = false
-            smsHandled = smartHasSmsPermission(context)
-            stage = SmartSetupStage.SMS_PERMISSION
+        OnboardingLocalProfilePage(onProceed = { requestSms ->
+            if (!requestSms) {
+                disclosureAccepted = false
+                accessStarted = false
+                smsGranted = false
+                importMonths = 0
+                stage = SmartSetupStage.REVIEW
+            } else {
+                disclosureAccepted = SmsAccessConsentStore.hasConsent(context)
+                importMonths = ALL_HISTORY_SELECTION
+                accessStarted = true
+                smsPromptLaunched = false
+                smsHandled = smartHasSmsPermission(context)
+                stage = SmartSetupStage.SMS_PERMISSION
+            }
         })
         return
     }
