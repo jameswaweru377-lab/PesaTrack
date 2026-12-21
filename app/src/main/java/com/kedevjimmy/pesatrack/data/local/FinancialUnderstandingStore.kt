@@ -278,7 +278,8 @@ class FinancialUnderstandingStore private constructor(
         sourcePackage: String?,
         sourceKind: String,
         status: FinancialEventStatus,
-        linkedTransactionId: Long? = null
+        linkedTransactionId: Long? = null,
+        preserveExistingStatus: Boolean = false
     ): String {
         synchronized(CanonicalStoreLock.monitor) {
         observeEntity(event.source, occurredAtEpochMs)
@@ -345,6 +346,8 @@ class FinancialUnderstandingStore private constructor(
             values,
             SQLiteDatabase.CONFLICT_IGNORE
         )
+
+        if (preserveExistingStatus) return eventKey
 
         // A later pass can resolve a previously unknown institution.
         val update = ContentValues().apply {
