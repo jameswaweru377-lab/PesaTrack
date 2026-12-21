@@ -95,9 +95,6 @@ internal data class PlanJourneyView(
 @Composable
 internal fun PlanJourneyOverview(
     data: PlanJourneyView,
-    selectedPeriod: String,
-    onPeriod: (String) -> Unit,
-    onOtherMonths: () -> Unit,
     onBudget: () -> Unit,
     onGoals: () -> Unit,
     onBills: () -> Unit,
@@ -105,8 +102,7 @@ internal fun PlanJourneyOverview(
     onSalary: () -> Unit,
     onAddBill: () -> Unit = onBills
 ) {
-    ApprovedCoffeePlanOverview(data, selectedPeriod, onPeriod, onOtherMonths,
-        onBudget, onGoals, onBills, onDetails, onSalary, onAddBill)
+    ApprovedCoffeePlanOverview(data, onBudget, onGoals, onBills, onDetails, onSalary, onAddBill)
 }
 
 @Composable
@@ -163,31 +159,6 @@ private fun PlanJourneyMonthMenu(month: String, onOtherMonths: () -> Unit) {
                 onClick = { expanded = false })
             DropdownMenuItem(text = { Text("View other months in Reports") },
                 onClick = { expanded = false; onOtherMonths() })
-        }
-    }
-}
-
-@Composable
-private fun PlanJourneyPeriodToggle(selected: String, onPeriod: (String) -> Unit) {
-    Surface(shape = RoundedCornerShape(PesaDesignTokens.controlRadius),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        color = MaterialTheme.colorScheme.surface) {
-        Row {
-            listOf("Month", "Pay cycle").forEach { mode ->
-                val active = selected == mode
-                Surface(shape = RoundedCornerShape(PesaDesignTokens.controlRadius),
-                    color = if (active) MaterialTheme.colorScheme.primary else Color.Transparent,
-                    modifier = Modifier.heightIn(min = 48.dp).clickable(role = Role.Button) {
-                        onPeriod(mode)
-                    }) {
-                    Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                        contentAlignment = Alignment.Center) {
-                        Text(mode, style = MaterialTheme.typography.labelSmall,
-                            color = if (active) MaterialTheme.colorScheme.onSecondary else MaterialTheme.colorScheme.onSurface,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal)
-                    }
-                }
-            }
         }
     }
 }

@@ -179,7 +179,7 @@ internal fun BrownActivityMonthlyHero(
         HorizontalDivider(color = p.outline)
         Row {
             BrownActivityMinorMetric("Expenses", totals.expensesMinor, Modifier.weight(1f))
-            BrownActivityMinorMetric("Fees", fees, Modifier.weight(1f))
+            BrownActivityMinorMetric(stringResource(R.string.activity_v2_fees), fees, Modifier.weight(1f))
         }
         Row {
             BrownActivityMinorMetric(labels[0], totals.incomeMinor, Modifier.weight(1f),

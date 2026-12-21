@@ -233,7 +233,7 @@ internal fun BrownHomeUpcoming(
 @Composable
 internal fun HomeMonthCard(
     month: String, spending: String?, showMonth: Boolean, tip: HomeGuidanceAction?,
-    onMonth: () -> Unit, onGuidance: () -> Unit
+    onMonth: () -> Unit, onGuidance: () -> Unit, onTotalsInfo: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceVariant) {
@@ -248,6 +248,10 @@ internal fun HomeMonthCard(
                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.home_month_cost), color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp))
+                TextButton(onClick = onTotalsInfo,
+                    modifier = Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)) {
+                    Text(stringResource(R.string.home_cash_flow_link))
+                }
             }
             if (tip != null) {
                 if (showMonth) HorizontalDivider(color = colors.outlineVariant)

@@ -1618,3 +1618,7 @@ Schema v38 adds consent and pair decisions without backfill or ledger rewrites. 
 B2 correction safety: either confirmed entry offers Undo transfer match. The saved pre-confirm projection restores both rows atomically, marks the match rejected, and removes only balance anchors copied by that match. Individual financial edits/deletion are guarded until undo; salary-cycle IDs remain rebuildable derived grouping. Added source/mirror mutation, rule/debt/exclusion, interrupted undo, encrypted restore, unrelated balance-anchor, replay and real detail-screen cancel/undo regressions. Review approved conditional on final-head CI; execution remains pending.
 
 B2 review update: the user reinstated the instrumentation pause. Automatic B2 PR emulator execution has been removed; manual review remains opt-in only after a new explicit request. Final-head emulator and physical-device acceptance remain incomplete, independently of build/unit/lint success.
+
+_22 December 2026: Phase 1 cash-flow labels and spending read safeguard (#860)_
+
+Home explains recorded outflow separately from net cash movement. Activity identifies fees as recorded fees without assigning them to a provider. A malformed saved receivable share makes the affected period unavailable rather than reporting a guessed total; no stored rows are changed. Unused Plan overview parameters and unreachable legacy metric controls are removed. Nairobi clock changes are excluded from #861. Device acceptance remains pending.

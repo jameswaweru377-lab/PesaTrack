@@ -26,7 +26,7 @@ internal data class PeriodSpending(
             rows: List<StoredTransaction>,
             original: (Long) -> StoredTransaction?,
             lentShare: (Long) -> Long
-        ): PeriodSpending {
+        ): PeriodSpending? {
             var gross = 0L
             var refunds = 0L
             var cashRefunds = 0L
@@ -42,7 +42,8 @@ internal data class PeriodSpending(
                     row.isConfirmedPurchase() -> purchases = CheckedMoney.add(purchases, row.amountMinor)
                     row.isLivingExpense() -> {
                         val share = lentShare(row.id)
-                        require(share in 0L..row.amountMinor) { "Invalid receivable share" }
+                        // Do not publish partial spending or turn invalid evidence into a zero share.
+                        if (share !in 0L..row.amountMinor) return null
                         lent = CheckedMoney.add(lent, share)
                         gross = CheckedMoney.add(gross, CheckedMoney.subtract(row.amountMinor, share))
                     }

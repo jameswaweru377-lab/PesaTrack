@@ -1529,7 +1529,7 @@ class TransactionStore private constructor(context: Context) {
 
         val spending = PeriodSpending.from(effective, ::trustedRefundOriginal) {
             receivableShares[it]?.lentMinor ?: 0L
-        }
+        } ?: throw IllegalStateException("Spending is unavailable because a shared payment needs review.")
 
         val transfers = effective
             .filter {

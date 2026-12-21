@@ -63,9 +63,6 @@ import java.util.Date
 @Composable
 internal fun ApprovedCoffeePlanOverview(
     data: PlanJourneyView,
-    selectedPeriod: String,
-    onPeriod: (String) -> Unit,
-    onOtherMonths: () -> Unit,
     onBudget: () -> Unit,
     onGoals: () -> Unit,
     onBills: () -> Unit,

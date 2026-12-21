@@ -51,7 +51,10 @@
     <string name="capture_access_help">Notification access appears to have been interrupted, and SMS access is currently off, so the automatic catch-up cannot confirm or cover any gap. Use Import history to grant SMS access and scan the affected period.</string>
     <string name="capture_import_history">Open Import history</string>
     <string name="capture_batch_retry">Some approved messages could not be read. Retry the import.</string>
-    <string name="home_month_cost">Spending including fees</string>
+    <string name="home_month_cost">Recorded outflow including fees</string>
+    <string name="home_cash_flow_link">What these totals mean</string>
+    <string name="home_cash_flow_title">Outflow and cash movement</string>
+    <string name="home_cash_flow_explanation">Recorded outflow is spending after refunds, plus recorded fees. It excludes amounts you lent and investment purchases. Earned income excludes repayment of money you lent. Net cash movement includes recorded receipts and refunds, minus payments and fees, so it can differ from earned income minus recorded outflow. It is not a wallet balance or money available after bills.</string>
     <string name="home_guidance">View financial guidance</string>
     <string name="home_wellness">Money wellness</string>
     <string name="home_partial">Based on partial records</string>
@@ -327,7 +330,7 @@
     <string name="activity_v2_prior">Full prior period · %1$s</string>
     <string name="activity_v2_excluded">Investment purchases excluded · %1$s</string>
     <string name="activity_v2_expenses">Expenses</string>
-    <string name="activity_v2_fees">Fees</string>
+    <string name="activity_v2_fees">Recorded fees</string>
     <string name="activity_v2_partial_balance">Partial balance</string>
     <string name="activity_v2_balance">Balance</string>
     <string name="activity_v2_chart_description">Cumulative recorded spending and fees, current and full prior period</string>

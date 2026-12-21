@@ -378,9 +378,6 @@ fun PlanScreen(
                 PlanJourneyOverview(
                     onAddBill = onAddBill ?: onBillsClick ?: {},
                     data = journey,
-                    selectedPeriod = "Month",
-                    onPeriod = {},
-                    onOtherMonths = { onInsightsClick?.invoke() },
                     onBudget = { onBudgetClick?.invoke() },
                     onGoals = { onGoalsClick?.invoke() },
                     onBills = { onBillsClick?.invoke() },

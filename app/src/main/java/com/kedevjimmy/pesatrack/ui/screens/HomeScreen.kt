@@ -41,6 +41,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.stringResource
+import com.kedevjimmy.pesatrack.R
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -1228,8 +1230,8 @@ fun HomeScreen(
     )
     if(showNetFlowExplanation) AlertDialog(
         onDismissRequest={showNetFlowExplanation=false},
-        title={Text("About net flow")},
-        text={Text("Net flow is recorded income minus trusted spending and recorded fees, adjusted for refunds. It is NOT your live bank balance or spendable money after bills. Transfers and loan principal should remain separate.")},
+        title={Text(stringResource(R.string.home_cash_flow_title))},
+        text={Text(stringResource(R.string.home_cash_flow_explanation))},
         confirmButton={TextButton(onClick={showNetFlowExplanation=false}){Text("Close")}}
     )
     if(showInvestments) HomeInvestmentsDialog(
@@ -1376,7 +1378,8 @@ fun HomeScreen(
                 homeSummary.monthLabel, selectedSpending?.let(::formatMoney),
                 showMonth, if (showTip) financialHealth.actions.firstOrNull() else null,
                 onMonth = { showHomeMonthPicker = true },
-                onGuidance = { showHomeHealthInfo = true }
+                onGuidance = { showHomeHealthInfo = true },
+                onTotalsInfo = { showNetFlowExplanation = true }
             )
         }
         if (HomeSection.WELLNESS.name !in hiddenSections && selectedHomeMonthOffset == 0 &&

@@ -362,7 +362,6 @@ fun ActivityScreen(
     var showCyclePicker by remember { mutableStateOf(false) }
     var showExtraFilters by remember { mutableStateOf(false) }
     var showSearch by rememberSaveable { mutableStateOf(false) }
-    var explainNetFlow by remember { mutableStateOf(false) }
     LaunchedEffect(ledgerUpdateState.revision) {
         try {
             cycles = withContext(Dispatchers.IO) {
@@ -1509,12 +1508,6 @@ fun ActivityScreen(
             },
             confirmButton={TextButton(onClick={showCyclePicker=false}){Text("Close")}}
         )
-    }
-    if (explainNetFlow) {
-        AlertDialog(onDismissRequest={explainNetFlow=false},
-            title={Text("About net flow")},
-            text={Text("Money in minus spending for the selected period. This is not a wallet balance or money available after bills. Transfers, savings movements and loan principal are tracked separately. The ring is illustrative and does not represent a verified account balance.")},
-            confirmButton={TextButton(onClick={explainNetFlow=false}){Text("Got it")}})
     }
     if (showMonthPicker) {
         ActivityMonthPickerDialog(
@@ -3124,101 +3117,6 @@ private fun monthSavings(
                     ReviewState.NEEDS_REVIEW.name
         }
         .checkedMoneySumOf { it.amountMinor }
-}
-
-@Composable
-private fun ResponsiveActivityMetrics(
-    snapshot: ActivityLedgerSnapshot,
-    monthLabel: String
-) {
-    val summary = snapshot.summary
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val compact = maxWidth < 600.dp
-        if (compact) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ActivityMetric(
-                        "Spent",
-                        formatActivityMoney(summary.spentMinor),
-                        "$monthLabel",
-                        Icons.Rounded.Paid,
-                        "red",
-                        Modifier.weight(1f)
-                    )
-                    ActivityMetric(
-                        "Income",
-                        formatActivityMoney(summary.incomeMinor),
-                        "$monthLabel",
-                        Icons.AutoMirrored.Rounded.CallReceived,
-                        "green",
-                        Modifier.weight(1f)
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    ActivityMetric(
-                        "Fees",
-                        formatActivityMoney(summary.feesMinor),
-                        "M-Pesa + Fuliza",
-                        Icons.AutoMirrored.Rounded.ReceiptLong,
-                        "amber",
-                        Modifier.weight(1f)
-                    )
-                    ActivityMetric(
-                        "Net",
-                        formatSignedMoney(summary.netMinor),
-                        "Cash flow",
-                        Icons.Rounded.AccountBalance,
-                        "violet",
-                        Modifier.weight(1f)
-                    )
-                }
-            }
-        } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                ActivityMetric("Spent", formatActivityMoney(summary.spentMinor), "$monthLabel", Icons.Rounded.Paid, "red", Modifier.weight(1f))
-                ActivityMetric("Income", formatActivityMoney(summary.incomeMinor), "$monthLabel", Icons.AutoMirrored.Rounded.CallReceived, "violet", Modifier.weight(1f))
-                ActivityMetric("Fees", formatActivityMoney(summary.feesMinor), "M-Pesa fees", Icons.AutoMirrored.Rounded.ReceiptLong, "amber", Modifier.weight(1f))
-                ActivityMetric("Net", formatSignedMoney(summary.netMinor), "Cash flow", Icons.Rounded.AccountBalance, "violet", Modifier.weight(1f))
-            }
-        }
-    }
-}
-
-@Composable
-private fun ActivityMetric(
-    label: String,
-    value: String,
-    helper: String,
-    icon: ImageVector,
-    tone: String,
-    modifier: Modifier
-) {
-    Column(modifier) {
-        IconBubble(
-            icon,
-            size = 34.dp,
-            background = pesaToneContainer(tone),
-            tint = pesaToneContent(tone)
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(
-            label,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(
-            value,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            maxLines = 1
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            helper,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
 }
 
 @Composable
