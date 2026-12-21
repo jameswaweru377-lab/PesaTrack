@@ -288,11 +288,26 @@ class FinancialMessageIngestionCoordinator private constructor(
             }
         var pendingReviewEvents = 0
 
-        interpretation.events.map {
-            transferRecipientRouting.route(it, occurredAtEpochMs)
-        }.forEach { event ->
+        fun matchedPaymentRule(payment: PaymentEventFact) = InterpretedRuleResolver.match(
+            counterparty = payment.counterparty,
+            counterpartyPhone = payment.counterpartyPhone,
+            amountMinor = payment.amountMinor,
+            title = title,
+            body = body,
+            rules = rules.filter { !it.startsPayCycle && it.preset != com.kedevjimmy.pesatrack.domain.model.RulePreset.SALARY }
+        )
+
+        interpretation.events.map { event ->
+            val directed = (event as? PaymentEventFact)?.let { payment ->
+                transferRecipientRouting.directedWalletPayment(payment, interpretation, sourceKind, sourcePackage)
+                    ?.takeUnless { matchedPaymentRule(payment) != null }
+            }
+            (directed?.transfer ?: transferRecipientRouting.route(event, occurredAtEpochMs)) to directed
+        }.forEach { (event, directedPayment) ->
             when (event) {
                 is TransferEventFact -> {
+                    val code = directedPayment?.bankReference ?: interpretation.transactionCode
+                    val references = directedPayment?.references ?: correlationReferences
                     understandingStore.observeEntity(
                         reference = event.source,
                         observedAtEpochMs =
@@ -313,9 +328,17 @@ class FinancialMessageIngestionCoordinator private constructor(
                         )
 
                     val canApply = sourceAccountId != null && destinationAccountId != null &&
-                        transferRecipientRouting.canApply(event, sourceAccountId, destinationAccountId)
+                        transferRecipientRouting.canApply(event, sourceAccountId, destinationAccountId, directedPayment != null)
 
-                    if (!canApply) {
+                    val priorEvidence = if (directedPayment != null && sourceAccountId != null && destinationAccountId != null) {
+                        directedPayment.priorLedgerEvidence(
+                            canonicalDb, interpretation.transactionCode, sourceAccountId, destinationAccountId, occurredAtEpochMs
+                        )
+                    } else DirectedPriorLedgerEvidence.NEW
+                    if (priorEvidence == DirectedPriorLedgerEvidence.MATCHED_EXISTING) return@forEach
+
+                    val referenceConflict = priorEvidence == DirectedPriorLedgerEvidence.CONFLICT
+                    if (!canApply || referenceConflict) {
                         understandingStore.recordTransfer(
                             event = event,
                             messageFingerprint = fingerprint,
@@ -324,7 +347,8 @@ class FinancialMessageIngestionCoordinator private constructor(
                             sourcePackage = sourcePackage,
                             sourceKind = sourceKind,
                             status =
-                                FinancialEventStatus.PENDING_REVIEW
+                                FinancialEventStatus.PENDING_REVIEW,
+                            preserveExistingStatus = referenceConflict
                         )
                         pendingReviewEvents += 1
                         changed = true
@@ -360,7 +384,8 @@ class FinancialMessageIngestionCoordinator private constructor(
                             destinationName =
                                 event.destination.displayName,
                             evidence =
-                                OwnTransferEvidence.ACCOUNT_NAME
+                                if (directedPayment != null) OwnTransferEvidence.EXACT_IDENTIFIER
+                                else OwnTransferEvidence.ACCOUNT_NAME
                         )
 
                     val counterparty =
@@ -379,8 +404,7 @@ class FinancialMessageIngestionCoordinator private constructor(
                                 kind =
                                     CanonicalFinancialRecordKind
                                         .TRANSFER,
-                                transactionCode =
-                                    interpretation.transactionCode,
+                                transactionCode = code,
                                 amountMinor =
                                     event.amountMinor,
                                 counterparty =
@@ -407,8 +431,7 @@ class FinancialMessageIngestionCoordinator private constructor(
                                     rebuildPayCycles,
                                 accountTransferOverride =
                                     ownTransfer,
-                                externalReferences =
-                                    correlationReferences
+                                externalReferences = references
                             )
 
                     if (inserted) {
@@ -417,7 +440,7 @@ class FinancialMessageIngestionCoordinator private constructor(
                     }
 
                     val linkedTransactionId =
-                        interpretation.transactionCode
+                        code
                             ?.let(
                                 transactionStore::
                                     findByTransactionCode
@@ -425,7 +448,7 @@ class FinancialMessageIngestionCoordinator private constructor(
                             ?.id
                             ?: transactionStore
                                 .findByAnyExternalReference(
-                                    correlationReferences
+                                    references
                                 )
                                 ?.id
 
@@ -473,18 +496,7 @@ class FinancialMessageIngestionCoordinator private constructor(
                             null
                         }
 
-                    val matchedRule =
-                        InterpretedRuleResolver.match(
-                            counterparty =
-                                event.counterparty,
-                            counterpartyPhone =
-                                event.counterpartyPhone,
-                            amountMinor =
-                                event.amountMinor,
-                            title = title,
-                            body = body,
-                            rules = rules.filter { !it.startsPayCycle && it.preset != com.kedevjimmy.pesatrack.domain.model.RulePreset.SALARY }
-                        )
+                    val matchedRule = matchedPaymentRule(event)
 
                     val inserted =
                         transactionStore
@@ -528,7 +540,9 @@ class FinancialMessageIngestionCoordinator private constructor(
                                     ReviewState
                                         .AUTO_CLASSIFIED,
                                 externalReferences =
-                                    correlationReferences
+                                    correlationReferences,
+                                allowImportedBankPaymentFallback =
+                                    !DirectedWalletPaymentEvidence.isReviewedPayment(event, interpretation)
                             )
 
                     if (inserted) {

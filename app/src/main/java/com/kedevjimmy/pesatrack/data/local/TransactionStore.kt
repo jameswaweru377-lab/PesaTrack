@@ -89,7 +89,8 @@ class TransactionStore private constructor(context: Context) {
             TransactionCategory? = null,
         reviewStateOverride:
             ReviewState? = null,
-        externalReferences: Set<String> = emptySet()
+        externalReferences: Set<String> = emptySet(),
+        allowImportedBankPaymentFallback: Boolean = true
     ): Boolean {
         synchronized(CanonicalStoreLock.monitor) {
         val legacyType =
@@ -146,7 +147,8 @@ class TransactionStore private constructor(context: Context) {
             reviewStateOverride =
                 reviewStateOverride,
             externalReferences =
-                externalReferences
+                externalReferences,
+            allowImportedBankPaymentFallback = allowImportedBankPaymentFallback
         )
     }
     }
@@ -171,7 +173,8 @@ class TransactionStore private constructor(context: Context) {
             TransactionCategory? = null,
         reviewStateOverride:
             ReviewState? = null,
-        externalReferences: Set<String> = emptySet()
+        externalReferences: Set<String> = emptySet(),
+        allowImportedBankPaymentFallback: Boolean = true
     ): Boolean {
         synchronized(CanonicalStoreLock.monitor) {
         val fingerprint = TransactionFingerprint.of(parsed, occurredAtEpochMs)
@@ -199,9 +202,11 @@ class TransactionStore private constructor(context: Context) {
             }
         }
         val accounts = AccountStore.get(appContext).listAccounts()
-        val detectedOwnTransfer = importedOwnTransferRouting.match(
-            parsed, sourceKind, accountIdOverride, accounts
-        )
+        val detectedOwnTransfer =
+            if (allowImportedBankPaymentFallback || accountIdOverride == null ||
+                accountIdOverride == AccountStore.DEFAULT_MPESA_ID) {
+                importedOwnTransferRouting.match(parsed, sourceKind, accountIdOverride, accounts)
+            } else null
         val ownTransfer =
             accountTransferOverride ?: detectedOwnTransfer
         val useOwnTransfer =
