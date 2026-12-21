@@ -58,7 +58,8 @@ internal data class PlanJourneyBill(
     val label: String,
     val dueLabel: String,
     val amount: String,
-    val dueEpochMs: Long?
+    val dueEpochMs: Long?,
+    val paymentState: Int = com.kedevjimmy.pesatrack.R.string.phase3_bill_pending
 )
 
 internal data class PlanJourneyView(
@@ -89,7 +90,10 @@ internal data class PlanJourneyView(
     val totalAccounts: String? = null,
     val protectedSavings: String? = null,
     val spendableNeedsReview: Boolean = true,
-    val spendablePartial: Boolean = false
+    val spendablePartial: Boolean = false,
+    val monthlyDailyPace: String? = null,
+    val monthlyBudgetOverLimit: Boolean = false,
+    val monthlyPacePercent: Int? = null
 )
 
 @Composable
@@ -100,9 +104,10 @@ internal fun PlanJourneyOverview(
     onBills: () -> Unit,
     onDetails: () -> Unit,
     onSalary: () -> Unit,
+    onPayday: () -> Unit = onSalary,
     onAddBill: () -> Unit = onBills
 ) {
-    ApprovedCoffeePlanOverview(data, onBudget, onGoals, onBills, onDetails, onSalary, onAddBill)
+    ApprovedCoffeePlanOverview(data, onBudget, onGoals, onBills, onDetails, onSalary, onPayday, onAddBill)
 }
 
 @Composable

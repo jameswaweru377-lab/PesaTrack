@@ -1626,3 +1626,7 @@ Home explains recorded outflow separately from net cash movement. Activity ident
 _22 December 2026: Phase 2 Home, Activity and Reports (#861) candidate_
 
 The Home dashboard uses existing trusted money-in and outflow values, an emerald Safe to Spend card, and fee-excluded category spending. Activity adds evidence-based M-Pesa and entry-fee filters and a weekly comparison. Reports adds a day view and merchant/biller payments, and keeps native local export. The five deferred Nairobi clock files, schema and permissions are unchanged. Device acceptance remains pending.
+
+_22 December 2026: Phase 3 Plan and Accounts (#861) candidate_
+
+Plan links existing Budget, Savings, Bills and Payday flows. Calendar-month budgets show spending, limit, a planned daily pace and exact over-limit status; weekly and pay-cycle budgets are not mixed into that card. Existing savings and bill evidence remain authoritative. Wallet cards distinguish older, estimated, recorded and missing balances; protected savings and liabilities stay separate. No historical, schema, permission or Nairobi clock changes. Device acceptance pending.

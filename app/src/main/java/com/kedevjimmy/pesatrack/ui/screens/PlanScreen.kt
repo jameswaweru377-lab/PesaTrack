@@ -254,7 +254,7 @@ fun PlanScreen(
     }
     if (!hasLoaded) {
         Box(Modifier.fillMaxSize().padding(scaffoldPadding)
-            .sageAppBackground(MaterialTheme.colorScheme.background)) {
+            .sageAppBackground(phaseTwoCanvasColor())) {
             if (loadError == null) OverviewPlaceholder("Loading Plan")
             if (loadError != null) {
                 Column(Modifier.align(Alignment.Center).padding(16.dp),
@@ -281,7 +281,12 @@ fun PlanScreen(
             label = planBillFriendlyName(bill.rule.displayLabel ?: bill.rule.name),
             dueLabel = planBillDueLabel(bill.nextDueEpochMs),
             amount = formatPlanMoney(bill.remainingMinor),
-            dueEpochMs = bill.nextDueEpochMs
+            dueEpochMs = bill.nextDueEpochMs,
+            paymentState = when {
+                bill.expectedMinor > 0L && bill.remainingMinor <= 0L -> com.kedevjimmy.pesatrack.R.string.phase3_bill_matched
+                bill.paidMinor > 0L -> com.kedevjimmy.pesatrack.R.string.phase3_bill_partial
+                else -> com.kedevjimmy.pesatrack.R.string.phase3_bill_pending
+            }
         )
     }
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
@@ -292,18 +297,18 @@ fun PlanScreen(
         locale = locale,
         timeZone = TimeZone.getDefault()
     )
-    val budgetRows = financialProgress?.budgets.orEmpty()
+    val budgetRows = financialProgress?.budgets.orEmpty().filter { it.isCalendarMonthBudget }
     val goalRows = financialProgress?.goals.orEmpty()
-    val monthBudgetSpent = budgetRows.sumOf { it.saved }
-    val monthBudgetLimit = budgetRows.sumOf { it.target }
-    val monthGoalSaved = goalRows.sumOf { it.saved }
-    val monthGoalTarget = goalRows.sumOf { it.target }
-    val budgetSpent = monthBudgetSpent
-    val budgetLimit = monthBudgetLimit
-    val goalSaved = monthGoalSaved
-    val goalLimit = monthGoalTarget
-    val budgetAvailable = financialProgress != null && budgetRows.isNotEmpty()
-    val goalAvailable = financialProgress != null && goalRows.isNotEmpty()
+    val budgetCalendar = java.util.Calendar.getInstance().apply { timeInMillis = now }
+    val monthDays = budgetCalendar.getActualMaximum(java.util.Calendar.DAY_OF_MONTH)
+    val monthDay = budgetCalendar.get(java.util.Calendar.DAY_OF_MONTH)
+    val budgetPace = planBudgetPace(budgetRows.map { it.saved }, budgetRows.map { it.target }, monthDays)
+    val goalSaved = if (goalRows.isEmpty()) null else com.kedevjimmy.pesatrack.domain.model.CheckedMoney.orNull {
+        com.kedevjimmy.pesatrack.domain.model.CheckedMoney.sum(goalRows.asSequence().map { it.saved })
+    }
+    val goalLimit = if (goalRows.isEmpty()) null else com.kedevjimmy.pesatrack.domain.model.CheckedMoney.orNull {
+        com.kedevjimmy.pesatrack.domain.model.CheckedMoney.sum(goalRows.asSequence().map { it.target })
+    }
     val spendable = PlanSpendableBalancePolicy.calculate(
         accountBalances,
         planUpcomingBillsTotalMinor(upcomingBills.map { it.remainingMinor }),
@@ -332,15 +337,15 @@ fun PlanScreen(
         billsPaidPercent = billProgress?.let {
             planProgressPercent(it.paidMinor, it.expectedMinor)
         },
-        budgetUsed = if (budgetAvailable) formatPlanMoney(budgetSpent) else null,
-        budgetLimit = if (budgetAvailable && budgetLimit != null)
-            formatPlanMoney(budgetLimit) else null,
-        budgetPercent = if (budgetAvailable && budgetLimit != null)
-            planProgressPercent(budgetSpent, budgetLimit) else null,
-        goalSaved = if (goalAvailable) formatPlanMoney(goalSaved) else null,
-        goalTarget = if (goalAvailable && goalLimit != null)
-            formatPlanMoney(goalLimit) else null,
-        goalPercent = if (goalAvailable && goalLimit != null)
+        budgetUsed = budgetPace?.spent?.let(::formatPlanMoney),
+        budgetLimit = budgetPace?.limit?.let(::formatPlanMoney),
+        budgetPercent = budgetPace?.let { planProgressPercent(it.spent, it.limit) },
+        monthlyDailyPace = budgetPace?.plannedPerDay?.let(::formatPlanMoney),
+        monthlyBudgetOverLimit = budgetPace?.overLimit == true,
+        monthlyPacePercent = budgetPace?.let { planProgressPercent(monthDay.toLong(), monthDays.toLong()) },
+        goalSaved = goalSaved?.let(::formatPlanMoney),
+        goalTarget = goalLimit?.let(::formatPlanMoney),
+        goalPercent = if (goalSaved != null && goalLimit != null)
             planProgressPercent(goalSaved, goalLimit) else null,
         displayedShares = if (snapshot.cycle != null) planJourneyDisplayedShares(
             snapshot.remainingCommitmentsMinor, snapshot.savingsMinor,
@@ -353,7 +358,7 @@ fun PlanScreen(
     LazyColumn(
         modifier = Modifier
             .padding(scaffoldPadding)
-            .sageAppBackground(MaterialTheme.colorScheme.background),
+            .sageAppBackground(phaseTwoCanvasColor()),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
@@ -382,7 +387,8 @@ fun PlanScreen(
                     onGoals = { onGoalsClick?.invoke() },
                     onBills = { onBillsClick?.invoke() },
                     onDetails = { showPlanDetails = true },
-                    onSalary = { onSalaryClick?.invoke() }
+                    onSalary = { onSalaryClick?.invoke() },
+                    onPayday = { (onPayCycleClick ?: onSalaryClick)?.invoke() }
                 )
             }
         }
@@ -691,11 +697,6 @@ private fun RecurringSuggestionCard(
         }
     }
 }
-
-private fun planProgressPercent(saved: Long, target: Long): Int? =
-    if (target <= 0L) null else
-        (saved.coerceAtLeast(0L).toDouble() * 100.0 / target.toDouble())
-            .toInt().coerceAtLeast(0)
 
 private fun formatPlanPeriod(snapshot: PayCycleSnapshot): String {
     val cycle = snapshot.cycle ?: return "Current pay cycle"

@@ -172,7 +172,7 @@ fun AccountsScreen(
                 val events = investmentStore.recentEvents()
                 val orderCount = investmentStore.submittedOrderCount()
                 val movements = transactionStore.recent(250).filter { tx ->
-                    tx.reviewState != "EXCLUDED" && (
+                    tx.reviewState !in setOf("EXCLUDED", "NEEDS_REVIEW") && (
                         (tx.direction == "TRANSFER" && tx.accountId != null && owned.contains(tx.accountId) &&
                             tx.linkedAccountId != null && owned.contains(tx.linkedAccountId)) ||
                         (tx.direction == "INCOME" && tx.accountId != null && owned.contains(tx.accountId) &&
@@ -308,7 +308,7 @@ fun AccountsScreen(
     val accountNames = remember(presentations, archivedAccounts) {
         (presentations.flatMap { it.group.accounts } + archivedAccounts).associate { it.id to it.name }
     }
-    LazyColumn(modifier = Modifier.padding(scaffoldPadding).sageAppBackground(MaterialTheme.colorScheme.background),
+    LazyColumn(modifier = Modifier.padding(scaffoldPadding).sageAppBackground(phaseTwoCanvasColor()),
         contentPadding = PaddingValues(vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
         // An already-visible balance list must not jump down for an

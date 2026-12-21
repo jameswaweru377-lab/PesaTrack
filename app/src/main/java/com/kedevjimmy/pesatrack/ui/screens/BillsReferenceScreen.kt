@@ -784,7 +784,7 @@ fun BillsRemindersScreen(
     LazyColumn(
         modifier = Modifier
             .padding(scaffoldPadding)
-            .sageAppBackground(MaterialTheme.colorScheme.background),
+            .sageAppBackground(phaseTwoCanvasColor()),
         contentPadding = PaddingValues(
             horizontal = 16.dp,
             vertical = 14.dp

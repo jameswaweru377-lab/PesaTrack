@@ -38,6 +38,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,11 +70,22 @@ internal fun ApprovedCoffeePlanOverview(
     onBills: () -> Unit,
     onDetails: () -> Unit,
     onSalary: () -> Unit,
+    onPayday: () -> Unit,
     onAddBill: () -> Unit = onBills
 ) {
     val p = homeColors()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+            listOf(R.string.phase3_budget to onBudget, R.string.phase3_savings to onGoals,
+                R.string.phase3_bills to onBills, R.string.phase3_payday to onPayday).forEach { (label, action) ->
+                TextButton(onClick = action, modifier = Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)) {
+                    Text(stringResource(label))
+                }
+            }
+        }
         ApprovedPlanMoneyCard(data, onDetails)
+        if (data.budgetLimit != null) PhaseThreeBudgetCard(data)
         val days = data.week
         var selected by remember(days) { mutableStateOf<Long?>(null) }
         ApprovedPlanWeek(days, selected) { selected = if (selected == it) null else it }
@@ -85,7 +98,11 @@ internal fun ApprovedCoffeePlanOverview(
             PlanRingCard("Savings goals", data.goalPercent, Icons.Rounded.Flag, onGoals, Modifier.weight(1f))
         }
         Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = p.white) {
-            ApprovedPlanProgress("Payday", null, Icons.Rounded.CalendarMonth, onSalary, "View salary")
+            Column(Modifier.padding(PesaDesignTokens.cardContentPadding)) {
+                Text(stringResource(R.string.phase3_payday), style = MaterialTheme.typography.titleMedium)
+                Text(if (data.hasCycle) data.period else stringResource(R.string.phase3_payday_unset))
+                TextButton(onClick = onSalary) { Text(stringResource(R.string.phase3_salary_settings)) }
+            }
         }
     }
 }
@@ -102,7 +119,8 @@ private fun PlanRingCard(title: String, percent: Int?,
         shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = colors.surface) {
         Column(Modifier.fillMaxWidth().padding(14.dp), horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            ProgressRing(ringFraction(percent), if (over) colors.error else colors.primary,
+            if (balanceMaskState().value) Text(stringResource(R.string.phase2_amounts_hidden))
+            else ProgressRing(ringFraction(percent), if (over) colors.error else colors.primary,
                 colors.surfaceVariant, "$title $label" + if (over) ", $overText" else "") {
                 Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold,
                     color = if (over) colors.error else colors.onSurface)
@@ -282,10 +300,41 @@ internal fun ApprovedPlanComingUp(bills: List<PlanJourneyBill>, onBills: () -> U
                         Text(bill.label, color = p.ink, fontWeight = FontWeight.SemiBold,
                             fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(due, color = p.muted, fontSize = 12.sp, maxLines = 1)
+                        Text(stringResource(bill.paymentState), color = p.muted, style = MaterialTheme.typography.labelMedium)
                     }
-                    Text(bill.amount, color = p.ink, fontWeight = FontWeight.Bold,
+                    Text(if (balanceMaskState().value) stringResource(R.string.phase2_amounts_hidden)
+                        else bill.amount, color = p.ink, fontWeight = FontWeight.Bold,
                         fontSize = 14.sp, maxLines = 1)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PhaseThreeBudgetCard(data: PlanJourneyView) {
+    val colors = MaterialTheme.colorScheme
+    Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = colors.surfaceVariant) {
+        Column(Modifier.fillMaxWidth().padding(PesaDesignTokens.cardContentPadding),
+            verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+            Text(stringResource(R.string.phase3_monthly_budget), style = MaterialTheme.typography.titleMedium)
+            if (balanceMaskState().value) {
+                Text(stringResource(R.string.phase2_amounts_hidden))
+            } else {
+                Text(stringResource(R.string.phase3_budget_progress, data.budgetUsed.orEmpty(), data.budgetLimit.orEmpty()))
+                ringFraction(data.budgetPercent)?.let { progress ->
+                    LinearProgressIndicator(progress = { progress },
+                        modifier = Modifier.fillMaxWidth(),
+                        color = if (data.monthlyBudgetOverLimit) colors.error else colors.primary)
+                }
+                if (data.monthlyBudgetOverLimit) Text(stringResource(R.string.plan_ring_over_limit), color = colors.error)
+                data.monthlyDailyPace?.let { Text(stringResource(R.string.phase3_daily_budget_pace, it)) }
+                ringFraction(data.monthlyPacePercent)?.let { progress ->
+                    Text(stringResource(R.string.phase3_elapsed_pace), style = MaterialTheme.typography.labelMedium)
+                    LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(),
+                        color = colors.tertiary)
+                }
+                Text(stringResource(R.string.phase3_daily_budget_note), style = MaterialTheme.typography.bodySmall)
             }
         }
     }

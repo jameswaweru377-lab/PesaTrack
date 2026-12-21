@@ -416,4 +416,25 @@
     <string name="phase2_month_categories_note">After spending refunds. Recorded fees are excluded.</string>
     <string name="phase2_recent_mpesa">Recent M-Pesa activity</string>
     <string name="phase2_other_categories">Other categories</string>
+    <string name="phase3_budget">Budget</string>
+    <string name="phase3_savings">Savings</string>
+    <string name="phase3_bills">Bills</string>
+    <string name="phase3_payday">Payday</string>
+    <string name="phase3_payday_unset">No confirmed pay cycle yet.</string>
+    <string name="phase3_salary_settings">Salary settings</string>
+    <string name="phase3_monthly_budget">Monthly budget</string>
+    <string name="phase3_budget_progress">%1$s used of %2$s</string>
+    <string name="phase3_daily_budget_pace">Planned daily pace: %1$s</string>
+    <string name="phase3_daily_budget_note">Monthly budget divided across the month. Not cash available to spend.</string>
+    <string name="phase3_bill_pending">Awaiting a matched payment</string>
+    <string name="phase3_bill_partial">Partly covered by matched payments</string>
+    <string name="phase3_bill_matched">Covered by matched payments</string>
+    <string name="phase3_balance_unknown">Balance unknown</string>
+    <string name="phase3_balance_older">Older or undated balance record</string>
+    <string name="phase3_balance_estimated">Estimated from activity</string>
+    <string name="phase3_balance_recorded">Recorded balance</string>
+    <string name="phase3_protected_savings">Protected savings</string>
+    <string name="phase3_recorded_balance">Account balance</string>
+    <string name="phase3_recorded_in">Recorded money in · %1$s</string>
+    <string name="phase3_elapsed_pace">Planned pace through today</string>
 </resources>
