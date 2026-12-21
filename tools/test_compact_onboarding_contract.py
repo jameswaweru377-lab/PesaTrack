@@ -56,6 +56,24 @@ class CompactOnboardingContract(unittest.TestCase):
         self.assertIn("!accepted -> R.string.profile_setup_error_consent", profile)
         self.assertIn("else error = R.string.profile_setup_error_save", profile)
 
+
+    def test_manual_profile_route_never_enters_sms_permission_or_replays_history(self):
+        profile = contents("OnboardingLocalProfilePage.kt")
+        setup = contents("SmartOnboardingSetupScreen.kt")
+        self.assertIn("profile_setup_continue_without_sms", profile)
+        self.assertIn("requestSms && !accepted", profile)
+        self.assertIn("SmsAccessConsentStore.setAccepted(context, requestSms)", profile)
+        self.assertIn("saveProfile(requestSms = false)", profile)
+        self.assertIn("saveProfile(requestSms = true)", profile)
+        manual = setup.split("if (!requestSms) {", 1)[1].split("} else {", 1)[0]
+        self.assertIn("disclosureAccepted = false", manual)
+        self.assertIn("smsGranted = false", manual)
+        self.assertIn("accessStarted = false", manual)
+        self.assertIn("importMonths = 0", manual)
+        self.assertIn("stage = SmartSetupStage.REVIEW", manual)
+        self.assertNotIn("SmartSetupStage.SMS_PERMISSION", manual)
+        self.assertNotIn("smsPermissionLauncher", manual)
+
     def test_all_history_with_light_ring_and_no_progress_card(self):
         setup = contents("SmartOnboardingSetupScreen.kt")
         scanning = contents("OnboardingDarkScanPage.kt")

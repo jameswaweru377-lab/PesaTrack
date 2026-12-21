@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_21 December 2026: SMS-free first-run setup (#852)_
+
+The profile screen can now continue without SMS. It saves the same local profile and PIN, stores no SMS consent, makes no Android SMS permission request, and opens manual account selection without starting import. The existing opt-in scan and explicit ownership confirmation stay unchanged. Import history remains available later. Physical phone acceptance pending.
+
 _21 December 2026: first-run welcome reference correction (#817)_
 
 The Get started screen replaces the lime rings with a labeled example Safe to spend card and decorative salary, rent and SMS chips. The welcome remains dark in both themes, uses localized copy, and keeps the same entry to local profile setup. Example amounts are illustration only; the screen does not read the ledger or add permissions. Phone acceptance pending.
