@@ -49,6 +49,13 @@ class CompactOnboardingContract(unittest.TestCase):
         self.assertIn("profile_setup_consent_scope", strings)
         self.assertIn("only from recognised or approved financial senders", strings)
 
+    def test_profile_validation_resolves_error_messages_in_composition(self):
+        profile = contents("OnboardingLocalProfilePage.kt")
+        self.assertNotIn("context.getString(", profile)
+        self.assertIn("stringResource(errorMessageId)", profile)
+        self.assertIn("!accepted -> R.string.profile_setup_error_consent", profile)
+        self.assertIn("else error = R.string.profile_setup_error_save", profile)
+
     def test_all_history_with_light_ring_and_no_progress_card(self):
         setup = contents("SmartOnboardingSetupScreen.kt")
         scanning = contents("OnboardingDarkScanPage.kt")

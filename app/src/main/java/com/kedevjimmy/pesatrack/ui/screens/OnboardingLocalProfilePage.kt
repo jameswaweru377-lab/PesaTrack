@@ -43,7 +43,7 @@ internal fun OnboardingLocalProfilePage(onProceed: () -> Unit) {
     var pin by remember { mutableStateOf("") }
     var confirmPin by remember { mutableStateOf("") }
     var accepted by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf<Int?>(null) }
 
     Column(
         Modifier.fillMaxSize().background(PremiumVisualTokens.darkCanvas)
@@ -102,19 +102,19 @@ internal fun OnboardingLocalProfilePage(onProceed: () -> Unit) {
                 Text(stringResource(R.string.profile_setup_manage_access), color = PremiumVisualTokens.darkMuted,
                     style = MaterialTheme.typography.bodySmall)
             }
-            error?.let {
-                Text(it, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+            error?.let { errorMessageId ->
+                Text(stringResource(errorMessageId), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
                     color = PremiumVisualTokens.darkMoneyOut, style = MaterialTheme.typography.bodyMedium)
             }
             Button(
                 onClick = {
                     val normalized = OwnAccountTransferDetector.normalizeKenyanPhone(phone)
                     error = when {
-                        fullName.trim().split(Regex("\\s+")).size < 2 -> context.getString(R.string.profile_setup_error_name)
-                        normalized == null -> context.getString(R.string.profile_setup_error_phone)
-                        pin.length !in 6..8 -> context.getString(R.string.profile_setup_error_pin)
-                        pin != confirmPin -> context.getString(R.string.profile_setup_error_confirmation)
-                        !accepted -> context.getString(R.string.profile_setup_error_consent)
+                        fullName.trim().split(Regex("\\s+")).size < 2 -> R.string.profile_setup_error_name
+                        normalized == null -> R.string.profile_setup_error_phone
+                        pin.length !in 6..8 -> R.string.profile_setup_error_pin
+                        pin != confirmPin -> R.string.profile_setup_error_confirmation
+                        !accepted -> R.string.profile_setup_error_consent
                         else -> null
                     }
                     if (error == null && normalized != null) {
@@ -127,7 +127,7 @@ internal fun OnboardingLocalProfilePage(onProceed: () -> Unit) {
                             check(SmsAccessConsentStore.setAccepted(context, true))
                         }
                         if (saved.isSuccess) onProceed()
-                        else error = context.getString(R.string.profile_setup_error_save)
+                        else error = R.string.profile_setup_error_save
                     }
                 },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
