@@ -170,8 +170,8 @@ internal fun MoneyAccessPage(padding: PaddingValues, back: () -> Unit, history: 
         item { Text("Choose the sources PesaTrack can read. Your saved records remain on this phone.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        item { EverydayRow(Icons.Rounded.Message, "Add past transactions", if (sms) "SMS access is on" else "Choose whether to read older SMS", tone = "violet", onClick = history) }
-        item { EverydayRow(Icons.Rounded.Notifications, "Bank-app updates", if (notifications) "Android notification access is on" else "Allow access in Android settings", tone = "blue") {
+        item { EverydayRow(Icons.Rounded.Message, "Add past transactions", if (sms) "Historical SMS access is on" else "Choose whether to read older SMS", tone = "violet", onClick = history) }
+        item { EverydayRow(Icons.Rounded.Notifications, "Bank-app updates", if (notifications) "Live notification access is on; approved sources only" else "Allow future notification access separately", tone = "blue") {
             launcher.launch(smartNotificationAccessIntent(context))
         } }
         item { EverydayRow(Icons.Rounded.Apps, "Money app access", if (approvedApps == 0) "Choose bank, wallet or SMS apps" else pluralStringResource(R.plurals.approved_money_apps, approvedApps, approvedApps), tone = "green") { sources = true } }

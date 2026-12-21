@@ -110,6 +110,8 @@ internal fun OnboardingLocalProfilePage(onProceed: (requestSms: Boolean) -> Unit
                 .padding(PesaDesignTokens.cardContentPadding),
                 verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
                 ProfileSetupHeading(stringResource(R.string.profile_setup_financial_sms))
+                Text(stringResource(R.string.phase4_sms_history), color = PremiumVisualTokens.darkText,
+                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(stringResource(R.string.profile_setup_consent_scope), color = PremiumVisualTokens.darkMuted,
                     style = MaterialTheme.typography.bodyMedium)
                 Row(Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget)
@@ -118,11 +120,13 @@ internal fun OnboardingLocalProfilePage(onProceed: (requestSms: Boolean) -> Unit
                     horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap),
                     verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = accepted, onCheckedChange = null, colors = CheckboxDefaults.colors(
-                        checkedColor = PremiumVisualTokens.darkCoffee, uncheckedColor = PremiumVisualTokens.darkMuted,
+                        checkedColor = PesaDesignTokens.emeraldHero, uncheckedColor = PremiumVisualTokens.darkMuted,
                         checkmarkColor = PremiumVisualTokens.darkCanvas))
                     Text(stringResource(R.string.profile_setup_consent_check), color = PremiumVisualTokens.darkText,
                         style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 }
+                Text(stringResource(R.string.phase4_live_listener), color = PremiumVisualTokens.darkText,
+                    style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.profile_setup_manage_access), color = PremiumVisualTokens.darkMuted,
                     style = MaterialTheme.typography.bodySmall)
             }
@@ -135,7 +139,7 @@ internal fun OnboardingLocalProfilePage(onProceed: (requestSms: Boolean) -> Unit
                 modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp),
                 shape = CircleShape,
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = PremiumVisualTokens.darkCoffee,
+                    containerColor = PesaDesignTokens.emeraldHero,
                     contentColor = PremiumVisualTokens.darkCanvas
                 )
             ) { Text(stringResource(R.string.profile_setup_start_scan), fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
@@ -153,7 +157,7 @@ internal fun OnboardingLocalProfilePage(onProceed: (requestSms: Boolean) -> Unit
 
 @Composable
 private fun ProfileSetupHeading(title: String) {
-    Text(title, color = PremiumVisualTokens.darkCoffee, modifier = Modifier.semantics { heading() },
+    Text(title, color = PesaDesignTokens.emeraldHero, modifier = Modifier.semantics { heading() },
         style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
 }
 
@@ -175,12 +179,12 @@ private fun DarkSetupField(
             unfocusedContainerColor = PremiumVisualTokens.darkCard,
             focusedTextColor = PremiumVisualTokens.darkText,
             unfocusedTextColor = PremiumVisualTokens.darkText,
-            focusedLabelColor = PremiumVisualTokens.darkCoffee,
+            focusedLabelColor = PesaDesignTokens.emeraldHero,
             unfocusedLabelColor = PremiumVisualTokens.darkMuted,
             focusedSupportingTextColor = PremiumVisualTokens.darkMuted,
             unfocusedSupportingTextColor = PremiumVisualTokens.darkMuted,
-            cursorColor = PremiumVisualTokens.darkCoffee,
-            focusedBorderColor = PremiumVisualTokens.darkCoffee,
+            cursorColor = PesaDesignTokens.emeraldHero,
+            focusedBorderColor = PesaDesignTokens.emeraldHero,
             unfocusedBorderColor = PremiumVisualTokens.darkMuted.copy(alpha = 0.56f)
         )
     )

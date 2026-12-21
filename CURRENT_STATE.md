@@ -1630,3 +1630,7 @@ The Home dashboard uses existing trusted money-in and outflow values, an emerald
 _22 December 2026: Phase 3 Plan and Accounts (#861) candidate_
 
 Plan links existing Budget, Savings, Bills and Payday flows. Calendar-month budgets show spending, limit, a planned daily pace and exact over-limit status; weekly and pay-cycle budgets are not mixed into that card. Existing savings and bill evidence remain authoritative. Wallet cards distinguish older, estimated, recorded and missing balances; protected savings and liabilities stay separate. No historical, schema, permission or Nairobi clock changes. Device acceptance pending.
+
+_22 December 2026: Phase 4 Onboarding, Settings and Profile (#861) candidate_
+
+Welcome uses the emerald sample M-Pesa card; PIN and local profile still precede the historical SMS choice. Future live notifications require separate Android access and approved sources. Optional quick setup follows successful ownership setup and uses existing Salary, Pay Cycle and Budget screens. Grouped settings link existing reports, security, masking and backup. Profile uses current-revision Home evidence for its habits summary and exposes existing Accounts. No schema, permissions, identity inference or Nairobi clock changes. Device acceptance pending.

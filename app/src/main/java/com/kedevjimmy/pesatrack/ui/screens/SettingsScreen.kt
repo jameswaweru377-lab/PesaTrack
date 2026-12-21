@@ -26,7 +26,8 @@ import com.kedevjimmy.pesatrack.ui.theme.ThemeMode
 @Composable
 fun SettingsScreen(scaffoldPadding: PaddingValues, themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit,
     onBack: () -> Unit, onProfileClick: () -> Unit, onMpesaConnectionClick: () -> Unit,
-    onSmartRulesClick: () -> Unit, onHistoricalImportClick: () -> Unit, onAdvancedClick: () -> Unit = {}) {
+    onSmartRulesClick: () -> Unit, onHistoricalImportClick: () -> Unit, onAdvancedClick: () -> Unit = {},
+    onPayCycleClick: () -> Unit = onProfileClick, onReportsClick: () -> Unit = onProfileClick) {
     var page by rememberSaveable { mutableStateOf("settings") }
     var accessReturnPage by rememberSaveable { mutableStateOf("settings") }
     var privacyReturnPage by rememberSaveable { mutableStateOf("settings") }
@@ -54,6 +55,7 @@ fun SettingsScreen(scaffoldPadding: PaddingValues, themeMode: ThemeMode, onTheme
         "financial_notice" -> LegalInformationPage(scaffoldPadding, { page = legalReturnPage }, LegalNotice.FINANCIAL)
         "access" -> MoneyAccessPage(scaffoldPadding, { page = accessReturnPage }, onHistoricalImportClick)
         "reminders" -> RemindersPage(scaffoldPadding, back)
+        "appearance" -> ProfileAppearancePage(scaffoldPadding, back, themeMode, onThemeModeChange)
         "help" -> HelpPage(scaffoldPadding, back, onAdvancedClick,
             onMoneyAccess = { accessReturnPage = "help"; page = "access" },
             onPrivacy = { privacyReturnPage = "help"; page = "privacy" })
@@ -61,7 +63,34 @@ fun SettingsScreen(scaffoldPadding: PaddingValues, themeMode: ThemeMode, onTheme
             privacyPolicy = { legalReturnPage = "about"; page = "legal_privacy" },
             terms = { legalReturnPage = "about"; page = "terms" },
             financialNotice = { legalReturnPage = "about"; page = "financial_notice" })
-        else -> EverydayPage(stringResource(R.string.profile_automation), scaffoldPadding, onBack) {
+        else -> EverydayPage("Settings", scaffoldPadding, onBack) {
+            item { Text("Money and message access", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+            item {
+                SettingsGroup {
+                    SettingsCompactRow(Icons.Rounded.Message, "Historical SMS import", "Read older financial messages with permission", onClick = onHistoricalImportClick)
+                    SettingsCompactRow(Icons.Rounded.Notifications, "Live notification access", "Manage Android access and approved sources") { accessReturnPage = "settings"; page = "access" }
+                    SettingsCompactRow(Icons.Rounded.CalendarMonth, "Pay cycle and KES", "Manage salary schedule", onClick = onPayCycleClick)
+                }
+            }
+            item { Text("Display and protection", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+            item {
+                SettingsGroup {
+                    SettingsCompactRow(Icons.Rounded.Palette, "App theme", "Light or dark appearance") { page = "appearance" }
+                    SettingsCompactRow(Icons.Rounded.Lock, "PIN and biometrics", "Manage app lock") { lock = true }
+                }
+            }
+            item {
+                val mask = balanceMaskState()
+                ChoiceSwitch("Hide balances", "Hide amounts on supported money screens", mask.value) { mask.value = it }
+            }
+            item { Text("Local reports and storage", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+            item {
+                SettingsGroup {
+                    SettingsCompactRow(Icons.Rounded.BarChart, "PDF and CSV reports", "Open local reporting and export", onClick = onReportsClick)
+                    SettingsCompactRow(Icons.Rounded.Backup, "Encrypted backup", "Save or restore a private copy") { backup = true }
+                }
+            }
+            item { Text("Automation", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
             item {
                 SettingsGroup {
                     SettingsCompactRow(Icons.Rounded.Tune, stringResource(R.string.profile_rules),

@@ -1,5 +1,5 @@
 <resources>
-    <string name="profile_setup_kicker">PesaTrack onboarding</string>
+    <string name="profile_setup_kicker">Step 2 of 3: Local profile and message access</string>
     <string name="profile_setup_title">Your money, your space.</string>
     <string name="profile_setup_local">Your details stay on this phone.</string>
     <string name="profile_setup_about_you">About you</string>
@@ -398,7 +398,7 @@
     <string name="welcome_safe_spend_title">Know what\'s safe to spend.</string>
     <string name="welcome_safe_spend_description">Your M-Pesa and bank SMS, turned into one number you can trust.</string>
     <string name="welcome_safe_spend_get_started">Get started</string>
-    <string name="welcome_example_safe_to_spend">Safe to spend</string>
+    <string name="welcome_example_safe_to_spend">M-Pesa example</string>
     <string name="welcome_example_label">Example</string>
     <string name="welcome_example_salary">Salary</string>
     <string name="welcome_example_rent">Rent</string>
@@ -437,4 +437,17 @@
     <string name="phase3_recorded_balance">Account balance</string>
     <string name="phase3_recorded_in">Recorded money in · %1$s</string>
     <string name="phase3_elapsed_pace">Planned pace through today</string>
+    <string name="phase4_step_one">STEP 1 OF 3</string>
+    <string name="phase4_sms_history">Historical SMS import</string>
+    <string name="phase4_live_listener">Future bank-app notifications use a separate Android permission and approved sources. This setup does not grant that access. Financial messages are processed on your device.</string>
+    <string name="phase4_quick_setup">Step 3: Quick setup</string>
+    <string name="phase4_quick_intro">Your app PIN is set. Configure these optional money tools now or return to them from Plan later. Unset amounts and dates remain unconfigured.</string>
+    <string name="phase4_salary">Salary</string>
+    <string name="phase4_salary_hint">Set an income schedule if you know it</string>
+    <string name="phase4_pay_cycle">Pay cycle</string>
+    <string name="phase4_cycle_hint">Choose your own pay dates</string>
+    <string name="phase4_budget">Monthly budget</string>
+    <string name="phase4_budget_hint">Set your planned spending limits</string>
+    <string name="phase4_go_home">Continue to Home</string>
+    <string name="phase4_habits_loading">Checking recorded money habits...</string>
 </resources>

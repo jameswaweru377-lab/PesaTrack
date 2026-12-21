@@ -249,9 +249,18 @@ fun PesaTrackApp(
             ) {
                 SmartOnboardingSetupScreen(
                     scaffoldPadding = PaddingValues(),
-                    onDone = ::finishSetup
+                    onDone = { finishSetup(); navController.navigate("quick-setup") }
                 )
             }
+        }
+
+        composable("quick-setup") {
+            com.kedevjimmy.pesatrack.ui.screens.PhaseFourQuickSetup(
+                salary = { navController.navigate("salary") },
+                payCycle = { navController.navigate("pay-cycle") },
+                budget = { navController.navigate("budgets") },
+                done = { navController.popBackStack() }
+            )
         }
 
         composable("smart-onboarding-setup") {
@@ -870,7 +879,9 @@ fun PesaTrackApp(
                     onMpesaConnectionClick = { navController.navigate("mpesa-connection") },
                     onSmartRulesClick = { navController.navigate("smart-rules") },
                     onHistoricalImportClick = { navController.navigate("historical-import") },
-                    onAdvancedClick = { navController.navigate("data-health") }
+                    onAdvancedClick = { navController.navigate("data-health") },
+                    onPayCycleClick = { navController.navigate("pay-cycle") },
+                    onReportsClick = { navController.navigate("reports") }
                 ) }
             }
         }

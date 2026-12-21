@@ -61,5 +61,25 @@ class PesaTrackWelcomePageTest {
         compose.runOnIdle { assertEquals(false, proceeded) }
     }
 
+    @Test fun optionalQuickSetupOnlyOpensExistingChoicesOrHome() {
+        var chosen = ""
+        compose.setContent {
+            PesaTrackTheme {
+                com.kedevjimmy.pesatrack.ui.screens.PhaseFourQuickSetup(
+                    salary = { chosen = "salary" }, payCycle = { chosen = "cycle" },
+                    budget = { chosen = "budget" }, done = { chosen = "home" }
+                )
+            }
+        }
+        compose.onNodeWithText(label(R.string.phase4_salary)).performClick()
+        compose.runOnIdle { assertEquals("salary", chosen) }
+        compose.onNodeWithText(label(R.string.phase4_pay_cycle)).performClick()
+        compose.runOnIdle { assertEquals("cycle", chosen) }
+        compose.onNodeWithText(label(R.string.phase4_budget)).performClick()
+        compose.runOnIdle { assertEquals("budget", chosen) }
+        compose.onNodeWithText(label(R.string.phase4_go_home)).performClick()
+        compose.runOnIdle { assertEquals("home", chosen) }
+    }
+
     private fun label(id: Int) = ApplicationProvider.getApplicationContext<Context>().getString(id)
 }
