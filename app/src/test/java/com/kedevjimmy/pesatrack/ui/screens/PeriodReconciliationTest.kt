@@ -3,17 +3,11 @@ package com.kedevjimmy.pesatrack.ui.screens
 import android.app.Application
 import android.content.ContentValues
 import com.kedevjimmy.pesatrack.data.local.AccountStore
-import com.kedevjimmy.pesatrack.data.local.DebtStore
 import com.kedevjimmy.pesatrack.data.local.PaydaySalaryAnchor
 import com.kedevjimmy.pesatrack.data.local.PaydaySnapshotStore
 import com.kedevjimmy.pesatrack.data.local.PaydaySpendability
 import com.kedevjimmy.pesatrack.data.local.PesaTrackDatabase
 import com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore
-import com.kedevjimmy.pesatrack.domain.interpretation.AccountOwnershipHint
-import com.kedevjimmy.pesatrack.domain.interpretation.DebtDrawdownEventFact
-import com.kedevjimmy.pesatrack.domain.interpretation.FinancialAccountNature
-import com.kedevjimmy.pesatrack.domain.interpretation.FinancialAccountReference
-import com.kedevjimmy.pesatrack.domain.interpretation.InterpretationConfidence
 import com.kedevjimmy.pesatrack.domain.model.AccountType
 import java.time.Instant
 import java.util.TimeZone
@@ -140,18 +134,25 @@ class PeriodReconciliationTest {
         val savings = accounts.save("Synthetic protected savings", AccountType.SAVINGS, "sample-savings")
         accounts.updateDetails(wallet.id, null, 30_000L, at - 300)
         accounts.updateDetails(savings.id, null, 80_000L, at - 300)
-        val fuliza = FinancialAccountReference(
-            entityKey = "fuliza", displayName = "Synthetic Fuliza", providerKey = "fuliza",
-            accountTypeHint = AccountType.OTHER, ownershipHint = AccountOwnershipHint.USER_OWNED,
-            nature = FinancialAccountNature.LIABILITY
-        )
-        DebtStore.get(context).recordDrawdown(
-            DebtDrawdownEventFact(amountMinor = 12_000L, liability = fuliza, feeMinor = 0L,
-                outstandingAfterMinor = 12_000L, availableCreditAfterMinor = null,
-                confidence = InterpretationConfidence.HIGH),
-            transactionCode = null, messageFingerprint = "synthetic-payday-fuliza",
-            sourcePackage = null, sourceKind = "TEST", occurredAtEpochMs = at - 100
-        )
+        // Exercise the payday read model against persisted evidence in this exact test DB.
+        // Ingestion and provider matching have their own tests and are not part of this fixture.
+        val db = PesaTrackDatabase.get(context).writableDatabase
+        val fulizaAccountId = db.rawQuery(
+            "SELECT id FROM debt_accounts WHERE provider_key = ?", arrayOf("SAFARICOM_FULIZA")
+        ).use { cursor ->
+            check(cursor.moveToFirst()) { "Expected the seeded Fuliza liability account" }
+            cursor.getString(0)
+        }
+        db.insertOrThrow("debt_events", null, ContentValues().apply {
+            put("event_key", "synthetic-payday-fuliza")
+            put("debt_account_id", fulizaAccountId)
+            put("event_type", "DRAWDOWN")
+            put("amount_minor", 12_000L)
+            put("outstanding_after_minor", 12_000L)
+            put("source_kind", "TEST")
+            put("occurred_at_epoch_ms", at - 100)
+            put("created_at_epoch_ms", at - 100)
+        })
         val salary = insertMovement(context, "salary", at, 150_000L, 0L, "INCOME", wallet.id)
         val store = PaydaySnapshotStore.get(context)
         store.rebuildForSalaryAnchors(listOf(PaydaySalaryAnchor(salary, at, 150_000L, wallet.id)))
