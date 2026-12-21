@@ -1,5 +1,10 @@
 # PesaTrack Current State
 
+_21 December 2026: bank-to-M-PESA SMS evidence baseline (#856)_
+
+Added a source-backed evidence matrix and regression tests for archived Equity/KCB cases. Equity remains a payment with its explicit beneficiary phone and distinct refs; the KCB public anchor is only an unconfirmed candidate. No app behavior, ledger, permissions or provider mappings changed.
+
+
 _21 December 2026: SMS-free first-run setup (#852)_
 
 The profile screen can now continue without SMS. It saves the same local profile and PIN, stores no SMS consent, makes no Android SMS permission request, and opens manual account selection without starting import. The existing opt-in scan and explicit ownership confirmation stay unchanged. Import history remains available later. Physical phone acceptance pending.
