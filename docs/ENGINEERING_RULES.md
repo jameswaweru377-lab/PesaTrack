@@ -20,9 +20,6 @@ approval in a PR that does nothing else.
    how money is counted, classified or labelled; what is shown as a total; stored data, migrations or
    history; permissions, network, telemetry; the lock, backup or signing; the approved visual design;
    or anything that deletes user data. Record the decision and date in the PR body.
-4. **Acceptance debt limit.** If **3 or more** merged user-visible PRs are still awaiting phone
-   acceptance, do not start a new feature. Ask the owner for a phone check first. Fixes for
-   problems found in that check are allowed.
 
 ## 2. Money
 
