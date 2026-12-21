@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_21 December 2026: first-run welcome reference correction (#817)_
+
+The Get started screen replaces the lime rings with a labeled example Safe to spend card and decorative salary, rent and SMS chips. The welcome remains dark in both themes, uses localized copy, and keeps the same entry to local profile setup. Example amounts are illustration only; the screen does not read the ledger or add permissions. Phone acceptance pending.
+
 _21 December 2026: Home cards at full width (#845)_
 
 This week now sits above Coming up to give both cards the full phone width. Figures, hidden-balance behavior and original shortcuts stay unchanged. Phone acceptance pending.

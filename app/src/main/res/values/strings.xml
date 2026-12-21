@@ -392,4 +392,12 @@
     <string name="review_repay_zero">Enter an amount above zero.</string>
     <string name="review_repay_more_than_payment">That is more than this payment.</string>
     <string name="review_repay_more_than_owed">That is more than %1$s owes.</string>
+    <string name="welcome_safe_spend_title">Know what\'s safe to spend.</string>
+    <string name="welcome_safe_spend_description">Your M-Pesa and bank SMS, turned into one number you can trust.</string>
+    <string name="welcome_safe_spend_get_started">Get started</string>
+    <string name="welcome_example_safe_to_spend">Safe to spend</string>
+    <string name="welcome_example_label">Example</string>
+    <string name="welcome_example_salary">Salary</string>
+    <string name="welcome_example_rent">Rent</string>
+    <string name="welcome_example_from_sms">From SMS</string>
 </resources>
