@@ -189,7 +189,7 @@ internal fun HomeQuickActions(
     }
 }
 
-/** This-week bars beside the next two things due, as in the approved v2 Home. */
+/** This-week bars above the next two things due so each card can use the full width. */
 @Composable
 internal fun HomeWeekAndUpcoming(
     weekValues: List<Long>, weekDayStarts: List<Long>, hidden: Boolean, format: (Long) -> String,
@@ -202,8 +202,8 @@ internal fun HomeWeekAndUpcoming(
         val day = SimpleDateFormat("EEEEE", locale)
         weekDayStarts.dropLast(1).map { day.format(Date(it)) }
     }
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (showWeek) Surface(Modifier.weight(1f).fillMaxHeight(), shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (showWeek) Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
             color = p.cream, border = BorderStroke(1.dp, p.outline)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.home_week_title), color = p.muted,
@@ -215,7 +215,7 @@ internal fun HomeWeekAndUpcoming(
                     hidden)
             }
         }
-        Surface(Modifier.weight(1f).fillMaxHeight().clickable(role = Role.Button, onClick = onPlan),
+        Surface(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onPlan),
             shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = p.cream, border = BorderStroke(1.dp, p.outline)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(R.string.home_upcoming_title), color = p.muted,

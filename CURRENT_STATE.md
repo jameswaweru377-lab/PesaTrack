@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_21 December 2026: Home cards at full width (#845)_
+
+This week now sits above Coming up to give both cards the full phone width. Figures, hidden-balance behavior and original shortcuts stay unchanged. Phone acceptance pending.
+
 _19 December 2026 · Review: Paying me back #841_
 
 Review's money-in question now has "Paying me back". You pick someone who owes you money (the sender's number comes first) and the amount, which can't be more than the payment or what they owe. If part of the payment is left over, Review asks what the rest is: Income, where only the rest counts as income, or Loan to me, where none of it does. The payment stays money in and carries the repayment link, so the repaid share is never income. The category and the link save together in one database transaction, so a refused link leaves the payment waiting for review. Owner decisions, 19 December 2026. Phone verification pending.
