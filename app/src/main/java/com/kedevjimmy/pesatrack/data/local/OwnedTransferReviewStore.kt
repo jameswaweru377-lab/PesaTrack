@@ -117,7 +117,7 @@ class OwnedTransferReviewStore(context: Context) {
         val keptSeparate = db.rawQuery("SELECT first_transaction_id,second_transaction_id FROM duplicate_resolutions WHERE decision='KEEP_BOTH'", null).use { cursor ->
             buildSet { while (cursor.moveToNext()) {
                 val first = cursor.getLong(0); val second = cursor.getLong(1)
-                add(minOf(first, second) to maxOf(first, second))
+                add("${minOf(first, second)}:${maxOf(first, second)}")
             } }
         }
         val references = mutableMapOf<Long, MutableSet<String>>()
@@ -142,6 +142,7 @@ class OwnedTransferReviewStore(context: Context) {
                    (t.transaction_code IS NOT NULL AND r.reversal_of_code=t.transaction_code))) AS b2_related
             FROM transactions t JOIN money_accounts a ON a.id=t.account_id
             WHERE t.direction IN ('EXPENSE','INCOME')
+              AND t.id NOT IN (SELECT destination_transaction_id FROM owned_transfer_review_decisions WHERE decision='CONFIRMED')
             ORDER BY t.occurred_at_epoch_ms DESC,t.id DESC LIMIT 5001
         """.trimIndent(), null).use { cursor -> buildList {
             while (cursor.moveToNext()) {
@@ -174,22 +175,37 @@ class OwnedTransferReviewStore(context: Context) {
         } }
         // Fail closed rather than infer uniqueness from a truncated ledger.
         if (rows.size > 5000) return emptyList()
-        val walletPhone = db.rawQuery("SELECT identifier FROM money_accounts WHERE id=? AND enabled=1", arrayOf(AccountStore.DEFAULT_MPESA_ID))
-            .use { cursor -> if (cursor.moveToFirst() && !cursor.isNull(0)) cursor.getString(0) else null }
+        val accounts = db.rawQuery("SELECT id,name,CASE WHEN type='MOBILE_WALLET' THEN identifier END AS phone FROM money_accounts WHERE enabled=1", null)
+            .use { cursor -> buildList {
+                while (cursor.moveToNext()) add(OwnAccount(cursor.string("id").orEmpty(), cursor.string("name").orEmpty(), cursor.string("phone")))
+            } }.filter { it.id in consent }
         val decisions = db.rawQuery("SELECT * FROM owned_transfer_review_decisions", null).use { cursor -> buildMap {
             while (cursor.moveToNext()) put(cursor.string("pair_key").orEmpty(), listOf(
                 cursor.string("decision"), cursor.string("source_snapshot_hash"), cursor.string("destination_snapshot_hash"),
                 cursor.string("source_ownership_revision"), cursor.string("destination_ownership_revision")))
         } }
-        return OwnedTransferReviewPolicy.candidates(rows, consent, preferences.getString("profile_name", null), walletPhone)
+        val refused = keptSeparate + decisions.filterValues { it[0] == "REJECTED" }.keys
+        return OwnedTransferReviewPolicy.candidates(rows, consent, preferences.getString("profile_name", null), accounts, answers(db), refused)
             .filter { candidate ->
-                if ((minOf(candidate.source.id, candidate.destination.id) to maxOf(candidate.source.id, candidate.destination.id)) in keptSeparate) return@filter false
                 val saved = decisions[candidate.pairKey]
                 saved == null || (saved[0] == "DEFERRED" && (saved[1] != candidate.source.snapshotHash ||
                     saved[2] != candidate.destination.snapshotHash || saved[3] != candidate.sourceOwnershipRevision.toString() ||
                     saved[4] != candidate.destinationOwnershipRevision.toString()))
             }
     }
+    /** What the person already answered, in the words of the messages themselves. Undoing a match unlearns it. */
+    private fun answers(db: SQLiteDatabase): List<TransferAnswer> = db.rawQuery("""
+        SELECT d.decision,s.account_id AS source_account,s.counterparty AS source_label,
+               t.account_id AS destination_account,t.counterparty AS destination_label
+        FROM owned_transfer_review_decisions d
+        JOIN transactions s ON s.id=d.source_transaction_id
+        JOIN transactions t ON t.id=d.destination_transaction_id
+        WHERE d.decision IN ('CONFIRMED','REJECTED')
+    """.trimIndent(), null).use { cursor -> buildList {
+        while (cursor.moveToNext()) add(TransferAnswer(cursor.string("decision") == "CONFIRMED",
+            cursor.string("source_account").orEmpty(), cursor.string("source_label"),
+            cursor.string("destination_account").orEmpty(), cursor.string("destination_label")))
+    } }
     private fun Cursor.string(column: String): String? = getColumnIndexOrThrow(column).let { if (isNull(it)) null else getString(it) }
     private fun Cursor.long(column: String): Long = getLong(getColumnIndexOrThrow(column))
     private fun hash(raw: String): String = MessageDigest.getInstance("SHA-256").digest(raw.toByteArray(Charsets.UTF_8))

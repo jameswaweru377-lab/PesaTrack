@@ -6,10 +6,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.*
 import com.kedevjimmy.pesatrack.domain.evidence.*
-import com.kedevjimmy.pesatrack.domain.identity.SelfNameEvidenceLevel
 import com.kedevjimmy.pesatrack.domain.model.AccountType
 import com.kedevjimmy.pesatrack.domain.model.MoneyAccount
 import com.kedevjimmy.pesatrack.ui.components.PesaCard
@@ -77,8 +78,8 @@ internal fun OwnedTransferReviewSection() {
     }
     if (candidates.isEmpty() && error == null) return
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Possible bank to M-Pesa transfers", style = MaterialTheme.typography.titleMedium)
-        Text("Check both observations. Names and numbers are hints; they do not prove a transfer.", style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.own_transfer_title), style = MaterialTheme.typography.titleMedium)
+        Text(stringResource(R.string.own_transfer_intro), style = MaterialTheme.typography.bodySmall)
         error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         candidates.forEach { candidate ->
             OwnedTransferReviewCard(candidate, names[candidate.source.accountId].orEmpty(),
@@ -113,16 +114,22 @@ internal fun OwnedTransferReviewCard(
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("$sourceName → $destinationName", style = MaterialTheme.typography.titleMedium)
             Text(com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(candidate.source.amountMinor))
-            Text("Bank fee: ${com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(candidate.source.feeMinor)}", style = MaterialTheme.typography.bodySmall)
-            Text("Bank reference: ${candidate.source.primaryReference.orEmpty()}\nM-Pesa reference: ${candidate.destination.primaryReference.orEmpty()}", style = MaterialTheme.typography.bodySmall)
-            val date = SimpleDateFormat("dd MMM yyyy HH:mm", locale)
-            Text("Bank: ${date.format(Date(candidate.source.epochMs))}\nM-Pesa: ${date.format(Date(candidate.destination.epochMs))}", style = MaterialTheme.typography.bodySmall)
-            Text(when (candidate.nameEvidence) {
-                SelfNameEvidenceLevel.EXACT_THREE_NAMES -> "Three distinct names match your profile in order."
-                SelfNameEvidenceLevel.TWO_OF_THREE_REVIEW -> "Two names match your profile. Your confirmation is required."
-                SelfNameEvidenceLevel.NO_MATCH -> "The full phone number matches your confirmed M-Pesa account."
-            }, style = MaterialTheme.typography.bodySmall)
-            Text("Both accounts have your ownership confirmation. The amounts and transaction reference correlate. Confirm only if these are the two sides of your transfer.", style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.own_transfer_fee, com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(candidate.source.feeMinor)), style = MaterialTheme.typography.bodySmall)
+            val date = remember(locale) { SimpleDateFormat("dd MMM yyyy HH:mm", locale).apply { timeZone = java.util.TimeZone.getTimeZone("Africa/Nairobi") } }
+            fun said(side: TransferReviewObservation) = listOfNotNull(date.format(Date(side.epochMs)), side.name, side.primaryReference).joinToString("\n")
+            Text(stringResource(R.string.own_transfer_sent, said(candidate.source)), style = MaterialTheme.typography.bodySmall)
+            Text(stringResource(R.string.own_transfer_arrived, said(candidate.destination)), style = MaterialTheme.typography.bodySmall)
+            candidate.clues.sorted().forEach { clue ->
+                Text(stringResource(when (clue) {
+                    TransferClue.SHARED_CODE -> R.string.own_transfer_clue_code
+                    TransferClue.SHARED_REFERENCE -> R.string.own_transfer_clue_reference
+                    TransferClue.OWN_NAME -> R.string.own_transfer_clue_name
+                    TransferClue.OWN_PHONE -> R.string.own_transfer_clue_phone
+                    TransferClue.ACCOUNT_NAMED -> R.string.own_transfer_clue_account
+                    TransferClue.LEARNED -> R.string.own_transfer_clue_learned
+                }), style = MaterialTheme.typography.bodySmall)
+            }
+            Text(stringResource(R.string.own_transfer_confirm_note), style = MaterialTheme.typography.bodySmall)
             // Stacked controls remain legible with large fonts.
             Button(onClick = { onDecision(TransferPairDecision.CONFIRMED) }, enabled = !busy,
                 modifier = Modifier.fillMaxWidth()) { Text(if (busy) "Saving…" else "Confirm transfer") }
@@ -146,7 +153,7 @@ internal fun TransferOwnershipConsentAction() {
         if (open) {
             try {
                 withContext(Dispatchers.IO) {
-                    AccountStore.get(context).listAccounts().filter { it.type == AccountType.BANK || it.id == AccountStore.DEFAULT_MPESA_ID } to
+                    AccountStore.get(context).listAccounts().filter { it.type in setOf(AccountType.BANK, AccountType.MOBILE_WALLET, AccountType.SAVINGS) } to
                         AccountOwnershipConsentStore(context).confirmedRevisions()
                 }.let { accounts = it.first; confirmed = it.second }
             } catch (cancelled: CancellationException) { throw cancelled }

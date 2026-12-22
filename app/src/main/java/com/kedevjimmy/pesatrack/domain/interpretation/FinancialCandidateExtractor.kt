@@ -217,14 +217,14 @@ object FinancialCandidateExtractor {
         )
     )
     private val transferToRegex = Regex(
-        """(?:Ksh|KES)\s*([0-9,]+(?:\.\d{1,2})?)\s+(?:has\s+been\s+)?(?:transferred|deposited|moved)\s+to\s+(.+?)\s+account\b""",
+        """(?:Ksh|KES)\s*([0-9,]+(?:\.\d{1,2})?)\s+(?:has\s+been\s+)?(?:transferred|deposited|moved)\s+(?:from\s+your\s+(?:[A-Za-z]+\s+)?(?:a/?c|acct|account)(?:\s+[0-9*xX]+)?\s+)?to\s+(.+?)\s+account\b""",
         setOf(
             RegexOption.IGNORE_CASE,
             RegexOption.DOT_MATCHES_ALL
         )
     )
     private val transferToNamedDestinationRegex = Regex(
-        """(?:Ksh|KES)\s*([0-9,]+(?:\.\d{1,2})?)\s+(?:has\s+been\s+)?(?:transferred|moved)\s+to\s+(.+?)(?=\s+on\s+\d{1,2}[/-]|\.\s*(?:New\s+|Your\s+)?[A-Za-z]|$)""",
+        """(?:Ksh|KES)\s*([0-9,]+(?:\.\d{1,2})?)\s+(?:has\s+been\s+)?(?:transferred|moved)\s+(?:from\s+your\s+(?:[A-Za-z]+\s+)?(?:a/?c|acct|account)(?:\s+[0-9*xX]+)?\s+)?to\s+(.+?)(?=\s+on\s+\d{1,2}[/-]|\.\s*(?:New\s+|Your\s+)?[A-Za-z]|$)""",
         setOf(
             RegexOption.IGNORE_CASE,
             RegexOption.DOT_MATCHES_ALL
@@ -240,19 +240,23 @@ object FinancialCandidateExtractor {
         """^\s*(?:\(\s*([\p{L}'’-]+(?:\s+[\p{L}'’-]+){1,3})\s*\)|([\p{L}'’-]+(?:\s+[\p{L}'’-]+){1,3}))\s+(?:has\s+been\s+)?(?:successfully\s+processed|processed\s+successfully|completed)\b""",
         RegexOption.IGNORE_CASE
     )
+    private val leavesOwnAccountRegex = Regex(
+        """\b(?:transferred|moved)\s+from\s+your\s+(?:[A-Za-z]+\s+)?(?:a/?c|acct|account)(?:\s+[0-9*xX]+)?\s+to\s+(?!your\b)""",
+        RegexOption.IGNORE_CASE
+    )
     private val sentAmountRegex = Regex(
         """(?:Ksh|KES)\s*([0-9,]+(?:\.\d{1,2})?)\s+sent\s+to\b""",
         RegexOption.IGNORE_CASE
     )
     private val sentPartyRegex = Regex(
-        """sent\s+to\s+(.+?)(?=\s+(?:\+?254|0)\d{9}\b|\s+on\s+\d|\.\s*(?:New\s+)?M-PESA|$)""",
+        """sent\s+to\s+(?:(?:\+?254|0)\d{9}\s+(?!(?:on|from)\b)(?=[A-Za-z]))?(.+?)(?=\s+(?:\+?254|0)\d{9}\b|\s+on\s+\d|\s+from\s+your\b|\.\s*(?:New\s+)?M-PESA|$)""",
         setOf(
             RegexOption.IGNORE_CASE,
             RegexOption.DOT_MATCHES_ALL
         )
     )
     private val sentPhoneRegex = Regex(
-        """sent\s+to\s+.+?\s+((?:\+?254|0)\d{9})\b""",
+        """sent\s+to\s+(?:(?:(?!\baccount\b).)+?\s+)?((?:\+?254|0)\d{9})\b""",
         RegexOption.IGNORE_CASE
     )
     private val trailingMaskedPhoneRegex = Regex(
@@ -372,7 +376,7 @@ object FinancialCandidateExtractor {
     )
 
     private val receiptRegex = Regex(
-        """(?:you\s+have\s+)?received\s+(?:Ksh|KES)\s*([0-9,]+(?:\.\d{1,2})?)\s+from\s+(.+?)(?=\s+(?:\+?254|0)\d{9}\b|\s+on\s+\d|[.,;]\s*(?:transaction\s+ref(?:erence)?|m-?pesa\s+ref(?:erence)?|ref(?:erence)?)\b|\.\s*(?:New\s+)?M-PESA|$)""",
+        """(?:you\s+have\s+)?received\s+(?:Ksh|KES)\s*([0-9,]+(?:\.\d{1,2})?)\s+from\s+(.+?)(?=\s+(?:\+?254|0)\d{9}\b|\s+on\s+\d|\s+via\s|[.,;]\s*(?:transaction\s+ref(?:erence)?|m-?pesa\s+ref(?:erence)?|ref(?:erence)?)\b|\.\s*(?:New\s+)?M-PESA|$)""",
         setOf(
             RegexOption.IGNORE_CASE,
             RegexOption.DOT_MATCHES_ALL
@@ -400,6 +404,11 @@ object FinancialCandidateExtractor {
                 RegexOption.DOT_MATCHES_ALL
             )
         )
+    )
+    /** A named sender and a channel known to be electronic make it a receipt. An agent, a machine or an unknown channel is still cash. */
+    private val electronicDepositRegex = Regex(
+        """(?:Ksh|KES)\s*([0-9,]+(?:\.\d{1,2})?)\s+(?:has\s+been\s+)?deposited\s+(?:into|to)\s+your\s+(?:a/?c|acct|account)(?:\s+(?:ending\s+)?[0-9*xX]+)?\s+(?:by|from)\s+(.+?)\s+via\s+(?![^.;]*\b(?:cash|agents?|agency|branch|counter|atm|cdm|teller)\b)(?=[^.;]*\b(?:M-?\s?PESA|pesalink|airtel\s+money|mobile|app|online|internet|ussd|eft|rtgs|swift)\b)""",
+        RegexOption.IGNORE_CASE
     )
     private val receivedPhoneRegex = Regex(
         """received\s+(?:Ksh|KES)\s*[0-9,]+(?:\.\d{1,2})?\s+from\s+.+?\s+((?:\+?254|0)\d{9})\b""",
@@ -850,7 +859,8 @@ object FinancialCandidateExtractor {
             message.body
         if (
             nonPostedMovementAttemptRegex
-                .containsMatchIn(body)
+                .containsMatchIn(body) ||
+            electronicDepositRegex.containsMatchIn(body)
         ) {
             return null
         }
@@ -1219,6 +1229,8 @@ object FinancialCandidateExtractor {
             return null
         }
 
+        if (leavesOwnAccountRegex.containsMatchIn(body)) return null
+
         val explicitAccountMatch =
             transferFromRegex.find(body)
                 ?: receivedFromAccountRegex.find(body)
@@ -1250,7 +1262,8 @@ object FinancialCandidateExtractor {
     ): FinancialActionCandidate? {
         if (
             nonPostedMovementAttemptRegex
-                .containsMatchIn(body)
+                .containsMatchIn(body) ||
+            electronicDepositRegex.containsMatchIn(body)
         ) {
             return null
         }
@@ -1784,7 +1797,7 @@ object FinancialCandidateExtractor {
             return null
         }
 
-        val match = creditedFromRegexes
+        val match = (creditedFromRegexes + electronicDepositRegex)
             .asSequence()
             .mapNotNull { it.find(body) }
             .firstOrNull()

@@ -651,11 +651,12 @@ class FinancialMessageIngestionCoordinator private constructor(
                                     rebuildPayCycles,
                                 accountIdOverride =
                                     effectiveAccountId,
-                                // A receipt outside M-Pesa has no direction of its own.
+                                // Without this, only M-Pesa receipts were saved as money in.
                                 directionOverride =
-                                    MoneyDirection.INCOME.takeIf {
-                                        taughtRuleIds != null && effectiveAccountId != null
-                                    },
+                                    effectiveAccountId
+                                        ?.let {
+                                            MoneyDirection.INCOME
+                                        },
                                 reviewStateOverride =
                                     effectiveAccountId
                                         ?.let {

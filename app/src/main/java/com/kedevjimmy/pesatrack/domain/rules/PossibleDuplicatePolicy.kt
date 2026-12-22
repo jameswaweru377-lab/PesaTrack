@@ -61,6 +61,35 @@ object PossibleDuplicatePolicy {
             isCandidate(currentFirst, currentSecond)
     }
 
+    /**
+     * One receipt can reach the phone twice in different words, as a message and as an app alert.
+     * [copy] looks like the same money as [counted], so it must not be added again before the person decides.
+     */
+    fun isSecondCopyOfReceipt(
+        copy: PossibleDuplicateObservation,
+        counted: PossibleDuplicateObservation
+    ): Boolean {
+        if (counted.direction != "INCOME" || counted.reviewState == "EXCLUDED" ||
+            copy.accountId.isNullOrBlank() || copy.accountId != counted.accountId ||
+            copy.amountMinor <= 0L || copy.amountMinor != counted.amountMinor ||
+            normalized(copy.transactionCode) != null && normalized(counted.transactionCode) != null ||
+            abs(copy.receivedAtEpochMs - counted.receivedAtEpochMs) > MAX_CANDIDATE_WINDOW_MS ||
+            !hasDistinctSources(copy, counted)) return false
+        val one = nameWords(copy)
+        val other = nameWords(counted)
+        return one.isEmpty() || other.isEmpty() || one.containsAll(other) || other.containsAll(one)
+    }
+
+    private fun nameWords(item: PossibleDuplicateObservation): Set<String> =
+        normalizedIdentity(item).orEmpty().split(' ').filter { it.length > 1 }.toSet()
+
+    private fun isHeldCopy(
+        held: PossibleDuplicateObservation,
+        counted: PossibleDuplicateObservation
+    ): Boolean =
+        held.direction == "NEUTRAL" && held.reviewState == "NEEDS_REVIEW" &&
+            counted.reviewState == "AUTO_CLASSIFIED" && isSecondCopyOfReceipt(held, counted)
+
     fun isCandidate(
         first: PossibleDuplicateObservation,
         second: PossibleDuplicateObservation
@@ -96,6 +125,8 @@ object PossibleDuplicatePolicy {
         ) {
             return false
         }
+        if (isHeldCopy(first, second) || isHeldCopy(second, first)) return true
+
         if (
             first.reviewState != "NEEDS_REVIEW" ||
             second.reviewState != "NEEDS_REVIEW"

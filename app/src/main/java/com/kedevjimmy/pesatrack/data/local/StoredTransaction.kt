@@ -1,5 +1,7 @@
 package com.kedevjimmy.pesatrack.data.local
 
+import com.kedevjimmy.pesatrack.domain.model.ReviewState
+
 data class StoredTransaction(
     val id: Long,
     val transactionCode: String?,
@@ -92,6 +94,10 @@ data class PossibleDuplicateGroup(
 ) {
     val amountMinor: Long
         get() = first.amountMinor
+
+    /** The copies kept out of totals until the person answers. A copy that already counts stays counted. */
+    val heldIds: Set<Long>
+        get() = listOf(first, second).filter { it.reviewState == ReviewState.NEEDS_REVIEW.name }.map { it.id }.toSet()
 }
 
 data class ActivityMonthBucket(
