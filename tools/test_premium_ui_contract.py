@@ -39,15 +39,15 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertIn("PremiumVisualTokens.coffee", profile)
         self.assertIn("PremiumVisualTokens.cream", profile)
 
-    def test_emerald_upgrade_and_active_screen_contract(self):
+    def test_wave_upgrade_and_active_screen_contract(self):
         themes = source(THEME / "AppColorThemes.kt")
-        self.assertIn("emerald_palette_applied", themes)
-        self.assertIn("mutableStateOf(AppColorTheme.EMERALD)", themes)
+        self.assertIn("wave_palette_applied", themes)
+        self.assertIn("mutableStateOf(AppColorTheme.WAVE)", themes)
         self.assertIn("0xFFF7F9FC", themes)
         self.assertIn("0xFF059669", themes)
         self.assertGreaterEqual(contrast_ratio("06140E", "059669"), 4.5)
         home = source(SCREENS / "HomeScreen.kt")
-        order = [home.index(f'item(key = "{key}")') for key in ("brown-money-hero", "brown-recent", "home-trusted-money-flow", "home-category-spending", "home-actions")]
+        order = [home.index(f'item(key = "{key}")') for key in ("brown-money-hero", "home-actions", "home-spending", "brown-recent", "home-trusted-money-flow", "home-category-spending")]
         self.assertEqual(order, sorted(order))
         shell = source(COMPONENTS / "AppScaffold.kt")
         modal = shell[shell.index("if (toolsOpen)"):]
@@ -336,7 +336,7 @@ class PremiumUiContractTest(unittest.TestCase):
         values = dict(re.findall(r"val (\w+) = Color\(0xFF([0-9A-F]{6})\)", palette))
         palettes = source(THEME / "AppColorThemes.kt")
         blocks = re.findall(r'([A-Z]+)\("[^"]+", "[^"]+", LightColorPalette\((.*?)\n    \)(?:, plainCanvas = true)?\)', palettes, re.S)
-        self.assertEqual({name for name, _ in blocks}, {"EMERALD", "LIME", "SAGE", "COFFEE", "ROSE", "OCEAN", "PLUM"})
+        self.assertEqual({name for name, _ in blocks}, {"WAVE", "EMERALD", "LIME", "SAGE", "COFFEE", "ROSE", "OCEAN", "PLUM"})
         for name, block in blocks:
             colors = re.findall(r"Color\(0xFF([0-9A-F]{6})\)", block)
             self.assertEqual(len(colors), 9)
@@ -358,13 +358,23 @@ class PremiumUiContractTest(unittest.TestCase):
         # v2: dark primary is lime, so text on it must be the near-black canvas.
         self.assertGreaterEqual(contrast_ratio(values["darkCanvas"], values["darkCoffee"]), 4.5)
 
-    def test_v2_font_is_bundled_and_emerald_is_the_default_palette(self):
+    def test_v2_font_is_bundled_and_wave_is_the_default_palette(self):
         fonts = ROOT / "app/src/main/res/font"
         for weight in ("regular", "medium", "semibold", "bold", "extrabold"):
             with self.subTest(weight=weight):
                 self.assertTrue((fonts / f"plus_jakarta_sans_{weight}.ttf").exists())
         self.assertIn("R.font.plus_jakarta_sans_regular", source(THEME / "Type.kt"))
-        self.assertIn("?: EMERALD", source(THEME / "AppColorThemes.kt"))
+        self.assertIn("?: WAVE", source(THEME / "AppColorThemes.kt"))
+
+    def test_wave_header_text_and_bars_stay_readable(self):
+        tokens = source(THEME / "PesaDesignTokens.kt")
+        values = dict(re.findall(r"val (wave\w+) = [\w.]*Color\(0xFF([0-9A-F]{6})\)", tokens))
+        for header in ("waveHeader", "waveHeaderDark", "waveTrack"):
+            for text in ("waveOnHeader", "waveOnHeaderMuted"):
+                with self.subTest(header=header, text=text):
+                    self.assertGreaterEqual(contrast_ratio(values[text], values[header]), 4.5)
+        for bar in ("waveHeaderBar", "waveHeaderBarNow"):
+            self.assertGreaterEqual(contrast_ratio(values[bar], values["waveHeader"]), 3)
 
     def test_dark_mode_is_detected_by_token_not_by_an_old_hex_value(self):
         home = source(SCREENS / "BrownHomeComponents.kt")
@@ -372,20 +382,19 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertNotIn("0xFFD5C8C0", home)
 
 
-    def test_v2_floating_navigation_keeps_every_destination_reachable(self):
+    def test_five_tabs_keep_every_destination_reachable(self):
         nav = source(SCREENS / "BrownHomeNavigation.kt")
         shell = source(COMPONENTS / "AppScaffold.kt")
         strings = source(ROOT / "app/src/main/res/values/strings.xml")
         bar = nav[nav.index("internal fun BrownHomeBottomBar("):nav.index("private fun BrownNavTab(")]
-        for tab in ("HOME", "ACTIVITY", "PLAN", "ACCOUNTS"):
+        for tab in ("HOME", "ACTIVITY", "PLAN", "ACCOUNTS", "MORE"):
             with self.subTest(tab=tab):
                 self.assertIn(f"BrownNavTab(MainTab.{tab}", bar)
-        # Profile is no longer a tab, so it must stay reachable from the headers.
-        self.assertNotIn("MainTab.MORE", bar)
-        self.assertIn("HomeGreetingHeader(name, unread, onProfile, onNotifications)", nav)
-        self.assertIn("ProfileAvatarButton(onProfileClick)", shell)
-        self.assertIn("onAdd = { toolsOpen = true }", shell)
-        for key in ("nav_home", "nav_activity", "nav_plan", "nav_accounts", "nav_add", "nav_profile"):
+        self.assertIn("onProfile = onProfileClick", shell)
+        # Add left the tab bar, so Home's first action must open the full sheet with its imports.
+        self.assertIn("LocalAppAddDestination provides { toolsOpen = true }", shell)
+        self.assertIn("onAdd = LocalAppAddDestination.current", source(SCREENS / "HomeScreen.kt"))
+        for key in ("nav_home", "nav_activity", "nav_plan", "nav_accounts", "nav_profile"):
             with self.subTest(key=key):
                 self.assertIn(f'name="{key}"', strings)
         self.assertIn("PesaDesignTokens.minimumTouchTarget", nav[nav.index("private fun BrownNavTab("):])
@@ -405,7 +414,7 @@ class PremiumUiContractTest(unittest.TestCase):
         insights = source(SCREENS / "ReportsInsightsScreen.kt")
         strings = source(ROOT / "app/src/main/res/values/strings.xml")
         self.assertNotIn("Color(0x", charts)
-        # Daily spending follows the canonical spending rule (kanga Home, 22 December 2026).
+        # Daily spending follows the canonical spending rule (Home strip, 22 December 2026).
         self.assertIn("readHomeDays(", home)
         self.assertIn("PeriodSpending.from(", source(SCREENS / "HomeDays.kt"))
         self.assertIn("SpendingRingCard(current.spending", insights)
@@ -443,10 +452,7 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertIn("CircleShape", keypad[keypad.index("private fun RowScope.LockDigitKey("):])
         self.assertIn('"Unlock with fingerprint"', keypad)
 
-    def test_v2_polish_moves_everyone_to_lime_and_removes_old_artwork(self):
-        themes = source(THEME / "AppColorThemes.kt")
-        self.assertIn("v2Migrated", themes)
-        self.assertIn("v2_palette_applied", themes)
+    def test_v2_polish_removes_old_artwork(self):
         switch = source(THEME / "PesaSwitch.kt")
         self.assertIn("uncheckedThumbColor", switch)
         for name in ("ReportCategoryDetail", "ProfileCoverHeader", "WellnessPage"):
@@ -486,9 +492,10 @@ class PremiumUiContractTest(unittest.TestCase):
         for key in ("brown-accounts", "brown-recent", "home-debts", "brown-monthly-snapshot", "money-wellness"):
             self.assertIn(key, screen)
         v2 = source(SCREENS / "HomeV2.kt")
-        cloth = source(SCREENS / "HomeCloth.kt")
-        self.assertIn("fun HomeCloth(", cloth)
-        self.assertNotIn("Color(0x", cloth)
+        wave = source(SCREENS / "HomeWave.kt")
+        self.assertIn("fun HomeMoneyHero(", wave)
+        self.assertIn("fun HomeSpending(", wave)
+        self.assertNotIn("Color(0x", wave)
         self.assertIn("fun HomeQuickActions(", v2)
         self.assertIn("fun HomeUpcoming(", v2)
 

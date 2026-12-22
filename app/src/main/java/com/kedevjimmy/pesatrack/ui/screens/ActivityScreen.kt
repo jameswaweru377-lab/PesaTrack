@@ -1,6 +1,9 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.R
+import com.kedevjimmy.pesatrack.ui.theme.WaveStatusBar
 import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
+import com.kedevjimmy.pesatrack.ui.theme.waveHeader
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -232,7 +235,6 @@ private fun emptyActivityLedgerSnapshot(): ActivityLedgerSnapshot =
 fun ActivityScreen(
     scaffoldPadding: PaddingValues,
     onTransactionClick: (Long) -> Unit = {},
-    onProfileClick: () -> Unit = {},
     onIdentityReviewClick: () -> Unit = {},
     onSalaryClick: () -> Unit = {},
     onPaycheckClick: () -> Unit = {},
@@ -663,9 +665,10 @@ fun ActivityScreen(
     // cold-start/month-switch snapshot is being read on Dispatchers.IO.
     // This stable shell displays no fabricated totals. Existing error retry
     // remains accessible when a real load failure occurs.
+    WaveStatusBar.LightIcons()
     if (loadedMonthEpochMs != selectedMonthEpochMs && !payCycleMode) {
         Column(
-            modifier = Modifier.padding(scaffoldPadding)
+            modifier = Modifier.waveHeader().padding(scaffoldPadding)
                 .fillMaxSize()
                 .sageAppBackground(phaseTwoCanvasColor())
                 .padding(horizontal = 12.dp, vertical = 6.dp)
@@ -867,6 +870,7 @@ fun ActivityScreen(
 
     Column(
         modifier = Modifier
+            .waveHeader()
             .padding(scaffoldPadding)
             .sageAppBackground(phaseTwoCanvasColor())
     ) {
@@ -875,10 +879,8 @@ fun ActivityScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = PaddingValues(
-                horizontal = 16.dp,
-                vertical = 6.dp
-            ),
+            contentPadding = PaddingValues(start = PesaDesignTokens.screenHorizontalPadding,
+                end = PesaDesignTokens.screenHorizontalPadding, bottom = 6.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             // Own-account review remains accessible but does not push the
@@ -912,7 +914,6 @@ fun ActivityScreen(
                     onQuery = { searchQuery = it },
                     onToggleFilters = { showExtraFilters = !showExtraFilters },
                     onHeaderHeightChanged = { stickyActivityHeaderHeightPx = it },
-                    onProfile = onProfileClick,
                     onShowAll = {
                         searchQuery = ""; showSearch = false; showExtraFilters = false
                         selectedFilter = "All"; selectedGlobalQueue = null
@@ -3160,6 +3161,8 @@ private fun EmptyActivityState(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (capturedCount == 0) SwahiliSaying(R.string.saying_records, R.string.saying_records_meaning,
+                Modifier.padding(top = 12.dp))
         }
     }
 }

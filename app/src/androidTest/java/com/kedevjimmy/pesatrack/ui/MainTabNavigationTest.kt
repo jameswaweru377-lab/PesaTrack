@@ -32,22 +32,21 @@ class MainTabNavigationTest {
             }
         }
 
-        val tabs = listOf(R.string.nav_home, R.string.nav_activity, R.string.nav_plan, R.string.nav_accounts)
+        val tabs = listOf(R.string.nav_home, R.string.nav_activity, R.string.nav_plan, R.string.nav_accounts, R.string.nav_profile)
         assertRoot(R.string.nav_home)
-        compose.onAllNodes(tabRole).assertCountEquals(tabs.size)
-        compose.onNode(tabRole and named(R.string.nav_profile)).assertDoesNotExist()
+        for (tab in tabs) compose.onAllNodes(tabRole and named(tab)).assertCountEquals(1)
 
-        for (destination in tabs.drop(1) + listOf(R.string.nav_home, R.string.nav_activity, R.string.nav_home)) {
+        for (destination in tabs.drop(1).dropLast(1) + listOf(R.string.nav_home, R.string.nav_activity, R.string.nav_home)) {
             compose.onNode(tabRole and named(destination) and hasClickAction()).performClick()
             assertRoot(destination)
         }
 
-        compose.onNodeWithContentDescription(label(R.string.nav_add)).performClick()
+        compose.onNode(hasText(label(R.string.home_action_add)) and hasClickAction()).performClick()
         compose.onNodeWithText(label(R.string.emerald_quick_log_title)).assertIsDisplayed()
     }
 
     @Test
-    fun headerProfileOpensLocalProfile() {
+    fun profileTabOpensLocalProfile() {
         compose.setContent {
             PesaTrackTheme {
                 PesaTrackApp(
@@ -59,7 +58,7 @@ class MainTabNavigationTest {
             }
         }
         assertSelected(R.string.nav_home)
-        compose.onNode(hasContentDescription(label(R.string.nav_profile)) and hasClickAction()).performClick()
+        compose.onNode(tabRole and named(R.string.nav_profile)).performClick()
         compose.onNodeWithContentDescription("Change profile photo", useUnmergedTree = true).assertExists()
     }
 

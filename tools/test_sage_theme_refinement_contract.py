@@ -56,9 +56,10 @@ class SageThemeRefinementContract(unittest.TestCase):
 
     def test_fixed_headers_use_shared_opaque_treatment(self):
         scaffold = (UI / "components/AppScaffold.kt").read_text()
-        self.assertEqual(scaffold.count(".sageHeaderBackground("), 2)
+        self.assertEqual(scaffold.count(".sageHeaderBackground("), 1)
+        self.assertEqual(scaffold.count(".waveHeader("), 1)
         activity = (UI / "screens/BrownActivityPresentation.kt").read_text()
-        self.assertIn(".sageHeaderBackground(p.canvas)", activity)
+        self.assertIn(".waveHeader()", activity)
         self.assertIn("drawRect(canvas)", (UI / "theme/SageAppBackground.kt").read_text())
 
 

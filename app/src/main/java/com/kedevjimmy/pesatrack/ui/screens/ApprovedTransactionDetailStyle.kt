@@ -18,7 +18,7 @@ import androidx.annotation.DrawableRes
 /** The owner-approved palette is maintained centrally with the theme tokens. */
 @Composable
 internal fun approvedDetailColors(): ApprovedDetailColors {
-    if (AppColorThemes.selected == AppColorTheme.EMERALD) {
+    if (AppColorThemes.selected in setOf(AppColorTheme.WAVE, AppColorTheme.EMERALD)) {
         val c = MaterialTheme.colorScheme
         return ApprovedDetailColors(c.background, c.secondaryContainer, c.tertiaryContainer, c.surface,
             c.onSurface, c.onSurfaceVariant, c.primary, c.onPrimary, c.secondaryContainer,
@@ -37,7 +37,7 @@ internal fun isGroceryHeroCategory(id: String, label: String): Boolean {
 
 internal fun Modifier.approvedDetailBackground(p: ApprovedDetailColors): Modifier = drawBehind {
     drawRect(p.canvas)
-    if (AppColorThemes.selected == AppColorTheme.EMERALD) return@drawBehind
+    if (AppColorThemes.selected in setOf(AppColorTheme.WAVE, AppColorTheme.EMERALD)) return@drawBehind
     val radius = ApprovedDetailDimensions.backgroundRadius.toPx()
     drawRect(Brush.radialGradient(listOf(p.sage, p.sage.copy(alpha = 0f)),
         center = Offset(0f, 0f), radius = radius))

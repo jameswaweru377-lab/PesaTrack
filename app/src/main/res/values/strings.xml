@@ -289,7 +289,6 @@
     <string name="nav_activity">Activity</string>
     <string name="nav_plan">Plan</string>
     <string name="nav_accounts">Accounts</string>
-    <string name="nav_add">Add a payment or import</string>
     <string name="nav_profile">Profile</string>
     <!-- v2 balance hero -->
     <string name="hero_show_balances">Show balances</string>
@@ -309,7 +308,8 @@
     <string name="home_safe_title">Money left</string>
     <string name="home_safe_days">%1$d days to payday</string>
     <string name="home_safe_one_day">1 day to payday</string>
-    <string name="home_cloth_per_day">%1$s a day. %2$s.</string>
+    <string name="home_per_day">%1$s a day. %2$s.</string>
+    <string name="home_week_spent">Spent in the last 7 days</string>
     <string name="home_day_today_spent">Today, you spent</string>
     <string name="home_day_spent">%1$s, you spent</string>
     <string name="home_day_fees">%1$s of it was fees.</string>
@@ -319,10 +319,14 @@
     <string name="home_day_none">No payments recorded on this day.</string>
     <string name="home_day_uncounted">Money in, transfers, loans and refunds are listed but not added to what you spent.</string>
     <string name="home_days_unavailable">Daily spending is unavailable right now.</string>
-    <string name="home_saying_calm" translatable="false">Haba na haba hujaza kibaba</string>
-    <string name="home_saying_calm_meaning">Little by little fills the measure</string>
-    <string name="home_saying_short" translatable="false">Haraka haraka haina baraka</string>
-    <string name="home_saying_short_meaning">Hurry, hurry has no blessing</string>
+    <string name="saying_little" translatable="false">Haba na haba hujaza kibaba</string>
+    <string name="saying_little_meaning">Little by little fills the measure</string>
+    <string name="saying_patience" translatable="false">Subira huvuta heri</string>
+    <string name="saying_patience_meaning">Patience brings good things</string>
+    <string name="saying_hurry" translatable="false">Haraka haraka haina baraka</string>
+    <string name="saying_hurry_meaning">Hurry, hurry has no blessing</string>
+    <string name="saying_records" translatable="false">Mali bila daftari hupotea bila habari</string>
+    <string name="saying_records_meaning">Wealth without a record is lost without a trace</string>
     <string name="home_recent_empty">No recorded activity this month</string>
     <string name="home_safe_bills">Bills before payday</string>
     <string name="money_left_bills_month">Unpaid bills this month</string>
@@ -353,14 +357,14 @@
     <string name="activity_v2_year">Year</string>
     <string name="activity_v2_pay_cycle">Pay cycle</string>
     <string name="activity_v2_choose_period">Choose Activity month: %1$s</string>
-    <string name="activity_v2_cycle_total">Pay cycle spending + fees</string>
-    <string name="activity_v2_spent">Spending + fees</string>
+    <string name="activity_v2_cycle_total">Spent this pay cycle, with fees</string>
+    <string name="activity_v2_spent">Spent, with fees</string>
+    <string name="activity_fees_part">%1$s in fees</string>
     <string name="activity_v2_load_error">Activity could not load. Your saved data is unchanged.</string>
     <string name="activity_v2_loading">Loading recorded activity…</string>
     <string name="activity_v2_retry">Try again</string>
     <string name="activity_v2_unavailable">Unavailable</string>
     <string name="activity_v2_income">Money in</string>
-    <string name="activity_v2_to_review">To review</string>
     <string name="activity_v2_no_comparison">Prior period comparison unavailable</string>
     <string name="activity_v2_prior">Full prior period · %1$s</string>
     <string name="activity_v2_excluded">Investment purchases excluded · %1$s</string>
@@ -446,8 +450,6 @@
     <string name="phase2_income">Earned income</string>
     <string name="phase2_outflow">Recorded outflow</string>
     <string name="phase2_amounts_hidden">Amounts are hidden.</string>
-    <string name="phase2_week_chart">Week of %1$s</string>
-    <string name="phase2_week_chart_description">Daily earned income compared with recorded outflow for the selected week</string>
     <string name="phase2_top_payees">Top merchants and billers</string>
     <string name="phase2_top_payees_note">Trusted purchases and bill payments, before refunds and excluding fees.</string>
     <string name="phase2_month_categories">Spending by category</string>
@@ -536,9 +538,6 @@
     <string name="emerald_quick_log_help">Record actual money in or out. A withdrawal is a transfer, not another expense.</string>
     <string name="emerald_quick_log_close">Close Quick Log</string>
     <string name="emerald_welcome_local">Private local setup — no online sign-in required.</string>
-    <string name="emerald_activity_weekly">Weekly cash flow · %1$s</string>
-    <string name="emerald_activity_monthly">Monthly cash flow · %1$s</string>
-    <string name="emerald_activity_chart_description">Earned income compared with recorded outflow in the selected period.</string>
     <string name="emerald_category_more">More categories</string>
     <string name="emerald_category_less">Fewer categories</string>
     <string name="emerald_chart_axis_max">KES %1$s</string>

@@ -269,14 +269,11 @@ internal fun BrownHomeRecent(
             val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
             val amount = if (hidden) stringResource(R.string.phase2_amounts_hidden)
                 else (if (income) "+" else if (expense) "−" else "") + money(row.amountMinor)
-            val amountColor = homeReadableMovementColor(runCatching { MoneyDirection.valueOf(row.direction) }
+            val amountColor = if (expense) p.ink else homeReadableMovementColor(runCatching { MoneyDirection.valueOf(row.direction) }
                 .getOrDefault(MoneyDirection.NEUTRAL), p.canvas == PremiumVisualTokens.darkCanvas)
             Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable(onClick = { onOpen(row.id) }),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Box(Modifier.size(PesaDesignTokens.iconBubble).clip(RoundedCornerShape(PesaDesignTokens.iconRadius))
-                    .background(visual.container), contentAlignment = Alignment.Center) {
-                    Icon(visual.icon, null, Modifier.size(21.dp), tint = PremiumVisualTokens.darkCanvas)
-                }
+                CategoryMark(visual)
                 Column(Modifier.weight(1f)) {
                     Text(title, color = p.ink, style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold, maxLines = if (large) 3 else 1, overflow = TextOverflow.Ellipsis)

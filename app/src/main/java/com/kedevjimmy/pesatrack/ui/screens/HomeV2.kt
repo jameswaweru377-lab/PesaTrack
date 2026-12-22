@@ -41,78 +41,34 @@ import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 
-/** Greeting row from the approved v2 Home: initial avatar, date, "Habari, name", bell. */
+/** "Habari, name" with the amount switch and the bell, on the navy header. */
 @Composable
-internal fun HomeGreetingHeader(
-    name: String, unread: Int, onProfile: () -> Unit, onNotifications: () -> Unit
-) {
+internal fun HomeGreetingHeader(name: String, unread: Int, onNotifications: () -> Unit) {
     val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
-    if (large) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
-                com.kedevjimmy.pesatrack.ui.components.PesaLogoMark(size = PesaDesignTokens.regularWordmarkLogoSize)
-                HomeGreetingBrand(name, Modifier.weight(1f))
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                HomeGreetingActions(name, unread, onProfile, onNotifications)
-            }
-        }
-    } else Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        com.kedevjimmy.pesatrack.ui.components.PesaLogoMark(size = PesaDesignTokens.regularWordmarkLogoSize)
-        HomeGreetingBrand(name, Modifier.weight(1f))
-        HomeGreetingActions(name, unread, onProfile, onNotifications)
-    }
-}
-
-@Composable
-private fun HomeGreetingBrand(name: String, modifier: Modifier) {
-    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
-    Column(modifier) {
-        Text(stringResource(R.string.app_name), color = MaterialTheme.colorScheme.secondary,
-            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-        Text(if (name.isBlank()) stringResource(R.string.home_greeting_plain) else stringResource(R.string.home_greeting, name.trim()),
-            color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.ExtraBold, maxLines = if (large) 3 else 1, overflow = TextOverflow.Ellipsis)
-    }
-}
-
-@Composable
-private fun HomeGreetingActions(name: String, unread: Int, onProfile: () -> Unit, onNotifications: () -> Unit) {
-    val p = homeColors()
-    val profile = stringResource(R.string.nav_profile)
+    val ink = PesaDesignTokens.waveOnHeader
     val mask = balanceMaskState()
-    IconButton(onClick = { mask.value = !mask.value }, modifier = Modifier.size(PesaDesignTokens.minimumTouchTarget)) {
-        Icon(if (mask.value) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-            stringResource(if (mask.value) R.string.hero_show_balances else R.string.hero_hide_balances))
-    }
-    Box(Modifier.size(PesaDesignTokens.minimumTouchTarget).clip(CircleShape)
-        .clickable(onClickLabel = profile, role = Role.Button, onClick = onProfile)
-        .semantics { contentDescription = profile },
-        contentAlignment = Alignment.Center) {
-        Box(Modifier.size(44.dp).clip(CircleShape).background(PremiumVisualTokens.leaf),
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(if (name.isBlank()) stringResource(R.string.home_greeting_plain) else stringResource(R.string.home_greeting, name.trim()),
+            Modifier.weight(1f), color = ink, style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold, maxLines = if (large) 3 else 1, overflow = TextOverflow.Ellipsis)
+        IconButton(onClick = { mask.value = !mask.value }, modifier = Modifier.size(PesaDesignTokens.minimumTouchTarget)) {
+            Icon(if (mask.value) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                stringResource(if (mask.value) R.string.hero_show_balances else R.string.hero_hide_balances), tint = ink)
+        }
+        val bell = if (unread > 0) "Notifications, $unread unread" else "Notifications"
+        Box(Modifier.size(PesaDesignTokens.minimumTouchTarget).clip(CircleShape)
+            .clickable(onClickLabel = bell, role = Role.Button, onClick = onNotifications),
             contentAlignment = Alignment.Center) {
-            Text(name.trim().take(1).uppercase().ifEmpty { "P" },
-                color = PremiumVisualTokens.darkCanvas, fontWeight = FontWeight.ExtraBold,
-                style = MaterialTheme.typography.titleMedium)
-        }
-    }
-    val bell = if (unread > 0) "Notifications, $unread unread" else "Notifications"
-    Surface(Modifier.size(PesaDesignTokens.minimumTouchTarget)
-        .clickable(onClickLabel = bell, role = Role.Button, onClick = onNotifications),
-        shape = CircleShape, color = p.cream, border = BorderStroke(1.dp, p.outline)) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.NotificationsNone, bell, Modifier.size(24.dp), tint = p.ink)
+            Icon(Icons.Rounded.NotificationsNone, bell, Modifier.size(24.dp), tint = ink)
             if (unread > 0) Box(Modifier.align(Alignment.TopEnd).padding(top = 9.dp, end = 11.dp)
-                .size(9.dp).background(PremiumVisualTokens.leaf, CircleShape))
+                .size(9.dp).background(PesaDesignTokens.waveHeaderBarNow, CircleShape))
         }
     }
-
 }
 
 private data class HomeAction(val label: String, val icon: ImageVector, val badge: Int, val onClick: () -> Unit)
 
-/** Four 64dp action tiles; Review carries the count of items waiting. */
+/** Four round actions; Review carries the count of items waiting. */
 @Composable
 internal fun HomeQuickActions(
     pendingReview: Int?, onAdd: () -> Unit, onReview: () -> Unit,
@@ -149,18 +105,17 @@ internal fun HomeQuickActions(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box {
-                    Surface(Modifier.size(64.dp), shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = p.cream,
-                        border = BorderStroke(1.dp, p.outline)) {
+                    Surface(Modifier.size(PesaDesignTokens.homeActionSize), shape = CircleShape, color = p.cream) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(a.icon, null, Modifier.size(26.dp), tint = p.ink)
+                            Icon(a.icon, null, Modifier.size(24.dp), tint = p.coffee)
                         }
                     }
                     if (a.badge > 0) Box(Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp)
                         .defaultMinSize(minWidth = 20.dp, minHeight = 20.dp)
-                        .background(PremiumVisualTokens.leaf, CircleShape),
+                        .background(p.coffee, CircleShape),
                         contentAlignment = Alignment.Center) {
                         Text(if (a.badge > 9) "9+" else a.badge.toString(),
-                            color = PremiumVisualTokens.darkCanvas, fontSize = 11.sp,
+                            color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.sp,
                             fontWeight = FontWeight.ExtraBold)
                     }
                 }
@@ -225,15 +180,16 @@ internal fun HomeMonthLedgerTiles(income: String?, outflow: String?, hidden: Boo
 @Composable
 private fun EmeraldHomeFlowTile(modifier: Modifier, label: Int, amount: String?, hidden: Boolean, incoming: Boolean) {
     val scheme = MaterialTheme.colorScheme
-    val tint = if (incoming) scheme.secondary else scheme.error
+    val dark = scheme.background == PremiumVisualTokens.darkCanvas
+    val tint = if (!incoming) scheme.onSurface else if (dark) PremiumVisualTokens.darkMoneyIn else PremiumVisualTokens.moneyIn
     Surface(modifier, shape = MaterialTheme.shapes.medium, color = scheme.surface,
         border = BorderStroke(PesaDesignTokens.cardOutlineWidth, scheme.outlineVariant)) {
         Column(Modifier.padding(PesaDesignTokens.cardContentPadding), verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
             Row(horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap), verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = CircleShape, color = if (incoming) scheme.secondaryContainer else scheme.errorContainer) {
+                Surface(shape = CircleShape, color = scheme.surfaceVariant) {
                     Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
                         Icon(if (incoming) Icons.Rounded.ArrowDownward else Icons.Rounded.ArrowUpward, null,
-                            tint = if (incoming) scheme.onSecondaryContainer else scheme.onErrorContainer, modifier = Modifier.size(16.dp))
+                            tint = tint, modifier = Modifier.size(16.dp))
                     }
                 }
                 Text(stringResource(label), style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
@@ -248,7 +204,8 @@ private fun EmeraldHomeFlowTile(modifier: Modifier, label: Int, amount: String?,
 internal fun HomeCategoryDonut(categories: List<Pair<String, Long>>, hidden: Boolean) {
     if (hidden || categories.isEmpty()) return
     val scheme = MaterialTheme.colorScheme
-    val hues = listOf(scheme.primary, scheme.secondary, scheme.tertiary, scheme.outline)
+    val hues = listOf(scheme.primary, PesaDesignTokens.waveHeaderBarNow, scheme.tertiary,
+        if (scheme.background == PremiumVisualTokens.darkCanvas) PesaDesignTokens.waveBarDark else PesaDesignTokens.waveBar)
     // The proportions below are chart geometry over the canonical category values, not money totals.
     val total = categories.sumOf { it.second.toDouble() }
     if (total <= 0.0) return
@@ -304,7 +261,4 @@ private fun EmeraldHomeDonutLegend(categories: List<Pair<String, Long>>, hues: L
 }
 
 @Composable
-internal fun phaseTwoCanvasColor(): androidx.compose.ui.graphics.Color {
-    val canvas = MaterialTheme.colorScheme.background
-    return if (canvas == PremiumVisualTokens.darkCanvas) canvas else PesaDesignTokens.emeraldCanvas
-}
+internal fun phaseTwoCanvasColor(): androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.background
