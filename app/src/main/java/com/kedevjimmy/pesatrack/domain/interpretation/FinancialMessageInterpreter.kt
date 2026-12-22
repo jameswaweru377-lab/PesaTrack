@@ -16,6 +16,14 @@ object FinancialMessageInterpreter {
         body: String,
         sourcePackage: String? = null,
         sourceKind: String? = null
+    ): FinancialMessageInterpretation =
+        TaughtMessages.fillGap(title, body, interpretBuiltIn(title, body, sourcePackage, sourceKind))
+
+    private fun interpretBuiltIn(
+        title: String?,
+        body: String,
+        sourcePackage: String?,
+        sourceKind: String?
     ): FinancialMessageInterpretation {
         val messagePackMatch =
             KenyaMessagePack.route(

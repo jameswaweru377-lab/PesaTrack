@@ -39,10 +39,13 @@ import com.kedevjimmy.pesatrack.domain.interpretation.PaymentEventFact
 import com.kedevjimmy.pesatrack.domain.interpretation.PaymentRouteHint
 import com.kedevjimmy.pesatrack.domain.interpretation.ReceiptEventFact
 import com.kedevjimmy.pesatrack.domain.interpretation.ReversalEventFact
+import com.kedevjimmy.pesatrack.domain.interpretation.TaughtMessages
 import com.kedevjimmy.pesatrack.domain.interpretation.TransferEventFact
 import com.kedevjimmy.pesatrack.domain.interpretation.UnresolvedFinancialEventFact
 import com.kedevjimmy.pesatrack.domain.rules.InterpretedRuleResolver
+import com.kedevjimmy.pesatrack.domain.rules.OwnAccountTransferDetector
 import com.kedevjimmy.pesatrack.domain.rules.OwnAccountTransferMatch
+import com.kedevjimmy.pesatrack.domain.rules.SmartRuleEngine
 import com.kedevjimmy.pesatrack.domain.rules.OwnTransferEvidence
 
 enum class FinancialDiagnosticMode {
@@ -247,6 +250,9 @@ class FinancialMessageIngestionCoordinator private constructor(
         val rules =
             RuleStore.get(appContext)
                 .listRules(enabledOnly = true)
+
+        // Set only for a taught message: the custom rules that may already have recorded it.
+        val taughtRuleIds = if (TaughtMessages.wasTaught(interpretation)) matchingRuleIds(title, body) else null
 
         var changed =
             investmentWrite?.changed == true
@@ -528,7 +534,8 @@ class FinancialMessageIngestionCoordinator private constructor(
                                     ReviewState
                                         .AUTO_CLASSIFIED,
                                 externalReferences =
-                                    correlationReferences
+                                    correlationReferences,
+                                taughtRuleIds = taughtRuleIds
                             )
 
                     if (inserted) {
@@ -657,7 +664,8 @@ class FinancialMessageIngestionCoordinator private constructor(
                                                 .AUTO_CLASSIFIED
                                         },
                                 externalReferences =
-                                    correlationReferences
+                                    correlationReferences,
+                                taughtRuleIds = taughtRuleIds
                             )
 
                     if (inserted) {
@@ -1394,6 +1402,16 @@ class FinancialMessageIngestionCoordinator private constructor(
                 )
         }
     }
+
+    private fun matchingRuleIds(title: String?, body: String): Set<String> =
+        RuleStore.get(appContext).listRules(enabledOnly = false).mapNotNull { rule ->
+            // Checked one by one, and even when switched off since: the rule may have recorded the message earlier.
+            rule.id.takeIf { SmartRuleEngine.matchNotification(title, body, listOf(rule.copy(enabled = true))) != null }
+        }.toSet() + setOfNotNull(
+            OwnAccountTransferDetector.matchConfiguredNotification(
+                title, body, AccountStore.get(appContext).listAccounts()
+            )?.asSmartRule()?.id
+        )
 
     private fun recordDiagnostic(
         title: String?,

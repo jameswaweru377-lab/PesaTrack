@@ -303,7 +303,7 @@ class PremiumUiContractTest(unittest.TestCase):
     def test_home_no_swipe_hero_and_balance_notices_cover_all_accounts(self):
         home = source(SCREENS / "BrownHomeComponents.kt")
         hero = home.split("private data class BrownShortcut(")[0]
-        self.assertIn('SageBalanceCard("Available money"', hero)
+        self.assertIn('SageBalanceCard(stringResource(R.string.home_safe_title)', hero)
         card = source(SCREENS / "SageBalanceCard.kt")
         self.assertIn('if (hidden) "••••••" else amount', card)
         # v2 hero: one solid card, no decorative photography behind the figure.
@@ -472,9 +472,15 @@ class PremiumUiContractTest(unittest.TestCase):
         screen = source(SCREENS / "HomeScreen.kt")
         for key in ("brown-money-hero", "home-actions", "home-week-upcoming"):
             self.assertIn(key, screen)
-        # Safe-to-spend figures come straight from the pay-cycle snapshot, never recomputed here.
-        for field in ("availableToLiveMinor", "safeTodayMinor", "remainingCommitmentsMinor", "estimatedDaysRemaining"):
-            self.assertIn("cycleSnapshot." + field, screen)
+        # Home and Plan share one money-left figure (owner decision, 22 December 2026).
+        plan = source(SCREENS / "PlanScreen.kt")
+        for text in (screen, plan):
+            self.assertIn("MoneyLeftPolicy.calculate(", text)
+            self.assertNotIn("PlanSpendableBalancePolicy.calculate(", text)
+        for field in ("availableToLiveMinor", "safeTodayMinor", "estimatedDaysRemaining"):
+            self.assertNotIn("cycleSnapshot." + field, screen)
+        # The set-aside part of the rule needs a way in.
+        self.assertIn("showProtectionDialog = true", screen)
         # Everything that used to sit on Home is still reachable below the new top section.
         for key in ("brown-accounts", "brown-recent", "home-debts", "brown-monthly-snapshot", "money-wellness"):
             self.assertIn(key, screen)

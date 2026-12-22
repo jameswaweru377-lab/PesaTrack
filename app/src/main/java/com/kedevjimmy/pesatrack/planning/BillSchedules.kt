@@ -16,6 +16,7 @@ import com.kedevjimmy.pesatrack.data.local.*
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.domain.model.RulePreset
 import com.kedevjimmy.pesatrack.domain.model.SmartRule
+import com.kedevjimmy.pesatrack.domain.rules.LedgerClock
 import com.kedevjimmy.pesatrack.domain.rules.SmartRuleEngine
 import com.kedevjimmy.pesatrack.domain.rules.PhoneAlertPolicy
 import com.kedevjimmy.pesatrack.domain.rules.BillNotificationCopy
@@ -432,6 +433,33 @@ class BillSchedules(private val context: Context) {
                 "weekday:$ruleId"
             )
 
+    /** What was paid towards each of [bills] in the Kenyan calendar month before [now]. */
+    fun paidLastMonth(bills: List<ScheduledBill>, now: Long): Map<String, Long> {
+        val month = Calendar.getInstance(LedgerClock.zone).apply {
+            timeInMillis = now
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }
+        val monthStart = month.timeInMillis
+        val trusted = TransactionStore.get(context).activitySnapshotBetween(
+            month.apply { add(Calendar.MONTH, -1) }.timeInMillis, monthStart,
+            now, LedgerClock.zone, performMaintenance = false
+        ).trustedTransactions
+        val rules = bills.map { it.rule }
+        return rules.associate { it.id to paidMinor(it, trusted, rules) }
+    }
+
+    private fun paidMinor(
+        rule: SmartRule, trusted: List<StoredTransaction>, candidates: List<SmartRule>
+    ): Long = trusted.filter {
+        it.direction == MoneyDirection.EXPENSE.name && BillPaymentMatchingPolicy.matches(
+            transactionRuleId = it.ruleId, rule = rule, counterparty = it.counterparty,
+            counterpartyPhone = it.counterpartyPhone, amountMinor = it.amountMinor,
+            candidateBills = candidates
+        )
+    }.sumOf { it.amountMinor }
+
     private fun buildScheduledBill(
         rule: SmartRule,
         trusted:
@@ -451,23 +479,7 @@ class BillSchedules(private val context: Context) {
         val expected =
             planned *
                 occurrenceDates.size
-        val paid =
-            trusted
-                .filter {
-                    it.direction ==
-                        MoneyDirection.EXPENSE.name &&
-                        BillPaymentMatchingPolicy.matches(
-                            transactionRuleId = it.ruleId,
-                            rule = rule,
-                            counterparty = it.counterparty,
-                            counterpartyPhone = it.counterpartyPhone,
-                            amountMinor = it.amountMinor,
-                            candidateBills = candidateBillRules
-                        )
-                }
-                .sumOf {
-                    it.amountMinor
-                }
+        val paid = paidMinor(rule, trusted, candidateBillRules)
         val remaining =
             (expected - paid)
                 .coerceAtLeast(0L)

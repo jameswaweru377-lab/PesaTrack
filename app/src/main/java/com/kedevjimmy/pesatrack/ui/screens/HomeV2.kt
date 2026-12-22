@@ -115,15 +115,18 @@ private fun HomeGreetingActions(name: String, unread: Int, onProfile: () -> Unit
 
 }
 
-/** Every figure here already exists in the pay-cycle snapshot; nothing is calculated for display. */
+/** Every figure here comes from MoneyLeftPolicy; nothing is calculated for display. */
 internal data class HomeSafeHeroData(
-    val safeToSpend: String, val daysToPayday: Int, val perDay: String?, val billsAhead: String
+    val moneyLeft: String, val daysToPayday: Int?, val perDay: String?, val bills: String,
+    val setAside: String, val shortfall: String?, val partial: Boolean,
+    val partialShort: Boolean
 )
 
-/** v2 "Safe to spend" hero: amount, days-to-payday track and two small stat cards. */
+/** "Money left" hero: amount, days-to-payday track, what was taken off, and any missing evidence. */
 @Composable
 internal fun HomeSafeHero(
-    data: HomeSafeHeroData, hidden: Boolean, onToggle: () -> Unit, onOpen: () -> Unit
+    data: HomeSafeHeroData, hidden: Boolean, onToggle: () -> Unit, onOpen: () -> Unit,
+    onSetAside: (() -> Unit)?
 ) {
     val dark = MaterialTheme.colorScheme.background == PremiumVisualTokens.darkCanvas
     val heroBg = if (dark) PesaDesignTokens.emeraldHeroDark else PesaDesignTokens.emeraldHero
@@ -139,8 +142,12 @@ internal fun HomeSafeHero(
                 Text(stringResource(R.string.home_safe_title), Modifier.weight(1f),
                     style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Surface(shape = RoundedCornerShape(PesaDesignTokens.chipRadius), color = heroChip) {
-                    Text(if (data.daysToPayday == 1) stringResource(R.string.home_safe_one_day)
-                        else stringResource(R.string.home_safe_days, data.daysToPayday),
+                    Text(when (data.daysToPayday) {
+                        null -> stringResource(R.string.money_left_payday_unknown)
+                        0 -> stringResource(R.string.money_left_payday_today)
+                        1 -> stringResource(R.string.home_safe_one_day)
+                        else -> stringResource(R.string.home_safe_days, data.daysToPayday)
+                    },
                         Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                         style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
                 }
@@ -149,35 +156,56 @@ internal fun HomeSafeHero(
                         stringResource(if (hidden) R.string.hero_show_balances else R.string.hero_hide_balances))
                 }
             }
-            Text(if (hidden) mask else data.safeToSpend, color = heroInk, maxLines = 1,
+            Text(if (hidden) mask else data.moneyLeft, color = heroInk, maxLines = 1,
                 style = MaterialTheme.typography.displayMedium)
-            val segments = data.daysToPayday.coerceIn(1, 14)
-            Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                repeat(segments) { i ->
-                    Box(Modifier.weight(1f).height(8.dp).clip(CircleShape)
-                        .background(if (i == 0) heroInk else heroChip))
-                }
-            }
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(stringResource(R.string.home_safe_today), color = mute,
-                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.home_safe_payday), color = mute,
-                    style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-            }
+            if (data.daysToPayday != null) HeroPaydayTrack(data.daysToPayday, heroInk, heroChip)
             Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 HeroStat(Modifier.weight(1f), stringResource(R.string.home_safe_per_day),
                     if (hidden) mask else data.perDay ?: "—", heroChip, mute)
-                HeroStat(Modifier.weight(1f), stringResource(R.string.home_safe_bills),
-                    if (hidden) mask else data.billsAhead, heroChip, mute)
+                HeroStat(Modifier.weight(1f), stringResource(if (data.daysToPayday == null) R.string.money_left_bills_month else R.string.home_safe_bills),
+                    if (hidden) mask else data.bills, heroChip, mute)
+            }
+            val setAsideModifier = if (onSetAside == null) Modifier else Modifier.clickable(
+                role = Role.Button, onClickLabel = stringResource(R.string.money_left_set_aside_change),
+                onClick = onSetAside)
+            HeroStat(Modifier.padding(top = 10.dp).fillMaxWidth(), stringResource(R.string.money_left_set_aside),
+                if (hidden) mask else data.setAside, heroChip, mute, setAsideModifier)
+            val notes = listOfNotNull(
+                data.shortfall?.let { stringResource(R.string.money_left_short, if (hidden) mask else it) },
+                if (data.partial) stringResource(if (data.partialShort) R.string.money_left_partial_short
+                    else R.string.money_left_partial) else null,
+                if (data.daysToPayday == null) stringResource(R.string.money_left_confirm_payday) else null
+            )
+            notes.forEach {
+                Text(it, Modifier.padding(top = 10.dp), color = heroInk, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
 }
 
 @Composable
+private fun HeroPaydayTrack(daysToPayday: Int, heroInk: androidx.compose.ui.graphics.Color,
+    heroChip: androidx.compose.ui.graphics.Color) {
+    val segments = daysToPayday.coerceIn(1, 14)
+    Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        repeat(segments) { i ->
+            Box(Modifier.weight(1f).height(8.dp).clip(CircleShape)
+                .background(if (i == 0) heroInk else heroChip))
+        }
+    }
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(stringResource(R.string.home_safe_today), color = heroInk,
+            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.home_safe_payday), color = heroInk,
+            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
 private fun HeroStat(modifier: Modifier, label: String, value: String,
-    container: androidx.compose.ui.graphics.Color, mute: androidx.compose.ui.graphics.Color) {
-    Column(modifier.clip(RoundedCornerShape(PesaDesignTokens.innerRadius)).background(container)
+    container: androidx.compose.ui.graphics.Color, mute: androidx.compose.ui.graphics.Color,
+    action: Modifier = Modifier) {
+    Column(modifier.clip(RoundedCornerShape(PesaDesignTokens.innerRadius)).background(container).then(action)
         .padding(horizontal = 14.dp, vertical = 12.dp)) {
         Text(label, color = mute, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
         Text(value, maxLines = 1, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)

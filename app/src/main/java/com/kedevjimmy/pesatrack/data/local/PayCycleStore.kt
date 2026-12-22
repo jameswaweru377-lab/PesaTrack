@@ -257,13 +257,7 @@ class PayCycleStore private constructor(context: Context) {
         val totals = cycleTotals(cycle)
         val commitments = commitmentsFor(cycle)
         val remainingCommitments = commitments.checkedMoneySumOf { it.remainingMinor }
-        val userProtectedMinor =
-            cycleProtectionStore
-                .get(
-                    cycle.startTransactionId
-                )
-                ?.amountMinor
-                ?: 0L
+        val userProtectedMinor = cycleProtectionStore.currentAmountMinor()
         val startingFunds = CheckedMoney.add(cycle.openingIncomeMinor, cycle.carryoverMinor)
         val available = CheckedMoney.total(startingFunds, totals.additionalIncomeMinor, totals.refundsMinor,
             CheckedMoney.negate(totals.spentMinor), CheckedMoney.negate(totals.feesMinor),

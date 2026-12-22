@@ -2,7 +2,9 @@ package com.kedevjimmy.pesatrack.data.local
 
 import android.content.Context
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
+import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
 import com.kedevjimmy.pesatrack.domain.rules.ExpectedPayWindow
+import com.kedevjimmy.pesatrack.domain.rules.MoneyLeftCommitments
 import com.kedevjimmy.pesatrack.domain.rules.SalaryBalanceValidityPolicy
 import com.kedevjimmy.pesatrack.domain.rules.SalaryExpectationPolicy
 import com.kedevjimmy.pesatrack.domain.rules.SalaryForecastBill
@@ -145,7 +147,66 @@ class SalaryForecastRepository(context: Context) {
                 .remove("debt_ledger_fingerprint")
         }
         edit.apply()
+        // Home and Plan show the days and daily amount until this payday.
+        LedgerUpdateBus.notifyChanged()
     }
+
+    /** What Home and Plan take off everyday money; planned savings stay a plan until set aside. */
+    fun moneyLeftCommitments(
+        snapshot: PayCycleSnapshot, bills: List<ScheduledBill>,
+        nowEpochMs: Long = System.currentTimeMillis()
+    ): MoneyLeftCommitments {
+        val matchingCycle = prefs.getLong("next_cycle_start", -1L) ==
+            (snapshot.cycle?.startTransactionId ?: -1L)
+        val paidLastMonth = if (snapshot.cycle == null || bills.isEmpty()) emptyMap()
+            else BillSchedules(appContext).paidLastMonth(bills, nowEpochMs)
+        return MoneyLeftCommitments(
+            bills = bills.map {
+                it.toForecastBill().copy(paidMinorLastMonth = paidLastMonth[it.rule.id] ?: 0L)
+            },
+            undatedMinor = undatedCommitments(snapshot, bills)
+                .filter { it.category != TransactionCategory.SAVINGS.name }
+                .map { it.remainingMinor } +
+                listOf(loanRepaymentsStillDue(matchingCycle)).filter { it > 0L },
+            setAsideMinor = snapshot.userProtectedMinor,
+            confirmedPaydayEpochMs = if (matchingCycle) storedConfirmation()?.dateEpochMs else null,
+            cycleStartEpochMs = snapshot.cycle?.startEpochMs
+        )
+    }
+
+    /**
+     * The loan and Fuliza amount entered with the payday, less what was repaid since. Unlike the
+     * forecast's one-day estimate, it stays reserved until repaid or the next salary arrives.
+     */
+    private fun loanRepaymentsStillDue(matchingCycle: Boolean): Long {
+        var due = if (matchingCycle) prefs.getLong("debt_due_minor", 0L) else 0L
+        if (due <= 0L || !hasOutstandingDebtWithoutSchedule()) return 0L
+        database.readableDatabase.rawQuery(
+            "SELECT amount_minor FROM debt_events WHERE event_type = 'REPAYMENT' AND occurred_at_epoch_ms >= ?",
+            arrayOf(prefs.getLong("debt_confirmed_at", 0L).toString())
+        ).use { rows ->
+            while (rows.moveToNext()) due = (due - rows.getLong(0).coerceAtLeast(0L)).coerceAtLeast(0L)
+        }
+        return due
+    }
+
+    private fun undatedCommitments(
+        snapshot: PayCycleSnapshot, bills: List<ScheduledBill>
+    ): List<CommitmentProgress> {
+        val billRuleIds = bills.map { it.rule.id }.toSet()
+        return snapshot.commitments.filter { it.remainingMinor > 0L && it.ruleId !in billRuleIds }
+    }
+
+    private fun ScheduledBill.toForecastBill() = SalaryForecastBill(
+        id = rule.id,
+        name = rule.displayLabel ?: rule.name,
+        amountPerOccurrenceMinor = rule.plannedAmountMinor ?: 0L,
+        cadence = if (cadence == BillCadence.WEEKLY)
+            SalaryForecastBillCadence.WEEKLY else SalaryForecastBillCadence.MONTHLY,
+        dayOfMonth = dueDay,
+        dayOfWeek = dueDayOfWeek,
+        paidMinorThisMonth = paidMinor
+    )
 
     private fun storedConfirmation(): SalaryForecastConfirmation? {
         val date = prefs.getLong("next_payday", 0L)
@@ -226,23 +287,11 @@ class SalaryForecastRepository(context: Context) {
         paydayEnd: Long,
         now: Long
     ): List<SalaryForecastCommitment> {
-        val billRuleIds = bills.map { it.rule.id }.toSet()
-        val planned = snapshot.commitments.filter {
-            it.remainingMinor > 0L && it.ruleId !in billRuleIds
-        }.map { SalaryForecastCommitment(it.ruleId, it.name, it.remainingMinor, null) }
+        val planned = undatedCommitments(snapshot, bills)
+            .map { SalaryForecastCommitment(it.ruleId, it.name, it.remainingMinor, null) }
         val due = bills.flatMap { bill ->
-            val config = BillSchedules(appContext).config(bill.rule.id)
             SalaryForecastBillPolicy.occurrences(
-                SalaryForecastBill(
-                    id = bill.rule.id,
-                    name = bill.rule.displayLabel ?: bill.rule.name,
-                    amountPerOccurrenceMinor = bill.rule.plannedAmountMinor ?: 0L,
-                    cadence = if (config.cadence == BillCadence.WEEKLY)
-                        SalaryForecastBillCadence.WEEKLY else SalaryForecastBillCadence.MONTHLY,
-                    dayOfMonth = config.dueDay,
-                    dayOfWeek = config.dueDayOfWeek,
-                    paidMinorThisMonth = bill.paidMinor
-                ), now, minOf(paydayEnd, now + TimeUnit.DAYS.toMillis(46))
+                bill.toForecastBill(), now, minOf(paydayEnd, now + TimeUnit.DAYS.toMillis(46))
             )
         }
         return planned + due

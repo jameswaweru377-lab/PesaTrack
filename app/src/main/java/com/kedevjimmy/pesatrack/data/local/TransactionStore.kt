@@ -11,6 +11,8 @@ import com.kedevjimmy.pesatrack.domain.intelligence.EntityDescriptorPrivacyPolic
 import com.kedevjimmy.pesatrack.domain.intelligence.RemoteEntityAutoReviewPolicy
 import com.kedevjimmy.pesatrack.domain.intelligence.RemoteEntityEligibilityPolicy
 import com.kedevjimmy.pesatrack.domain.intelligence.RemoteEntityEnrichment
+import com.kedevjimmy.pesatrack.domain.ingestion.RecordedMessageRow
+import com.kedevjimmy.pesatrack.domain.ingestion.TaughtMessageCopyPolicy
 import com.kedevjimmy.pesatrack.domain.ingestion.TransactionFingerprint
 import com.kedevjimmy.pesatrack.domain.interpretation.CanonicalFinancialRecordKind
 import com.kedevjimmy.pesatrack.domain.interpretation.PaymentRouteHint
@@ -89,7 +91,9 @@ class TransactionStore private constructor(context: Context) {
             TransactionCategory? = null,
         reviewStateOverride:
             ReviewState? = null,
-        externalReferences: Set<String> = emptySet()
+        externalReferences: Set<String> = emptySet(),
+        /** Null unless a taught format read the message; then the custom rules that match it. */
+        taughtRuleIds: Set<String>? = null
     ): Boolean {
         synchronized(CanonicalStoreLock.monitor) {
         val legacyType =
@@ -146,7 +150,8 @@ class TransactionStore private constructor(context: Context) {
             reviewStateOverride =
                 reviewStateOverride,
             externalReferences =
-                externalReferences
+                externalReferences,
+            taughtRuleIds = taughtRuleIds
         )
     }
     }
@@ -171,7 +176,9 @@ class TransactionStore private constructor(context: Context) {
             TransactionCategory? = null,
         reviewStateOverride:
             ReviewState? = null,
-        externalReferences: Set<String> = emptySet()
+        externalReferences: Set<String> = emptySet(),
+        /** Null unless a taught format read the message; then the custom rules that match it. */
+        taughtRuleIds: Set<String>? = null
     ): Boolean {
         synchronized(CanonicalStoreLock.monitor) {
         val fingerprint = TransactionFingerprint.of(parsed, occurredAtEpochMs)
@@ -331,6 +338,10 @@ class TransactionStore private constructor(context: Context) {
                 return false
             }
         }
+
+        if (taughtRuleIds != null && absorbTaughtCopy(
+                parsed, fingerprint, sourceKind, receivedAtEpochMs, accountId, taughtRuleIds
+            )) return false
 
         val existingFingerprint =
             getByFingerprint(fingerprint)
@@ -4093,6 +4104,58 @@ class TransactionStore private constructor(context: Context) {
                     null
                 }
             }
+
+    /**
+     * True when this taught message is already in the ledger, from a custom rule or from its other copy.
+     * An alert's row is then tied to the SMS, so a second equal SMS still counts as a second payment.
+     */
+    private fun absorbTaughtCopy(
+        parsed: ParsedMpesaTransaction,
+        fingerprint: String,
+        sourceKind: String,
+        receivedAtEpochMs: Long,
+        accountId: String?,
+        matchingRuleIds: Set<String>
+    ): Boolean {
+        val known = getByFingerprint(fingerprint)
+        if (known != null && !TaughtMessageCopyPolicy.isFromRule(known.sourceKind)) return false
+        val incoming = RecordedMessageRow(
+            sourceKind, receivedAtEpochMs, parsed.amountMinor, parsed.transactionCode, accountId, null, true
+        )
+        val row = database.readableDatabase.rawQuery(
+            BASE_SELECT + " WHERE amount_minor = ? AND received_at_epoch_ms BETWEEN ? AND ?" +
+                " ORDER BY ABS(received_at_epoch_ms - ?), id",
+            arrayOf(
+                parsed.amountMinor.toString(),
+                (receivedAtEpochMs - TaughtMessageCopyPolicy.WINDOW_MS).toString(),
+                (receivedAtEpochMs + TaughtMessageCopyPolicy.WINDOW_MS).toString(),
+                receivedAtEpochMs.toString()
+            )
+        ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.toStoredTransaction()) } }
+            .firstOrNull { stored ->
+                TaughtMessageCopyPolicy.isCopy(
+                    RecordedMessageRow(
+                        stored.sourceKind, stored.receivedAtEpochMs, stored.amountMinor, stored.transactionCode,
+                        stored.accountId, stored.ruleId,
+                        sameText = stored.fingerprint == TransactionFingerprint.of(parsed, stored.occurredAtEpochMs)
+                    ),
+                    incoming, matchingRuleIds
+                )
+            } ?: return false
+        if (TaughtMessageCopyPolicy.isFromSms(sourceKind) && !TaughtMessageCopyPolicy.isFromSms(row.sourceKind)) {
+            val fromRule = TaughtMessageCopyPolicy.isFromRule(row.sourceKind)
+            database.writableDatabase.update("transactions", ContentValues().apply {
+                put("source_kind", if (fromRule) TaughtMessageCopyPolicy.RULE_SMS else sourceKind)
+                put("received_at_epoch_ms", receivedAtEpochMs)
+                if (!fromRule) {
+                    // The fingerprint holds the time, so the two change together.
+                    put("fingerprint", fingerprint)
+                    put("occurred_at_epoch_ms", receivedAtEpochMs)
+                }
+            }, "id = ?", arrayOf(row.id.toString()))
+        }
+        return true
+    }
 
     private fun hasLegacyFingerprintAt(
         fingerprint: String,
