@@ -58,10 +58,10 @@ class LoanRepaidWordingTest {
         assertNull(event.outstandingAfterMinor)
     }
 
-    @Test fun mpesaIsNeverTakenAsTheLender() {
+    @Test fun mpesaIsNeverTakenAsTheLenderSoThePersonIsAsked() {
         val result = read("MPESA", "TST45LRP04 Confirmed. Loan of Ksh300.00 repaid from your M-PESA account on 3/12/26. " +
             "M-PESA balance is Ksh90.00.")
-        assertTrue(result.events.isEmpty())
+        assertEquals(30_000L, (result.events.single() as UnresolvedFinancialEventFact).amountMinor)
         assertEquals(FinancialSemanticIntent.LOAN_REPAYMENT, result.semanticAssessment?.primaryIntent)
     }
 

@@ -5,7 +5,7 @@ _23 December 2026: one loan-repaid rule for any lender (review branch)_
 `DebtCandidateExtractor` reads "Loan of [amount] repaid from your [account]", "[amount] repaid towards your [name] loan" and "You have repaid [amount] towards your loan" for any lender. There is no provider case. The repayment is debt paid down, not spending.
 
 - "Repaid in full" means nothing is owed, unless the message states a loan balance; the stated balance wins.
-- The lender is the one named in the message, the sender, or the one known lender whose balance is also given. M-Pesa is never the lender. With no lender named, no debt record is made.
+- The lender is the one named in the message, the sender, or the one known lender whose balance is also given. M-Pesa is never the lender. With no lender named, no debt record is made and the payment waits for review.
 - "Your loan of [amount] has been repaid" may state the size of the loan, so no payment is recorded from it. Promises ("once", "if", "to be repaid") are refused.
 - An overpayment moved to savings is not recorded, because its amount is not stated. The new M-Pesa and savings balances are read to their own accounts.
 - "Your loan balance" is no longer read as a lender called "Your loan".
