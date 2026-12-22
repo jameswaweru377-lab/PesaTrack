@@ -9,6 +9,8 @@ import com.kedevjimmy.pesatrack.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -68,13 +70,15 @@ fun ReportsInsightsScreen(
     val detailScroll = rememberLazyListState()
     BackHandler(enabled = expandedCategories && reviewType == null) { expandedCategories = false }
 
-    LaunchedEffect(revision.revision, period, selectedEpochMs, retry) {
+    val reportAnchor = remember(period, selectedEpochMs) { reportPeriodRange(period, selectedEpochMs).startEpochMs }
+    val reader = remember(context) { ReportsInsightsReader(context.applicationContext) }
+    LaunchedEffect(revision.revision, period, reportAnchor, retry) {
+        val requestedRevision = revision.revision
         data = null
         loadError = null
         try {
-            data = withContext(Dispatchers.IO) {
-                ReportsInsightsReader(context.applicationContext).load(period, selectedEpochMs)
-            }
+            val loaded = withContext(Dispatchers.IO) { reader.load(period, selectedEpochMs) }
+            if (LedgerUpdateBus.state.value.revision == requestedRevision) data = loaded
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
@@ -83,6 +87,7 @@ fun ReportsInsightsScreen(
         }
     }
 
+    val amountsHidden = balanceMaskState().value
     val current = data
     val largest = remember(current) { reportLargestExpenses(current?.reviewCandidates.orEmpty()) }
     val uncategorized = remember(current) { reportUncategorizedExpenses(current?.reviewCandidates.orEmpty()) }
@@ -102,7 +107,7 @@ fun ReportsInsightsScreen(
     }
     LazyColumn(
         state = if (expandedCategories) detailScroll else overviewScroll,
-        modifier = Modifier.padding(scaffoldPadding).sageAppBackground(MaterialTheme.colorScheme.background),
+        modifier = Modifier.padding(scaffoldPadding).sageAppBackground(phaseTwoCanvasColor()),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -125,6 +130,8 @@ fun ReportsInsightsScreen(
             item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             item { Text(stringResource(R.string.rpt_loading),
                 style = MaterialTheme.typography.bodySmall) }
+        } else if (amountsHidden) {
+            item { Text(stringResource(R.string.phase2_amounts_hidden)) }
         } else if (expandedCategories) {
             item { CategoryBreakdown(current, broad.size) { reviewType = ReportReviewType.BROAD } }
             item { ReportsReviewActions(uncategorized.size,
@@ -155,6 +162,21 @@ fun ReportsInsightsScreen(
             }
             if (period == ReportPeriod.YEAR) {
                 item { SharedAccountingReportCard(current.annualAccounting) }
+            }
+            if (current.merchantPayments.isNotEmpty()) item {
+                PesaCard {
+                    Column(Modifier.padding(PesaDesignTokens.cardContentPadding),
+                        verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+                        Text(stringResource(R.string.phase2_top_payees), style = MaterialTheme.typography.titleMedium)
+                        Text(stringResource(R.string.phase2_top_payees_note), style = MaterialTheme.typography.bodySmall)
+                        current.merchantPayments.forEach { (name, amount) ->
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(name, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(activityKesLabel(amount))
+                            }
+                        }
+                    }
+                }
             }
             item { ReportsPaycheckEntry(onPaycheckClick) }
             item { ReportExportButton(current.pdfContent, current.current.trustedTransactions) }
@@ -221,16 +243,12 @@ private fun ReportsPeriodSelector(
             Icon(Icons.Rounded.ExpandMore, contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            ReportPeriod.entries.forEachIndexed { index, candidate ->
-                SegmentedButton(
-                    selected = candidate == selected,
-                    icon = {},
-                    onClick = { onPeriod(candidate) },
-                    shape = SegmentedButtonDefaults.itemShape(index, ReportPeriod.entries.size),
-                    label = { Text(candidate.label) },
-                    modifier = Modifier.heightIn(min = 48.dp)
-                )
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+            ReportPeriod.entries.forEach { candidate ->
+                FilterChip(selected = candidate == selected, onClick = { onPeriod(candidate) },
+                    label = { Text(if (candidate == ReportPeriod.DAY) stringResource(R.string.phase2_day)
+                        else candidate.label) }, modifier = Modifier.heightIn(min = 48.dp))
             }
         }
     }
@@ -349,7 +367,7 @@ private fun ReportsTrendCard(
                     Text(stringResource(R.string.rpt_trend), style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold)
                     Text(when (period) {
-                        ReportPeriod.WEEK -> stringResource(R.string.rpt_daily)
+                        ReportPeriod.DAY, ReportPeriod.WEEK -> stringResource(R.string.rpt_daily)
                         ReportPeriod.YEAR -> stringResource(R.string.rpt_monthly)
                         else -> stringResource(R.string.rpt_months)
                     }, style = MaterialTheme.typography.bodySmall,

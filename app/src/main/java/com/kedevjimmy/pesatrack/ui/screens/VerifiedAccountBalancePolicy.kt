@@ -13,6 +13,11 @@ import com.kedevjimmy.pesatrack.domain.rules.PlanSpendableAccount
 internal object VerifiedAccountBalancePolicy {
     private const val MAX_AGE_MS = 14L * 24L * 60L * 60L * 1000L
 
+    private fun freshThrough(at: Long): Long = minOf(at, Long.MAX_VALUE - MAX_AGE_MS) + MAX_AGE_MS
+
+    fun isOlderEvidence(at: Long?, now: Long): Boolean =
+        at == null || at > now || now > freshThrough(at)
+
     fun eligibleAccounts(
         accounts: List<MoneyAccount>, confirmedAccountIds: Set<String>
     ): List<MoneyAccount> = accounts.filter {
@@ -47,8 +52,8 @@ internal object VerifiedAccountBalancePolicy {
         val candidates = snapshots.filter { it.accountId == account.id }.distinct()
         val snapshot = candidates.singleOrNull()
         val at = snapshot?.referenceEpochMs
-        val freshThrough = at?.let { minOf(it, Long.MAX_VALUE - MAX_AGE_MS) + MAX_AGE_MS }
-        val stale = at == null || at > nowEpochMs || nowEpochMs > requireNotNull(freshThrough)
+        val freshThrough = at?.let(::freshThrough)
+        val stale = isOlderEvidence(at, nowEpochMs)
         val amount = snapshot?.let(::trustedAmount)
         PlanSpendableAccount(
             id = account.id,

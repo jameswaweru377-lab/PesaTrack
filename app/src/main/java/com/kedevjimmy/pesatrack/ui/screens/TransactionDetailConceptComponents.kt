@@ -23,7 +23,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
-import com.kedevjimmy.pesatrack.data.local.CategoryStore
 import androidx.compose.ui.platform.LocalContext
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
@@ -71,6 +70,7 @@ internal fun TransactionDetailSummary(item: StoredTransaction, icon: ImageVector
 internal fun TransactionDetailFacts(
     item: StoredTransaction,
     accountLabel: String,
+    categoryLabel: String,
     onAccount: (() -> Unit)?,
     onCategory: () -> Unit = {}
 ) {
@@ -85,7 +85,6 @@ internal fun TransactionDetailFacts(
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     val clipboard = LocalClipboardManager.current
     val payee = transactionFactsPayee(item.paymentDisplayName())
-    val categoryLabel = CategoryStore.get(LocalContext.current).labelFor(item.category)
     val reference = item.transactionCode?.trim()?.takeIf { it.isNotBlank() }
     Column(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 3.dp, vertical = 5.dp)
@@ -170,6 +169,9 @@ internal fun TransactionDetailFacts(
                 value = transactionFactsKind(item.type, item.relationType)
             )
             TransactionFactSeparator()
+            Text("Amounts and fees", fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
             TransactionFactVisualRow(
                 icon = Icons.Rounded.CreditCard,
                 title = transactionFactsAmountTitle(item.direction, incomingAdjustment),

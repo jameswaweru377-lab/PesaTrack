@@ -1,6 +1,8 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -27,6 +29,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,11 +53,26 @@ internal fun HomeGreetingHeader(
     val locale = LocalConfiguration.current.locales[0]
     val date = remember(locale) { SimpleDateFormat("EEE d MMM", locale).format(Date()) }
     val profile = stringResource(R.string.nav_profile)
+    val mask = balanceMaskState()
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Image(painterResource(R.drawable.ic_pesatrack_home_mark), contentDescription = null,
+            modifier = Modifier.size(25.dp))
+        Column(Modifier.weight(1f)) {
+            Text(date, color = p.muted, style = MaterialTheme.typography.labelLarge)
+            Text(if (name.isBlank()) stringResource(R.string.home_greeting_plain)
+                else stringResource(R.string.home_greeting, name.trim()),
+                color = p.ink, style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        IconButton(onClick = { mask.value = !mask.value }, modifier = Modifier.size(PesaDesignTokens.minimumTouchTarget)) {
+            Icon(if (mask.value) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                stringResource(if (mask.value) R.string.hero_show_balances else R.string.hero_hide_balances))
+        }
         Box(Modifier.size(PesaDesignTokens.minimumTouchTarget).clip(CircleShape)
-            .clickable(onClickLabel = profile, role = Role.Button, onClick = onProfile),
+            .clickable(onClickLabel = profile, role = Role.Button, onClick = onProfile)
+            .semantics { contentDescription = profile },
             contentAlignment = Alignment.Center) {
             Box(Modifier.size(44.dp).clip(CircleShape).background(PremiumVisualTokens.leaf),
                 contentAlignment = Alignment.Center) {
@@ -59,13 +80,6 @@ internal fun HomeGreetingHeader(
                     color = PremiumVisualTokens.darkCanvas, fontWeight = FontWeight.ExtraBold,
                     style = MaterialTheme.typography.titleMedium)
             }
-        }
-        Column(Modifier.weight(1f)) {
-            Text(date, color = p.muted, style = MaterialTheme.typography.labelLarge)
-            Text(if (name.isBlank()) stringResource(R.string.home_greeting_plain)
-                else stringResource(R.string.home_greeting, name.trim()),
-                color = p.ink, style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         val bell = if (unread > 0) "Notifications, $unread unread" else "Notifications"
         Surface(Modifier.size(PesaDesignTokens.minimumTouchTarget)
@@ -91,17 +105,19 @@ internal fun HomeSafeHero(
     data: HomeSafeHeroData, hidden: Boolean, onToggle: () -> Unit, onOpen: () -> Unit
 ) {
     val dark = MaterialTheme.colorScheme.background == PremiumVisualTokens.darkCanvas
-    val c = heroColors(dark)
-    val mute = c.content.copy(alpha = .72f)
+    val heroBg = if (dark) PesaDesignTokens.emeraldHeroDark else PesaDesignTokens.emeraldHero
+    val heroInk = if (dark) androidx.compose.ui.graphics.Color.White else PesaDesignTokens.emeraldHeroInk
+    val mute = heroInk
+    val heroChip = heroInk.copy(alpha = 0.11f)
     val mask = "••••••"
     Surface(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen),
         shape = RoundedCornerShape(PesaDesignTokens.heroRadius),
-        color = c.container, contentColor = c.content) {
+        color = heroBg, contentColor = heroInk) {
         Column(Modifier.padding(20.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.home_safe_title), Modifier.weight(1f),
                     style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Surface(shape = RoundedCornerShape(PesaDesignTokens.chipRadius), color = c.chip) {
+                Surface(shape = RoundedCornerShape(PesaDesignTokens.chipRadius), color = heroChip) {
                     Text(if (data.daysToPayday == 1) stringResource(R.string.home_safe_one_day)
                         else stringResource(R.string.home_safe_days, data.daysToPayday),
                         Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -112,13 +128,13 @@ internal fun HomeSafeHero(
                         stringResource(if (hidden) R.string.hero_show_balances else R.string.hero_hide_balances))
                 }
             }
-            Text(if (hidden) mask else data.safeToSpend, color = c.amount, maxLines = 1,
+            Text(if (hidden) mask else data.safeToSpend, color = heroInk, maxLines = 1,
                 style = MaterialTheme.typography.displayMedium)
             val segments = data.daysToPayday.coerceIn(1, 14)
             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 repeat(segments) { i ->
                     Box(Modifier.weight(1f).height(8.dp).clip(CircleShape)
-                        .background(if (i == 0) c.content else c.chip))
+                        .background(if (i == 0) heroInk else heroChip))
                 }
             }
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -129,9 +145,9 @@ internal fun HomeSafeHero(
             }
             Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 HeroStat(Modifier.weight(1f), stringResource(R.string.home_safe_per_day),
-                    if (hidden) mask else data.perDay ?: "—", c.chip, mute)
+                    if (hidden) mask else data.perDay ?: "—", heroChip, mute)
                 HeroStat(Modifier.weight(1f), stringResource(R.string.home_safe_bills),
-                    if (hidden) mask else data.billsAhead, c.chip, mute)
+                    if (hidden) mask else data.billsAhead, heroChip, mute)
             }
         }
     }
@@ -246,4 +262,63 @@ internal fun HomeWeekAndUpcoming(
             }
         }
     }
+}
+
+@Composable
+internal fun HomeMonthLedgerTiles(income: String?, outflow: String?, hidden: Boolean) {
+    if (hidden) {
+        Text(stringResource(R.string.phase2_amounts_hidden))
+        return
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+        listOf(R.string.phase2_income to income, R.string.phase2_outflow to outflow).forEach { (label, value) ->
+            Surface(Modifier.weight(1f), shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
+                color = MaterialTheme.colorScheme.surfaceVariant) {
+                Column(Modifier.padding(PesaDesignTokens.cardContentPadding)) {
+                    Text(stringResource(label), style = MaterialTheme.typography.labelLarge)
+                    Text(value ?: stringResource(R.string.home_unavailable),
+                        style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun HomeCategoryDonut(categories: List<Pair<String, Long>>, hidden: Boolean) {
+    if (hidden || categories.isEmpty()) return
+    val scheme = MaterialTheme.colorScheme
+    val hues = listOf(scheme.primary, scheme.secondary, scheme.tertiary, scheme.outline)
+    val total = categories.sumOf { it.second.toDouble() }
+    if (total <= 0.0) return
+    val heading = stringResource(R.string.phase2_month_categories)
+    Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = scheme.surfaceVariant) {
+        Column(Modifier.fillMaxWidth().padding(PesaDesignTokens.cardContentPadding),
+            verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+            Text(heading, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.phase2_month_categories_note), style = MaterialTheme.typography.bodySmall)
+            Canvas(Modifier.align(Alignment.CenterHorizontally).size(113.dp)
+                .semantics { contentDescription = heading }) {
+                var start = -90f
+                categories.forEachIndexed { index, (_, value) ->
+                    val sweep = (value.toDouble() / total * 360).toFloat()
+                    drawArc(hues[index % hues.size], start, sweep, false, style = Stroke(width = 14.dp.toPx()))
+                    start += sweep
+                }
+            }
+            categories.forEachIndexed { index, (name, value) ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Box(Modifier.padding(top = 5.dp).size(10.dp).background(hues[index % hues.size], CircleShape))
+                    Text(name, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(value))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun phaseTwoCanvasColor(): androidx.compose.ui.graphics.Color {
+    val canvas = MaterialTheme.colorScheme.background
+    return if (canvas == PremiumVisualTokens.darkCanvas) canvas else PesaDesignTokens.emeraldCanvas
 }

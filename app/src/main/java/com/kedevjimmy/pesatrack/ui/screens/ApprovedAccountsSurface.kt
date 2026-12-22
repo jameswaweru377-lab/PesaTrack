@@ -26,6 +26,8 @@ import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.kedevjimmy.pesatrack.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -143,10 +145,12 @@ private fun WalletCard(
         else -> listOf(PremiumVisualTokens.leaf, PremiumVisualTokens.gold)[index % 2]
     }
     val ink = PremiumVisualTokens.darkCanvas
-    val amount = if (hidden) "••••" else line.balanceMinor?.let {
-        if (line.quality == com.kedevjimmy.pesatrack.data.local.PaydayBalanceQuality.RECONSTRUCTED)
-            "Est. " + formatKesAmount(it) else formatKesAmount(it)
-    } ?: "Unknown"
+    val evidence = walletEvidence(line.balanceMinor, line.quality, line.observedAt, System.currentTimeMillis())
+    val amount = when {
+        hidden -> stringResource(R.string.phase2_amounts_hidden)
+        evidence == WalletEvidence.UNKNOWN -> stringResource(R.string.phase3_balance_unknown)
+        else -> line.balanceMinor?.let(::formatKesAmount) ?: stringResource(R.string.phase3_balance_unknown)
+    }
     val label = compactAccountLabel(line.name)
     Surface(modifier.fillMaxWidth().height(WALLET_CARD_HEIGHT)
         .clickable(onClickLabel = if (isFront) null else "Bring $label to front", role = Role.Button, onClick = onClick),
@@ -162,7 +166,8 @@ private fun WalletCard(
             Spacer(Modifier.weight(1f))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 val meta = if (!hidden) evidenceTime(line.observedAt) else null
-                Text(meta ?: if (line.balanceMinor == null) "Tap to add the balance once" else "",
+                val status = if (hidden) "" else stringResource(evidence.label)
+                Text(listOfNotNull(status.takeIf { it.isNotBlank() }, meta).joinToString(" · "),
                     Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = .72f))
                 if (!hidden && line.balanceMinor == null && onBalanceClick != null && isFront)
@@ -290,7 +295,7 @@ internal fun ApprovedAccountActivity(rows: List<StoredTransaction>, accountNames
                     val salary = transaction.direction == "INCOME"
                     val origin = transaction.accountId?.let(accountNames::get) ?: "Account"
                     val destination = transaction.linkedAccountId?.let(accountNames::get) ?: "Account"
-                    val label = if (salary) "Salary — $origin" else "$origin to $destination"
+                    val label = if (salary) stringResource(R.string.phase3_recorded_in, origin) else "$origin to $destination"
                     Row(Modifier.fillMaxWidth().heightIn(min = 67.dp),
                         verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(43.dp).background(

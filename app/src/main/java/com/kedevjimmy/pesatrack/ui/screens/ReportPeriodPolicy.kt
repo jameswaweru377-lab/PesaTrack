@@ -7,7 +7,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 internal enum class ReportPeriod(val label: String) {
-    WEEK("Week"), MONTH("Month"), SIX_MONTHS("6 months"), YEAR("Year")
+    DAY("Day"), WEEK("Week"), MONTH("Month"), SIX_MONTHS("6 months"), YEAR("Year")
 }
 
 internal data class ReportPeriodRange(
@@ -32,6 +32,7 @@ internal fun reportPeriodRange(
     val start = Calendar.getInstance(zone).apply {
         timeInMillis = selectedEpochMs
         when (period) {
+            ReportPeriod.DAY -> Unit
             ReportPeriod.WEEK -> set(Calendar.DAY_OF_WEEK, firstDayOfWeek)
             ReportPeriod.YEAR -> set(Calendar.DAY_OF_YEAR, 1)
             else -> set(Calendar.DAY_OF_MONTH, 1)
@@ -45,6 +46,7 @@ internal fun reportPeriodRange(
     val end = (start.clone() as Calendar).apply { addWindow(period, forward = true) }
     val previous = (start.clone() as Calendar).apply { addWindow(period, forward = false) }
     val format = when (period) {
+        ReportPeriod.DAY -> "d MMM yyyy"
         ReportPeriod.WEEK -> "d MMM yyyy"
         ReportPeriod.MONTH -> "MMMM yyyy"
         ReportPeriod.SIX_MONTHS -> "MMM yyyy"
@@ -63,6 +65,7 @@ internal fun reportPeriodRange(
 private fun Calendar.addWindow(period: ReportPeriod, forward: Boolean) {
     val direction = if (forward) 1 else -1
     when (period) {
+        ReportPeriod.DAY -> add(Calendar.DAY_OF_MONTH, direction)
         ReportPeriod.WEEK -> add(Calendar.DAY_OF_MONTH, 7 * direction)
         ReportPeriod.MONTH -> add(Calendar.MONTH, direction)
         ReportPeriod.SIX_MONTHS -> add(Calendar.MONTH, 6 * direction)
@@ -82,6 +85,7 @@ internal fun reportTrendBuckets(
         set(Calendar.SECOND, 0)
         set(Calendar.MILLISECOND, 0)
         when (period) {
+            ReportPeriod.DAY -> add(Calendar.DAY_OF_MONTH, -6)
             ReportPeriod.WEEK -> set(Calendar.DAY_OF_WEEK, firstDayOfWeek)
             ReportPeriod.YEAR -> set(Calendar.DAY_OF_YEAR, 1)
             else -> {
@@ -90,9 +94,9 @@ internal fun reportTrendBuckets(
             }
         }
     }
-    val isDaily = period == ReportPeriod.WEEK
+    val isDaily = period == ReportPeriod.WEEK || period == ReportPeriod.DAY
     val count = when (period) {
-        ReportPeriod.WEEK -> 7
+        ReportPeriod.DAY, ReportPeriod.WEEK -> 7
         ReportPeriod.YEAR -> 12
         else -> 6
     }
@@ -131,7 +135,7 @@ internal fun reportComparisonWindow(
     if (now < range.startEpochMs) return ReportComparisonWindow(range.startEpochMs, null, false)
     val current = Calendar.getInstance(zone).apply { timeInMillis = now }
     val prior = (current.clone() as Calendar).apply { addWindow(period, forward = false) }
-    val validDay = period == ReportPeriod.WEEK ||
+    val validDay = period == ReportPeriod.DAY || period == ReportPeriod.WEEK ||
         current.get(Calendar.DAY_OF_MONTH) == prior.get(Calendar.DAY_OF_MONTH)
     val validClock = current.get(Calendar.HOUR_OF_DAY) == prior.get(Calendar.HOUR_OF_DAY) &&
         current.get(Calendar.MINUTE) == prior.get(Calendar.MINUTE)

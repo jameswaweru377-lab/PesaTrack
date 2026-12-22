@@ -52,12 +52,14 @@ internal fun PesaTrackWelcomePage(onGetStarted: () -> Unit) {
                 .verticalScroll(rememberScrollState())
                 .padding(bottom = PesaDesignTokens.sectionGap)
         ) {
+            Text(stringResource(R.string.phase4_step_one), color = PesaDesignTokens.emeraldHero,
+                fontWeight = FontWeight.Bold, fontSize = 13.sp)
             WelcomeExampleHero()
             Row(
                 Modifier.padding(bottom = PesaDesignTokens.sectionGap).clearAndSetSemantics {},
                 horizontalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Spacer(Modifier.size(22.dp, 5.dp).background(PremiumVisualTokens.darkCoffee, CircleShape))
+                Spacer(Modifier.size(22.dp, 5.dp).background(PesaDesignTokens.emeraldHero, CircleShape))
                 repeat(2) {
                     Spacer(Modifier.size(6.dp, 5.dp).background(PremiumVisualTokens.darkBorder, CircleShape))
                 }
@@ -82,7 +84,7 @@ internal fun PesaTrackWelcomePage(onGetStarted: () -> Unit) {
             modifier = Modifier.widthIn(max = 432.dp).fillMaxWidth().heightIn(min = 52.dp),
             shape = CircleShape,
             colors = ButtonDefaults.buttonColors(
-                containerColor = PremiumVisualTokens.darkCoffee,
+                containerColor = PesaDesignTokens.emeraldHero,
                 contentColor = PremiumVisualTokens.darkCanvas
             )
         ) {
@@ -102,7 +104,7 @@ private fun WelcomeExampleHero() {
                 Column(
                     Modifier.align(Alignment.TopCenter).padding(top = artHeight * 0.20f)
                         .fillMaxWidth(0.84f).height(artHeight * 0.52f).rotate(-5f)
-                        .background(PremiumVisualTokens.darkCoffee, RoundedCornerShape(PesaDesignTokens.heroRadius))
+                        .background(PesaDesignTokens.emeraldHero, RoundedCornerShape(PesaDesignTokens.heroRadius))
                         .padding(PesaDesignTokens.cardContentPadding)
                 ) {
                     Row(

@@ -114,7 +114,7 @@ fun AppScaffold(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Text("Add & tools", style = MaterialTheme.typography.titleLarge)
-                Text("Add entries, import statements or review your paychecks.",
+                Text("Quick Log: record manual money in or out, import statements, or review your paychecks.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall)
                 ActivityMoneyActions(

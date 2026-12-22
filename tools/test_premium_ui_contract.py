@@ -395,7 +395,14 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertNotIn("Color(0x", rings)
         self.assertNotIn("ivory_savings", plan)
         # Budget, goals and payday must stay reachable after the ring redesign.
-        for call in ("onBudget, Modifier.weight(1f)", "onGoals, Modifier.weight(1f)", "onSalary, \"View salary\""):
+        for call in (
+            "onBudget, Modifier.weight(1f)",
+            "onGoals, Modifier.weight(1f)",
+            "R.string.phase3_bills to onBills",
+            "R.string.phase3_payday to onPayday",
+            "TextButton(onClick = action",
+            "TextButton(onClick = onSalary) { Text(stringResource(R.string.phase3_salary_settings)) }",
+        ):
             with self.subTest(call=call):
                 self.assertIn(call, plan)
         self.assertIn("ringOverLimit(percent)", plan)
@@ -458,7 +465,9 @@ class PremiumUiContractTest(unittest.TestCase):
                        "onBalanceClick", "View M-Pesa details", "AccountSavingsBranches(savings"):
             self.assertIn(needle, accounts)
         # Unknown balances stay unknown: no guessed amount is drawn on a card.
-        self.assertIn('?: "Unknown"', accounts)
+        unknown_label = "stringResource(R.string.phase3_balance_unknown)"
+        self.assertIn(f"evidence == WalletEvidence.UNKNOWN -> {unknown_label}", accounts)
+        self.assertIn(f"line.balanceMinor?.let(::formatKesAmount) ?: {unknown_label}", accounts)
 
     def test_v2_statement_import_preserves_review_and_protected_workspace(self):
         workspace = source(SCREENS / "StatementImportWorkspace.kt")

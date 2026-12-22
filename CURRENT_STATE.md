@@ -1618,3 +1618,23 @@ Schema v38 adds consent and pair decisions without backfill or ledger rewrites. 
 B2 correction safety: either confirmed entry offers Undo transfer match. The saved pre-confirm projection restores both rows atomically, marks the match rejected, and removes only balance anchors copied by that match. Individual financial edits/deletion are guarded until undo; salary-cycle IDs remain rebuildable derived grouping. Added source/mirror mutation, rule/debt/exclusion, interrupted undo, encrypted restore, unrelated balance-anchor, replay and real detail-screen cancel/undo regressions. Review approved conditional on final-head CI; execution remains pending.
 
 B2 review update: the user reinstated the instrumentation pause. Automatic B2 PR emulator execution has been removed; manual review remains opt-in only after a new explicit request. Final-head emulator and physical-device acceptance remain incomplete, independently of build/unit/lint success.
+
+_22 December 2026: Phase 1 cash-flow labels and spending read safeguard (#860)_
+
+Home explains recorded outflow separately from net cash movement. Activity identifies fees as recorded fees without assigning them to a provider. A malformed saved receivable share makes the affected period unavailable rather than reporting a guessed total; no stored rows are changed. Unused Plan overview parameters and unreachable legacy metric controls are removed. Nairobi clock changes are excluded from #861. Device acceptance remains pending.
+
+_22 December 2026: Phase 2 Home, Activity and Reports (#861) candidate_
+
+The Home dashboard uses existing trusted money-in and outflow values, an emerald Safe to Spend card, and fee-excluded category spending. Activity adds evidence-based M-Pesa and entry-fee filters and a weekly comparison. Reports adds a day view and merchant/biller payments, and keeps native local export. The five deferred Nairobi clock files, schema and permissions are unchanged. Device acceptance remains pending.
+
+_22 December 2026: Phase 3 Plan and Accounts (#861) candidate_
+
+Plan links existing Budget, Savings, Bills and Payday flows. Calendar-month budgets show spending, limit, a planned daily pace and exact over-limit status; weekly and pay-cycle budgets are not mixed into that card. Existing savings and bill evidence remain authoritative. Wallet cards distinguish older, estimated, recorded and missing balances; protected savings and liabilities stay separate. No historical, schema, permission or Nairobi clock changes. Device acceptance pending.
+
+_22 December 2026: Phase 4 Onboarding, Settings and Profile (#861) candidate_
+
+Welcome uses the emerald sample M-Pesa card; PIN and local profile still precede the historical SMS choice. Future live notifications require separate Android access and approved sources. Optional quick setup follows successful ownership setup and uses existing Salary, Pay Cycle and Budget screens. Grouped settings link existing reports, security, masking and backup. Profile uses current-revision Home evidence for its habits summary and exposes existing Accounts. No schema, permissions, identity inference or Nairobi clock changes. Device acceptance pending.
+
+_22 December 2026: Phase 5 Quick Log and transaction details (#861) candidate_
+
+Quick Log uses the existing manual entry store, duplicate token, owned-account selector, income/expense choice and category grid. Transaction details read a revision-keyed snapshot on IO, distinguish loading/missing/read failure, and load original SMS and merchant history on demand. Existing note, receipt, rule, category and split writes retain canonical policies and execute off the UI thread. Balance masking removes sensitive detail content until unhidden. Existing split accounting, schema, SMS access and five deferred Nairobi files are unchanged. Device acceptance pending.

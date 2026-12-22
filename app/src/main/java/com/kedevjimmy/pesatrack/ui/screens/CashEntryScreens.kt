@@ -28,6 +28,7 @@ import com.kedevjimmy.pesatrack.domain.model.*
 import com.kedevjimmy.pesatrack.domain.recurring.RecurringPatternCandidate
 import com.kedevjimmy.pesatrack.planning.*
 import com.kedevjimmy.pesatrack.ui.components.PesaCard
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import kotlinx.coroutines.*
 import java.util.Calendar
 import java.util.UUID
@@ -78,7 +79,7 @@ import java.nio.charset.CodingErrorAction
  Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)) {
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
    Button(onClick={add=true},modifier=Modifier.weight(1f).heightIn(min=54.dp),
-    colors=ButtonDefaults.buttonColors(containerColor=androidx.compose.ui.graphics.Color(0xFF17564B))) {
+    colors=ButtonDefaults.buttonColors(containerColor=PesaDesignTokens.emeraldHero, contentColor=PesaDesignTokens.emeraldHeroInk)) {
     Icon(Icons.Rounded.Add,null);Spacer(Modifier.width(8.dp));Text("Add entry",maxLines=1)
    }
    OutlinedButton(onClick={importing=true},modifier=Modifier.weight(1f).heightIn(min=54.dp)) {
@@ -111,13 +112,40 @@ import java.nio.charset.CodingErrorAction
  val token=rememberSaveable {UUID.randomUUID().toString()};var accountId by rememberSaveable {mutableStateOf(AccountStore.DEFAULT_CASH_ID)}
  var income by rememberSaveable {mutableStateOf(false)};var amount by rememberSaveable {mutableStateOf("")};var label by rememberSaveable {mutableStateOf("")};var category by rememberSaveable {mutableStateOf(TransactionCategory.OTHER.name)};var date by rememberSaveable {mutableLongStateOf(System.currentTimeMillis())};var busy by remember {mutableStateOf(false)}
  MoneyToolSheet("Add entry","Use this for money without a message, such as cash spending. A cash withdrawal is a transfer, not another expense. Only add money that actually came in or went out.",busy,onDismiss) {
-  item {ChoiceField("Type",if(income)"Income"else"Expense",listOf("expense" to "Expense","income" to "Income"),!busy){income=it=="income"}}
-  item {ChoiceField("Account",accounts.firstOrNull{it.id==accountId}?.name ?: "Choose account",accounts.map {it.id to it.name},!busy){accountId=it}}
+  item {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(selected = !income, onClick = { income = false }, enabled = !busy,
+            modifier = Modifier.weight(1f).heightIn(min = PesaDesignTokens.minimumTouchTarget),
+            label = { Text("Expense") }, leadingIcon = { Icon(Icons.Rounded.ArrowUpward, null) })
+        FilterChip(selected = income, onClick = { income = true }, enabled = !busy,
+            modifier = Modifier.weight(1f).heightIn(min = PesaDesignTokens.minimumTouchTarget),
+            label = { Text("Income") }, leadingIcon = { Icon(Icons.Rounded.ArrowDownward, null) })
+    }
+  }
+  item {
+    Text("Paid from or received into", style = MaterialTheme.typography.titleSmall)
+    ChoiceField("Account",accounts.firstOrNull{it.id==accountId}?.name ?: "Choose account",
+        accounts.map {it.id to it.name},loaded&&!busy){accountId=it}
+    if (!loaded && error == null) Text("Loading owned accounts...", style = MaterialTheme.typography.bodySmall)
+    if (loaded && accounts.isEmpty()) Text("Add an owned account before saving an entry.", style = MaterialTheme.typography.bodySmall)
+  }
   item {MoneyAmount(amount,enabled=!busy){amount=it;error=null}}
   item {OutlinedTextField(value=label,onValueChange={label=it.take(200)},label={Text("Description")},singleLine=true,enabled=!busy,modifier=Modifier.fillMaxWidth())}
-  if(!income)item {ChoiceField("Category",categories.firstOrNull{it.id==category}?.label ?: "Choose category",categories.map {it.id to it.label},!busy){category=it}}
+  if(!income) {
+    item { Text("Category", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+    items(categories.chunked(2)) { choices ->
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+            choices.forEach { choice ->
+                FilterChip(selected = category == choice.id, onClick = { category = choice.id },
+                    enabled = !busy, modifier = Modifier.weight(1f).heightIn(min = PesaDesignTokens.minimumTouchTarget),
+                    label = { Text(choice.label) })
+            }
+            if (choices.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+  }
   item {OutlinedButton(onClick={chooseDate(c,date){date=it}},enabled=!busy,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(toolDate(date))}}
-  item {ToolError(error);Button(onClick={val minor=EverydayMoneyPolicy.money(amount);if(minor==null||minor<=0){error="Enter an amount above zero."}else{busy=true;scope.launch{try {val added=withContext(Dispatchers.IO){store.addEntry(token,accountId,minor,date,label,if(income)TransactionCategory.INCOME.name else category,income)};if(added){onChanged();onDismiss()}else error="This entry is already saved."}catch(e:CancellationException){throw e}catch(e:Exception){error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "Could not save. Try again.")}finally{busy=false}}}},enabled=loaded&&!busy,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(busy)"Saving…"else"Save entry")}}
+  item {ToolError(error);Button(onClick={val minor=EverydayMoneyPolicy.money(amount);if(minor==null||minor<=0){error="Enter an amount above zero."}else{busy=true;scope.launch{try {val added=withContext(Dispatchers.IO){store.addEntry(token,accountId,minor,date,label,if(income)TransactionCategory.INCOME.name else category,income)};if(added){onChanged();onDismiss()}else error="This entry is already saved."}catch(e:CancellationException){throw e}catch(e:Exception){error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "Could not save. Try again.")}finally{busy=false}}}},enabled=loaded&&!busy&&accounts.any {it.id==accountId}&&(income||categories.any {it.id==category}),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text(if(busy)"Saving…"else"Save entry")}}
  }
 }
 

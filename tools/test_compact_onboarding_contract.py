@@ -13,6 +13,20 @@ def contents(name):
 
 
 class CompactOnboardingContract(unittest.TestCase):
+    def test_quick_setup_links_existing_routes_after_required_setup(self):
+        app = (SCREENS.parent / "PesaTrackApp.kt").read_text(encoding="utf-8")
+        quick = contents("PhaseFourQuickSetup.kt")
+        self.assertIn('finishSetup(); navController.navigate("quick-setup")', app)
+        for route in ("salary", "pay-cycle", "budgets"):
+            self.assertIn(f'navController.navigate("{route}")', app[app.index('composable("quick-setup")'):])
+        self.assertNotIn("RequestPermission", quick)
+        self.assertNotIn("setPin", quick)
+
+    def test_historical_sms_and_live_listener_are_explained_separately(self):
+        profile = contents("OnboardingLocalProfilePage.kt")
+        self.assertIn("R.string.phase4_sms_history", profile)
+        self.assertIn("R.string.phase4_live_listener", profile)
+        self.assertIn("saveProfile(requestSms = false)", profile)
     def test_v2_welcome_has_no_photo_and_current_logo(self):
         welcome = contents("PesaTrackWelcomePage.kt")
         logo = (COMPONENTS / "PesaComponents.kt").read_text(encoding="utf-8")

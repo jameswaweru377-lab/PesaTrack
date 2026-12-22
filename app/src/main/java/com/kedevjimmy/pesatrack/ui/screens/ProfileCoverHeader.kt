@@ -14,7 +14,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.VerifiedUser
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -216,8 +215,10 @@ internal fun ProfileIdentityDetails(name: String, modifier: Modifier = Modifier)
                 color = MaterialTheme.colorScheme.onBackground, fontFamily = FontFamily.SansSerif,
                 fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
                 maxLines = 3, overflow = TextOverflow.Ellipsis)
-            Icon(Icons.Outlined.VerifiedUser, "Profile stored on device",
-                modifier = Modifier.size(18.dp), tint = C.leaf)
+            Icon(Icons.Rounded.Person, "Profile stored on device",
+                modifier = Modifier.size(18.dp), tint = MaterialTheme.colorScheme.primary)
         }
+        Text("Local profile on this device", color = MaterialTheme.colorScheme.onSurfaceVariant,
+            style = MaterialTheme.typography.bodySmall)
     }
 }

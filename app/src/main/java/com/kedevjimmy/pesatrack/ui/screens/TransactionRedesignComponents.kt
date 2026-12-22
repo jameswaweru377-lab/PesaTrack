@@ -46,6 +46,10 @@ import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.domain.model.ReviewState
 import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
 import com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidenceResult
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -330,10 +334,14 @@ internal fun TransactionOriginalMessage(
     if (body == null) Text(evidence?.unavailableReason ?: "Original message is not yet available for " + source + ".",
         color = p.muted,
         style = MaterialTheme.typography.bodySmall)
-    else SelectionContainer {
-        Text(body, style = MaterialTheme.typography.bodyMedium,
-            color = p.ink,
-            modifier = Modifier.padding(vertical = 6.dp))
+    else Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceVariant) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Original source text", style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+            SelectionContainer {
+                Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
     }
 }
 
@@ -470,7 +478,15 @@ internal fun TransactionCategoryChooser(
 ) {
     val context = LocalContext.current
     val categoryStore = remember { CategoryStore.get(context) }
-    var categories by remember(item.id) { mutableStateOf(categoryStore.activityCategories()) }
+    val scope = rememberCoroutineScope()
+    var categories by remember(item.id) { mutableStateOf<List<PesaCategory>>(emptyList()) }
+    var categoryRead by remember(item.id) { mutableStateOf<DetailRead<List<PesaCategory>>>(DetailRead.Loading) }
+    var retry by remember(item.id) { mutableStateOf(0) }
+    LaunchedEffect(item.id, retry) {
+        categoryRead = DetailRead.Loading
+        categoryRead = readDetail { categoryStore.activityCategories() }
+        categories = (categoryRead as? DetailRead.Ready)?.value.orEmpty()
+    }
     var selectedId by remember(item.id) { mutableStateOf(initialCategoryId) }
     var query by remember(item.id) { mutableStateOf("") }
     var onlyThis by remember(item.id) { mutableStateOf(false) }
@@ -501,14 +517,16 @@ internal fun TransactionCategoryChooser(
             },
             confirmButton = {
                 TextButton(onClick = {
-                    runCatching { categoryStore.addCustom(newCategoryName) }
-                        .onSuccess { added ->
-                            categories = categoryStore.activityCategories()
+                    scope.launch {
+                        try {
+                            val added = withContext(Dispatchers.IO) { categoryStore.addCustom(newCategoryName) }
                             selectedId = added.id
                             customError = null
                             addingCategory = false
-                        }
-                        .onFailure { customError = "Choose a valid, unique category name." }
+                            retry++
+                        } catch (cancelled: CancellationException) { throw cancelled }
+                        catch (_: Exception) { customError = "Choose a valid, unique category name." }
+                    }
                 }) { Text("Add category") }
             },
             dismissButton = {
@@ -616,7 +634,12 @@ internal fun TransactionCategoryChooser(
                         }
                     }
                 }
-                if (matching.isEmpty()) item {
+                if (categoryRead == DetailRead.Loading) item { Text("Loading categories.", color = muted) }
+                if (categoryRead == DetailRead.Failure) item {
+                    Text("Categories unavailable.", color = muted)
+                    TextButton(onClick = { retry++ }) { Text("Retry categories") }
+                }
+                if (categoryRead is DetailRead.Ready && matching.isEmpty()) item {
                     Text("No categories match your search.", color = muted, fontSize = 13.sp)
                 }
                 item {
@@ -688,6 +711,37 @@ internal fun TransactionCategoryChooser(
                         Text("Save category", fontFamily = FontFamily.SansSerif,
                             fontSize = 17.sp, fontWeight = FontWeight.Bold)
                     }
+                }
+            }
+        }
+    }
+}
+
+/** Existing merchant list, with categories already resolved by the background snapshot. */
+@Composable
+internal fun PhaseFiveMerchantHistory(
+    transactions: List<StoredTransaction>,
+    categoryLabel: (String) -> String,
+    onTransactionClick: (Long) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    if (transactions.isEmpty()) {
+        Text("No other recent transactions with this merchant.", style = MaterialTheme.typography.bodySmall)
+    } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        transactions.take(8).forEach { row ->
+            Surface(onClick = { onTransactionClick(row.id) },
+                shape = MaterialTheme.shapes.medium, color = colors.surfaceVariant) {
+                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(formatTransactionDetailMoney(row.amountMinor), fontWeight = FontWeight.Bold)
+                        Text(SimpleDateFormat("d MMM yyyy, h:mm a", locale).format(Date(row.occurredAtEpochMs)),
+                            style = MaterialTheme.typography.bodySmall)
+                    }
+                    Text(categoryLabel(row.category), style = MaterialTheme.typography.labelMedium,
+                        color = colors.onSurfaceVariant, maxLines = 2)
+                    Icon(Icons.Rounded.ChevronRight, null, tint = colors.primary)
                 }
             }
         }

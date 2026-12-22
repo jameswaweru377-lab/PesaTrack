@@ -24,7 +24,8 @@ internal data class ReportsInsightData(
     val spending: List<Pair<String, Long>>,
     val reviewCandidates: List<ReportReviewCandidate>,
     val trend: List<ReportTrendValue>,
-    val annualAccounting: SharedAccountingViewPolicy.View?
+    val annualAccounting: SharedAccountingViewPolicy.View?,
+    val merchantPayments: List<Pair<String, Long>> = emptyList()
 ) {
     val currentSpent: Long get() = current.summary.spentMinor
     val totalWithFees: Long? get() = RecordedOutflowPolicy.available(currentSpent, current.summary.feesMinor)
@@ -52,6 +53,32 @@ internal fun spendingChangeLabel(current: Long, previous: Long): String? {
     return amount + if (current < previous) "% lower" else "% higher"
 }
 
+internal fun readHomeCategorySpending(context: Context, snapshot: ActivityLedgerSnapshot): List<Pair<String, Long>> =
+    synchronized(CanonicalStoreLock.monitor) {
+        val store = TransactionStore.get(context)
+        val categories = CategoryStore.get(context)
+        val shares = PersonalReceivableStore(context).linkedShares()
+        val allocations = EverydayMoneyStore(context).allAllocations()
+        val totals = BudgetSpendingProjection.calculate(
+            snapshot.trustedTransactions.map { it.copy(feeMinor = 0L) },
+            store::trustedRefundOriginal,
+            categories::canonicalId,
+            receivableLent = { shares[it]?.lentMinor ?: 0L },
+            allocations = { allocations[it].orEmpty() }
+        )
+        val labels = categories.all().associate { it.id to it.label }
+        totals.filterValues { it > 0L }.map { (id, amount) -> (labels[id] ?: id.replace('_', ' ')) to amount }
+            .sortedWith(compareByDescending<Pair<String, Long>> { it.second }.thenBy { it.first })
+    }
+
+internal fun homeCategorySlices(entries: List<Pair<String, Long>>, other: String): List<Pair<String, Long>> {
+    if (entries.size <= 4) return entries
+    val remainder = com.kedevjimmy.pesatrack.domain.model.CheckedMoney.orNull {
+        com.kedevjimmy.pesatrack.domain.model.CheckedMoney.sum(entries.drop(3).asSequence().map { it.second })
+    } ?: return emptyList()
+    return entries.take(3) + (other to remainder)
+}
+
 /** Existing Activity projection and categorization are read-only sources of truth. */
 internal class ReportsInsightsReader(private val context: Context) {
     fun load(period: ReportPeriod, selectedEpochMs: Long): ReportsInsightData =
@@ -63,8 +90,10 @@ internal class ReportsInsightsReader(private val context: Context) {
         val store = TransactionStore.get(context)
         val window = reportComparisonWindow(period, range, now)
         require(window.endExclusive > range.startEpochMs) { "Future period" }
-        fun snapshot(start: Long, end: Long) =
+        val snapshots = mutableMapOf<Pair<Long, Long>, ActivityLedgerSnapshot>()
+        fun snapshot(start: Long, end: Long) = snapshots.getOrPut(start to end) {
             store.activitySnapshotBetween(start, end, now, performMaintenance = false)
+        }
         val current = snapshot(range.startEpochMs, window.endExclusive)
         val previous = window.priorEndExclusive?.let { snapshot(range.previousStartEpochMs, it) }
         val categoryStore = CategoryStore.get(context)
@@ -117,6 +146,17 @@ internal class ReportsInsightsReader(private val context: Context) {
                 null
             }
         } else null
-        return ReportsInsightData(range, current, previous, window, spending, candidates, trend, annualAccounting)
+        val payees = current.trustedTransactions.asSequence()
+            .filter { it.type == "BUY_GOODS" || it.type == "PAY_BILL" }
+            .filter { it.isLivingExpense() }
+            .mapNotNull { row -> row.counterparty?.trim()?.takeIf(String::isNotEmpty)?.let {
+                it to com.kedevjimmy.pesatrack.domain.model.CheckedMoney.subtract(
+                    row.amountMinor, shares[row.id]?.lentMinor ?: 0L)
+            } }
+            .filter { it.second > 0L }
+            .groupBy({ it.first }, { it.second })
+            .map { (payee, payments) -> payee to com.kedevjimmy.pesatrack.domain.model.CheckedMoney.sum(payments.asSequence()) }
+            .sortedWith(compareByDescending<Pair<String, Long>> { it.second }.thenBy { it.first }).take(5)
+        return ReportsInsightData(range, current, previous, window, spending, candidates, trend, annualAccounting, payees)
     }
 }

@@ -764,7 +764,7 @@ fun SavingGoalsScreen(
     }
 
     Column(Modifier.fillMaxSize().padding(scaffoldPadding)
-        .sageAppBackground(MaterialTheme.colorScheme.background)) {
+        .sageAppBackground(phaseTwoCanvasColor())) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
             .testTag("saving-goals-header"), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onBack) {

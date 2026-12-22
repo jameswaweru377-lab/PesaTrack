@@ -12,12 +12,21 @@ import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
+
+internal data class PhaseFourProfileActions(
+    val habits: ProfileMoneyHabitsPresentation?,
+    val accounts: (() -> Unit)?,
+    val onHabits: () -> Unit
+)
+
+internal val LocalPhaseFourProfile = compositionLocalOf<PhaseFourProfileActions?> { null }
 
 @Composable
 internal fun ProfileMoneyWorkspace(
@@ -27,6 +36,10 @@ internal fun ProfileMoneyWorkspace(
     val colors = MaterialTheme.colorScheme
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        LocalPhaseFourProfile.current?.let { actions ->
+            actions.habits?.let { ProfileNairobiWellnessFeature(it, actions.onHabits) }
+                ?: Text(stringResource(R.string.phase4_habits_loading), style = MaterialTheme.typography.bodyMedium)
+        }
         Text("Money tools", style = MaterialTheme.typography.titleLarge,
             color = colors.onBackground, fontWeight = FontWeight.Bold)
         Surface(
@@ -39,6 +52,10 @@ internal fun ProfileMoneyWorkspace(
                 ProfileWorkspaceRow("Import statements", "PDF, CSV and financial records",
                     Icons.Outlined.FileDownload, imports)
                 HorizontalDivider(color = colors.outlineVariant.copy(alpha = PesaDesignTokens.faintDividerAlpha))
+                LocalPhaseFourProfile.current?.accounts?.let { accounts ->
+                    ProfileWorkspaceRow("Accounts", "Recorded wallets and balances", Icons.Outlined.AccountBalanceWallet, accounts)
+                    HorizontalDivider(color = colors.outlineVariant.copy(alpha = PesaDesignTokens.faintDividerAlpha))
+                }
                 ProfileWorkspaceRow("Reports", "Spending and money insights",
                     Icons.Outlined.BarChart, reports)
                 HorizontalDivider(color = colors.outlineVariant.copy(alpha = PesaDesignTokens.faintDividerAlpha))
@@ -114,7 +131,17 @@ internal fun ProfileSettingsHub(
     padding: PaddingValues, back: () -> Unit, onDestination: (String) -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
+    val moneyAccess = listOf(
+        SettingsDestination("Historical SMS and live updates", "Separate Android permissions and approved sources", Icons.Rounded.Message, "access"),
+        SettingsDestination("Pay cycle", "Salary schedule and currency (KES)", Icons.Rounded.CalendarMonth, "pay-cycle"),
+        SettingsDestination("Reports and exports", "Local PDF and CSV reports", Icons.Rounded.BarChart, "reports")
+    )
+    val protection = listOf(
+        SettingsDestination("PIN and biometrics", "Manage app lock", Icons.Rounded.Lock, "security"),
+        SettingsDestination("Encrypted backup", "Save or restore a private copy", Icons.Rounded.Backup, "backup")
+    )
     val preferences = listOf(
+        SettingsDestination("App theme", "Light or dark appearance", Icons.Rounded.Palette, "appearance"),
         SettingsDestination("Notifications", "Bills, budgets and reminders",
             Icons.Rounded.NotificationsNone, "notifications"),
         SettingsDestination("Privacy & data", "Permissions and data control",
@@ -146,7 +173,13 @@ internal fun ProfileSettingsHub(
                     fontWeight = FontWeight.Bold, color = colors.onBackground)
             }
         }
+        item { SettingsSection("Money and access", moneyAccess, onDestination) }
         item { SettingsSection("App preferences", preferences, onDestination) }
+        item {
+            val mask = balanceMaskState()
+            ChoiceSwitch("Hide balances", "Hide amounts on supported money screens", mask.value) { mask.value = it }
+        }
+        item { SettingsSection("Security and storage", protection, onDestination) }
         item { SettingsSection("Support & tools", tools, onDestination) }
     }
 }

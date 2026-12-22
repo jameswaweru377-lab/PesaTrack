@@ -44,6 +44,12 @@ class TransactionDetailJourneyTest {
         context.getSharedPreferences("transaction_annotations", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
+    private fun waitForDetails() {
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithTag("transaction-sage-summary").fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     private fun payment(): StoredTransaction {
         val store = TransactionStore.get(context)
         val now = System.currentTimeMillis()
@@ -61,21 +67,28 @@ class TransactionDetailJourneyTest {
     @Test fun categoryPickerScrollsAndNoteActionPersistsWithoutChangingMoney() {
         val payment = payment()
         compose.setContent { PesaTrackTheme { TransactionDetailScreen(PaddingValues(), payment.id, {}) } }
+        waitForDetails()
         val list = compose.onNodeWithTag("transaction-details-list")
         list.performScrollToNode(hasText("More transaction facts"))
         compose.onNodeWithText("More transaction facts").performClick()
         list.performScrollToNode(hasText("Total outflow"))
         compose.onNodeWithText("KES 2,023").assertIsDisplayed()
         compose.onNodeWithText("Balance unknown").assertIsDisplayed()
-        list.performScrollToNode(hasText("Change"))
-        compose.onNodeWithText("Change").performClick()
-        compose.onNodeWithText("Add category").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("Transport", useUnmergedTree = true).performScrollTo().performClick()
-        compose.onNodeWithText("Save Category").performClick()
+        list.performScrollToNode(hasText("Change category"))
+        compose.onNodeWithText("Change category").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("Loading categories.").fetchSemanticsNodes().isEmpty()
+        }
+        compose.onNodeWithTag("category-selection-list").performScrollToNode(hasText("Add category"))
+        compose.onNodeWithText("Add category").assertIsDisplayed()
+        compose.onNodeWithTag("category-selection-list").performScrollToNode(hasText("Transport"))
+        compose.onNodeWithText("Transport", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Save category").performClick()
         compose.waitUntil(5000) {
             TransactionStore.get(context).getById(payment.id)?.category ==
                 CategoryStore.get(context).canonicalId(TransactionCategory.TRANSPORT.name)
         }
+        waitForDetails()
         list.performScrollToNode(hasText("Linked evidence"))
         compose.onNodeWithText("Linked evidence").performClick()
         list.performScrollToNode(hasText("Manage notes and attachments"))
@@ -88,9 +101,10 @@ class TransactionDetailJourneyTest {
     }
 
     private fun selectSpecialTreatment(label: String) {
+        waitForDetails()
         val list = compose.onNodeWithTag("transaction-details-list")
-        list.performScrollToNode(hasText("No, choose a different category"))
-        compose.onNodeWithText("No, choose a different category").performClick()
+        list.performScrollToNode(hasText("Change category"))
+        compose.onNodeWithText("Change category").performClick()
         compose.onNodeWithTag("category-selection-list").performScrollToNode(hasText(label))
         compose.onNodeWithText(label).performClick()
     }
@@ -101,13 +115,13 @@ class TransactionDetailJourneyTest {
         compose.setContent { PesaTrackTheme {
             TransactionDetailScreen(PaddingValues(), payment.id, {})
         } }
-        selectSpecialTreatment("Mark as own-account transfer")
+        selectSpecialTreatment("Own transfer")
         compose.onNodeWithText("Mark as own-account transfer?").assertIsDisplayed()
         assertEquals(MoneyDirection.EXPENSE.name, store.getById(payment.id)!!.direction)
         compose.onNodeWithText("Cancel").performClick()
         assertEquals(MoneyDirection.EXPENSE.name, store.getById(payment.id)!!.direction)
 
-        selectSpecialTreatment("Mark as own-account transfer")
+        selectSpecialTreatment("Own transfer")
         compose.onNodeWithText("Mark as transfer").performClick()
         compose.waitUntil(5_000L) {
             store.getById(payment.id)?.direction == MoneyDirection.TRANSFER.name
@@ -146,9 +160,10 @@ class TransactionDetailJourneyTest {
             TransactionDetailScreen(PaddingValues(), payment.id, {})
         } }
         compose.onNodeWithTag("transaction-facts-approved").assertDoesNotExist()
+        waitForDetails()
         val list = compose.onNodeWithTag("transaction-details-list")
-        list.performScrollToNode(hasText("Transaction facts"))
-        compose.onNodeWithText("Transaction facts").performClick()
+        list.performScrollToNode(hasText("More transaction facts"))
+        compose.onNodeWithText("More transaction facts").performClick()
         list.performScrollToNode(hasTestTag("transaction-facts-approved"))
         compose.onNodeWithTag("transaction-facts-approved").assertExists()
     }
@@ -158,9 +173,13 @@ class TransactionDetailJourneyTest {
         compose.setContent { PesaTrackTheme {
             TransactionDetailScreen(PaddingValues(), payment.id, {})
         } }
+        waitForDetails()
         val list = compose.onNodeWithTag("transaction-details-list")
         list.performScrollToNode(hasTestTag("transaction-merchant-history-card"))
         compose.onNodeWithText("Merchant history").performClick()
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("No other recent transactions with this merchant.").fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithText("No other recent transactions with this merchant.").assertIsDisplayed()
         compose.onNodeWithText("Done").assertDoesNotExist()
         compose.onNodeWithText("View M-Pesa").assertDoesNotExist()
@@ -173,6 +192,7 @@ class TransactionDetailJourneyTest {
     @Test fun previewReceiptAndSplitRemainLocalAndDoNotChangeMoneyOnCancel() {
         val payment = payment()
         compose.setContent { PesaTrackTheme { TransactionDetailScreen(PaddingValues(), payment.id, {}) } }
+        waitForDetails()
         val list = compose.onNodeWithTag("transaction-details-list")
         list.performScrollToNode(hasTestTag("transaction-sage-summary"))
         compose.onNodeWithTag("transaction-sage-summary").assertExists()
@@ -180,6 +200,7 @@ class TransactionDetailJourneyTest {
         compose.onNodeWithText("Spending insight").assertExists()
         list.performScrollToNode(hasText("Change category"))
         compose.onNodeWithText("Change category").assertExists()
+        waitForDetails()
         list.performScrollToNode(hasText("Linked evidence"))
         compose.onNodeWithText("Linked evidence").performClick()
         list.performScrollToNode(hasText("Manage notes and attachments"))
@@ -188,11 +209,40 @@ class TransactionDetailJourneyTest {
         compose.onNode(hasContentDescription("Back") and hasAnyAncestor(hasTestTag("transaction-receipt-preview"))).performClick()
         list.performScrollToNode(hasText("Merchant history"))
         list.performScrollToNode(hasText("Split bill"))
+        compose.waitUntil(10_000) {
+            compose.onAllNodes(hasTestTag("record-shared-bill") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
         compose.onNodeWithTag("record-shared-bill").performClick()
         compose.onNodeWithText("Split bill").assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
         assertEquals(payment.amountMinor, TransactionStore.get(context).getById(payment.id)!!.amountMinor)
         assertNull(PersonalReceivableStore(context).eventForTransaction(payment.id))
+    }
+
+    @Test fun missingTransactionIsNotAnErrorOrAZeroBalance() {
+        compose.setContent { PesaTrackTheme { TransactionDetailScreen(PaddingValues(), Long.MAX_VALUE, {}) } }
+        compose.waitUntil(10_000) {
+            compose.onAllNodesWithText("This transaction is no longer available.").fetchSemanticsNodes().isNotEmpty()
+        }
+        compose.onNodeWithTag("transaction-sage-summary").assertDoesNotExist()
+        compose.onNodeWithText("Retry").assertDoesNotExist()
+    }
+
+    @Test fun hiddenDetailDoesNotExposeAmountsOrOriginalEvidence() {
+        val payment = payment()
+        compose.setContent {
+            PesaTrackTheme {
+                CompositionLocalProvider(LocalBalanceMask provides remember { mutableStateOf(true) }) {
+                    TransactionDetailScreen(PaddingValues(), payment.id, {})
+                }
+            }
+        }
+        compose.onNodeWithText("Transaction amounts and source messages are hidden.").assertIsDisplayed()
+        compose.onNodeWithText("Invented grocer").assertDoesNotExist()
+        compose.onNodeWithText("Original message").assertDoesNotExist()
+        compose.onNodeWithTag("transaction-sage-summary").assertDoesNotExist()
+        compose.onNodeWithText("Show details and amounts").performClick()
+        waitForDetails()
     }
 
     @Test fun originalMessageExpandsAndReferenceCopiesInDarkTheme() {

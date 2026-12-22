@@ -233,7 +233,7 @@ internal fun BrownHomeUpcoming(
 @Composable
 internal fun HomeMonthCard(
     month: String, spending: String?, showMonth: Boolean, tip: HomeGuidanceAction?,
-    onMonth: () -> Unit, onGuidance: () -> Unit
+    onMonth: () -> Unit, onGuidance: () -> Unit, onTotalsInfo: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(shape = MaterialTheme.shapes.large, color = colors.surfaceVariant) {
@@ -248,6 +248,10 @@ internal fun HomeMonthCard(
                     style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.home_month_cost), color = colors.onSurfaceVariant,
                     style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(bottom = 8.dp))
+                TextButton(onClick = onTotalsInfo,
+                    modifier = Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)) {
+                    Text(stringResource(R.string.home_cash_flow_link))
+                }
             }
             if (tip != null) {
                 if (showMonth) HorizontalDivider(color = colors.outlineVariant)
@@ -275,7 +279,7 @@ private fun homeReadableMovementColor(direction: MoneyDirection, dark: Boolean):
 @Composable
 internal fun BrownHomeRecent(
     rows: List<StoredTransaction>, money: (Long) -> String,
-    onOpen: (Long) -> Unit, onSeeAll: () -> Unit
+    onOpen: (Long) -> Unit, onSeeAll: () -> Unit, hidden: Boolean = false, mpesaOnly: Boolean = false
 ) {
     val p = homeColors()
     val locale = LocalConfiguration.current.locales[0]
@@ -283,7 +287,8 @@ internal fun BrownHomeRecent(
     val categories = remember(context) { CategoryStore.get(context) }
     val timeFormat = remember(locale) { SimpleDateFormat("d MMM · h:mm a", locale) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        BrownHomeSectionTitle(stringResource(R.string.home_recent_title), "See all", onSeeAll)
+        BrownHomeSectionTitle(stringResource(if (mpesaOnly) R.string.phase2_recent_mpesa else R.string.home_recent_title),
+            "See all", onSeeAll)
         if (rows.isEmpty()) {
             Text("No recorded activity this month", Modifier.clickable(onClick = onSeeAll)
                 .padding(vertical = 10.dp), color = p.muted, fontSize = 13.sp)
@@ -313,7 +318,8 @@ internal fun BrownHomeRecent(
                     Text("${categories.labelFor(row.category)} · ${timeFormat.format(Date(row.occurredAtEpochMs))}",
                         color = p.muted, fontSize = 11.sp, maxLines = 1)
                 }
-                Text((if (income) "+" else if (expense) "−" else "") + money(row.amountMinor),
+                Text(if (hidden) stringResource(R.string.phase2_amounts_hidden)
+                    else (if (income) "+" else if (expense) "−" else "") + money(row.amountMinor),
                     color = homeReadableMovementColor(
                         runCatching { MoneyDirection.valueOf(row.direction) }
                             .getOrDefault(MoneyDirection.NEUTRAL),

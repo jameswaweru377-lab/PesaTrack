@@ -4,6 +4,8 @@ import com.kedevjimmy.pesatrack.ui.theme.sageHeaderBackground
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -59,6 +61,11 @@ internal val brownActivityFilters = listOf(
 internal val brownActivityPrimaryFilters = brownActivityFilters.take(3)
 internal val brownActivityAdvancedFilters = brownActivityFilters.drop(3)
 
+internal val brownActivityPhase2Filters = listOf(
+    brownActivityPrimaryFilters.first(), BrownActivityFilter("M-Pesa", "M-Pesa"),
+    brownActivityPrimaryFilters[1], brownActivityPrimaryFilters[2], BrownActivityFilter("Fees", "Fees")
+)
+
 internal fun brownActivityFilterKey(label: String): String? =
     brownActivityFilters.firstOrNull { it.label == label }?.key
 
@@ -90,7 +97,10 @@ internal fun BrownActivityHeader(
         .onSizeChanged { onHeaderHeightChanged(it.height) }
         .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        BrownCompactTabTitle(stringResource(R.string.activity_v2_title)) {
+        Row(Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget),
+            verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.activity_v2_title), Modifier.weight(1f),
+                style = MaterialTheme.typography.headlineSmall, color = p.ink, fontWeight = FontWeight.SemiBold)
             IconButton(onClick = onToggleSearch, modifier = Modifier.size(48.dp)) {
                 Icon(if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search,
                     if (searchOpen) "Close search" else "Search transactions",
@@ -179,7 +189,7 @@ internal fun BrownActivityMonthlyHero(
         HorizontalDivider(color = p.outline)
         Row {
             BrownActivityMinorMetric("Expenses", totals.expensesMinor, Modifier.weight(1f))
-            BrownActivityMinorMetric("Fees", fees, Modifier.weight(1f))
+            BrownActivityMinorMetric(stringResource(R.string.activity_v2_fees), fees, Modifier.weight(1f))
         }
         Row {
             BrownActivityMinorMetric(labels[0], totals.incomeMinor, Modifier.weight(1f),
@@ -234,15 +244,15 @@ private fun BrownActivityInlineSearch(query: String, onQuery: (String) -> Unit) 
 @Composable
 internal fun BrownActivitySegmentedFilters(selected: String, onSelect: (String) -> Unit) {
     val p = homeColors()
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        brownActivityPrimaryFilters.forEach { tab ->
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        brownActivityPhase2Filters.forEach { tab ->
             val active = selected == tab.key
-            Box(Modifier.weight(1f).heightIn(min = PesaDesignTokens.minimumTouchTarget)
+            Box(Modifier.widthIn(min = PesaDesignTokens.minimumTouchTarget).heightIn(min = PesaDesignTokens.minimumTouchTarget)
                 .clickable { onSelect(tab.key) }, contentAlignment = Alignment.Center) {
                 Surface(color = if (active) p.coffee else p.white,
                     shape = RoundedCornerShape(percent = 50),
                     border = if (active) null else BorderStroke(1.dp, p.outline)) {
-                    Box(Modifier.fillMaxWidth().heightIn(min = 32.dp).padding(4.dp),
+                    Box(Modifier.heightIn(min = 32.dp).padding(horizontal = 12.dp, vertical = 4.dp),
                         contentAlignment = Alignment.Center) {
                         Text(tab.label, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                             color = if (active) MaterialTheme.colorScheme.onPrimary else p.ink)

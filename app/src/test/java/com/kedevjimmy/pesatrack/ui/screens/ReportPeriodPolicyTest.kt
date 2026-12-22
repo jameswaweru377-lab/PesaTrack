@@ -95,4 +95,21 @@ class ReportPeriodPolicyTest {
         assertEquals(epoch(2024, 1, 1), year.first().startEpochMs)
         assertEquals(epoch(2025, 1, 1), year.last().endExclusiveEpochMs)
     }
+
+    @Test fun phaseTwoDayRangeHasExclusiveBoundaryAndAlignedPreviousDay() {
+        val zone = java.util.TimeZone.getTimeZone("UTC")
+        val before = java.time.Instant.parse("2026-11-04T00:00:00Z").toEpochMilli()
+        val midday = java.time.Instant.parse("2026-11-04T12:00:00Z").toEpochMilli()
+        val after = java.time.Instant.parse("2026-11-05T00:00:00Z").toEpochMilli()
+        val previous = java.time.Instant.parse("2026-11-03T00:00:00Z").toEpochMilli()
+        val period = ReportPeriod.valueOf("DAY")
+        val range = reportPeriodRange(period, midday, zone)
+        assertEquals(before, range.startEpochMs)
+        assertEquals(after, range.endExclusiveEpochMs)
+        assertEquals(previous, range.previousStartEpochMs)
+        val trend = reportTrendBuckets(period, midday, zone)
+        assertEquals(7, trend.size)
+        assertEquals(before, trend.last().startEpochMs)
+        assertEquals(after, trend.last().endExclusiveEpochMs)
+    }
 }

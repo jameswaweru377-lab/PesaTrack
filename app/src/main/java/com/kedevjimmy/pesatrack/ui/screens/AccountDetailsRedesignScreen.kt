@@ -29,6 +29,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.kedevjimmy.pesatrack.R
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -133,7 +135,7 @@ private fun AccountDetailsContent(
             else -> true
         }
     }.sortedByDescending { it.occurredAtEpochMs }
-    LazyColumn(modifier = Modifier.padding(padding).sageAppBackground(MaterialTheme.colorScheme.background),
+    LazyColumn(modifier = Modifier.padding(padding).sageAppBackground(phaseTwoCanvasColor()),
         contentPadding = PaddingValues(horizontal = PesaDesignTokens.screenHorizontalPadding,
             vertical = PesaDesignTokens.screenVerticalPadding),
         verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
@@ -212,22 +214,23 @@ private fun AccountRecordedBalance(account: MoneyAccount?, balance: PaydayAccoun
     val locale = LocalConfiguration.current.locales[0]
     val amount = BalancePresentationPolicy.savingsBalance(balance?.balanceMinor,
         account?.type == AccountType.SAVINGS, balance?.quality == PaydayBalanceQuality.RECONSTRUCTED)
-    val quality = when (balance?.quality) {
-        PaydayBalanceQuality.OBSERVED -> "Observed"
-        PaydayBalanceQuality.RECONSTRUCTED -> "Estimated from activity"
-        PaydayBalanceQuality.USER_ENTERED -> "Entered by you"
-        else -> "No balance evidence yet"
-    }
+    val hidden = balanceMaskState().value
+    val evidence = walletEvidence(amount, balance?.quality, balance?.referenceEpochMs, System.currentTimeMillis())
+    val quality = stringResource(evidence.label)
+    val displayAmount = if (hidden) stringResource(R.string.phase2_amounts_hidden)
+        else if (evidence == WalletEvidence.UNKNOWN) stringResource(R.string.phase3_balance_unknown)
+        else amount?.let(::formatKesAmount) ?: stringResource(R.string.phase3_balance_unknown)
     Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
         color = MaterialTheme.colorScheme.surfaceVariant) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             AccountProviderMark(account?.name ?: "Account")
-            Text("Recorded balance", style = MaterialTheme.typography.labelLarge,
+            Text(stringResource(if (account?.type == AccountType.SAVINGS) R.string.phase3_protected_savings
+                else R.string.phase3_recorded_balance), style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.primary)
-            Text(amount?.let(::formatKesAmount) ?: "Balance unavailable",
+            Text(displayAmount,
                 style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary)
-            Text(quality + (balance?.referenceEpochMs?.let { " · " +
+            if (!hidden) Text(quality + (balance?.referenceEpochMs?.let { " · " +
                 SimpleDateFormat("d MMM yyyy, h:mm a", locale).format(Date(it)) } ?: ""),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary)
@@ -250,7 +253,8 @@ private fun LinkedSavingsAccount(
             AccountProviderMark(account.name)
             Column(Modifier.weight(1f).padding(start = 10.dp)) {
                 Text(account.name, fontWeight = FontWeight.SemiBold)
-                Text(amount?.let(::formatKesAmount) ?: "Balance unavailable",
+                Text(if (balanceMaskState().value) stringResource(R.string.phase2_amounts_hidden)
+                    else amount?.let(::formatKesAmount) ?: stringResource(R.string.phase3_balance_unknown),
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Icon(Icons.Rounded.ChevronRight, contentDescription = "View savings")
@@ -281,7 +285,8 @@ private fun AccountActivityRow(transaction: StoredTransaction, onClick: (Long) -
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Text((if (income) "+" else if (transfer) "" else "−") + formatKesAmount(transaction.amountMinor),
+            Text(if (balanceMaskState().value) stringResource(R.string.phase2_amounts_hidden)
+                else (if (income) "+" else if (transfer) "" else "−") + formatKesAmount(transaction.amountMinor),
                 style = MaterialTheme.typography.titleSmall)
         }
     }

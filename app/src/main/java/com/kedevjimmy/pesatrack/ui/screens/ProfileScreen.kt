@@ -59,6 +59,20 @@ fun ProfileScreen(
     var settingsSubpage by rememberSaveable { mutableStateOf(false) }
     var backupOpen by rememberSaveable { mutableStateOf(false) }
     val ledgerRevision by LedgerUpdateBus.state.collectAsState()
+    var habits by remember(ledgerRevision.revision, homeCache, page) { mutableStateOf<ProfileMoneyHabitsPresentation?>(null) }
+    LaunchedEffect(ledgerRevision.revision, homeCache, page) {
+        if (page == "home") {
+            habits = try {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    presentProfileMoneyHabits(profileFinancialSignals(context, homeCache, ledgerRevision.revision))
+                }
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                presentProfileMoneyHabits(null)
+            }
+        }
+    }
 
     LaunchedEffect(page) {
         onPageChanged(page)
@@ -108,6 +122,8 @@ fun ProfileScreen(
                     "advanced" -> (onDataHealthClick ?: onSettingsClick).invoke()
                     "legacy" -> onSettingsClick()
                     "backup" -> backupOpen = true
+                    "pay-cycle" -> (onPayCycleClick ?: onPlanClick ?: onSettingsClick).invoke()
+                    "reports" -> (onReportsClick ?: onSettingsClick).invoke()
                     else -> {
                         settingsSubpage = true
                         when (destination) {
@@ -177,7 +193,11 @@ fun ProfileScreen(
         "policy" -> LegalInformationPage(scaffoldPadding, { page = legalReturnPage }, LegalNotice.PRIVACY)
         "terms" -> LegalInformationPage(scaffoldPadding, backFromDirectSection, LegalNotice.TERMS)
         "financial_notice" -> LegalInformationPage(scaffoldPadding, { page = "about" }, LegalNotice.FINANCIAL)
-        else -> ProfileEditorialHome(
+        else -> CompositionLocalProvider(LocalPhaseFourProfile provides PhaseFourProfileActions(
+            habits = habits,
+            accounts = onAccountsClick,
+            onHabits = { page = "habits" }
+        )) { ProfileEditorialHome(
             padding = scaffoldPadding,
             back = onBack,
             name = prefs.getString("profile_name", "").orEmpty(),
@@ -192,7 +212,7 @@ fun ProfileScreen(
             reports = onReportsClick ?: onSettingsClick,
             settings = { page = "settings" },
             privacy = { privacyReturnPage = "home"; page = "privacy" }
-        )
+        ) }
     }
 }
 
