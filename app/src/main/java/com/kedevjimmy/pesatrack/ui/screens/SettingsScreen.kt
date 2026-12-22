@@ -26,7 +26,7 @@ import com.kedevjimmy.pesatrack.ui.theme.ThemeMode
 @Composable
 fun SettingsScreen(scaffoldPadding: PaddingValues, themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit,
     onBack: () -> Unit, onProfileClick: () -> Unit, onMpesaConnectionClick: () -> Unit,
-    onSmartRulesClick: () -> Unit, onHistoricalImportClick: () -> Unit, onAdvancedClick: () -> Unit = {},
+    onSmartRulesClick: () -> Unit, onHistoricalImportClick: () -> Unit, onTeachMessageClick: () -> Unit, onAdvancedClick: () -> Unit = {},
     onPayCycleClick: () -> Unit = onProfileClick, onReportsClick: () -> Unit = onProfileClick) {
     var page by rememberSaveable { mutableStateOf("settings") }
     var accessReturnPage by rememberSaveable { mutableStateOf("settings") }
@@ -68,6 +68,8 @@ fun SettingsScreen(scaffoldPadding: PaddingValues, themeMode: ThemeMode, onTheme
             item {
                 SettingsGroup {
                     SettingsCompactRow(Icons.Rounded.Message, "Historical SMS import", "Read older financial messages with permission", onClick = onHistoricalImportClick)
+                    SettingsCompactRow(Icons.Rounded.School, stringResource(R.string.teach_settings),
+                        stringResource(R.string.teach_settings_hint), onClick = onTeachMessageClick)
                     SettingsCompactRow(Icons.Rounded.Notifications, "Live notification access", "Manage Android access and approved sources") { accessReturnPage = "settings"; page = "access" }
                     SettingsCompactRow(Icons.Rounded.CalendarMonth, "Pay cycle and KES", "Manage salary schedule", onClick = onPayCycleClick)
                 }
