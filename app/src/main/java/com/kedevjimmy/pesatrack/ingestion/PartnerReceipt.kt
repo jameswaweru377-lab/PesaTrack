@@ -21,11 +21,25 @@ internal data class PartnerReceipt(
                 """\s+(?:sent|paid)\s+to\s+(.{1,80}?)\s+pay\s*bill\b.{0,45}?\s+for\s+account\s+([0-9]{4,20})\s+on\b""",
             RegexOption.IGNORE_CASE
         )
+        private val received = Regex(
+            "^" + MONEY + """\s+sent\s+to\s+(.{1,40}?)\s+pay\s*bill\s+[0-9]{4,20}\s+for\s+account\s+.{1,90}?\s+has\s+been\s+received\b.{0,60}?\bM-?PESA\s+ref[.:# ]+[A-Z0-9]{10}(?=[\s.,]|$)""",
+            RegexOption.IGNORE_CASE
+        )
         private val receipt = Regex(
             """^Confirmed[.,:]?\s+Payment\s+of\s+""" + MONEY +
                 """\s+to\s+(.{1,90}?)\s*,?\s+till\s+(?:number|no\.?|#)\s*:?\s*([0-9]{4,20})\s+has\s+been\s+received[.,]?\s+Ref(?:erence)?[.:# ]+([A-Z0-9]{10})(?=[\s.,]|$)""",
             RegexOption.IGNORE_CASE
         )
+
+        /**
+         * The bank of the person who was paid says an M-Pesa payment arrived. M-Pesa reports the same payment
+         * itself, so this is never money leaving the bank, and never a second payment.
+         */
+        fun confirmsWalletPayment(sender: String?, body: String): Boolean {
+            val bank = KenyanBankDirectory.matchSender(sender)?.id ?: return false
+            val provider = received.find(body.trim().replace(Regex("\\s+"), " "))?.groupValues?.get(2) ?: return false
+            return KenyanBankDirectory.matchSender(provider)?.id == bank
+        }
 
         fun parse(sender: String?, body: String): PartnerReceipt? {
             val text = body.trim().replace(Regex("\\s+"), " ")
