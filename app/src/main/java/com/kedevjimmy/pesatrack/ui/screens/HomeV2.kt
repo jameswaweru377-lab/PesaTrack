@@ -2,7 +2,6 @@ package com.kedevjimmy.pesatrack.ui.screens
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -24,14 +23,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -43,8 +40,6 @@ import androidx.compose.ui.unit.sp
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
-import java.text.SimpleDateFormat
-import java.util.Date
 
 /** Greeting row from the approved v2 Home: initial avatar, date, "Habari, name", bell. */
 @Composable
@@ -115,103 +110,6 @@ private fun HomeGreetingActions(name: String, unread: Int, onProfile: () -> Unit
 
 }
 
-/** Every figure here comes from MoneyLeftPolicy; nothing is calculated for display. */
-internal data class HomeSafeHeroData(
-    val moneyLeft: String, val daysToPayday: Int?, val perDay: String?, val bills: String,
-    val setAside: String, val shortfall: String?, val partial: Boolean,
-    val partialShort: Boolean
-)
-
-/** "Money left" hero: amount, days-to-payday track, what was taken off, and any missing evidence. */
-@Composable
-internal fun HomeSafeHero(
-    data: HomeSafeHeroData, hidden: Boolean, onToggle: () -> Unit, onOpen: () -> Unit,
-    onSetAside: (() -> Unit)?
-) {
-    val dark = MaterialTheme.colorScheme.background == PremiumVisualTokens.darkCanvas
-    val heroBg = if (dark) PesaDesignTokens.emeraldHeroDark else PesaDesignTokens.emeraldHero
-    val heroInk = if (dark) androidx.compose.ui.graphics.Color.White else PesaDesignTokens.emeraldHeroInk
-    val mute = heroInk
-    val heroChip = heroInk.copy(alpha = 0.11f)
-    val mask = "••••••"
-    Surface(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen),
-        shape = RoundedCornerShape(PesaDesignTokens.heroRadius),
-        color = heroBg, contentColor = heroInk) {
-        Column(Modifier.padding(20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.home_safe_title), Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Surface(shape = RoundedCornerShape(PesaDesignTokens.chipRadius), color = heroChip) {
-                    Text(when (data.daysToPayday) {
-                        null -> stringResource(R.string.money_left_payday_unknown)
-                        0 -> stringResource(R.string.money_left_payday_today)
-                        1 -> stringResource(R.string.home_safe_one_day)
-                        else -> stringResource(R.string.home_safe_days, data.daysToPayday)
-                    },
-                        Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                        style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.ExtraBold)
-                }
-                IconButton(onClick = onToggle) {
-                    Icon(if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                        stringResource(if (hidden) R.string.hero_show_balances else R.string.hero_hide_balances))
-                }
-            }
-            Text(if (hidden) mask else data.moneyLeft, color = heroInk, maxLines = 1,
-                style = MaterialTheme.typography.displayMedium)
-            if (data.daysToPayday != null) HeroPaydayTrack(data.daysToPayday, heroInk, heroChip)
-            Row(Modifier.padding(top = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                HeroStat(Modifier.weight(1f), stringResource(R.string.home_safe_per_day),
-                    if (hidden) mask else data.perDay ?: "—", heroChip, mute)
-                HeroStat(Modifier.weight(1f), stringResource(if (data.daysToPayday == null) R.string.money_left_bills_month else R.string.home_safe_bills),
-                    if (hidden) mask else data.bills, heroChip, mute)
-            }
-            val setAsideModifier = if (onSetAside == null) Modifier else Modifier.clickable(
-                role = Role.Button, onClickLabel = stringResource(R.string.money_left_set_aside_change),
-                onClick = onSetAside)
-            HeroStat(Modifier.padding(top = 10.dp).fillMaxWidth(), stringResource(R.string.money_left_set_aside),
-                if (hidden) mask else data.setAside, heroChip, mute, setAsideModifier)
-            val notes = listOfNotNull(
-                data.shortfall?.let { stringResource(R.string.money_left_short, if (hidden) mask else it) },
-                if (data.partial) stringResource(if (data.partialShort) R.string.money_left_partial_short
-                    else R.string.money_left_partial) else null,
-                if (data.daysToPayday == null) stringResource(R.string.money_left_confirm_payday) else null
-            )
-            notes.forEach {
-                Text(it, Modifier.padding(top = 10.dp), color = heroInk, style = MaterialTheme.typography.bodySmall)
-            }
-        }
-    }
-}
-
-@Composable
-private fun HeroPaydayTrack(daysToPayday: Int, heroInk: androidx.compose.ui.graphics.Color,
-    heroChip: androidx.compose.ui.graphics.Color) {
-    val segments = daysToPayday.coerceIn(1, 14)
-    Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-        repeat(segments) { i ->
-            Box(Modifier.weight(1f).height(8.dp).clip(CircleShape)
-                .background(if (i == 0) heroInk else heroChip))
-        }
-    }
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(stringResource(R.string.home_safe_today), color = heroInk,
-            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-        Text(stringResource(R.string.home_safe_payday), color = heroInk,
-            style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-    }
-}
-
-@Composable
-private fun HeroStat(modifier: Modifier, label: String, value: String,
-    container: androidx.compose.ui.graphics.Color, mute: androidx.compose.ui.graphics.Color,
-    action: Modifier = Modifier) {
-    Column(modifier.clip(RoundedCornerShape(PesaDesignTokens.innerRadius)).background(container).then(action)
-        .padding(horizontal = 14.dp, vertical = 12.dp)) {
-        Text(label, color = mute, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
-        Text(value, maxLines = 1, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-    }
-}
-
 private data class HomeAction(val label: String, val icon: ImageVector, val badge: Int, val onClick: () -> Unit)
 
 /** Four 64dp action tiles; Review carries the count of items waiting. */
@@ -272,59 +170,39 @@ internal fun HomeQuickActions(
     }
 }
 
-/** This-week bars above the next two things due so each card can use the full width. */
+/** The next two things due. */
 @Composable
-internal fun HomeWeekAndUpcoming(
-    weekValues: List<Long>, weekDayStarts: List<Long>, hidden: Boolean, format: (Long) -> String,
-    upcoming: List<ReferenceUpcomingEntry>, onPlan: () -> Unit, onBills: () -> Unit, onSalary: () -> Unit
+internal fun HomeUpcoming(
+    hidden: Boolean, upcoming: List<ReferenceUpcomingEntry>,
+    onPlan: () -> Unit, onBills: () -> Unit, onSalary: () -> Unit
 ) {
     val p = homeColors()
-    val showWeek = weekValues.any { it > 0L }
-    val locale = LocalConfiguration.current.locales[0]
-    val labels = remember(weekDayStarts, locale) {
-        val day = SimpleDateFormat("EEEEE", locale)
-        weekDayStarts.dropLast(1).map { day.format(Date(it)) }
-    }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (showWeek) Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
-            color = p.cream, border = BorderStroke(1.dp, p.outline)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(stringResource(R.string.home_week_title), color = p.muted,
-                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                Text(if (hidden) "••••••" else format(weekValues.sum()), color = p.ink, maxLines = 1,
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-                WeekBars(weekValues, labels, weekValues.lastIndex,
-                    stringResource(if (hidden) R.string.home_week_hidden_desc else R.string.home_week_desc),
-                    hidden)
-            }
-        }
-        Surface(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onPlan),
-            shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = p.cream, border = BorderStroke(1.dp, p.outline)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(stringResource(R.string.home_upcoming_title), color = p.muted,
-                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                if (upcoming.isEmpty()) Text(stringResource(R.string.home_upcoming_empty), color = p.muted,
-                    style = MaterialTheme.typography.bodySmall)
-                upcoming.take(2).forEach { item ->
-                    val tile = categoryIconVisual(item.title)
-                    Column(Modifier.clickable(onClick = if (item.isSalary) onSalary else onBills),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Box(Modifier.size(36.dp).clip(RoundedCornerShape(PesaDesignTokens.iconRadius)).background(tile.container),
-                                contentAlignment = Alignment.Center) {
-                                Icon(tile.icon, null, Modifier.size(20.dp), tint = PremiumVisualTokens.darkCanvas)
-                            }
-                            Column(Modifier.weight(1f)) {
-                                Text(item.title, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                                Text(item.whenText, color = p.muted, maxLines = 1,
-                                    style = MaterialTheme.typography.labelMedium)
-                            }
+    Surface(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onPlan),
+        shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = p.cream, border = BorderStroke(1.dp, p.outline)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(stringResource(R.string.home_upcoming_title), color = p.muted,
+                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            if (upcoming.isEmpty()) Text(stringResource(R.string.home_upcoming_empty), color = p.muted,
+                style = MaterialTheme.typography.bodySmall)
+            upcoming.take(2).forEach { item ->
+                val tile = categoryIconVisual(item.title)
+                Column(Modifier.clickable(onClick = if (item.isSalary) onSalary else onBills),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(Modifier.size(36.dp).clip(RoundedCornerShape(PesaDesignTokens.iconRadius)).background(tile.container),
+                            contentAlignment = Alignment.Center) {
+                            Icon(tile.icon, null, Modifier.size(20.dp), tint = PremiumVisualTokens.darkCanvas)
                         }
-                        Text(if (hidden) "••••" else item.amount, Modifier.padding(start = 46.dp), color = p.ink,
-                            maxLines = 1, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
+                        Column(Modifier.weight(1f)) {
+                            Text(item.title, color = p.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Text(item.whenText, color = p.muted, maxLines = 1,
+                                style = MaterialTheme.typography.labelMedium)
+                        }
                     }
+                    Text(if (hidden) "••••" else item.amount, Modifier.padding(start = 46.dp), color = p.ink,
+                        maxLines = 1, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
                 }
             }
         }

@@ -16,6 +16,15 @@ object PesaDesignTokens {
     val emeraldDarkReadable = androidx.compose.ui.graphics.Color(0xFFB4F5DA)
     val emeraldAccountHero = androidx.compose.ui.graphics.Color(0xFF142E38)
     val emeraldHeroDark = androidx.compose.ui.graphics.Color(0xFF08775B)
+    /** Kanga colours, approved by the owner on 22 December 2026. Home uses them first. */
+    val kangaCloth = androidx.compose.ui.graphics.Color(0xFF2F3CE0)
+    val kangaClothDark = androidx.compose.ui.graphics.Color(0xFF1D1A63)
+    val kangaSun = androidx.compose.ui.graphics.Color(0xFFFFB21A)
+    val kangaSunDark = androidx.compose.ui.graphics.Color(0xFFFFC247)
+    val kangaBorder = androidx.compose.ui.graphics.Color(0xFFC81E50)
+    val kangaBorderDark = androidx.compose.ui.graphics.Color(0xFFD63867)
+    val kangaOnCloth = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+    val kangaInk = androidx.compose.ui.graphics.Color(0xFF17162B)
     val screenHorizontalPadding =
         16.dp
     val screenVerticalPadding =
