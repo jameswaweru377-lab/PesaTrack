@@ -118,7 +118,8 @@ private fun HomeGreetingActions(name: String, unread: Int, onProfile: () -> Unit
 /** Every figure here comes from MoneyLeftPolicy; nothing is calculated for display. */
 internal data class HomeSafeHeroData(
     val moneyLeft: String, val daysToPayday: Int?, val perDay: String?, val bills: String,
-    val setAside: String, val shortfall: String?, val partial: Boolean
+    val setAside: String, val shortfall: String?, val partial: Boolean,
+    val partialShort: Boolean
 )
 
 /** "Money left" hero: amount, days-to-payday track, what was taken off, and any missing evidence. */
@@ -171,7 +172,8 @@ internal fun HomeSafeHero(
                 if (hidden) mask else data.setAside, heroChip, mute, setAsideModifier)
             val notes = listOfNotNull(
                 data.shortfall?.let { stringResource(R.string.money_left_short, if (hidden) mask else it) },
-                if (data.partial) stringResource(R.string.money_left_partial) else null,
+                if (data.partial) stringResource(if (data.partialShort) R.string.money_left_partial_short
+                    else R.string.money_left_partial) else null,
                 if (data.daysToPayday == null) stringResource(R.string.money_left_confirm_payday) else null
             )
             notes.forEach {

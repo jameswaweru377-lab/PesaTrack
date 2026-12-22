@@ -153,18 +153,40 @@ class SalaryForecastRepository(context: Context) {
 
     /** What Home and Plan take off everyday money; planned savings stay a plan until set aside. */
     fun moneyLeftCommitments(
-        snapshot: PayCycleSnapshot, bills: List<ScheduledBill>
+        snapshot: PayCycleSnapshot, bills: List<ScheduledBill>,
+        nowEpochMs: Long = System.currentTimeMillis()
     ): MoneyLeftCommitments {
         val matchingCycle = prefs.getLong("next_cycle_start", -1L) ==
             (snapshot.cycle?.startTransactionId ?: -1L)
+        val paidLastMonth = if (snapshot.cycle == null || bills.isEmpty()) emptyMap()
+            else BillSchedules(appContext).paidLastMonth(bills, nowEpochMs)
         return MoneyLeftCommitments(
-            bills = bills.map { it.toForecastBill() },
+            bills = bills.map {
+                it.toForecastBill().copy(paidMinorLastMonth = paidLastMonth[it.rule.id] ?: 0L)
+            },
             undatedMinor = undatedCommitments(snapshot, bills)
                 .filter { it.category != TransactionCategory.SAVINGS.name }
-                .map { it.remainingMinor },
+                .map { it.remainingMinor } + loanRepaymentsStillDue(matchingCycle),
             setAsideMinor = snapshot.userProtectedMinor,
-            confirmedPaydayEpochMs = if (matchingCycle) storedConfirmation()?.dateEpochMs else null
+            confirmedPaydayEpochMs = if (matchingCycle) storedConfirmation()?.dateEpochMs else null,
+            cycleStartEpochMs = snapshot.cycle?.startEpochMs
         )
+    }
+
+    /**
+     * The loan and Fuliza amount entered with the payday, less what was repaid since. Unlike the
+     * forecast's one-day estimate, it stays reserved until repaid or the next salary arrives.
+     */
+    private fun loanRepaymentsStillDue(matchingCycle: Boolean): Long {
+        var due = if (matchingCycle) prefs.getLong("debt_due_minor", 0L) else 0L
+        if (due <= 0L || !hasOutstandingDebtWithoutSchedule()) return 0L
+        database.readableDatabase.rawQuery(
+            "SELECT amount_minor FROM debt_events WHERE event_type = 'REPAYMENT' AND occurred_at_epoch_ms >= ?",
+            arrayOf(prefs.getLong("debt_confirmed_at", 0L).toString())
+        ).use { rows ->
+            while (rows.moveToNext()) due = (due - rows.getLong(0).coerceAtLeast(0L)).coerceAtLeast(0L)
+        }
+        return due
     }
 
     private fun undatedCommitments(

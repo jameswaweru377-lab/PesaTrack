@@ -51,6 +51,14 @@ class CycleProtectionStore private constructor(
             }
     }
 
+    /** Money set aside stays set aside in later pay cycles until the person changes it. */
+    fun currentAmountMinor(): Long = synchronized(CanonicalStoreLock.monitor) {
+        database.readableDatabase.rawQuery(
+            """SELECT amount_minor FROM cycle_protections
+               ORDER BY updated_at_epoch_ms DESC, cycle_start_transaction_id DESC LIMIT 1""".trimIndent(), null
+        ).use { if (it.moveToFirst()) it.getLong(0) else 0L }
+    }
+
     fun set(
         cycleStartTransactionId: Long,
         amountMinor: Long,
@@ -62,13 +70,7 @@ class CycleProtectionStore private constructor(
             "Protected amount cannot be negative."
         }
 
-        if (amountMinor == 0L) {
-            clear(
-                cycleStartTransactionId
-            )
-            return
-        }
-
+        // Zero is saved too, so an earlier cycle's amount does not come back.
         val now =
             System.currentTimeMillis()
         val existing =
@@ -133,27 +135,6 @@ class CycleProtectionStore private constructor(
                     .CONFLICT_REPLACE
             )
         LedgerUpdateBus.notifyChanged()
-    }
-    }
-
-    fun clear(
-        cycleStartTransactionId: Long
-    ) {
-        synchronized(CanonicalStoreLock.monitor) {
-        val changed =
-            database.writableDatabase
-                .delete(
-                    "cycle_protections",
-                    "cycle_start_transaction_id = ?",
-                    arrayOf(
-                        cycleStartTransactionId
-                            .toString()
-                    )
-                ) > 0
-        if (changed) {
-            LedgerUpdateBus
-                .notifyChanged()
-        }
     }
     }
 

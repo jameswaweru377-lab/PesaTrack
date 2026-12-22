@@ -328,7 +328,8 @@ fun PlanScreen(
         everyday = moneyLeft.everydayMinor?.let(::formatPlanMoney),
         leftBills = moneyLeft.billsMinor?.let(::formatPlanMoney),
         setAside = formatPlanMoney(moneyLeft.setAsideMinor),
-        shortfall = moneyLeft.shortfallMinor.takeIf { it > 0L }?.let(::formatPlanMoney),
+        shortfall = moneyLeft.statedShortfallMinor?.let(::formatPlanMoney),
+        spendablePartialShort = moneyLeft.partialShort,
         paydayConfirmed = moneyLeft.daysToPayday != null,
         liquid = moneyLeft.accounts.liquidMinor?.let(::formatPlanMoney),
         totalAccounts = moneyLeft.accounts.totalAccountsMinor?.let(::formatPlanMoney),
@@ -476,7 +477,7 @@ fun PlanScreen(
         }
 
         val unexplained = snapshot.unexplainedFundingGapMinor
-        val shortfall = moneyLeft.shortfallMinor
+        val shortfall = moneyLeft.statedShortfallMinor ?: 0L
         if (unexplained > 0L || shortfall > 0L) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

@@ -1360,8 +1360,8 @@ fun HomeScreen(
                     perDay = moneyLeft.perDayMinor?.let(::formatMoney),
                     bills = formatMoney(bills),
                     setAside = formatMoney(moneyLeft.setAsideMinor),
-                    shortfall = moneyLeft.shortfallMinor.takeIf { it > 0L }?.let(::formatMoney),
-                    partial = moneyLeft.partial
+                    shortfall = moneyLeft.statedShortfallMinor?.let(::formatMoney),
+                    partial = moneyLeft.partial, partialShort = moneyLeft.partialShort
                 ), balancesHidden, { balancesHidden = !balancesHidden }, onAccountsClick,
                 onSetAside = if (cycleSnapshot.cycle != null) ({ showProtectionDialog = true }) else null
             ) else BrownHomeHero(

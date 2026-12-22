@@ -10,7 +10,9 @@ data class MoneyLeftCommitments(
     /** Unpaid planned costs of this pay cycle that have no due date, such as rent. */
     val undatedMinor: List<Long> = emptyList(),
     val setAsideMinor: Long = 0L,
-    val confirmedPaydayEpochMs: Long? = null
+    val confirmedPaydayEpochMs: Long? = null,
+    /** Last month's bills due from this day on stay reserved until they are paid. */
+    val cycleStartEpochMs: Long? = null
 )
 
 /** Where known: [leftMinor] - [shortfallMinor] = [everydayMinor] - [billsMinor] - [setAsideMinor]. */
@@ -25,6 +27,9 @@ internal data class MoneyLeft(
     val accounts: PlanSpendableBalance
 ) {
     val partial: Boolean get() = leftMinor != null && accounts.spendablePartial
+    /** An exact gap is only known when no everyday balance was left out. */
+    val statedShortfallMinor: Long? get() = shortfallMinor.takeIf { it > 0L && !partial }
+    val partialShort: Boolean get() = partial && shortfallMinor > 0L
     val needsReview: Boolean get() = leftMinor == null || shortfallMinor > 0L || accounts.needsReview
 }
 
@@ -79,13 +84,26 @@ internal object MoneyLeftPolicy {
         }
         // Starting from the 1st keeps overdue bills in, with their real due dates.
         val monthStart = month.timeInMillis
+        val lastMonthStart = (month.clone() as Calendar).apply { add(Calendar.MONTH, -1) }.timeInMillis
         val until = payday?.let(::dayStart) ?: month.apply { add(Calendar.MONTH, 1) }.timeInMillis
-        val dated = commitments.bills.flatMap {
-            SalaryForecastBillPolicy.occurrences(it, monthStart, until - 1L, LedgerClock.zone)
-        }.map { it.amountMinor }
-        val all = dated + commitments.undatedMinor
-        return if (all.any { it < 0L }) null
-            else CheckedMoney.orNull { CheckedMoney.sum(all.asSequence()) }
+        val cycleDay = commitments.cycleStartEpochMs?.let(::dayStart) ?: monthStart
+        if (commitments.undatedMinor.any { it < 0L }) return null
+        return CheckedMoney.orNull {
+            val dated = commitments.bills.flatMap { bill ->
+                val overdue = CheckedMoney.sum(SalaryForecastBillPolicy.occurrences(
+                    bill.copy(paidMinorThisMonth = bill.paidMinorLastMonth),
+                    lastMonthStart, monthStart - 1L, LedgerClock.zone
+                ).asSequence().filter { it.dueEpochMs?.let { due -> due >= cycleDay } == true }
+                    .map { it.amountMinor })
+                // Money paid this month settles last month's bill first.
+                val late = minOf(overdue, bill.paidMinorThisMonth.coerceAtLeast(0L))
+                SalaryForecastBillPolicy.occurrences(
+                    bill.copy(paidMinorThisMonth = bill.paidMinorThisMonth - late),
+                    monthStart, until - 1L, LedgerClock.zone
+                ).map { it.amountMinor } + (overdue - late)
+            }
+            CheckedMoney.sum((dated + commitments.undatedMinor).asSequence())
+        }
     }
 
     private fun offset(at: Long): Long = LedgerClock.zone.getOffset(at).toLong()

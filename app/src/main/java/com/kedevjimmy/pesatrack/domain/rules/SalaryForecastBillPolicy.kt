@@ -12,7 +12,8 @@ data class SalaryForecastBill(
     val cadence: SalaryForecastBillCadence,
     val dayOfMonth: Int? = null,
     val dayOfWeek: Int? = null,
-    val paidMinorThisMonth: Long = 0L
+    val paidMinorThisMonth: Long = 0L,
+    val paidMinorLastMonth: Long = 0L
 )
 
 /** Creates distinct, unpaid due occurrences from user-confirmed schedules. */

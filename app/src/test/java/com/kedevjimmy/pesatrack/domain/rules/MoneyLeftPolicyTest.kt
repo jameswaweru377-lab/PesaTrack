@@ -27,8 +27,9 @@ class MoneyLeftPolicyTest {
     private val bank = PlanSpendableAccount("bank", 2_000_000L, isProtected = false)
     private val savings = PlanSpendableAccount("savings", 9_000_000L, isProtected = true)
 
-    private fun monthly(id: String, amount: Long, day: Int, paid: Long = 0L) = SalaryForecastBill(
-        id, id, amount, SalaryForecastBillCadence.MONTHLY, dayOfMonth = day, paidMinorThisMonth = paid)
+    private fun monthly(id: String, amount: Long, day: Int, paid: Long = 0L, paidLast: Long = 0L) = SalaryForecastBill(
+        id, id, amount, SalaryForecastBillCadence.MONTHLY, dayOfMonth = day, paidMinorThisMonth = paid,
+        paidMinorLastMonth = paidLast)
 
     private fun left(
         accounts: List<PlanSpendableAccount> = listOf(wallet, bank, savings),
@@ -36,8 +37,9 @@ class MoneyLeftPolicyTest {
         undated: List<Long> = emptyList(),
         setAside: Long = 0L,
         payday: Long? = eat(2026, 12, 25),
-        at: Long = now
-    ) = MoneyLeftPolicy.calculate(accounts, MoneyLeftCommitments(bills, undated, setAside, payday), at)
+        at: Long = now,
+        cycleStart: Long? = null
+    ) = MoneyLeftPolicy.calculate(accounts, MoneyLeftCommitments(bills, undated, setAside, payday, cycleStart), at)
 
     @Test fun `money left is everyday money minus bills before payday minus money set aside`() {
         val value = left(
@@ -115,6 +117,39 @@ class MoneyLeftPolicyTest {
         assertEquals(200_000L, value.shortfallMinor)
         assertEquals(0L, value.perDayMinor)
         assertEquals(50_000L, left(accounts = listOf(wallet.copy(balanceMinor = -50_000L))).shortfallMinor)
+    }
+
+    @Test fun `an unpaid bill stays reserved when the month changes`() {
+        val payday = eat(2027, 1, 5)
+        val salary = eat(2026, 12, 25, 9)
+        fun billsOn(at: Long, vararg bills: SalaryForecastBill) =
+            left(bills = bills.toList(), payday = payday, at = at, cycleStart = salary).billsMinor
+        val newYear = eat(2027, 1, 1, 0, 0)
+        assertEquals(1_000_000L, billsOn(eat(2026, 12, 31, 23, 59), monthly("rent", 1_000_000L, 28)))
+        assertEquals(1_000_000L, billsOn(newYear, monthly("rent", 1_000_000L, 28)))
+        assertEquals(0L, billsOn(newYear, monthly("rent", 1_000_000L, 28, paidLast = 1_000_000L)))
+        // Paid late, in January.
+        assertEquals(0L, billsOn(newYear, monthly("rent", 1_000_000L, 28, paid = 1_000_000L)))
+        // One January payment covers December's bill, so January's is still due.
+        assertEquals(1_000_000L, left(bills = listOf(monthly("rent", 1_000_000L, 28, paid = 1_000_000L)),
+            payday = eat(2027, 1, 30), at = newYear, cycleStart = salary).billsMinor)
+        // Due on salary day counts; due before this pay cycle does not.
+        assertEquals(1_000_000L, billsOn(newYear, monthly("salary-day", 1_000_000L, 25)))
+        assertEquals(0L, billsOn(newYear, monthly("last-cycle", 1_000_000L, 24)))
+        assertEquals(0L, left(bills = listOf(monthly("rent", 1_000_000L, 28)), payday = payday,
+            at = newYear).billsMinor)
+    }
+
+    @Test fun `an old balance is never reported as an exact shortfall`() {
+        val old = bank.copy(balanceMinor = 10_000_000L, freshThroughEpochMs = now - 1)
+        val unsure = left(accounts = listOf(wallet, old), undated = listOf(2_000_000L))
+        assertEquals(0L, unsure.leftMinor)
+        assertNull(unsure.statedShortfallMinor)
+        assertTrue(unsure.partialShort)
+        val sure = left(accounts = listOf(wallet), undated = listOf(2_000_000L))
+        assertEquals(500_000L, sure.statedShortfallMinor)
+        assertFalse(sure.partialShort)
+        assertNull(left().statedShortfallMinor)
     }
 
     @Test fun `amounts that cannot be trusted give no figure`() {

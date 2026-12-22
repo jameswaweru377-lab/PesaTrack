@@ -99,6 +99,7 @@ internal data class PlanJourneyView(
     val leftBills: String? = null,
     val setAside: String? = null,
     val shortfall: String? = null,
+    val spendablePartialShort: Boolean = false,
     val paydayConfirmed: Boolean = false,
     val liquid: String? = null,
     val totalAccounts: String? = null,
@@ -147,6 +148,7 @@ internal fun PlanJourneyDetails(
         }
         PlanJourneyMonthMenu(data.month, onOtherMonths)
         PlanJourneyWeek(data.week)
+        PlanMoneyLeftCard(data)
         PlanJourneyBreakdown(data)
         PlanJourneyAllocations(data)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -219,34 +221,10 @@ private fun PlanJourneyWeek(days: List<PlanCalendarDay>) {
 }
 
 @Composable
-private fun PlanJourneyAvailableCard(data: PlanJourneyView, onDetails: () -> Unit) {
-    val p = homeMonochromeColors()
-    Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = p.softGreen,
-        modifier = Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onDetails)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(Icons.Rounded.Spa, null, Modifier.size(32.dp), tint = p.green)
-                Column {
-                    Text(stringResource(R.string.home_safe_title),
-                        color = p.ink,
-                        style = MaterialTheme.typography.bodyMedium)
-                    Text(data.spendable ?: "Unavailable", color = p.green,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold)
-                }
-            }
+private fun PlanMoneyLeftCard(data: PlanJourneyView) {
+    Surface(shape = RoundedCornerShape(PesaDesignTokens.innerRadius), color = homeColors().white) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             PlanMoneyLeftParts(data)
-            HorizontalDivider(color = p.line)
-            Text("Current total account balance: ${data.totalAccounts ?: "Unavailable"}",
-                style = MaterialTheme.typography.bodySmall, color = p.ink)
-            Text("Pay-cycle breakdown", style = MaterialTheme.typography.labelSmall,
-                color = p.muted)
-            Row(Modifier.fillMaxWidth()) {
-                PlanJourneyMiniFact("Starting fund", data.starting, Modifier.weight(1f))
-                PlanJourneyMiniFact("Committed", data.committed, Modifier.weight(1f))
-                PlanJourneyMiniFact("Saved", data.saved, Modifier.weight(1f))
-            }
         }
     }
 }
@@ -259,6 +237,7 @@ private fun PlanMoneyLeftParts(data: PlanJourneyView) {
     PlanJourneyMoneyRow(stringResource(if (data.paydayConfirmed) R.string.home_safe_bills
         else R.string.money_left_bills_month), data.leftBills ?: unknown)
     PlanJourneyMoneyRow(stringResource(R.string.money_left_set_aside), data.setAside ?: unknown)
+    PlanJourneyMoneyRow(stringResource(R.string.home_safe_title), data.spendable ?: unknown)
     if (data.safeToday != null) PlanJourneyMoneyRow(
         stringResource(R.string.money_left_per_day), data.safeToday)
     PlanMoneyLeftNotes(data, masked = false)
@@ -270,22 +249,12 @@ internal fun PlanMoneyLeftNotes(data: PlanJourneyView, masked: Boolean) {
         data.shortfall?.let {
             stringResource(R.string.money_left_short, if (masked) "••••••" else it)
         },
-        if (data.spendablePartial) stringResource(R.string.money_left_partial) else null,
+        if (data.spendablePartial) stringResource(if (data.spendablePartialShort)
+            R.string.money_left_partial_short else R.string.money_left_partial) else null,
         if (!data.paydayConfirmed) stringResource(R.string.money_left_confirm_payday) else null
     )
     notes.forEach {
         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun PlanJourneyMiniFact(label: String, value: String, modifier: Modifier = Modifier) {
-    Column(modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(value, style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold,
-            maxLines = 2)
-        Text(label, style = MaterialTheme.typography.labelSmall,
-            color = HomeMonochromePalette.muted)
     }
 }
 
