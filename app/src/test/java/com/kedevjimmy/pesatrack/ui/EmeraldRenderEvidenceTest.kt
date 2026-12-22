@@ -116,6 +116,8 @@ open class EmeraldRenderEvidenceTest {
         assertTrue("Screenshot must not be a blank surface: $name", colors.size > 20)
         val directory = File("build/emerald-visual-evidence").apply { mkdirs() }
         File(directory, "$name$evidenceSuffix.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        val lab = File("build/python-lab").apply { mkdirs() }
+        File(lab, "shot-$name$evidenceSuffix.json").writeText("\"" + java.util.Base64.getEncoder().encodeToString(File(directory, "$name$evidenceSuffix.png").readBytes()) + "\"")
     }
     private fun captureModes(name: String, overlay: Boolean = false) {
         capture("$name-light", overlay)
