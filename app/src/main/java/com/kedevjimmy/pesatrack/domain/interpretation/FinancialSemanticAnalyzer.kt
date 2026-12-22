@@ -346,7 +346,9 @@ object FinancialSemanticAnalyzer {
 
         if (
             loanRepaymentRegex
-                .containsMatchIn(body)
+                .containsMatchIn(body) ||
+            DebtCandidateExtractor
+                .statesLoanRepayment(body)
         ) {
             addIntent(
                 FinancialSemanticIntent
