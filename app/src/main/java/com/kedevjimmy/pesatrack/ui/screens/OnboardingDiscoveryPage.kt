@@ -1,13 +1,9 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
-import androidx.compose.material.icons.rounded.RadioButtonChecked
-import androidx.compose.material.icons.rounded.RadioButtonUnchecked
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Wallet
 import androidx.compose.material3.*
@@ -21,15 +17,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.domain.interpretation.FinancialAccountReference
 import com.kedevjimmy.pesatrack.domain.model.AccountType
 import com.kedevjimmy.pesatrack.domain.model.FinancialInstitutionDirectory
+import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.ingestion.HistoricalImportResult
-import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
+import com.kedevjimmy.pesatrack.ui.components.IconBubble
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 
 /** Top five are ranked by actual financial transactions, never by promotional SMS. */
 @Composable
@@ -46,6 +48,7 @@ internal fun ReviewDiscoveryPage(
     onContinue: () -> Unit,
     onContinueWithAccountsOnly: (() -> Unit)? = null
 ) {
+    val scheme = MaterialTheme.colorScheme
     var query by rememberSaveable { mutableStateOf("") }
     val topFive = remember(sources) { OnboardingInstitutionPresentationPolicy.topFive(sources) }
     val sourceKeys = remember(sources) { sources.mapTo(mutableSetOf()) { it.reference.entityKey } }
@@ -60,13 +63,27 @@ internal fun ReviewDiscoveryPage(
             .filterNot { OnboardingInstitutionPresentationPolicy.isSafaricomProduct(it.reference.providerKey) }
             .distinctBy { it.reference.entityKey }.take(10)
     }
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-        OnboardingBrandHeader()
-        Spacer(Modifier.height(15.dp))
-        Text("Which accounts are yours?", style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold, color = PremiumVisualTokens.ink)
-        Text("Select only the services you personally use.",
-            style = MaterialTheme.typography.bodyMedium, color = PremiumVisualTokens.muted)
+    OnboardingWavePage(stringResource(R.string.onboarding_accounts_title),
+        stringResource(if (sources.isEmpty()) R.string.onboarding_accounts_choose else R.string.onboarding_accounts_found),
+        step = 3, footer = {
+            Text("${selectedOwnedKeys.size} selected",
+                Modifier.testTag("onboarding-selected-institution-count"),
+                style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            if (selectionsLocked) {
+                Text("Your account choices are saved. Finish importing messages or continue with accounts only.",
+                    style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            }
+            error?.let { Text(it, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = scheme.error,
+                style = MaterialTheme.typography.bodyMedium) }
+            OnboardingButton(if (applying) "Saving accounts…" else "Confirm my accounts",
+                enabled = !applying && selectedOwnedKeys.isNotEmpty(), onClick = onContinue)
+            if (onContinueWithAccountsOnly != null) {
+                TextButton(onClick = onContinueWithAccountsOnly, enabled = !applying,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget)) {
+                    Text("Continue with accounts only", fontWeight = FontWeight.Bold)
+                }
+            }
+        }) {
         TextField(
             value = query, onValueChange = { query = it.take(60) },
             modifier = Modifier.fillMaxWidth().heightIn(min = 58.dp)
@@ -74,76 +91,42 @@ internal fun ReviewDiscoveryPage(
             leadingIcon = { Icon(Icons.Rounded.Search, null) },
             placeholder = { Text("Search banks and money services") },
             singleLine = true, enabled = !applying && !selectionsLocked,
-            shape = RoundedCornerShape(17.dp),
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = PremiumVisualTokens.card,
-                unfocusedContainerColor = PremiumVisualTokens.card,
-                focusedTextColor = PremiumVisualTokens.ink,
-                unfocusedTextColor = PremiumVisualTokens.ink,
-                focusedPlaceholderColor = PremiumVisualTokens.muted,
-                unfocusedPlaceholderColor = PremiumVisualTokens.muted,
-                focusedLeadingIconColor = PremiumVisualTokens.muted,
-                unfocusedLeadingIconColor = PremiumVisualTokens.muted,
-                cursorColor = PremiumVisualTokens.coffee,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent
-            )
+            shape = MaterialTheme.shapes.small,
+            colors = TextFieldDefaults.colors(focusedContainerColor = scheme.surfaceVariant,
+                unfocusedContainerColor = scheme.surfaceVariant, disabledContainerColor = scheme.surfaceVariant,
+                focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent)
         )
-        matchingDetected.forEach { source ->
-            val mpesa = source.reference.providerKey == "SAFARICOM_MPESA"
-            DetectedInstitutionCard(
-                source.name,
-                if (mpesa) "Mobile money" else source.type,
-                source.reference.entityKey,
-                source.messageCount,
-                if (mpesa) OnboardingInstitutionPresentationPolicy.maskIdentifier(mpesaIdentifierHint) else null,
-                source.reference.entityKey in selectedOwnedKeys, !applying && !selectionsLocked
-            ) { onToggleAccount(source.reference.entityKey, it) }
-        }
-        directory.forEach { option ->
-            val reference = option.reference
-            val type = when (reference.accountTypeHint) {
-                AccountType.BANK -> "Bank"
-                AccountType.MOBILE_WALLET -> "Mobile money"
-                else -> "Savings"
+        Column {
+            matchingDetected.forEach { source ->
+                val mpesa = source.reference.providerKey == "SAFARICOM_MPESA"
+                DetectedInstitutionCard(
+                    source.name,
+                    if (mpesa) "Mobile money" else source.type,
+                    source.reference.entityKey,
+                    source.messageCount,
+                    if (mpesa) OnboardingInstitutionPresentationPolicy.maskIdentifier(mpesaIdentifierHint) else null,
+                    source.reference.entityKey in selectedOwnedKeys, !applying && !selectionsLocked
+                ) { onToggleAccount(source.reference.entityKey, it) }
             }
-            DetectedInstitutionCard(reference.displayName, type, reference.entityKey,
-                null, null, reference.entityKey in selectedOwnedKeys, !applying && !selectionsLocked) {
-                onSelectInstitution(reference, it)
+            directory.forEach { option ->
+                val reference = option.reference
+                val type = when (reference.accountTypeHint) {
+                    AccountType.BANK -> "Bank"
+                    AccountType.MOBILE_WALLET -> "Mobile money"
+                    else -> "Savings"
+                }
+                DetectedInstitutionCard(reference.displayName, type, reference.entityKey,
+                    null, null, reference.entityKey in selectedOwnedKeys, !applying && !selectionsLocked) {
+                    onSelectInstitution(reference, it)
+                }
             }
         }
         if (matchingDetected.isEmpty() && directory.isEmpty()) {
             Text(if (query.isBlank()) "No transaction sources found. Search for the bank or wallet you use."
                 else "No matching institution. Try another name.",
-                color = PremiumVisualTokens.muted, textAlign = TextAlign.Center,
+                color = scheme.onSurfaceVariant, textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp))
-        }
-        Text("${selectedOwnedKeys.size} selected · Only confirm accounts you use",
-            Modifier.testTag("onboarding-selected-institution-count"),
-            style = MaterialTheme.typography.bodySmall, color = PremiumVisualTokens.muted)
-        if (selectionsLocked) {
-            Text("Your account choices are saved. Finish importing messages or continue with accounts only.",
-                style = MaterialTheme.typography.bodySmall, color = PremiumVisualTokens.muted)
-        }
-        error?.let { Text(it, color = PremiumVisualTokens.moneyOut,
-            style = MaterialTheme.typography.bodySmall) }
-        Button(
-            onClick = onContinue, enabled = !applying && selectedOwnedKeys.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-            shape = RoundedCornerShape(17.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = PremiumVisualTokens.coffee,
-                contentColor = PremiumVisualTokens.card,
-                disabledContainerColor = PremiumVisualTokens.sand,
-                disabledContentColor = PremiumVisualTokens.muted
-            )
-        ) { Text(if (applying) "Saving accounts…" else "Confirm my accounts", fontWeight = FontWeight.Bold) }
-        if (onContinueWithAccountsOnly != null) {
-            TextButton(
-                onClick = onContinueWithAccountsOnly,
-                enabled = !applying,
-                modifier = Modifier.fillMaxWidth()
-            ) { Text("Continue with accounts only") }
         }
     }
 }
@@ -161,33 +144,24 @@ private fun DetectedInstitutionCard(
     identifierHint: String?, checked: Boolean, enabled: Boolean,
     onChecked: (Boolean) -> Unit
 ) {
+    val scheme = MaterialTheme.colorScheme
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 77.dp)
-            .background(if (checked) PremiumVisualTokens.sand else PremiumVisualTokens.card,
-                RoundedCornerShape(17.dp))
+        Modifier.fillMaxWidth().heightIn(min = 72.dp)
             .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChecked)
             .testTag("detected-account-$key")
-            .padding(horizontal = 14.dp, vertical = 13.dp),
-        verticalAlignment = Alignment.CenterVertically
+            .padding(vertical = PesaDesignTokens.compactGap),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)
     ) {
-        Surface(Modifier.size(43.dp), shape = RoundedCornerShape(13.dp),
-            color = PremiumVisualTokens.cream) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(if (type.contains("Bank", ignoreCase = true)) Icons.Rounded.AccountBalance
-                    else Icons.Rounded.Wallet, null, Modifier.size(23.dp),
-                    tint = PremiumVisualTokens.coffee)
-            }
-        }
-        Column(Modifier.weight(1f).padding(start = 13.dp)) {
-            Text(onboardingShortBankName(name), color = PremiumVisualTokens.ink,
+        IconBubble(if (type.contains("Bank", ignoreCase = true)) Icons.Rounded.AccountBalance else Icons.Rounded.Wallet,
+            tint = scheme.onSecondaryContainer, background = scheme.secondaryContainer)
+        Column(Modifier.weight(1f)) {
+            Text(onboardingShortBankName(name), color = scheme.onBackground,
                 style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             Text(listOfNotNull(type, messageCount?.let { "$it transactions found" }, identifierHint)
-                .joinToString(" · "), color = PremiumVisualTokens.muted,
-                style = MaterialTheme.typography.labelSmall)
+                .joinToString(", "), color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
         }
-        Icon(if (checked) Icons.Rounded.RadioButtonChecked else Icons.Rounded.RadioButtonUnchecked,
-            contentDescription = null, tint = if (checked) PremiumVisualTokens.coffee
-                else PremiumVisualTokens.muted, modifier = Modifier.size(26.dp))
+        Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
 

@@ -1797,7 +1797,7 @@ fun SmartOnboardingSetupScreen(
         return
     }
     if (stage == SmartSetupStage.PROFILE) {
-        OnboardingLocalProfilePage(onProceed = { requestSms ->
+        OnboardingLocalProfilePage(onBack = { stage = SmartSetupStage.WELCOME }, onProceed = { requestSms ->
             if (!requestSms) {
                 disclosureAccepted = false
                 accessStarted = false
@@ -1827,63 +1827,55 @@ fun SmartOnboardingSetupScreen(
         return
     }
     if (stage == SmartSetupStage.REVIEW) {
-        androidx.compose.foundation.layout.Column(
-            Modifier.fillMaxSize().background(com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens.cream)
-                .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(scaffoldPadding)
-                .verticalScroll(androidx.compose.foundation.rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 24.dp)
-        ) {
-            ReviewDiscoveryPage(
-                sources = detectedSources,
-                selectedOwnedKeys = if (replayIncomplete) committedOwnedKeys.toSet() else selectedOwnedKeys,
-                mpesaIdentifierHint = mpesaPhoneSuggestion,
-                importResult = importResult,
-                applying = reviewSaving,
-                selectionsLocked = replayIncomplete,
-                error = accountSaveError ?: if (replayIncomplete) {
-                    "Message import is incomplete. Retry, or continue with accounts only and import history later."
-                } else null,
-                onToggleAccount = { key, checked ->
-                    selectedOwnedKeys = if (checked) selectedOwnedKeys + key else selectedOwnedKeys - key
+        ReviewDiscoveryPage(
+            sources = detectedSources,
+            selectedOwnedKeys = if (replayIncomplete) committedOwnedKeys.toSet() else selectedOwnedKeys,
+            mpesaIdentifierHint = mpesaPhoneSuggestion,
+            importResult = importResult,
+            applying = reviewSaving,
+            selectionsLocked = replayIncomplete,
+            error = accountSaveError ?: if (replayIncomplete) {
+                "Message import is incomplete. Retry, or continue with accounts only and import history later."
+            } else null,
+            onToggleAccount = { key, checked ->
+                selectedOwnedKeys = if (checked) selectedOwnedKeys + key else selectedOwnedKeys - key
+                accountSaveError = null
+                replayIncomplete = false
+            },
+            onSelectInstitution = { reference, checked ->
+                manualInstitutionReferences = if (checked)
+                    manualInstitutionReferences + (reference.entityKey to reference)
+                else manualInstitutionReferences - reference.entityKey
+                selectedOwnedKeys = if (checked)
+                    selectedOwnedKeys + reference.entityKey
+                else selectedOwnedKeys - reference.entityKey
+                accountSaveError = null
+                replayIncomplete = false
+            },
+            onContinue = {
+                val selectedForConfirmation = if (replayIncomplete) committedOwnedKeys.toSet() else selectedOwnedKeys
+                if (!reviewSaving && selectedForConfirmation.isNotEmpty()) setupScope.launch {
                     accountSaveError = null
-                    replayIncomplete = false
-                },
-                onSelectInstitution = { reference, checked ->
-                    manualInstitutionReferences = if (checked)
-                        manualInstitutionReferences + (reference.entityKey to reference)
-                    else manualInstitutionReferences - reference.entityKey
-                    selectedOwnedKeys = if (checked)
-                        selectedOwnedKeys + reference.entityKey
-                    else selectedOwnedKeys - reference.entityKey
-                    accountSaveError = null
-                    replayIncomplete = false
-                },
-                onContinue = {
-                    val selectedForConfirmation = if (replayIncomplete) committedOwnedKeys.toSet() else selectedOwnedKeys
-                    if (!reviewSaving && selectedForConfirmation.isNotEmpty()) setupScope.launch {
-                        accountSaveError = null
-                        try {
-                            completedInstitutionKeys = selectedForConfirmation
-                            completionInstitutionCount = selectedForConfirmation.size
-                            if (applySelectedAccountOwnership()) {
-                                replayIncomplete = false
-                                committedOwnedKeys = emptyList()
-                                onDone()
-                            } else {
-                                replayIncomplete = true
-                                accountSaveError = "Message import stopped before finishing. Retry, or continue with your accounts and import history later."
-                            }
-                        } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            accountSaveError = "Could not save your accounts. Please try again."
+                    try {
+                        completedInstitutionKeys = selectedForConfirmation
+                        completionInstitutionCount = selectedForConfirmation.size
+                        if (applySelectedAccountOwnership()) {
+                            replayIncomplete = false
+                            committedOwnedKeys = emptyList()
+                            onDone()
+                        } else {
+                            replayIncomplete = true
+                            accountSaveError = "Message import stopped before finishing. Retry, or continue with your accounts and import history later."
                         }
+                    } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        accountSaveError = "Could not save your accounts. Please try again."
                     }
-                },
-                onContinueWithAccountsOnly = if (replayIncomplete) ({ onDone() }) else null
-            )
-        }
+                }
+            },
+            onContinueWithAccountsOnly = if (replayIncomplete) ({ onDone() }) else null
+        )
         return
     }
 

@@ -141,6 +141,26 @@ open class EmeraldRenderEvidenceTest {
         ready(label(R.string.emerald_sms_title))
         captureModes("08-sms-consent")
     }
+    @Test fun profileSetup() {
+        render { OnboardingLocalProfilePage {} }
+        ready(label(R.string.profile_setup_title))
+        captureModes("13-profile-setup")
+    }
+    @Test fun readingMessages() {
+        render { OnboardingDarkScanPage(importing = true, phase = "Finding your accounts…") }
+        captureModes("14-reading-messages")
+    }
+    @Test fun accountsFound() {
+        val sources = listOf("Equity" to 48, "KCB" to 3).map { (name, count) ->
+            val found = com.kedevjimmy.pesatrack.domain.model.FinancialInstitutionDirectory.search(name)
+                .first { !OnboardingInstitutionPresentationPolicy.isSafaricomProduct(it.reference.providerKey) }
+            DetectedSetupSource(found.reference.displayName, "Bank", count, found.reference)
+        }
+        render { ReviewDiscoveryPage(sources, setOf(sources.first().reference.entityKey), null, null, applying = false,
+            onToggleAccount = { _, _ -> }, onSelectInstitution = { _, _ -> }, onContinue = {}) }
+        ready(label(R.string.onboarding_accounts_title))
+        captureModes("15-accounts-found")
+    }
     @Test fun quickSetup() {
         render { PhaseFourQuickSetup({}, {}, {}, {}) }
         ready(label(R.string.emerald_quick_title))
