@@ -166,7 +166,8 @@ class SalaryForecastRepository(context: Context) {
             },
             undatedMinor = undatedCommitments(snapshot, bills)
                 .filter { it.category != TransactionCategory.SAVINGS.name }
-                .map { it.remainingMinor } + loanRepaymentsStillDue(matchingCycle),
+                .map { it.remainingMinor } +
+                listOf(loanRepaymentsStillDue(matchingCycle)).filter { it > 0L },
             setAsideMinor = snapshot.userProtectedMinor,
             confirmedPaydayEpochMs = if (matchingCycle) storedConfirmation()?.dateEpochMs else null,
             cycleStartEpochMs = snapshot.cycle?.startEpochMs
