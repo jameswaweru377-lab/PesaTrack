@@ -35,13 +35,16 @@ internal object WaveStatusBar {
 @Composable
 internal fun isWaveDark(): Boolean = MaterialTheme.colorScheme.background == PremiumVisualTokens.darkCanvas
 
-/** The navy header. [ribbons] stay on the right, and are left out at large text sizes where text needs the width. */
+/**
+ * The navy header. [ribbons] start at [fadeFrom] of the width so text on the left stays clear, and are left out at
+ * large text sizes where text needs the width.
+ */
 @Composable
-internal fun Modifier.waveHeader(ribbons: Boolean = false): Modifier {
+internal fun Modifier.waveHeader(ribbons: Boolean = false, fadeFrom: Float = 0.45f): Modifier {
     val dark = isWaveDark()
     val drawRibbons = ribbons && LocalDensity.current.fontScale <= 1.35f
     return background(if (dark) PesaDesignTokens.waveHeaderDark else PesaDesignTokens.waveHeader)
-        .drawBehind { if (drawRibbons) waveRibbons(if (dark) 0.62f else 1f) }
+        .drawBehind { if (drawRibbons) waveRibbons(if (dark) 0.62f else 1f, fadeFrom) }
 }
 
 /** The page's rounded top edge, laid over the bottom of the header. */
@@ -50,8 +53,26 @@ internal fun WaveSheetEdge() = Box(Modifier.fillMaxWidth().height(PesaDesignToke
     MaterialTheme.colorScheme.background,
     RoundedCornerShape(topStart = PesaDesignTokens.heroRadius, topEnd = PesaDesignTokens.heroRadius)))
 
+/** First-run pages meet the header in a curve instead of [WaveSheetEdge]. Drawn on a 390 by 50 board. */
+@Composable
+internal fun WaveCurveEdge() {
+    val page = MaterialTheme.colorScheme.background
+    Box(Modifier.fillMaxWidth().height(PesaDesignTokens.waveCurveHeight).drawBehind {
+        fun x(value: Float) = size.width * value / 390f
+        fun y(value: Float) = size.height * value / 50f
+        drawPath(Path().apply {
+            moveTo(0f, y(34f))
+            cubicTo(x(90f), y(48f), x(170f), y(34f), x(240f), y(18f))
+            cubicTo(x(310f), y(2f), x(350f), y(0f), x(390f), y(6f))
+            lineTo(x(390f), y(50f))
+            lineTo(0f, y(50f))
+            close()
+        }, page)
+    })
+}
+
 /** Drawn on a 390 by 300 board and stretched to the header. */
-private fun DrawScope.waveRibbons(strength: Float) = clipRect {
+private fun DrawScope.waveRibbons(strength: Float, fadeFrom: Float) = clipRect {
     fun x(value: Float) = size.width * value / 390f
     fun y(value: Float) = size.height * value / 300f
     PesaDesignTokens.waveRibbons.forEachIndexed { index, (from, to) ->
@@ -66,7 +87,7 @@ private fun DrawScope.waveRibbons(strength: Float) = clipRect {
             cubicTo(x(180f), y(top + 80f + depth), x(90f), y(top + 20f + depth), x(-10f), y(top + 90f + depth))
             close()
         }, Brush.horizontalGradient(
-            0.45f to from.copy(alpha = 0f), 0.8f to from.copy(alpha = 0.75f * strength), 1f to to.copy(alpha = strength)
+            fadeFrom to from.copy(alpha = 0f), 0.8f to from.copy(alpha = 0.75f * strength), 1f to to.copy(alpha = strength)
         ))
     }
 }

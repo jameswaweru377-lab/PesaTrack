@@ -1,5 +1,11 @@
 # PesaTrack Current State
 
+_23 December 2026: Wave design on first-run pages (review branch)_
+
+The intro, profile and PIN, messages, reading, accounts and optional planning pages now share one Wave page: navy top, a three-step bar, and the action at the bottom. The intro greets with "Karibu" and says what the app does in place of the made-up SMS example. The reading page shows *Subira huvuta heri*. Reading and accounts now follow dark mode; they were always light before. Back from the profile returns to the intro instead of closing the app.
+
+The order, required name, phone and PIN, the unticked consent box, the Android permission request and the rule that no account is chosen for the person are unchanged. The accounts page now says to leave out a bank that only sends receipts. The drawn "I have a backup" button is new behaviour and is not built. No change to the ledger, stored data, permissions or database version. Phone acceptance pending.
+
 _22 December 2026: Wave design on Home and Activity (review branch)_
 
 The owner chose the Wave design ("Let's go with wave 1") over the kanga and Emerald looks. It is now the approved design: white pages, violet actions, and a navy header with soft ribbons, in light and dark. This change covers the shared colours, the tab bar, Home and Activity. The other pages take the new colours now and their new layouts in later changes. Everyone moves to the Wave palette once; a palette chosen after that is kept. Dark mode uses navy in every palette.

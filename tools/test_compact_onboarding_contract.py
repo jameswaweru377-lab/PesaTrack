@@ -31,7 +31,7 @@ class CompactOnboardingContract(unittest.TestCase):
         welcome = contents("PesaTrackWelcomePage.kt")
         logo = (COMPONENTS / "PesaComponents.kt").read_text(encoding="utf-8")
         self.assertNotIn("onboarding_cafe_clean", welcome)
-        self.assertIn("PremiumVisualTokens.darkCanvas", welcome)
+        self.assertIn("OnboardingWaveFrame(", welcome)
         self.assertNotIn("onSkip", welcome)
         self.assertIn("ic_pesatrack_home_mark", logo)
 
@@ -50,15 +50,14 @@ class CompactOnboardingContract(unittest.TestCase):
     def test_profile_setup_uses_theme_grouped_ui_without_preselecting_consent(self):
         profile = contents("OnboardingLocalProfilePage.kt")
         strings = (ROOT / "app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
-        self.assertIn("background(MaterialTheme.colorScheme.background)", profile)
-        self.assertIn("R.string.profile_setup_about_you", profile)
-        self.assertIn("R.string.profile_setup_app_lock", profile)
-        self.assertIn("R.string.profile_setup_financial_sms", profile)
+        frame = contents("OnboardingWave.kt")
+        self.assertIn("background(MaterialTheme.colorScheme.background)", frame)
+        self.assertIn("OnboardingWavePage(", profile)
         self.assertIn("mutableStateOf(false)", profile)
         self.assertIn("!accepted ->", profile)
         self.assertIn("KeyboardType.NumberPassword, secret = true", profile)
         self.assertIn("PasswordVisualTransformation()", profile)
-        self.assertIn("verticalScroll(rememberScrollState())", profile)
+        self.assertIn("verticalScroll(rememberScrollState())", frame)
         self.assertNotIn("RequestPermission(", profile)
         self.assertIn("profile_setup_consent_scope", strings)
         self.assertIn("only from recognised or approved financial senders", strings)
@@ -95,7 +94,7 @@ class CompactOnboardingContract(unittest.TestCase):
         self.assertIn("sinceEpochMs = startEpochMs", setup)
         self.assertIn("CircularProgressIndicator", scanning)
         self.assertIn("Receipt", scanning)
-        self.assertIn("PremiumVisualTokens.cream", scanning)
+        self.assertIn("OnboardingWavePage(", scanning)
         self.assertNotIn("OnboardingProgressPanel", scanning)
 
     def test_borderless_search_and_explicit_selection_to_home(self):

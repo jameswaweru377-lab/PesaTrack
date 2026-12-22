@@ -1,9 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.MonetizationOn
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -12,52 +10,33 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
+import com.kedevjimmy.pesatrack.R
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 
-/** Full-bleed light import view; the actual work determines when it ends. */
+/** The import view; the actual work determines when it ends, so no percentage is shown. */
 @Composable
 internal fun OnboardingDarkScanPage(importing: Boolean, phase: String) {
-    Box(Modifier.fillMaxSize().background(PremiumVisualTokens.cream)
-        .windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Column(Modifier.align(Alignment.TopCenter).padding(top = 34.dp, start = 24.dp, end = 24.dp)) {
-            OnboardingBrandHeader()
-        }
-        Column(
-            Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 28.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Box(Modifier.size(150.dp), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(
-                    modifier = Modifier.fillMaxSize(),
-                    strokeWidth = 5.dp,
-                    color = PremiumVisualTokens.coffee,
-                    trackColor = PremiumVisualTokens.sand
-                )
-                Icon(Icons.Rounded.ReceiptLong, contentDescription = "Financial messages",
-                    modifier = Modifier.size(55.dp), tint = PremiumVisualTokens.coffee)
-                Icon(Icons.Rounded.MonetizationOn, contentDescription = null,
-                    modifier = Modifier.align(Alignment.BottomEnd).padding(end = 38.dp, bottom = 38.dp).size(27.dp),
-                    tint = PremiumVisualTokens.ink)
+    val scheme = MaterialTheme.colorScheme
+    OnboardingWavePage(stringResource(R.string.onboarding_scan_title),
+        stringResource(if (importing) R.string.onboarding_scan_messages else R.string.onboarding_scan_saved), step = 2,
+        footer = { SwahiliSaying(R.string.saying_patience, R.string.saying_patience_meaning) }) {
+        Column(Modifier.fillMaxWidth().padding(vertical = PesaDesignTokens.cardContentPadding),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.cardContentPadding)) {
+            Box(Modifier.size(136.dp), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator(Modifier.fillMaxSize(), color = scheme.primary, strokeWidth = 6.dp,
+                    trackColor = scheme.surfaceVariant)
+                Icon(Icons.Rounded.ReceiptLong, null, Modifier.size(52.dp), tint = scheme.primary)
             }
-            Spacer(Modifier.height(30.dp))
-            Text("Reading your messages", color = PremiumVisualTokens.ink,
-                fontSize = 28.sp, lineHeight = 32.sp, fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center)
-            Spacer(Modifier.height(15.dp))
-            Text(phase, color = PremiumVisualTokens.coffee,
-                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium,
-                textAlign = TextAlign.Center)
-            Spacer(Modifier.height(13.dp))
-            Text(
-                if (importing) "Finding M-PESA and bank transactions on this phone. This may take a moment."
-                else "Checking financial records already saved on this phone.",
-                color = PremiumVisualTokens.muted, textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.bodyMedium
-            )
+            Text(phase, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = scheme.onBackground,
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
         }
     }
 }
