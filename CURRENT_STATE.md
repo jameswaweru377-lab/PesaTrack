@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_22 December 2026 · One "money left" figure on Home and Plan (work in progress)_
+
+Home and Plan now show the same figure from `MoneyLeftPolicy`: money in everyday accounts now, minus bills due before payday, minus money set aside. Per day divides it by the days to the confirmed payday, counted in Nairobi days. Bills due on payday itself wait for the salary; overdue unpaid bills are still taken off. Without a current confirmed payday, this month's unpaid bills are taken off and no daily amount is shown. Missing or old balances are left out and the screen says so. Planned savings are not taken off until they are saved or set aside. Home's new Set aside card opens the existing dialog, which had lost its entry point. The pay-cycle breakdown keeps its own "Cycle remaining" figure. No schema, permission or ledger write changes. Owner decision, 22 December 2026. Phone acceptance pending.
+
 _22 December 2026 · Emerald correction #862 (work in progress)_
 
 The owner approved the two six-screen Emerald concept boards as the visual target. The new default has a one-time migration to Emerald with subsequent manual choices preserved; the shared brand icon changes in-app only. Welcome, secure profile/SMS consent, Quick Setup, Home, Activity, Plan, Accounts, both Settings routes, Profile, Reports, Quick Log and transaction details now have active layout/palette changes. Existing canonical writes and projections, optional consent, PIN and record ownership remain in place. No imported demo data, fabricated yields, false SMS/OCR claims, schema or release signing changes. The separate #770 timezone and other existing PRs remain separate. Runtime/screenshot acceptance and exact-head CI are still pending.

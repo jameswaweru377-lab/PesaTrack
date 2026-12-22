@@ -44,9 +44,11 @@ import com.kedevjimmy.pesatrack.domain.model.SmartRule
 import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
 import com.kedevjimmy.pesatrack.domain.recurring.RecurringPatternCandidate
 import com.kedevjimmy.pesatrack.domain.recurring.RecurringPatternConfidence
+import com.kedevjimmy.pesatrack.data.local.SalaryForecastRepository
+import com.kedevjimmy.pesatrack.domain.rules.MoneyLeftCommitments
+import com.kedevjimmy.pesatrack.domain.rules.MoneyLeftPolicy
 import com.kedevjimmy.pesatrack.domain.rules.PlanningAvailabilityPolicy
 import com.kedevjimmy.pesatrack.domain.rules.PlanSpendableAccount
-import com.kedevjimmy.pesatrack.domain.rules.PlanSpendableBalancePolicy
 import com.kedevjimmy.pesatrack.planning.BillSchedules
 import com.kedevjimmy.pesatrack.planning.ScheduledBill
 import com.kedevjimmy.pesatrack.ui.components.IconBubble
@@ -79,7 +81,8 @@ internal data class PlanReferenceData(
     val bills: List<ScheduledBill>,
     val financialProgress: FinancialProgress? = null,
     val billProgress: PlanBillProgress? = null,
-    val accountBalances: List<PlanSpendableAccount> = emptyList()
+    val accountBalances: List<PlanSpendableAccount> = emptyList(),
+    val moneyLeftCommitments: MoneyLeftCommitments = MoneyLeftCommitments()
 )
 
 class PlanScreenCache {
@@ -123,6 +126,9 @@ fun PlanScreen(
     }
     var accountBalances by remember {
         mutableStateOf(initialData?.accountBalances.orEmpty())
+    }
+    var moneyLeftCommitments by remember {
+        mutableStateOf(initialData?.moneyLeftCommitments ?: MoneyLeftCommitments())
     }
     var recurringSuggestions by remember {
         mutableStateOf<
@@ -223,6 +229,8 @@ fun PlanScreen(
                     bills = scheduledBills.filter { it.dueThisMonth && it.remainingMinor > 0L },
                     financialProgress = progress,
                     accountBalances = accountBalances,
+                    moneyLeftCommitments = SalaryForecastRepository(context)
+                        .moneyLeftCommitments(cycle, scheduledBills),
                     billProgress = monthBills.takeIf { it.isNotEmpty() }?.let { items ->
                         PlanBillProgress(
                             paidMinor = items.sumOf {
@@ -235,6 +243,7 @@ fun PlanScreen(
             }
         snapshot = loaded.snapshot
         accountBalances = loaded.accountBalances
+        moneyLeftCommitments = loaded.moneyLeftCommitments
         recurringSuggestions = loaded.recurring
         monthlyBudgets = loaded.budgets
         savingsGoals = loaded.goals
@@ -309,22 +318,23 @@ fun PlanScreen(
     val goalLimit = if (goalRows.isEmpty()) null else com.kedevjimmy.pesatrack.domain.model.CheckedMoney.orNull {
         com.kedevjimmy.pesatrack.domain.model.CheckedMoney.sum(goalRows.asSequence().map { it.target })
     }
-    val spendable = PlanSpendableBalancePolicy.calculate(
-        accountBalances,
-        planUpcomingBillsTotalMinor(upcomingBills.map { it.remainingMinor }),
-        nowEpochMs = now
-    )
+    val moneyLeft = MoneyLeftPolicy.calculate(accountBalances, moneyLeftCommitments, now)
     val journey = PlanJourneyView(
         month = SimpleDateFormat("MMMM yyyy", locale).format(Date(now)),
         period = formatPlanPeriod(snapshot),
         hasCycle = snapshot.cycle != null,
         available = formatPlanMoney(planningAvailability.availableMinor),
-        spendable = spendable.spendableMinor?.let(::formatPlanMoney),
-        liquid = spendable.liquidMinor?.let(::formatPlanMoney),
-        totalAccounts = spendable.totalAccountsMinor?.let(::formatPlanMoney),
-        protectedSavings = spendable.protectedMinor?.let(::formatPlanMoney),
-        spendableNeedsReview = spendable.needsReview,
-        spendablePartial = spendable.spendablePartial,
+        spendable = moneyLeft.leftMinor?.let(::formatPlanMoney),
+        everyday = moneyLeft.everydayMinor?.let(::formatPlanMoney),
+        leftBills = moneyLeft.billsMinor?.let(::formatPlanMoney),
+        setAside = formatPlanMoney(moneyLeft.setAsideMinor),
+        shortfall = moneyLeft.shortfallMinor.takeIf { it > 0L }?.let(::formatPlanMoney),
+        paydayConfirmed = moneyLeft.daysToPayday != null,
+        liquid = moneyLeft.accounts.liquidMinor?.let(::formatPlanMoney),
+        totalAccounts = moneyLeft.accounts.totalAccountsMinor?.let(::formatPlanMoney),
+        protectedSavings = moneyLeft.accounts.protectedMinor?.let(::formatPlanMoney),
+        spendableNeedsReview = moneyLeft.needsReview,
+        spendablePartial = moneyLeft.partial,
         starting = formatPlanMoney(snapshot.startingFundsMinor),
         committed = formatPlanMoney(snapshot.remainingCommitmentsMinor),
         billsTotal = planUpcomingBillsTotalMinor(upcomingBills.map { it.remainingMinor })
@@ -333,7 +343,7 @@ fun PlanScreen(
         received = formatPlanMoney(snapshot.additionalIncomeMinor),
         spent = formatPlanMoney(snapshot.spentMinor),
         fees = formatPlanMoney(snapshot.feesMinor),
-        safeToday = snapshot.safeTodayMinor?.let(::formatPlanMoney),
+        safeToday = moneyLeft.perDayMinor?.let(::formatPlanMoney),
         billsPaidPercent = billProgress?.let {
             planProgressPercent(it.paidMinor, it.expectedMinor)
         },
@@ -466,8 +476,7 @@ fun PlanScreen(
         }
 
         val unexplained = snapshot.unexplainedFundingGapMinor
-        val shortfall = if (snapshot.cycle != null)
-            planningAvailability.shortfallMinor else 0L
+        val shortfall = moneyLeft.shortfallMinor
         if (unexplained > 0L || shortfall > 0L) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

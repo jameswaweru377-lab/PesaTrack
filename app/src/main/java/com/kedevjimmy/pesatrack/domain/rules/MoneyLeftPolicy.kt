@@ -1,0 +1,94 @@
+package com.kedevjimmy.pesatrack.domain.rules
+
+import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
+import java.util.Calendar
+import java.util.concurrent.TimeUnit
+
+/** Everything promised out of the everyday accounts, plus the payday the person confirmed. */
+data class MoneyLeftCommitments(
+    val bills: List<SalaryForecastBill> = emptyList(),
+    /** Unpaid planned costs of this pay cycle that have no due date, such as rent. */
+    val undatedMinor: List<Long> = emptyList(),
+    val setAsideMinor: Long = 0L,
+    val confirmedPaydayEpochMs: Long? = null
+)
+
+/** Where known: [leftMinor] - [shortfallMinor] = [everydayMinor] - [billsMinor] - [setAsideMinor]. */
+internal data class MoneyLeft(
+    val leftMinor: Long?,
+    val shortfallMinor: Long,
+    val everydayMinor: Long?,
+    val billsMinor: Long?,
+    val setAsideMinor: Long,
+    val daysToPayday: Int?,
+    val perDayMinor: Long?,
+    val accounts: PlanSpendableBalance
+) {
+    val partial: Boolean get() = leftMinor != null && accounts.spendablePartial
+    val needsReview: Boolean get() = leftMinor == null || shortfallMinor > 0L || accounts.needsReview
+}
+
+/**
+ * The one "money left" figure (owner decision, 22 December 2026): money in everyday accounts now,
+ * minus bills due before payday, minus money set aside. Per day divides it by the days to the
+ * confirmed payday. Without a current confirmed payday, this month's unpaid bills are reserved
+ * and no daily amount is given.
+ */
+internal object MoneyLeftPolicy {
+    private val dayMs = TimeUnit.DAYS.toMillis(1)
+
+    fun calculate(
+        accounts: List<PlanSpendableAccount>, commitments: MoneyLeftCommitments, nowEpochMs: Long
+    ): MoneyLeft {
+        val balances = PlanSpendableBalancePolicy.calculate(accounts, 0L, nowEpochMs)
+        val payday = commitments.confirmedPaydayEpochMs?.takeIf { isCurrent(it, nowEpochMs) }
+        val bills = billsMinor(commitments, payday, nowEpochMs)
+        val everyday = balances.freshLiquidMinor
+        val net = if (everyday == null || bills == null || commitments.setAsideMinor < 0L) null
+            else CheckedMoney.orNull {
+                CheckedMoney.total(everyday, CheckedMoney.negate(bills),
+                    CheckedMoney.negate(commitments.setAsideMinor))
+            }
+        val split = net?.let(PlanningAvailabilityPolicy::from)
+        val days = payday?.let { (dayIndex(it) - dayIndex(nowEpochMs)).toInt() }
+        return MoneyLeft(
+            leftMinor = split?.availableMinor,
+            shortfallMinor = split?.shortfallMinor ?: 0L,
+            everydayMinor = everyday,
+            billsMinor = bills,
+            setAsideMinor = commitments.setAsideMinor,
+            daysToPayday = days,
+            // On payday itself the whole amount is for today.
+            perDayMinor = if (split == null || days == null) null
+                else split.availableMinor / maxOf(1, days),
+            accounts = balances
+        )
+    }
+
+    private fun isCurrent(payday: Long, now: Long): Boolean =
+        dayIndex(payday) >= dayIndex(now) && maxOf(payday, now).let {
+            SalaryForecastPolicy.paydayWindowProblem(it, it, now) == null
+        }
+
+    private fun billsMinor(commitments: MoneyLeftCommitments, payday: Long?, now: Long): Long? {
+        val month = Calendar.getInstance(LedgerClock.zone).apply {
+            timeInMillis = now
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+        }
+        // Starting from the 1st keeps overdue bills in, with their real due dates.
+        val monthStart = month.timeInMillis
+        val until = payday?.let(::dayStart) ?: month.apply { add(Calendar.MONTH, 1) }.timeInMillis
+        val dated = commitments.bills.flatMap {
+            SalaryForecastBillPolicy.occurrences(it, monthStart, until - 1L, LedgerClock.zone)
+        }.map { it.amountMinor }
+        val all = dated + commitments.undatedMinor
+        return if (all.any { it < 0L }) null
+            else CheckedMoney.orNull { CheckedMoney.sum(all.asSequence()) }
+    }
+
+    private fun offset(at: Long): Long = LedgerClock.zone.getOffset(at).toLong()
+    private fun dayIndex(at: Long): Long = Math.floorDiv(at + offset(at), dayMs)
+    private fun dayStart(at: Long): Long = dayIndex(at) * dayMs - offset(at)
+}

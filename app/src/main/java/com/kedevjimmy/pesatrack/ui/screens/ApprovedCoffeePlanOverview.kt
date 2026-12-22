@@ -195,14 +195,14 @@ private fun ApprovedPlanMoneyCard(data: PlanJourneyView, onDetails: () -> Unit) 
         Box(Modifier.fillMaxWidth()) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Spendable money", color = p.ink, fontWeight = FontWeight.SemiBold)
+                    Text(stringResource(R.string.home_safe_title), color = p.ink, fontWeight = FontWeight.SemiBold)
                     IconButton(onClick = { masked = !masked }) {
                         Icon(if (masked) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                             if (masked) "Show balances" else "Hide balances", tint = p.coffee)
                     }
                     IconButton(onClick = { info = true }) {
                         Icon(if (data.spendableNeedsReview) Icons.Rounded.WarningAmber else Icons.Rounded.Info,
-                            "How is spendable calculated?", tint = if (data.spendableNeedsReview) p.attention else p.coffee)
+                            stringResource(R.string.money_left_about), tint = if (data.spendableNeedsReview) p.attention else p.coffee)
                     }
                 }
                 Row(Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget).clickable(
@@ -213,18 +213,17 @@ private fun ApprovedPlanMoneyCard(data: PlanJourneyView, onDetails: () -> Unit) 
                         fontWeight = FontWeight.Bold, style = MaterialTheme.typography.headlineLarge)
                     Icon(Icons.Rounded.ChevronRight, null, tint = p.coffee)
                 }
-                if (data.spendablePartial) Text("Some balances are excluded", color = p.coffee,
-                    style = MaterialTheme.typography.bodySmall)
+                if (data.safeToday != null) Text(
+                    stringResource(R.string.money_left_per_day) + ": " +
+                        if (masked) "••••••" else data.safeToday,
+                    color = p.ink, style = MaterialTheme.typography.bodyMedium)
+                PlanMoneyLeftNotes(data, masked)
             }
         }
     }
     if (info) AlertDialog(onDismissRequest = { info = false },
-        title = { Text("About spendable money") },
-        text = { Text("Spendable uses recorded balances from your accounts, excludes protected " +
-            "savings and reserves unpaid bills for this month. It is an estimate, not a live " +
-            "bank balance. PesaTrack refreshes its local view when the app reopens after an " +
-            "update or a longer break. A partial amount uses the current recorded balances " +
-            "available to PesaTrack. Add or update missing or old balances in Accounts.") },
+        title = { Text(stringResource(R.string.money_left_about)) },
+        text = { Text(stringResource(R.string.money_left_about_body)) },
         confirmButton = { TextButton(onClick = { info = false }) { Text("Got it") } })
 }
 

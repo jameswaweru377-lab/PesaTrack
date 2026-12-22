@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -52,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 
 internal data class PlanJourneyBill(
@@ -93,6 +95,11 @@ internal data class PlanJourneyView(
     val bills: List<PlanJourneyBill>,
     val week: List<PlanCalendarDay>,
     val spendable: String? = null,
+    val everyday: String? = null,
+    val leftBills: String? = null,
+    val setAside: String? = null,
+    val shortfall: String? = null,
+    val paydayConfirmed: Boolean = false,
     val liquid: String? = null,
     val totalAccounts: String? = null,
     val protectedSavings: String? = null,
@@ -221,7 +228,7 @@ private fun PlanJourneyAvailableCard(data: PlanJourneyView, onDetails: () -> Uni
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Icon(Icons.Rounded.Spa, null, Modifier.size(32.dp), tint = p.green)
                 Column {
-                    Text(if (data.spendablePartial) "Available from recorded balances" else "Available",
+                    Text(stringResource(R.string.home_safe_title),
                         color = p.ink,
                         style = MaterialTheme.typography.bodyMedium)
                     Text(data.spendable ?: "Unavailable", color = p.green,
@@ -229,6 +236,7 @@ private fun PlanJourneyAvailableCard(data: PlanJourneyView, onDetails: () -> Uni
                         fontWeight = FontWeight.Bold)
                 }
             }
+            PlanMoneyLeftParts(data)
             HorizontalDivider(color = p.line)
             Text("Current total account balance: ${data.totalAccounts ?: "Unavailable"}",
                 style = MaterialTheme.typography.bodySmall, color = p.ink)
@@ -239,10 +247,34 @@ private fun PlanJourneyAvailableCard(data: PlanJourneyView, onDetails: () -> Uni
                 PlanJourneyMiniFact("Committed", data.committed, Modifier.weight(1f))
                 PlanJourneyMiniFact("Saved", data.saved, Modifier.weight(1f))
             }
-            Text("Available is confirmed account money after unpaid bills. " +
-                "Account totals may need review if a bank balance is missing or old.",
-                style = MaterialTheme.typography.labelSmall, color = p.muted)
         }
+    }
+}
+
+/** The parts of money left, so the figures on this card add up. */
+@Composable
+private fun PlanMoneyLeftParts(data: PlanJourneyView) {
+    val unknown = stringResource(R.string.money_left_unknown)
+    PlanJourneyMoneyRow(stringResource(R.string.money_left_everyday), data.everyday ?: unknown)
+    PlanJourneyMoneyRow(stringResource(if (data.paydayConfirmed) R.string.home_safe_bills
+        else R.string.money_left_bills_month), data.leftBills ?: unknown)
+    PlanJourneyMoneyRow(stringResource(R.string.money_left_set_aside), data.setAside ?: unknown)
+    if (data.safeToday != null) PlanJourneyMoneyRow(
+        stringResource(R.string.money_left_per_day), data.safeToday)
+    PlanMoneyLeftNotes(data, masked = false)
+}
+
+@Composable
+internal fun PlanMoneyLeftNotes(data: PlanJourneyView, masked: Boolean) {
+    val notes = listOfNotNull(
+        data.shortfall?.let {
+            stringResource(R.string.money_left_short, if (masked) "••••••" else it)
+        },
+        if (data.spendablePartial) stringResource(R.string.money_left_partial) else null,
+        if (!data.paydayConfirmed) stringResource(R.string.money_left_confirm_payday) else null
+    )
+    notes.forEach {
+        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -448,7 +480,6 @@ private fun PlanJourneyAllocations(data: PlanJourneyView) {
             PlanJourneyMoneyRow("Income received", data.received)
             PlanJourneyMoneyRow("Spent", data.spent)
             PlanJourneyMoneyRow("Fees", data.fees)
-            if (data.safeToday != null) PlanJourneyMoneyRow("Safe today", data.safeToday)
         }
     }
 }

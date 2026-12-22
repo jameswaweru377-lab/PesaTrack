@@ -1,0 +1,126 @@
+package com.kedevjimmy.pesatrack.domain.rules
+
+import java.util.Calendar
+import java.util.TimeZone
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+/** Owner rule, 22 December 2026. All names and amounts are invented. */
+class MoneyLeftPolicyTest {
+    private val phoneZone = TimeZone.getDefault()
+
+    @Before fun phoneSetToUtc() = TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+    @After fun restorePhoneZone() = TimeZone.setDefault(phoneZone)
+
+    private fun eat(year: Int, month: Int, day: Int, hour: Int = 12, minute: Int = 0): Long =
+        Calendar.getInstance(LedgerClock.zone).apply {
+            clear(); set(year, month - 1, day, hour, minute)
+        }.timeInMillis
+
+    private val now = eat(2026, 12, 10)
+    private val wallet = PlanSpendableAccount("wallet", 1_500_000L, isProtected = false)
+    private val bank = PlanSpendableAccount("bank", 2_000_000L, isProtected = false)
+    private val savings = PlanSpendableAccount("savings", 9_000_000L, isProtected = true)
+
+    private fun monthly(id: String, amount: Long, day: Int, paid: Long = 0L) = SalaryForecastBill(
+        id, id, amount, SalaryForecastBillCadence.MONTHLY, dayOfMonth = day, paidMinorThisMonth = paid)
+
+    private fun left(
+        accounts: List<PlanSpendableAccount> = listOf(wallet, bank, savings),
+        bills: List<SalaryForecastBill> = emptyList(),
+        undated: List<Long> = emptyList(),
+        setAside: Long = 0L,
+        payday: Long? = eat(2026, 12, 25),
+        at: Long = now
+    ) = MoneyLeftPolicy.calculate(accounts, MoneyLeftCommitments(bills, undated, setAside, payday), at)
+
+    @Test fun `money left is everyday money minus bills before payday minus money set aside`() {
+        val value = left(
+            bills = listOf(monthly("water", 120_000L, 15), monthly("internet", 300_000L, 28)),
+            undated = listOf(1_000_000L), setAside = 580_000L
+        )
+        assertEquals(3_500_000L, value.everydayMinor)
+        assertEquals(1_120_000L, value.billsMinor) // Internet on the 28th falls after payday.
+        assertEquals(580_000L, value.setAsideMinor)
+        assertEquals(1_800_000L, value.leftMinor)
+        assertEquals(15, value.daysToPayday)
+        assertEquals(120_000L, value.perDayMinor)
+        assertEquals(0L, value.shortfallMinor)
+        assertFalse(value.partial)
+        assertEquals(value.leftMinor, value.everydayMinor!! - value.billsMinor!! - value.setAsideMinor)
+    }
+
+    @Test fun `bill due on payday waits for the salary but an overdue one does not`() {
+        val value = left(bills = listOf(monthly("payday-bill", 70_000L, 25),
+            monthly("day-before", 40_000L, 24), monthly("overdue", 30_000L, 3)))
+        assertEquals(70_000L, value.billsMinor)
+    }
+
+    @Test fun `paid bills are not reserved again and part payments leave the rest`() {
+        val value = left(bills = listOf(monthly("paid", 50_000L, 15, paid = 50_000L),
+            monthly("part", 80_000L, 15, paid = 30_000L)))
+        assertEquals(50_000L, value.billsMinor)
+    }
+
+    @Test fun `payday next year reserves both sides of the year end`() {
+        val value = left(bills = listOf(monthly("rent", 100_000L, 5)), payday = eat(2027, 1, 6))
+        assertEquals(200_000L, value.billsMinor) // Overdue 5 December and 5 January.
+        assertEquals(27, value.daysToPayday)
+    }
+
+    @Test fun `payday today keeps the whole amount for today and still counts overdue bills`() {
+        val value = left(bills = listOf(monthly("overdue", 100_000L, 3), monthly("today", 60_000L, 10)),
+            payday = eat(2026, 12, 10, 0, 0))
+        assertEquals(0, value.daysToPayday)
+        assertEquals(100_000L, value.billsMinor)
+        assertEquals(3_400_000L, value.perDayMinor)
+    }
+
+    @Test fun `days change at midnight in Kenya even when the phone is on UTC`() {
+        val payday = eat(2027, 1, 1)
+        assertEquals(1, left(payday = payday, at = eat(2026, 12, 31, 23, 59)).daysToPayday)
+        assertEquals(0, left(payday = payday, at = eat(2027, 1, 1, 0, 0)).daysToPayday)
+    }
+
+    @Test fun `no current payday means no daily amount and this month's unpaid bills are reserved`() {
+        val bills = listOf(monthly("month-end", 200_000L, 31), monthly("early", 100_000L, 2))
+        listOf(null, eat(2026, 12, 9), eat(2027, 3, 1)).forEach { payday ->
+            val value = left(bills = bills, payday = payday)
+            assertNull(value.daysToPayday)
+            assertNull(value.perDayMinor)
+            assertEquals(300_000L, value.billsMinor)
+            assertEquals(3_200_000L, value.leftMinor)
+        }
+    }
+
+    @Test fun `a missing or old balance is left out and reported`() {
+        val old = bank.copy(freshThroughEpochMs = now - 1)
+        val value = left(accounts = listOf(wallet, old))
+        assertEquals(1_500_000L, value.leftMinor)
+        assertTrue(value.partial)
+        val unknown = left(accounts = listOf(old, wallet.copy(balanceMinor = null)))
+        assertNull(unknown.leftMinor)
+        assertNull(unknown.perDayMinor)
+        assertNull(left(accounts = emptyList()).leftMinor)
+    }
+
+    @Test fun `overspending shows zero left and the exact shortfall`() {
+        val value = left(accounts = listOf(wallet), undated = listOf(1_400_000L), setAside = 300_000L)
+        assertEquals(0L, value.leftMinor)
+        assertEquals(200_000L, value.shortfallMinor)
+        assertEquals(0L, value.perDayMinor)
+        assertEquals(50_000L, left(accounts = listOf(wallet.copy(balanceMinor = -50_000L))).shortfallMinor)
+    }
+
+    @Test fun `amounts that cannot be trusted give no figure`() {
+        assertNull(left(undated = listOf(-1L)).leftMinor)
+        assertNull(left(setAside = -1L).leftMinor)
+        assertNull(left(undated = listOf(Long.MAX_VALUE, Long.MAX_VALUE)).leftMinor)
+        assertNull(left(accounts = listOf(wallet, wallet.copy(balanceMinor = 1L))).leftMinor)
+    }
+}

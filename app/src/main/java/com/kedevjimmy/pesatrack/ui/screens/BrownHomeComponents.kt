@@ -48,7 +48,7 @@ internal fun brownHomeBalanceSubtitle(partial: Boolean): String =
 @Composable
 internal fun BrownHomeHero(available: String, onAccounts: () -> Unit, partial: Boolean,
     hidden: Boolean, onToggle: () -> Unit) {
-    SageBalanceCard("Available money", available, brownHomeBalanceSubtitle(partial),
+    SageBalanceCard(stringResource(R.string.home_safe_title), available, brownHomeBalanceSubtitle(partial),
         hidden, onToggle, onAccounts)
 }
 

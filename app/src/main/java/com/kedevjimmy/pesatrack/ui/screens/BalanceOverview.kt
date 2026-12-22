@@ -36,7 +36,7 @@ internal fun BalanceOverview(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Recorded balances include protected money. Spendable money also accounts for unpaid bills, ownership and freshness.")
+                Text("Recorded balances include protected money. Money left also takes off bills due before payday and money you set aside, and skips missing or old balances.")
                 evidence.forEach { row ->
                     val trusted = VerifiedAccountBalancePolicy.trustedAmount(row)
                     val reason = when {
