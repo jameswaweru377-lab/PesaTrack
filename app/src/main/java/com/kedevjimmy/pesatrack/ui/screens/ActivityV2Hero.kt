@@ -1,23 +1,24 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -25,7 +26,10 @@ import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.ActivityLedgerSnapshot
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
+import com.kedevjimmy.pesatrack.ui.theme.WaveSheetEdge
+import com.kedevjimmy.pesatrack.ui.theme.waveHeader
 
+/** The navy total for the chosen period with its bars. The breakdown opens on the page below. */
 @Composable
 internal fun ActivityV2Hero(
     snapshot: ActivityLedgerSnapshot,
@@ -34,55 +38,51 @@ internal fun ActivityV2Hero(
     ready: Boolean,
     showBalance: Boolean,
     range: ActivityV2Data?,
-    reviewCount: Int,
-    onIncome: () -> Unit,
-    onReview: () -> Unit,
     onRetry: () -> Unit
 ) {
-    val p = homeColors()
-    Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = MaterialTheme.colorScheme.surface,
-        border = BorderStroke(PesaDesignTokens.cardOutlineWidth, MaterialTheme.colorScheme.outlineVariant)) {
-        Column(Modifier.fillMaxWidth().padding(PesaDesignTokens.cardContentPadding),
-            verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
-            if (!ready) {
-                Text(stringResource(if (range?.failed == true) R.string.activity_v2_load_error
-                    else R.string.activity_v2_loading), color = p.ink)
-                if (range?.failed == true) TextButton(onClick = onRetry) {
-                    Text(stringResource(R.string.activity_v2_retry))
-                }
-            } else if (balanceMaskState().value) {
-                Text(stringResource(R.string.phase2_amounts_hidden), style = MaterialTheme.typography.bodyMedium)
-                TextButton(onClick = onReview) { Text(stringResource(R.string.activity_v2_to_review)) }
-            } else {
-                val total = activityTickerMoneyOut(snapshot.summary)
-                range?.weekBars?.let { ActivityWeekComparison(it) }
-                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer) {
-                    Row(Modifier.fillMaxWidth().padding(PesaDesignTokens.compactGap), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                        Text(stringResource(if (payCycleMode) R.string.activity_v2_cycle_total else R.string.activity_v2_spent),
-                            Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer)
-                        Text(total?.let(::activityKesLabel) ?: stringResource(R.string.activity_v2_unavailable),
-                            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer)
+    val ink = PesaDesignTokens.waveOnHeader
+    val pale = PesaDesignTokens.waveOnHeaderMuted
+    val shown = ready && !balanceMaskState().value
+    val total = activityTickerMoneyOut(snapshot.summary)
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Column {
+        Column(Modifier.fillMaxWidth().waveHeader()) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(bottom = 16.dp)) {
+                if (!ready) {
+                    Text(stringResource(if (range?.failed == true) R.string.activity_v2_load_error
+                        else R.string.activity_v2_loading), color = ink)
+                    if (range?.failed == true) HeaderTextButton(R.string.activity_v2_retry, onRetry)
+                } else if (!shown) {
+                    Text(stringResource(R.string.phase2_amounts_hidden), color = ink, style = MaterialTheme.typography.bodyMedium)
+                } else {
+                    Text(stringResource(if (payCycleMode) R.string.activity_v2_cycle_total else R.string.activity_v2_spent),
+                        color = pale, style = MaterialTheme.typography.titleSmall)
+                    Text(total?.let(::activityKesLabel) ?: stringResource(R.string.activity_v2_unavailable),
+                        color = ink, style = MaterialTheme.typography.displaySmall)
+                    if (snapshot.summary.feesMinor > 0L) Text(
+                        stringResource(R.string.activity_fees_part, activityKesLabel(snapshot.summary.feesMinor)),
+                        color = pale, style = MaterialTheme.typography.bodyMedium)
+                    range?.weekBars?.let {
+                        ActivityHeaderBars(it, range.range.endExclusiveEpochMs > System.currentTimeMillis())
                     }
-                }
-                var expanded by rememberSaveable { mutableStateOf(false) }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
-                    ActivityV2MetricChip(stringResource(R.string.activity_v2_income), activityKesLabel(snapshot.summary.incomeMinor),
-                        onIncome, Modifier.weight(1f))
-                    ActivityV2MetricChip(stringResource(R.string.activity_v2_to_review), reviewCount.toString(),
-                        onReview, Modifier.weight(1f))
-                }
-                TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)) {
-                    Text(stringResource(if (expanded) R.string.activity_v2_hide_breakdown else R.string.activity_v2_show_breakdown))
-                }
-                if (expanded) {
-                    ActivityV2Comparison(range, total)
-                    ActivityV2Breakdown(snapshot, balance, showBalance)
+                    HeaderTextButton(if (expanded) R.string.activity_v2_hide_breakdown
+                        else R.string.activity_v2_show_breakdown) { expanded = !expanded }
                 }
             }
+            WaveSheetEdge()
+        }
+        if (shown && expanded) Column(Modifier.fillMaxWidth().padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(bottom = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+            ActivityV2Comparison(range, total)
+            ActivityV2Breakdown(snapshot, balance, showBalance)
         }
     }
+}
+
+@Composable
+private fun HeaderTextButton(label: Int, onClick: () -> Unit) = TextButton(onClick = onClick,
+    contentPadding = PaddingValues(0.dp), modifier = Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)) {
+    Text(stringResource(label), color = PesaDesignTokens.waveOnHeader)
 }
 
 @Composable
@@ -112,6 +112,8 @@ private fun ActivityV2Breakdown(snapshot: ActivityLedgerSnapshot, balance: Activ
         ActivityV2Amount(stringResource(R.string.activity_v2_fees), activityKesLabel(snapshot.summary.feesMinor),
             Modifier.weight(1f))
     }
+    ActivityV2Amount(stringResource(R.string.activity_v2_income), activityKesLabel(snapshot.summary.incomeMinor),
+        Modifier.fillMaxWidth())
     if (snapshot.summary.unresolvedCreditsMinor > 0L) Text(
         stringResource(R.string.activity_v2_unclassified, activityKesLabel(snapshot.summary.unresolvedCreditsMinor)),
         style = MaterialTheme.typography.bodyMedium, color = p.muted)
@@ -127,18 +129,6 @@ private fun ActivityV2Amount(label: String, value: String, modifier: Modifier) {
     Column(modifier) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = p.muted)
         Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.ink)
-    }
-}
-
-@Composable
-private fun ActivityV2MetricChip(label: String, value: String, onClick: () -> Unit, modifier: Modifier) {
-    val p = homeColors()
-    Surface(onClick = onClick, modifier = modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget),
-        shape = RoundedCornerShape(PesaDesignTokens.chipRadius), color = p.white) {
-        Column(Modifier.padding(PesaDesignTokens.compactGap)) {
-            Text(label, style = MaterialTheme.typography.bodyMedium, color = p.muted)
-            Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = p.ink)
-        }
     }
 }
 
@@ -169,48 +159,29 @@ private fun ActivityV2CurveChart(curve: ActivityV2Curve) {
     }
 }
 
+/** Spending and fees per day, week or month. [current] lights the bar that is still filling up. */
 @Composable
-private fun ActivityWeekComparison(week: ActivityWeekBars) {
-    val colors = MaterialTheme.colorScheme
-    val incomeColor = colors.primary
-    val outflowColor = colors.error
-    val peak = week.days.maxOfOrNull { maxOf(it.income, it.outflow) } ?: return
-    if (peak <= 0L) return
-    val heading = stringResource(when (week.period) {
-        ReportPeriod.MONTH -> R.string.emerald_activity_weekly
-        ReportPeriod.YEAR -> R.string.emerald_activity_monthly
-        else -> R.string.phase2_week_chart
-    }, week.startLabel)
-    val description = stringResource(R.string.emerald_activity_chart_description)
-    Text(heading, style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
-    Text(activityKesLabel(peak), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-    Canvas(Modifier.fillMaxWidth().height(112.dp).semantics { contentDescription = description }) {
-        repeat(5) { index ->
-            val y = size.height * index / 4f
-            drawLine(colors.outlineVariant, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
-        }
-        val group = size.width / week.days.size
-        week.days.forEachIndexed { i, day ->
-            fun bar(amount: Long, offset: Float, color: androidx.compose.ui.graphics.Color) {
-                val height = size.height * (amount.toDouble() / peak.toDouble()).toFloat().coerceIn(0f, 1f)
-                if (height > 0f) drawRoundRect(color, Offset(i * group + offset, size.height - height),
-                    Size(group * 0.26f, height), CornerRadius(4.dp.toPx()))
+private fun ActivityHeaderBars(bars: ActivityWeekBars, current: Boolean) {
+    val peak = bars.days.maxOfOrNull { it.outflow }?.takeIf { it > 0L } ?: return
+    // Twelve months do not fit under their bars at large text sizes; a screen reader still names each one.
+    val labelled = bars.days.size <= 7 || LocalDensity.current.fontScale <= 1.35f
+    Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        bars.days.forEachIndexed { index, day ->
+            val now = current && index == bars.days.lastIndex
+            val description = stringResource(R.string.home_day_desc, day.label, activityKesLabel(day.outflow))
+            Column(Modifier.weight(1f).clearAndSetSemantics { contentDescription = description },
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                val color = if (now) PesaDesignTokens.waveHeaderBarNow else PesaDesignTokens.waveHeaderBar
+                Canvas(Modifier.fillMaxWidth().height(72.dp)) {
+                    val share = (day.outflow.toDouble() / peak).toFloat().coerceIn(0f, 1f)
+                    val height = (size.height * share).coerceAtLeast(4.dp.toPx())
+                    drawRoundRect(color, Offset(0f, size.height - height), Size(size.width, height),
+                        CornerRadius(PesaDesignTokens.barRadius.toPx()))
+                }
+                if (labelled) Text(day.label, Modifier.padding(top = 6.dp), maxLines = 1,
+                    color = if (now) PesaDesignTokens.waveOnHeader else PesaDesignTokens.waveOnHeaderMuted,
+                    style = MaterialTheme.typography.labelMedium, fontWeight = if (now) FontWeight.Bold else FontWeight.Medium)
             }
-            bar(day.income, group * 0.16f, incomeColor)
-            bar(day.outflow, group * 0.52f, outflowColor)
         }
-    }
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(activityKesLabel(0L), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
-        week.days.forEach { day -> Text(day.label, style = MaterialTheme.typography.labelSmall) }
-    }
-    if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f) {
-        Column {
-            Text(stringResource(R.string.phase2_income), color = incomeColor, style = MaterialTheme.typography.labelMedium)
-            Text(stringResource(R.string.phase2_outflow), color = outflowColor, style = MaterialTheme.typography.labelMedium)
-        }
-    } else Row(horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
-        Text(stringResource(R.string.phase2_income), color = incomeColor, style = MaterialTheme.typography.labelMedium)
-        Text(stringResource(R.string.phase2_outflow), color = outflowColor, style = MaterialTheme.typography.labelMedium)
     }
 }

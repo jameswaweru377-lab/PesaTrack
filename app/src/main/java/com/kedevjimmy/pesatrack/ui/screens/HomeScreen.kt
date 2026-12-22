@@ -1,6 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import com.kedevjimmy.pesatrack.data.local.isLivingExpense
+import com.kedevjimmy.pesatrack.ui.components.LocalAppAddDestination
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import com.kedevjimmy.pesatrack.domain.model.AccountType
@@ -1343,6 +1344,16 @@ fun HomeScreen(
         }
     }.sortedWith(compareBy<ReferenceUpcomingEntry> { !it.isSalary })
     val hiddenSections = hiddenHomeSections()
+    val moneyData = HomeSafeHeroData(
+        moneyLeft = homeSummary.currentAvailableMinor?.let(::formatMoney),
+        daysToPayday = moneyLeft.daysToPayday,
+        perDay = moneyLeft.perDayMinor?.let(::formatMoney),
+        bills = moneyLeft.billsMinor?.let(::formatMoney),
+        setAside = formatMoney(moneyLeft.setAsideMinor),
+        shortfall = moneyLeft.statedShortfallMinor?.let(::formatMoney),
+        partial = moneyLeft.partial || moneyLeft.everydayMinor == null,
+        partialShort = moneyLeft.partialShort
+    )
     LazyColumn(
         modifier = Modifier.padding(scaffoldPadding)
             .sageAppBackground(phaseTwoCanvasColor()),
@@ -1357,22 +1368,25 @@ fun HomeScreen(
         }
         item(key = "brown-money-hero") {
             Box(Modifier.edgeToEdge(PesaDesignTokens.screenHorizontalPadding)) {
-                HomeCloth(
-                    HomeSafeHeroData(
-                        moneyLeft = homeSummary.currentAvailableMinor?.let(::formatMoney),
-                        daysToPayday = moneyLeft.daysToPayday,
-                        perDay = moneyLeft.perDayMinor?.let(::formatMoney),
-                        bills = moneyLeft.billsMinor?.let(::formatMoney),
-                        setAside = formatMoney(moneyLeft.setAsideMinor),
-                        shortfall = moneyLeft.statedShortfallMinor?.let(::formatMoney),
-                        partial = moneyLeft.partial || moneyLeft.everydayMinor == null,
-                        partialShort = moneyLeft.partialShort
-                    ), homeDays, homeDaysFailed, pickedDay ?: homeDays?.lastOrNull(), balancesHidden,
-                    onDay = { day -> pickedDayMs = day.startMs.takeIf { it != homeDays?.lastOrNull()?.startMs } },
-                    onOpen = onAccountsClick,
-                    onSetAside = if (cycleSnapshot.cycle != null) ({ showProtectionDialog = true }) else null
-                )
+                HomeMoneyHero(moneyData, balancesHidden, onAccountsClick)
             }
+        }
+        item(key = "home-actions") {
+            val uncategorized = chosenActivity?.trustedTransactions?.count {
+                it.reviewState != ReviewState.EXCLUDED.name &&
+                    it.reviewState != ReviewState.NEEDS_REVIEW.name &&
+                    categoryStore.canonicalId(it.category) in setOf("UNCATEGORIZED", "OTHER")
+            }
+            HomeQuickActions(
+                pendingReview = uncategorized?.let { it + (chosenActivity?.summary?.needsReviewCount ?: 0) },
+                onAdd = LocalAppAddDestination.current ?: { addingEntry = true }, onReview = onAttentionClick,
+                onBudgets = onBudgetClick, onInsights = onReportsClick
+            )
+        }
+        item(key = "home-spending") {
+            HomeSpending(moneyData, homeDays, homeDaysFailed, pickedDay ?: homeDays?.lastOrNull(), balancesHidden,
+                onDay = { day -> pickedDayMs = day.startMs.takeIf { it != homeDays?.lastOrNull()?.startMs } },
+                onSetAside = if (cycleSnapshot.cycle != null) ({ showProtectionDialog = true }) else null)
         }
         if (pickedDay != null || HomeSection.RECENT.name !in hiddenSections) item(key = "brown-recent") {
             if (pickedDay != null) Column {
@@ -1398,18 +1412,6 @@ fun HomeScreen(
                 HomeCategoryDonut(homeCategorySlices(visibleCategorySpending,
                     stringResource(R.string.phase2_other_categories)), balancesHidden)
             }
-        }
-        item(key = "home-actions") {
-            val uncategorized = chosenActivity?.trustedTransactions?.count {
-                it.reviewState != ReviewState.EXCLUDED.name &&
-                    it.reviewState != ReviewState.NEEDS_REVIEW.name &&
-                    categoryStore.canonicalId(it.category) in setOf("UNCATEGORIZED", "OTHER")
-            }
-            HomeQuickActions(
-                pendingReview = uncategorized?.let { it + (chosenActivity?.summary?.needsReviewCount ?: 0) },
-                onAdd = { addingEntry = true }, onReview = onAttentionClick,
-                onBudgets = onBudgetClick, onInsights = onReportsClick
-            )
         }
         if (HomeSection.UPCOMING.name !in hiddenSections) item(key = "home-upcoming") {
             HomeUpcoming(balancesHidden, upcomingReferenceItems, onPlanClick, onBillsClick, onSalaryClick)

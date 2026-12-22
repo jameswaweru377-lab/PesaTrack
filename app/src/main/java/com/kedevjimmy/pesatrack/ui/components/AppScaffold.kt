@@ -1,6 +1,8 @@
 package com.kedevjimmy.pesatrack.ui.components
 
+import com.kedevjimmy.pesatrack.ui.theme.WaveStatusBar
 import com.kedevjimmy.pesatrack.ui.theme.sageHeaderBackground
+import com.kedevjimmy.pesatrack.ui.theme.waveHeader
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -27,6 +29,9 @@ import com.kedevjimmy.pesatrack.ui.screens.BrownHomePalette
 import com.kedevjimmy.pesatrack.ui.screens.HomeReferencePalette
 import kotlinx.coroutines.launch
 
+/** Opens the add sheet, with its import choices, that the app frame owns. */
+val LocalAppAddDestination = compositionLocalOf<(() -> Unit)?> { null }
+
 /** All tabs share one route for the notification bell. */
 val LocalAppNotificationsDestination = compositionLocalOf<(() -> Unit)?> { null }
 
@@ -51,9 +56,8 @@ internal fun showCompactTopHeader(currentTab: MainTab?, showTopBar: Boolean): Bo
     showTopBar && (currentTab == MainTab.PLAN || currentTab == MainTab.ACCOUNTS)
 
 /**
- * Primary navigation (v2, owner-approved 17 Dec 2026): Home, Activity, Plan and Accounts
- * around a central Add button. Profile opens from the round button in the Home, Plan and
- * Accounts headers. Activity owns a sticky ledger header and inline search.
+ * Primary navigation (Wave, owner-approved 22 Dec 2026): Home, Activity, Plan, Accounts and
+ * Profile. Add is the first action on Home. Activity owns a sticky ledger header and inline search.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -78,9 +82,9 @@ fun AppScaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             if (showBrandedTopHeader(currentTab, showTopBar)) {
-                Box(Modifier.sageHeaderBackground(MaterialTheme.colorScheme.background).statusBarsPadding()) {
+                WaveStatusBar.LightIcons()
+                Box(Modifier.waveHeader().statusBarsPadding()) {
                     BrownHomeHeader(
-                        onProfile = onProfileClick,
                         onNotifications = {
                             when {
                                 onNotificationsClick != null -> onNotificationsClick()
@@ -103,11 +107,13 @@ fun AppScaffold(
         bottomBar = {
             if (currentTab != null) {
                 Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background).navigationBarsPadding()) {
-                    BrownHomeBottomBar(currentTab, onTabSelected, onAdd = { toolsOpen = true })
+                    BrownHomeBottomBar(currentTab, onTabSelected, onProfile = onProfileClick)
                 }
             }
         },
-        content = content
+        content = { padding ->
+            CompositionLocalProvider(LocalAppAddDestination provides { toolsOpen = true }) { content(padding) }
+        }
     )
     if (toolsOpen) {
         ManualEntrySheet(onDismiss = { toolsOpen = false },
