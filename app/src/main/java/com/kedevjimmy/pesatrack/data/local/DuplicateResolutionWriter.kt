@@ -145,6 +145,8 @@ internal class DuplicateResolutionWriter(
         first: StoredTransaction,
         second: StoredTransaction
     ): StoredTransaction {
+        // A held copy was never counted, so the counted row is the one to keep.
+        listOf(first, second).singleOrNull { it.reviewState == ReviewState.AUTO_CLASSIFIED.name }?.let { return it }
         fun score(item: StoredTransaction): Int {
             var value = 0
             if (!item.transactionCode.isNullOrBlank()) value += 8

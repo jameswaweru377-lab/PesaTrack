@@ -272,6 +272,33 @@ class PossibleDuplicatePolicyTest {
         ))
     }
 
+    @Test
+    fun aSecondCopyOfACountedReceiptIsRecognised() {
+        val counted = sample(id = 1, amount = 400_000L, receivedAt = 1_000_000L, source = "sms", direction = "INCOME",
+            counterparty = "AMINA OTIENO", accountId = "bank").copy(reviewState = "AUTO_CLASSIFIED")
+        val copy = sample(id = 2, amount = 400_000L, receivedAt = 1_060_000L, source = "com.bank",
+            counterparty = "Amina W. Otieno", accountId = "bank")
+        fun held(second: PossibleDuplicateObservation, first: PossibleDuplicateObservation = counted) =
+            PossibleDuplicatePolicy.isSecondCopyOfReceipt(second, first)
+        assertTrue(held(copy))
+        assertTrue("A name missing from one of them", held(copy.copy(counterparty = null)))
+        assertTrue("The person is asked", PossibleDuplicatePolicy.isCandidate(counted, copy))
+        assertTrue(PossibleDuplicatePolicy.canConfirm("1:2", copy, counted, counted, copy))
+
+        listOf(
+            copy.copy(counterparty = "JOHN KAMAU"), copy.copy(amountMinor = 400_100L), copy.copy(accountId = "other"),
+            copy.copy(accountId = null), copy.copy(sourcePackage = "sms"), copy.copy(receivedAtEpochMs = 1_090_001L)
+        ).forEach {
+            assertFalse("Separate money: $it", held(it))
+            assertFalse(PossibleDuplicatePolicy.isCandidate(counted, it))
+        }
+        assertFalse("Two codes, two payments", held(copy.copy(transactionCode = "B2"), counted.copy(transactionCode = "A1")))
+        assertFalse("Nothing counted yet", held(copy, counted.copy(direction = "NEUTRAL")))
+        assertFalse("Already removed", held(copy, counted.copy(reviewState = "EXCLUDED")))
+        assertFalse("Two counted receipts are not questioned",
+            PossibleDuplicatePolicy.isCandidate(counted, copy.copy(direction = "INCOME", reviewState = "AUTO_CLASSIFIED")))
+    }
+
     private fun sample(
         id: Long,
         amount: Long,

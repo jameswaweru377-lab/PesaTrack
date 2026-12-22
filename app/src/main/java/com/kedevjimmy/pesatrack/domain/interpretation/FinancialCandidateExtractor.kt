@@ -405,9 +405,9 @@ object FinancialCandidateExtractor {
             )
         )
     )
-    /** A named sender and a payment channel make it a receipt; a deposit at an agent or branch is still cash. */
+    /** A named sender and a channel known to be electronic make it a receipt. An agent, a machine or an unknown channel is still cash. */
     private val electronicDepositRegex = Regex(
-        """(?:Ksh|KES)\s*([0-9,]+(?:\.\d{1,2})?)\s+(?:has\s+been\s+)?deposited\s+(?:into|to)\s+your\s+(?:a/?c|acct|account)(?:\s+(?:ending\s+)?[0-9*xX]+)?\s+(?:by|from)\s+(.+?)\s+via\s+(?!(?:(?:an?|our|the)\s+)?(?:cash|agent|branch|counter|atm|teller)\b)""",
+        """(?:Ksh|KES)\s*([0-9,]+(?:\.\d{1,2})?)\s+(?:has\s+been\s+)?deposited\s+(?:into|to)\s+your\s+(?:a/?c|acct|account)(?:\s+(?:ending\s+)?[0-9*xX]+)?\s+(?:by|from)\s+(.+?)\s+via\s+(?![^.;]*\b(?:cash|agents?|agency|branch|counter|atm|cdm|teller)\b)(?=[^.;]*\b(?:M-?\s?PESA|pesalink|airtel\s+money|mobile|app|online|internet|ussd|eft|rtgs|swift)\b)""",
         RegexOption.IGNORE_CASE
     )
     private val receivedPhoneRegex = Regex(

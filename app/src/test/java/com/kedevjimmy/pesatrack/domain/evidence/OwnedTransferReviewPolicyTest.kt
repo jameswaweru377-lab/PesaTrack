@@ -84,13 +84,23 @@ class OwnedTransferReviewPolicyTest {
         assertTrue(candidates(rows, answers = listOf(yes, yes.copy(confirmed = false))).isEmpty())
         assertTrue("Learned for one account only", candidates(rows, answers = listOf(yes.copy(destinationAccountId = "other"))).isEmpty())
     }
-    @Test fun aNoStopsTheSameQuestionButNotAProvenOne() {
+    @Test fun oneNoIsAboutOnePairAndASecondStopsTheQuestionUnlessItIsProven() {
         val rows = listOf(plainBank.copy(name = "M-PESA"), plainWallet.copy(name = "James Waweru"))
         val no = TransferAnswer(false, "bank", "M-PESA", "account-mpesa", "James Waweru")
         assertEquals(1, candidates(rows).size)
-        assertTrue(candidates(rows, answers = listOf(no)).isEmpty())
+        assertEquals("One no must not hide the next real transfer", 1, candidates(rows, answers = listOf(no)).size)
+        assertTrue(candidates(rows, answers = listOf(no, no)).isEmpty())
+        assertEquals("A yes outweighs them", 1, candidates(rows, answers = listOf(no, no, no.copy(confirmed = true))).size)
         val coded = listOf(rows[0].copy(references = setOf("WALLETCODE1")), rows[1].copy(primaryReference = "WALLETCODE1"))
-        assertEquals(1, candidates(coded, answers = listOf(no)).size)
+        assertEquals(1, candidates(coded, answers = listOf(no, no)).size)
+    }
+    @Test fun namesWithAnApostropheAreStillTheirOwnNames() {
+        fun asked(profile: String, said: String) = OwnedTransferReviewPolicy.candidates(
+            listOf(plainBank, plainWallet.copy(name = said)), owned, profile, accounts).size
+        assertEquals(1, asked("Mary Wanjiru Ng'ang'a", "MARY WANJIRU NG'ANG'A"))
+        assertEquals("The bank drops it", 1, asked("Mary Wanjiru Ng'ang'a", "MARY NGANGA"))
+        assertEquals("A phone types it curly", 1, asked("Peter Ong\u2019era", "PETER ONG'ERA"))
+        assertEquals("Somebody else", 0, asked("Mary Wanjiru Ng'ang'a", "PETER NG'ANG'A"))
     }
     @Test fun aRefusedPairLetsTheRealOneBeAsked() {
         val other = wallet.copy(id = 3, epochMs = 2000)

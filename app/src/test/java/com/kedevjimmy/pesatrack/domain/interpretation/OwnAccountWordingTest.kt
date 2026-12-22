@@ -47,10 +47,22 @@ class OwnAccountWordingTest {
         assertEquals(150_000L, event.amountMinor)
     }
 
+    @Test fun otherElectronicChannelsAreReceiptsToo() {
+        listOf("M-PESA Ref TST12ABC42", "PESALINK", "Mobile Banking", "KCB App", "RTGS").forEach {
+            val body = "KES 1,500.00 deposited to your account ending 1234 by AMINA OTIENO via $it."
+            assertTrue(body, event("CoopBank", body) is ReceiptEventFact)
+        }
+    }
+
     @Test fun aCashDepositIsStillCash() {
         listOf(
             "KES 1,500.00 deposited to your account on 28/09/2026 at SAMPLE AGENT.",
             "KES 1,500.00 deposited to your account ending 1234 by AMINA OTIENO via AGENT on 28/09/2026.",
+            "KES 1,500.00 deposited to your account ending 1234 by AMINA OTIENO via Equity Agent on 28/09/2026.",
+            "KES 1,500.00 deposited to your account ending 1234 by AMINA OTIENO via KCB Mtaani agent 1234 Ref TST12ABC42.",
+            "KES 1,500.00 deposited to your account ending 1234 by AMINA OTIENO via CDM on 28/09/2026.",
+            "KES 1,500.00 deposited to your account ending 1234 by AMINA OTIENO via MPESA agent on 28/09/2026.",
+            "KES 1,500.00 deposited to your account ending 1234 by AMINA OTIENO via Sample Duka on 28/09/2026.",
             "KES 1,500.00 deposited to your account ending 1234 by AMINA OTIENO on 28/09/2026."
         ).forEach { assertTrue(it, event("CoopBank", it) is CashDepositEventFact) }
     }

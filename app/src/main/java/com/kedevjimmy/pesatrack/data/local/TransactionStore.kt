@@ -253,6 +253,13 @@ class TransactionStore private constructor(context: Context) {
                     base
                 }
             }
+        }.let {
+            // Only bank receipts read from messages pass exactly this; M-Pesa receipts carry their own code.
+            if (matchedRule == null && !useOwnTransfer && directionOverride == MoneyDirection.INCOME &&
+                reviewStateOverride == ReviewState.AUTO_CLASSIFIED && accountIdOverride != null &&
+                accountIdOverride != AccountStore.DEFAULT_MPESA_ID &&
+                isSecondCopyOfReceipt(parsed, fingerprint, accountIdOverride, sourcePackage, sourceKind, receivedAtEpochMs, externalReferences)
+            ) it.copy(direction = MoneyDirection.NEUTRAL, reviewState = ReviewState.NEEDS_REVIEW) else it
         }
         val displayCounterparty =
             classification.displayLabel
@@ -2473,6 +2480,42 @@ class TransactionStore private constructor(context: Context) {
             "id = ?",
             arrayOf(transactionId.toString())
         ) > 0
+    }
+
+    /** True when another row already counts this receipt. A row that is itself counted is never taken back. */
+    private fun isSecondCopyOfReceipt(
+        parsed: ParsedMpesaTransaction,
+        fingerprint: String,
+        accountId: String,
+        sourcePackage: String?,
+        sourceKind: String,
+        receivedAtEpochMs: Long,
+        externalReferences: Set<String>
+    ): Boolean {
+        val saved = getByFingerprint(fingerprint)
+        if (saved?.direction == MoneyDirection.INCOME.name) return false
+        val copy = PossibleDuplicateObservation(
+            id = 0L, accountId = accountId, amountMinor = parsed.amountMinor,
+            receivedAtEpochMs = saved?.receivedAtEpochMs ?: receivedAtEpochMs,
+            transactionCode = parsed.transactionCode,
+            sourcePackage = if (saved != null) saved.sourcePackage else sourcePackage,
+            sourceKind = saved?.sourceKind ?: sourceKind,
+            direction = MoneyDirection.NEUTRAL.name, reviewState = ReviewState.NEEDS_REVIEW.name,
+            category = TransactionCategory.UNCATEGORIZED.name, hasProtectedCashRole = false,
+            counterparty = parsed.counterparty, evidenceLabel = null, type = parsed.type.name
+        )
+        val window = PossibleDuplicatePolicy.MAX_CANDIDATE_WINDOW_MS
+        val nearby = database.readableDatabase.rawQuery(
+            BASE_SELECT + " WHERE account_id = ? AND amount_minor = ? AND direction = ? AND received_at_epoch_ms BETWEEN ? AND ?",
+            arrayOf(accountId, copy.amountMinor.toString(), MoneyDirection.INCOME.name,
+                (copy.receivedAtEpochMs - window).toString(), (copy.receivedAtEpochMs + window).toString())
+        ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.toStoredTransaction()) } }
+        val references = normalizedCorrelationReferences(parsed.transactionCode, externalReferences)
+        return nearby.any {
+            PossibleDuplicatePolicy.isSecondCopyOfReceipt(copy, it.toPossibleDuplicateObservation()) &&
+                // Two different bank references are two payments.
+                (references.isEmpty() || externalReferencesForTransaction(it.id).isEmpty())
+        }
     }
 
     private fun findMirrorCandidate(

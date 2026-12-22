@@ -96,6 +96,59 @@ class OwnTransferLedgerTest {
     @Test fun mpesaToBankCountsOnceWhenMpesaArrivesFirst() = countsOnce(sent, arrived)
     @Test fun mpesaToBankCountsOnceWhenTheBankArrivesFirst() = countsOnce(arrived, sent)
 
+    private fun confirmBank() {
+        assertNotNull(FinancialUnderstandingStore.get(context).confirmEntityOwned("provider:KENYAN_BANK_KCB"))
+    }
+
+    private fun alert(at: Long, body: String) {
+        FinancialMessageIngestionCoordinator.get(context).ingest(title = "KCB", body = body, sourcePackage = "com.sample.bank",
+            sourceKind = MpesaNotificationListenerService.SOURCE_FINANCIAL_NOTIFICATION, receivedAtEpochMs = at, rebuildPayCycles = false)
+    }
+
+    private fun moneyIn() = ledger().filter { it.direction == "INCOME" && it.reviewState != "EXCLUDED" }.sumOf { it.amountMinor }
+
+    @Test fun oneReceiptSeenByMessageAndByAppAlertCountsOnce() {
+        receive(arrived)
+        confirmBank()
+        receive(arrived)
+        val alertBody = "You have received KES 4,000.00 from AMINA W OTIENO."
+        repeat(2) { alert(arrived.second + 30_000L, alertBody); receive(arrived) }
+        assertEquals("Both copies are kept", 2, ledger().size)
+        assertEquals(400_000L, moneyIn())
+
+        val store = TransactionStore.get(context)
+        val question = store.activityReviewOverview(performMaintenance = false).possibleDuplicates.single()
+        assertTrue(store.resolvePossibleDuplicate(question.key, true, question.first, question.second))
+        assertEquals("The counted copy is the one kept", 400_000L, moneyIn())
+        alert(arrived.second + 30_000L, alertBody)
+        assertEquals(400_000L, moneyIn())
+    }
+
+    @Test fun twoPeopleSendingTheSameAmountBothCount() {
+        receive(arrived)
+        confirmBank()
+        receive(arrived)
+        alert(arrived.second + 30_000L, "You have received KES 4,000.00 from JOHN KAMAU.")
+        assertEquals(800_000L, moneyIn())
+    }
+
+    @Test fun readingAgainCorrectsAnOldNeutralReceiptButNotYourOwnDecision() {
+        receive(arrived)
+        confirmBank()
+        receive(arrived)
+        val db = PesaTrackDatabase.get(context).writableDatabase
+        // How the last version saved it.
+        db.execSQL("UPDATE transactions SET direction='NEUTRAL', review_state='AUTO_CLASSIFIED'")
+        repeat(2) { receive(arrived) }
+        assertEquals("INCOME", ledger().single().direction)
+        for (state in listOf("USER_CLASSIFIED", "EXCLUDED")) {
+            db.execSQL("UPDATE transactions SET direction='NEUTRAL', review_state=?", arrayOf(state))
+            receive(arrived)
+            assertEquals(state, "NEUTRAL", ledger().single().direction)
+            assertEquals(state, ledger().single().reviewState)
+        }
+    }
+
     private fun row(id: Long, account: String, direction: String, at: Long, name: String?, code: String? = null, quotes: String? = null) {
         val db = PesaTrackDatabase.get(context).writableDatabase
         db.insertOrThrow("transactions", null, ContentValues().apply {

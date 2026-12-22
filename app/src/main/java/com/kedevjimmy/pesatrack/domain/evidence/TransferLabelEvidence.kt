@@ -45,7 +45,7 @@ internal class TransferLabelEvidence(profileName: String?, private val answers: 
         }
     }
 
-    /** The person already said no to this pair of names between these accounts, and never yes. */
+    /** Refused more than once and never confirmed. One no may be about that pair only, so it cannot hide the next real transfer. */
     fun isRefused(source: String?, sourceId: String, destination: String?, destinationId: String): Boolean {
         val from = words(source)
         val to = words(destination)
@@ -54,7 +54,7 @@ internal class TransferLabelEvidence(profileName: String?, private val answers: 
             it.sourceAccountId == sourceId && it.destinationAccountId == destinationId &&
                 words(it.sourceLabel) == from && words(it.destinationLabel) == to
         }
-        return same.isNotEmpty() && same.none { it.confirmed }
+        return same.size >= 2 && same.none { it.confirmed }
     }
 
     /** "Co-op" and "Co-operative" are one bank, so a long enough shortened form counts. */
@@ -91,9 +91,11 @@ internal class TransferLabelEvidence(profileName: String?, private val answers: 
             "MOBILE", "MONEY", "WALLET", "KENYA", "LTD", "LIMITED", "MR", "MRS", "MS", "MY", "YOUR", "THE"
         )
         private val notLetters = Regex("[^\\p{L}]+")
+        /** Ng'ang'a is one word, and banks often drop the apostrophe. */
+        private val apostrophes = Regex("['\u2018\u2019\u02BC`\u00B4]")
         private val mpesa = Regex("M-?\\s?PESA")
 
-        fun words(text: String?): List<String> = text.orEmpty().uppercase(Locale.ROOT)
+        fun words(text: String?): List<String> = text.orEmpty().uppercase(Locale.ROOT).replace(apostrophes, "")
             .replace(mpesa, WALLET).replace("A/C", "AC").replace("CO-OP", "COOP")
             .split(notLetters).filter(String::isNotEmpty)
 
