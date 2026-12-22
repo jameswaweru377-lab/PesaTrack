@@ -2,7 +2,6 @@ package com.kedevjimmy.pesatrack.ingestion
 
 import android.app.Application
 import android.content.Context
-import com.kedevjimmy.pesatrack.data.local.PesaTrackDatabase
 import com.kedevjimmy.pesatrack.data.local.TaughtMessageStore
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.domain.interpretation.TaughtFieldSpan
@@ -34,7 +33,7 @@ class TaughtMessageIngestionTest {
 
     @Before fun setup() {
         context = RuntimeEnvironment.getApplication()
-        PesaTrackDatabase.resetForTests()
+        resetIngestionStores()
         context.deleteDatabase("pesatrack.db")
         settings().edit().clear().commit()
         store = TaughtMessageStore(context).also { it.connect() }
@@ -43,7 +42,7 @@ class TaughtMessageIngestionTest {
     @After fun cleanup() {
         TaughtMessages.source = { emptyList() }
         settings().edit().clear().commit()
-        PesaTrackDatabase.resetForTests()
+        resetIngestionStores()
         context.deleteDatabase("pesatrack.db")
     }
 
