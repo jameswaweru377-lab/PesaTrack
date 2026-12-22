@@ -303,28 +303,25 @@ internal fun BrownHomeRecent(
                 expense -> categoryIconVisual(row.category)
                 else -> categoryIconVisual("Transfer")
             }
-            Row(Modifier.fillMaxWidth().heightIn(min = 54.dp)
-                .clickable(onClick = { onOpen(row.id) }),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
+            val amount = if (hidden) stringResource(R.string.phase2_amounts_hidden)
+                else (if (income) "+" else if (expense) "−" else "") + money(row.amountMinor)
+            val amountColor = homeReadableMovementColor(runCatching { MoneyDirection.valueOf(row.direction) }
+                .getOrDefault(MoneyDirection.NEUTRAL), p.canvas == PremiumVisualTokens.darkCanvas)
+            Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable(onClick = { onOpen(row.id) }),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(PesaDesignTokens.iconBubble).clip(RoundedCornerShape(PesaDesignTokens.iconRadius))
                     .background(visual.container), contentAlignment = Alignment.Center) {
                     Icon(visual.icon, null, Modifier.size(21.dp), tint = PremiumVisualTokens.darkCanvas)
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(title, fontSize = 13.sp, color = p.ink,
-                        fontWeight = FontWeight.SemiBold, maxLines = 1,
-                        overflow = TextOverflow.Ellipsis)
+                    Text(title, color = p.ink, style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold, maxLines = if (large) 3 else 1, overflow = TextOverflow.Ellipsis)
                     Text("${categories.labelFor(row.category)} · ${timeFormat.format(Date(row.occurredAtEpochMs))}",
-                        color = p.muted, fontSize = 11.sp, maxLines = 1)
+                        color = p.muted, style = MaterialTheme.typography.bodySmall, maxLines = if (large) 3 else 1)
+                    if (large) Text(amount, color = amountColor, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 }
-                Text(if (hidden) stringResource(R.string.phase2_amounts_hidden)
-                    else (if (income) "+" else if (expense) "−" else "") + money(row.amountMinor),
-                    color = homeReadableMovementColor(
-                        runCatching { MoneyDirection.valueOf(row.direction) }
-                            .getOrDefault(MoneyDirection.NEUTRAL),
-                        p.canvas == PremiumVisualTokens.darkCanvas
-                    ), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                if (!large) Text(amount, color = amountColor, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
             }
             HorizontalDivider(color = p.outline.copy(alpha = .35f))
         }

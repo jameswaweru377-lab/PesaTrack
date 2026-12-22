@@ -47,10 +47,10 @@ class CompactOnboardingContract(unittest.TestCase):
         self.assertIn("RequestPermission()", setup)
         self.assertNotIn("SmartSmsPermissionPage(", setup)
 
-    def test_profile_setup_uses_dark_grouped_ui_without_preselecting_consent(self):
+    def test_profile_setup_uses_theme_grouped_ui_without_preselecting_consent(self):
         profile = contents("OnboardingLocalProfilePage.kt")
         strings = (ROOT / "app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
-        self.assertIn("background(PremiumVisualTokens.darkCanvas)", profile)
+        self.assertIn("background(MaterialTheme.colorScheme.background)", profile)
         self.assertIn("R.string.profile_setup_about_you", profile)
         self.assertIn("R.string.profile_setup_app_lock", profile)
         self.assertIn("R.string.profile_setup_financial_sms", profile)

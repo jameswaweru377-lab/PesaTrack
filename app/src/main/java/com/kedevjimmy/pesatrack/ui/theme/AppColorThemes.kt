@@ -27,6 +27,11 @@ internal enum class AppColorTheme(
     /** Solid canvas without the decorative corner gradients. */
     val plainCanvas: Boolean = false
 ) {
+    EMERALD("Emerald & Off-White", "Emerald green and cool off-white", LightColorPalette(
+        Color(0xFF006B52), Color(0xFF047857), Color(0xFF006B52),
+        Color(0xFFDDF3EA), Color(0xFFFFEBCF), Color(0xFFF7F9FC),
+        Color(0xFFE7EDF2), Color(0xFFDCE5EC), Color(0xFF059669)
+    ), plainCanvas = true),
     // Owner-approved v2 default (17 Dec 2026): near-black ink with one lime accent.
     LIME("Lime & Night", "Near-black and fresh lime", LightColorPalette(
         Color(0xFF0C0F0E), Color(0xFF2E3A36), Color(0xFF0C0F0E),
@@ -61,7 +66,7 @@ internal enum class AppColorTheme(
 
     companion object {
         fun fromStored(value: String?): AppColorTheme =
-            entries.firstOrNull { it.name == value } ?: LIME
+            entries.firstOrNull { it.name == value } ?: EMERALD
     }
 }
 
@@ -70,7 +75,7 @@ internal object AppColorThemes {
     private const val PREFS = "pesatrack_appearance"
     private const val KEY = "light_color_theme"
 
-    var selected by mutableStateOf(AppColorTheme.LIME)
+    var selected by mutableStateOf(AppColorTheme.EMERALD)
         private set
 
     val palette: LightColorPalette get() = selected.palette
@@ -82,6 +87,11 @@ internal object AppColorThemes {
         if (!alreadyApplied && (stored == null || stored == AppColorTheme.SAGE.name))
             AppColorTheme.LIME.name else stored
 
+    private const val EMERALD_KEY = "emerald_palette_applied"
+
+    internal fun emeraldMigrated(stored: String?, alreadyApplied: Boolean): String? =
+        if (!alreadyApplied) AppColorTheme.EMERALD.name else stored
+
     fun load(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val stored = prefs.getString(KEY, null)
@@ -91,7 +101,10 @@ internal object AppColorThemes {
                 if (migrated != stored) putString(KEY, migrated)
             }.apply()
         }
-        selected = AppColorTheme.fromStored(migrated)
+        val applied = prefs.getBoolean(EMERALD_KEY, false)
+        val emerald = emeraldMigrated(migrated, applied)
+        if (!applied) prefs.edit().putBoolean(EMERALD_KEY, true).putString(KEY, emerald).apply()
+        selected = AppColorTheme.fromStored(emerald)
     }
 
     fun choose(context: Context, theme: AppColorTheme) {

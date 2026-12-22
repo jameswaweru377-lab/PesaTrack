@@ -94,24 +94,22 @@ internal fun BrownCompactTabTitle(
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     val palette = homeColors()
-    Row(
-        modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)
-    ) {
-        Image(
-            painterResource(R.drawable.ic_pesatrack_home_mark), contentDescription = null,
-            colorFilter = com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.markColorFilter(),
-            modifier = Modifier.size(PesaDesignTokens.compactWordmarkLogoSize)
-                .clip(RoundedCornerShape(PesaDesignTokens.iconRadius))
-        )
-        Text(title, Modifier.weight(1f), color = palette.ink,
-            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
+    if (large) Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+            com.kedevjimmy.pesatrack.ui.components.PesaLogoMark(size = PesaDesignTokens.compactWordmarkLogoSize)
+            Text(title, Modifier.weight(1f), color = palette.ink, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically, content = actions)
+    } else Row(modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
+        com.kedevjimmy.pesatrack.ui.components.PesaLogoMark(size = PesaDesignTokens.compactWordmarkLogoSize)
+        Text(title, Modifier.weight(1f), color = palette.ink, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
         actions()
     }
 }
 
-/** v2 floating navigation: four tabs around a central add button (owner-approved 17 Dec 2026). */
+/** Four labelled destinations around the Emerald quick-entry action. */
 @Composable
 internal fun BrownHomeBottomBar(
     currentTab: MainTab,
@@ -119,65 +117,68 @@ internal fun BrownHomeBottomBar(
     onAdd: () -> Unit
 ) {
     val p = MaterialTheme.colorScheme
-    Surface(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)
-            .height(PesaDesignTokens.bottomBarHeight + 4.dp),
-        shape = CircleShape,
-        color = p.surface,
-        shadowElevation = 8.dp,
-        border = androidx.compose.foundation.BorderStroke(1.dp, p.outlineVariant)
-    ) {
-        Row(
-            Modifier.fillMaxSize().padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            BrownNavTab(MainTab.HOME, currentTab, R.string.nav_home, Icons.Rounded.Home) { onSelected(MainTab.HOME) }
-            BrownNavTab(MainTab.ACTIVITY, currentTab, R.string.nav_activity, Icons.Rounded.SwapVert) { onSelected(MainTab.ACTIVITY) }
+    Surface(Modifier.fillMaxWidth(), color = p.surface,
+        border = androidx.compose.foundation.BorderStroke(PesaDesignTokens.cardOutlineWidth, p.outlineVariant)) {
+        Column {
+        Row(Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.bottomBarHeight).padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically) {
+            BrownNavTab(MainTab.HOME, currentTab, R.string.nav_home, Icons.Outlined.Home, Modifier.weight(1f)) { onSelected(MainTab.HOME) }
+            BrownNavTab(MainTab.ACTIVITY, currentTab, R.string.nav_activity, Icons.Rounded.ShowChart, Modifier.weight(1f)) { onSelected(MainTab.ACTIVITY) }
             val addLabel = androidx.compose.ui.res.stringResource(R.string.nav_add)
-            Box(
-                Modifier.size(52.dp).clip(CircleShape).background(p.onBackground)
-                    .clickable(onClickLabel = addLabel, role = Role.Button, onClick = onAdd),
-                contentAlignment = Alignment.Center
-            ) { Icon(Icons.Rounded.Add, addLabel, Modifier.size(26.dp), tint = p.background) }
-            BrownNavTab(MainTab.PLAN, currentTab, R.string.nav_plan, Icons.Rounded.DonutLarge) { onSelected(MainTab.PLAN) }
-            BrownNavTab(MainTab.ACCOUNTS, currentTab, R.string.nav_accounts, Icons.Rounded.AccountBalanceWallet) { onSelected(MainTab.ACCOUNTS) }
+            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                Surface(Modifier.size(56.dp), shape = CircleShape, color = p.secondaryContainer) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(PesaDesignTokens.minimumTouchTarget).clip(CircleShape).background(PesaDesignTokens.emeraldHero)
+                            .clickable(onClickLabel = addLabel, role = Role.Button, onClick = onAdd),
+                            contentAlignment = Alignment.Center) {
+                            Icon(Icons.Rounded.Add, addLabel, Modifier.size(26.dp), tint = PremiumVisualTokens.darkCanvas)
+                        }
+                    }
+                }
+            }
+            BrownNavTab(MainTab.PLAN, currentTab, R.string.nav_plan, Icons.Outlined.CalendarMonth, Modifier.weight(1f)) { onSelected(MainTab.PLAN) }
+            BrownNavTab(MainTab.ACCOUNTS, currentTab, R.string.nav_accounts, Icons.Outlined.AccountBalanceWallet, Modifier.weight(1f)) { onSelected(MainTab.ACCOUNTS) }
+        }
+        if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f) {
+            Text(androidx.compose.ui.res.stringResource(when (currentTab) {
+                MainTab.HOME -> R.string.nav_home
+                MainTab.ACTIVITY -> R.string.nav_activity
+                MainTab.PLAN -> R.string.nav_plan
+                MainTab.ACCOUNTS -> R.string.nav_accounts
+                else -> R.string.nav_profile
+            }), Modifier.align(Alignment.CenterHorizontally).padding(bottom = 4.dp),
+                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = p.secondary)
+        }
         }
     }
 }
 
-/** The selected tab is a lime pill with its label; the others show the icon only. */
+/** All four destinations keep visible labels and accessible tab selection. */
 @Composable
 private fun BrownNavTab(
-    tab: MainTab,
-    current: MainTab,
-    @androidx.annotation.StringRes label: Int,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onClick: () -> Unit
+    tab: MainTab, current: MainTab, @androidx.annotation.StringRes label: Int,
+    icon: androidx.compose.ui.graphics.vector.ImageVector, modifier: Modifier = Modifier, onClick: () -> Unit
 ) {
     val selected = current == tab
     val view = androidx.compose.ui.platform.LocalView.current
     val p = MaterialTheme.colorScheme
     val text = androidx.compose.ui.res.stringResource(label)
-    val pill = if (selected) PremiumVisualTokens.leaf else Color.Transparent
-    Row(
-        Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget).widthIn(min = PesaDesignTokens.minimumTouchTarget)
-            .clip(CircleShape).background(pill)
-            .selectable(selected, role = Role.Tab, onClick = {
-                if (!selected) view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-                onClick()
-            })
-            .padding(horizontal = if (selected) 16.dp else 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
-    ) {
-        // Lime is light in both themes, so the selected content is always near-black.
-        Icon(icon, if (selected) null else text, Modifier.size(22.dp),
-            tint = if (selected) PremiumVisualTokens.darkCanvas else p.onSurfaceVariant)
-        if (selected) {
-            Text(text, color = PremiumVisualTokens.darkCanvas, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold,
-                maxLines = 1)
+    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
+    Column(modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)
+        .selectable(selected, role = Role.Tab, onClick = {
+            if (!selected) view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+            onClick()
+        }).padding(vertical = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Surface(shape = CircleShape, color = if (selected) p.secondaryContainer else Color.Transparent) {
+            Box(Modifier.width(40.dp).height(24.dp), contentAlignment = Alignment.Center) {
+                Icon(icon, if (large) text else null, Modifier.size(20.dp), tint = if (selected) p.onSecondaryContainer else p.onSurfaceVariant)
+            }
         }
+        if (!large) Text(text, color = if (selected) p.secondary else p.onSurfaceVariant,
+            style = MaterialTheme.typography.labelSmall, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
     }
 }
 
@@ -191,8 +192,8 @@ internal fun ProfileAvatarButton(onClick: () -> Unit) {
             .clickable(onClickLabel = label, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(PremiumVisualTokens.leaf), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Person, label, Modifier.size(22.dp), tint = PremiumVisualTokens.darkCanvas)
+        Box(Modifier.size(40.dp).clip(CircleShape).background(p.secondaryContainer), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Person, label, Modifier.size(22.dp), tint = p.onSecondaryContainer)
         }
     }
 }

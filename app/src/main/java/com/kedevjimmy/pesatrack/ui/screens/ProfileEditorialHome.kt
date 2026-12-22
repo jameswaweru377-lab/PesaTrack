@@ -57,6 +57,7 @@ internal fun ProfileEditorialHome(
             modifier = Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            ProfileDetailTopBar(back)
             ProfileCoverHeader(name, avatar, back, personal)
             ProfileMoneyWorkspace(statements, imports, reports, payCycle)
             ProfileSettingsEntry(settings, security, backup, appearance)

@@ -55,8 +55,8 @@ internal fun BrownTransactionHeader(
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         }
         ApprovedTransactionHero(item, category)
-        ApprovedTransactionFacts(item, category, account, onChooseCategory, details)
-        if (insight.isNotBlank()) ApprovedSpendingInsight(insight)
+        Text("Payment breakdown", style = MaterialTheme.typography.titleMedium, color = p.ink, fontWeight = FontWeight.Bold)
+        ApprovedTransactionFacts(item, category, account, onChooseCategory)
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Surface(onClick = onChooseCategory, modifier = Modifier.weight(1f).heightIn(min = DetailDimensions.actionHeight),
                 shape = CircleShape, color = p.paper, shadowElevation = DetailDimensions.cardElevation) {
@@ -70,6 +70,10 @@ internal fun BrownTransactionHeader(
                     contentColor = p.onAction), contentPadding = PaddingValues(8.dp)) {
                 Text("Split bill", fontWeight = FontWeight.Bold, fontSize = DetailDimensions.actionText)
             }
+        }
+        if (insight.isNotBlank()) ApprovedSpendingInsight(insight)
+        Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(DetailDimensions.cardRadius), color = p.paper) {
+            Column(Modifier.padding(12.dp)) { details() }
         }
         if (item.fulizaFinancedMinor > 0L) {
             Surface(shape = RoundedCornerShape(16.dp), color = p.paper) {
@@ -88,15 +92,31 @@ private fun ApprovedTransactionHero(item: StoredTransaction, category: String) {
         MoneyDirection.INCOME.name -> "+"
         else -> ""
     }
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = p.paper,
+        border = BorderStroke(com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens.cardOutlineWidth, MaterialTheme.colorScheme.outlineVariant)) {
+    Column(Modifier.fillMaxWidth().padding(DetailDimensions.cardInset), horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer) {
+            Text(when(item.sourceKind.uppercase(java.util.Locale.ROOT)) {
+                "SMS" -> "SMS record"
+                "NOTIFICATION" -> "Notification record"
+                "MANUAL", "MANUAL_ENTRY" -> "Manual entry"
+                "STATEMENT", "PDF_STATEMENT", "CSV_STATEMENT" -> "Statement record"
+                else -> "Transaction record"
+            }, Modifier.padding(8.dp), style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer)
+        }
         Image(painterResource(transactionHeroResource(item.category, category)), null,
             Modifier.size(80.dp).background(p.iconBackground, CircleShape).padding(8.dp),
             contentScale = ContentScale.Fit)
         Text(transactionPreviewName(item), color = p.ink, fontWeight = FontWeight.Bold,
             fontSize = DetailDimensions.merchantText, maxLines = 2, overflow = TextOverflow.Ellipsis,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        Text(signed + formatTransactionDetailMoney(item.amountMinor), color = p.ink,
+        Text(signed + formatTransactionDetailMoney(item.amountMinor), color = when (item.direction) {
+            MoneyDirection.EXPENSE.name -> MaterialTheme.colorScheme.error
+            MoneyDirection.INCOME.name -> MaterialTheme.colorScheme.secondary
+            else -> p.ink
+        },
             fontWeight = FontWeight.Bold, fontSize = DetailDimensions.amountText,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         Text(SimpleDateFormat("d MMM yyyy 'at' h:mm a", locale).format(Date(item.occurredAtEpochMs)),
@@ -116,6 +136,7 @@ private fun ApprovedTransactionHero(item: StoredTransaction, category: String) {
                     fontSize = DetailDimensions.bodyText, fontWeight = FontWeight.SemiBold)
             }
         }
+    }
     }
 }
 
@@ -142,12 +163,13 @@ private fun ApprovedSpendingInsight(insight: String) {
 
 @Composable
 private fun ApprovedTransactionFacts(item: StoredTransaction, category: String, account: String,
-    onChooseCategory: () -> Unit, details: @Composable ColumnScope.() -> Unit) {
+    onChooseCategory: () -> Unit) {
     val p = approvedDetailColors()
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(DetailDimensions.cardRadius), color = p.paper,
         shadowElevation = DetailDimensions.cardElevation) {
         Column(Modifier.padding(horizontal = DetailDimensions.cardInset, vertical = DetailDimensions.factVerticalInset)) {
             ApprovedFact(categoryIconVisual(category).icon, "Category", category, onChooseCategory)
+            ApprovedFact(Icons.Rounded.ReceiptLong, "Recorded fee", formatTransactionDetailMoney(item.feeMinor))
             ApprovedFact(Icons.Rounded.CreditCard, "Account", account)
             val reference = item.transactionCode?.takeIf { it.isNotBlank() }
             var revealed by remember(item.id, reference) { mutableStateOf(false) }
@@ -160,10 +182,9 @@ private fun ApprovedTransactionFacts(item: StoredTransaction, category: String, 
                 "SMS" -> "SMS record"
                 "NOTIFICATION" -> "Notification"
                 "STATEMENT", "PDF_STATEMENT", "CSV_STATEMENT" -> "Statement"
-                "MANUAL" -> "Manual entry"
+                "MANUAL", "MANUAL_ENTRY" -> "Manual entry"
                 else -> "Not identified"
             })
-            details()
         }
     }
 }
@@ -181,9 +202,16 @@ private fun ApprovedFact(icon: androidx.compose.ui.graphics.vector.ImageVector, 
                 Icon(icon, null, Modifier.size(DetailDimensions.factIconSize), tint = p.icon)
             }
         }
-        Text(label, Modifier.weight(1f), color = p.muted, fontSize = DetailDimensions.bodyText)
-        Text(value, Modifier.weight(1.2f), color = p.ink, fontSize = DetailDimensions.bodyText,
-            fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f) {
+            Column(Modifier.weight(1f)) {
+                Text(label, color = p.muted, fontSize = DetailDimensions.bodyText)
+                Text(value, color = p.ink, fontSize = DetailDimensions.bodyText, fontWeight = FontWeight.SemiBold)
+            }
+        } else {
+            Text(label, Modifier.weight(1f), color = p.muted, fontSize = DetailDimensions.bodyText)
+            Text(value, Modifier.weight(1.2f), color = p.ink, fontSize = DetailDimensions.bodyText,
+                fontWeight = FontWeight.SemiBold, textAlign = androidx.compose.ui.text.style.TextAlign.End)
+        }
     }
     if (!last) HorizontalDivider(Modifier.padding(start = DetailDimensions.dividerInset), color = p.muted.copy(alpha = .18f))
 }

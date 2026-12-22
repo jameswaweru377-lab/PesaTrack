@@ -133,21 +133,18 @@ internal fun ProfileSettingsHub(
     val colors = MaterialTheme.colorScheme
     val moneyAccess = listOf(
         SettingsDestination("Historical SMS and live updates", "Separate Android permissions and approved sources", Icons.Rounded.Message, "access"),
-        SettingsDestination("Pay cycle", "Salary schedule and currency (KES)", Icons.Rounded.CalendarMonth, "pay-cycle"),
-        SettingsDestination("Reports and exports", "Local PDF and CSV reports", Icons.Rounded.BarChart, "reports")
+        SettingsDestination("Notifications", "Bills, budgets and reminders", Icons.Rounded.NotificationsNone, "notifications"),
+        SettingsDestination(stringResource(R.string.profile_sort), "Message rules and access", Icons.Rounded.Tune, "legacy")
     )
     val protection = listOf(
         SettingsDestination("PIN and biometrics", "Manage app lock", Icons.Rounded.Lock, "security"),
-        SettingsDestination("Encrypted backup", "Save or restore a private copy", Icons.Rounded.Backup, "backup")
+        SettingsDestination("Encrypted backup", "Save or restore a private copy", Icons.Rounded.Backup, "backup"),
+        SettingsDestination("Reports and exports", "Local PDF and CSV reports", Icons.Rounded.BarChart, "reports"),
+        SettingsDestination("Privacy & data", "Permissions and data control", Icons.Rounded.Shield, "privacy")
     )
     val preferences = listOf(
-        SettingsDestination("App theme", "Light or dark appearance", Icons.Rounded.Palette, "appearance"),
-        SettingsDestination("Notifications", "Bills, budgets and reminders",
-            Icons.Rounded.NotificationsNone, "notifications"),
-        SettingsDestination("Privacy & data", "Permissions and data control",
-            Icons.Rounded.Shield, "privacy"),
-        SettingsDestination(stringResource(R.string.profile_sort), "Message rules and access",
-            Icons.Rounded.Tune, "legacy")
+        SettingsDestination("Pay cycle", "Salary schedule and currency (KES)", Icons.Rounded.CalendarMonth, "pay-cycle"),
+        SettingsDestination("App theme", "Light or dark appearance", Icons.Rounded.Palette, "appearance")
     )
     val tools = listOf(
         SettingsDestination("Help & support", "Find answers",
@@ -162,7 +159,7 @@ internal fun ProfileSettingsHub(
     LazyColumn(
         Modifier.fillMaxSize().padding(padding),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp)
+        verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)
     ) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -173,14 +170,17 @@ internal fun ProfileSettingsHub(
                     fontWeight = FontWeight.Bold, color = colors.onBackground)
             }
         }
-        item { SettingsSection("Money and access", moneyAccess, onDestination) }
-        item { SettingsSection("App preferences", preferences, onDestination) }
+        item { SettingsSection(stringResource(R.string.emerald_settings_money), moneyAccess, onDestination) }
+        item { SettingsSection(stringResource(R.string.emerald_settings_display), preferences, onDestination) }
+        item { SettingsSection(stringResource(R.string.emerald_settings_security), protection, onDestination) }
         item {
             val mask = balanceMaskState()
             ChoiceSwitch("Hide balances", "Hide amounts on supported money screens", mask.value) { mask.value = it }
         }
-        item { SettingsSection("Security and storage", protection, onDestination) }
         item { SettingsSection("Support & tools", tools, onDestination) }
+        item { Surface(shape = MaterialTheme.shapes.medium, color = colors.secondaryContainer) {
+            Text(stringResource(R.string.emerald_settings_local), Modifier.padding(PesaDesignTokens.cardContentPadding), color = colors.onSecondaryContainer)
+        } }
     }
 }
 
@@ -194,7 +194,7 @@ private fun SettingsSection(
             fontWeight = FontWeight.ExtraBold, color = colors.onSurface)
         Surface(
             shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
-            color = colors.surface
+            color = colors.surface, border = androidx.compose.foundation.BorderStroke(PesaDesignTokens.cardOutlineWidth, colors.outlineVariant)
         ) {
             Column {
                 entries.forEachIndexed { index, item ->

@@ -62,6 +62,13 @@ internal data class PlanJourneyBill(
     val paymentState: Int = com.kedevjimmy.pesatrack.R.string.phase3_bill_pending
 )
 
+internal data class PlanJourneyProgressRow(
+    val name: String,
+    val amount: String,
+    val target: String,
+    val percent: Int?
+)
+
 internal data class PlanJourneyView(
     val month: String,
     val period: String,
@@ -93,7 +100,9 @@ internal data class PlanJourneyView(
     val spendablePartial: Boolean = false,
     val monthlyDailyPace: String? = null,
     val monthlyBudgetOverLimit: Boolean = false,
-    val monthlyPacePercent: Int? = null
+    val monthlyPacePercent: Int? = null,
+    val budgetRows: List<PlanJourneyProgressRow> = emptyList(),
+    val goalRows: List<PlanJourneyProgressRow> = emptyList()
 )
 
 @Composable

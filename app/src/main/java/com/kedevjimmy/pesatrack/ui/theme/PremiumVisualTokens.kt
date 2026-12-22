@@ -23,6 +23,10 @@ object PremiumVisualTokens {
     val coffee get() = AppColorThemes.palette.primary
     val cream get() = AppColorThemes.palette.canvas
     val card = Color(0xFFFFFFFF)
+    val primaryAction get() = if (AppColorThemes.selected == AppColorTheme.EMERALD)
+        PesaDesignTokens.emeraldHero else coffee
+    val onAction get() = if (AppColorThemes.selected == AppColorTheme.EMERALD)
+        PesaDesignTokens.emeraldHeroInk else card
     val sand get() = AppColorThemes.palette.soft
     val sandBorder get() = AppColorThemes.palette.border
     val leaf get() = AppColorThemes.palette.accent
@@ -41,10 +45,10 @@ object PremiumVisualTokens {
     val darkBorder = Color(0xFF2C3533)
     val darkText = Color(0xFFF2F5F3)
     val darkMuted = Color(0xFFA7B3AE)
-    val darkCoffee = Color(0xFFD4F55B)
+    val darkCoffee = Color(0xFF34D399)
 
     // Contrast-safe movement colours on the v2 near-black canvas.
-    val darkMoneyIn = Color(0xFFD4F55B)
+    val darkMoneyIn = Color(0xFF34D399)
     val darkMoneyOut = Color(0xFFFF9CA6)
     val darkTransfer = Color(0xFF9FCAFF)
 

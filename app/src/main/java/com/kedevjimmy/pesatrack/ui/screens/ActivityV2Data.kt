@@ -22,7 +22,7 @@ internal fun activityCurveEnds(start: Long, end: Long): List<Long> {
 }
 
 internal data class ActivityWeekBar(val label: String, val income: Long, val outflow: Long)
-internal data class ActivityWeekBars(val startLabel: String, val days: List<ActivityWeekBar>)
+internal data class ActivityWeekBars(val startLabel: String, val days: List<ActivityWeekBar>, val period: ReportPeriod = ReportPeriod.WEEK)
 internal data class ActivityV2Curve(val current: List<Long>, val previous: List<Long>)
 internal data class ActivityV2Data(
     val range: ReportPeriodRange,
@@ -65,18 +65,34 @@ private fun loadActivityV2Curve(context: Context, data: ActivityV2Data): Activit
     return ActivityV2Curve(current, previous)
 }
 
-private fun loadActivityWeekBars(context: Context, anchor: Long): ActivityWeekBars? {
+/** Calendar week-sized bins, clipped to the selected month, never including future dates. */
+internal fun activityFlowBuckets(period: ReportPeriod, anchor: Long, now: Long,
+    zone: java.util.TimeZone = java.util.TimeZone.getDefault()): List<ReportTrendBucket> {
+    if (period != ReportPeriod.MONTH) return reportTrendBuckets(period, anchor, zone)
+        .filter { it.startEpochMs <= now }
+        .map { it.copy(endExclusiveEpochMs = minOf(it.endExclusiveEpochMs, now + 1L)) }
+    val range = reportPeriodRange(period, anchor, zone)
+    val cursor = java.util.Calendar.getInstance(zone).apply { timeInMillis = range.startEpochMs }
+    val result = mutableListOf<ReportTrendBucket>()
+    while (cursor.timeInMillis < range.endExclusiveEpochMs && cursor.timeInMillis <= now) {
+        val start = cursor.timeInMillis
+        cursor.add(java.util.Calendar.DAY_OF_MONTH, 7)
+        val end = minOf(cursor.timeInMillis, range.endExclusiveEpochMs, now + 1L)
+        result.add(ReportTrendBucket(start, end, "W${result.size + 1}"))
+    }
+    return result
+}
+
+private fun loadActivityWeekBars(context: Context, period: ReportPeriod, anchor: Long): ActivityWeekBars? {
     val store = TransactionStore.get(context)
     val now = System.currentTimeMillis()
-    val week = reportPeriodRange(ReportPeriod.WEEK, anchor)
-    val days = reportTrendBuckets(ReportPeriod.WEEK, anchor)
-        .filter { it.startEpochMs <= now }.map { bucket ->
-            val snapshot = store.activitySnapshotBetween(bucket.startEpochMs,
-                minOf(bucket.endExclusiveEpochMs, now + 1L), now, performMaintenance = false)
-            ActivityWeekBar(bucket.label, snapshot.summary.incomeMinor,
-                activityTickerMoneyOut(snapshot.summary) ?: return null)
-        }
-    return days.takeIf { it.isNotEmpty() }?.let { ActivityWeekBars(week.label, it) }
+    val range = reportPeriodRange(period, anchor)
+    val days = activityFlowBuckets(period, anchor, now).map { bucket ->
+        val snapshot = store.activitySnapshotBetween(bucket.startEpochMs, bucket.endExclusiveEpochMs, now, performMaintenance = false)
+        ActivityWeekBar(bucket.label, snapshot.summary.incomeMinor,
+            activityTickerMoneyOut(snapshot.summary) ?: return null)
+    }
+    return days.takeIf { it.isNotEmpty() }?.let { ActivityWeekBars(range.label, it, period) }
 }
 
 /** Changing range or ledger revision immediately invalidates the old totals and chart. */
@@ -94,7 +110,7 @@ internal fun rememberActivityV2Data(
             if (LedgerUpdateBus.state.value.revision != revision) return@LaunchedEffect
             data = loaded
             try {
-                val weekBars = withContext(Dispatchers.IO) { loadActivityWeekBars(context, anchor) }
+                val weekBars = withContext(Dispatchers.IO) { loadActivityWeekBars(context, period, anchor) }
                 if (LedgerUpdateBus.state.value.revision == revision) data = loaded.copy(weekBars = weekBars)
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { Log.w("PesaTrackActivity", "Activity comparison unavailable") }

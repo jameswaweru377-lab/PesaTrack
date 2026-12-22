@@ -1,6 +1,8 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
@@ -38,11 +40,10 @@ internal fun ActivityV2Hero(
     onRetry: () -> Unit
 ) {
     val p = homeColors()
-    Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = p.cream) {
+    Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(PesaDesignTokens.cardOutlineWidth, MaterialTheme.colorScheme.outlineVariant)) {
         Column(Modifier.fillMaxWidth().padding(PesaDesignTokens.cardContentPadding),
             verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
-            Text(stringResource(if (payCycleMode) R.string.activity_v2_cycle_total else R.string.activity_v2_spent),
-                style = MaterialTheme.typography.titleSmall, color = p.muted)
             if (!ready) {
                 Text(stringResource(if (range?.failed == true) R.string.activity_v2_load_error
                     else R.string.activity_v2_loading), color = p.ink)
@@ -54,21 +55,30 @@ internal fun ActivityV2Hero(
                 TextButton(onClick = onReview) { Text(stringResource(R.string.activity_v2_to_review)) }
             } else {
                 val total = activityTickerMoneyOut(snapshot.summary)
-                Text(total?.let(::activityKesLabel) ?: stringResource(R.string.activity_v2_unavailable),
-                    style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold, color = p.ink)
-                ActivityV2Comparison(range, total)
                 range?.weekBars?.let { ActivityWeekComparison(it) }
-                var expanded by rememberSaveable { mutableStateOf(false) }
-                TextButton(onClick = { expanded = !expanded }) {
-                    Text(stringResource(if (expanded) R.string.activity_v2_hide_breakdown
-                        else R.string.activity_v2_show_breakdown))
+                Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.secondaryContainer) {
+                    Row(Modifier.fillMaxWidth().padding(PesaDesignTokens.compactGap), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Text(stringResource(if (payCycleMode) R.string.activity_v2_cycle_total else R.string.activity_v2_spent),
+                            Modifier.weight(1f), style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer)
+                        Text(total?.let(::activityKesLabel) ?: stringResource(R.string.activity_v2_unavailable),
+                            style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer)
+                    }
                 }
-                if (expanded) ActivityV2Breakdown(snapshot, balance, showBalance)
-                Row(horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+                var expanded by rememberSaveable { mutableStateOf(false) }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
                     ActivityV2MetricChip(stringResource(R.string.activity_v2_income), activityKesLabel(snapshot.summary.incomeMinor),
                         onIncome, Modifier.weight(1f))
                     ActivityV2MetricChip(stringResource(R.string.activity_v2_to_review), reviewCount.toString(),
                         onReview, Modifier.weight(1f))
+                }
+                TextButton(onClick = { expanded = !expanded }, modifier = Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)) {
+                    Text(stringResource(if (expanded) R.string.activity_v2_hide_breakdown else R.string.activity_v2_show_breakdown))
+                }
+                if (expanded) {
+                    ActivityV2Comparison(range, total)
+                    ActivityV2Breakdown(snapshot, balance, showBalance)
                 }
             }
         }
@@ -163,28 +173,43 @@ private fun ActivityV2CurveChart(curve: ActivityV2Curve) {
 private fun ActivityWeekComparison(week: ActivityWeekBars) {
     val colors = MaterialTheme.colorScheme
     val incomeColor = colors.primary
-    val outflowColor = colors.tertiary
+    val outflowColor = colors.error
     val peak = week.days.maxOfOrNull { maxOf(it.income, it.outflow) } ?: return
     if (peak <= 0L) return
-    val heading = stringResource(R.string.phase2_week_chart, week.startLabel)
-    val description = stringResource(R.string.phase2_week_chart_description)
+    val heading = stringResource(when (week.period) {
+        ReportPeriod.MONTH -> R.string.emerald_activity_weekly
+        ReportPeriod.YEAR -> R.string.emerald_activity_monthly
+        else -> R.string.phase2_week_chart
+    }, week.startLabel)
+    val description = stringResource(R.string.emerald_activity_chart_description)
     Text(heading, style = MaterialTheme.typography.titleSmall, color = colors.onSurface)
-    Canvas(Modifier.fillMaxWidth().height(84.dp).semantics { contentDescription = description }) {
+    Text(activityKesLabel(peak), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
+    Canvas(Modifier.fillMaxWidth().height(112.dp).semantics { contentDescription = description }) {
+        repeat(5) { index ->
+            val y = size.height * index / 4f
+            drawLine(colors.outlineVariant, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
+        }
         val group = size.width / week.days.size
         week.days.forEachIndexed { i, day ->
             fun bar(amount: Long, offset: Float, color: androidx.compose.ui.graphics.Color) {
                 val height = size.height * (amount.toDouble() / peak.toDouble()).toFloat().coerceIn(0f, 1f)
-                if (height > 0f) drawRect(color, Offset(i * group + offset, size.height - height),
-                    Size(group * 0.26f, height))
+                if (height > 0f) drawRoundRect(color, Offset(i * group + offset, size.height - height),
+                    Size(group * 0.26f, height), CornerRadius(4.dp.toPx()))
             }
             bar(day.income, group * 0.16f, incomeColor)
             bar(day.outflow, group * 0.52f, outflowColor)
         }
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(activityKesLabel(0L), style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant)
         week.days.forEach { day -> Text(day.label, style = MaterialTheme.typography.labelSmall) }
     }
-    Row(horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
+    if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f) {
+        Column {
+            Text(stringResource(R.string.phase2_income), color = incomeColor, style = MaterialTheme.typography.labelMedium)
+            Text(stringResource(R.string.phase2_outflow), color = outflowColor, style = MaterialTheme.typography.labelMedium)
+        }
+    } else Row(horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
         Text(stringResource(R.string.phase2_income), color = incomeColor, style = MaterialTheme.typography.labelMedium)
         Text(stringResource(R.string.phase2_outflow), color = outflowColor, style = MaterialTheme.typography.labelMedium)
     }

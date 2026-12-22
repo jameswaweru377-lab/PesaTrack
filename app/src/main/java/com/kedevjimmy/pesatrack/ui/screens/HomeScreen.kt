@@ -1358,6 +1358,23 @@ fun HomeScreen(
                 onToggle = { balancesHidden = !balancesHidden }
             )
         }
+        val showMonth = HomeSection.MONTH.name !in hiddenSections
+        val showTip = HomeSection.INSIGHTS.name !in hiddenSections && chosenActivity != null &&
+            financialHealth.actions.isNotEmpty()
+        if (showMonth) {
+            item(key = "home-trusted-money-flow") {
+                HomeMonthLedgerTiles(selectedMoneyIn?.let(::formatMoney), selectedSpending?.let(::formatMoney), balancesHidden)
+            }
+            if (!balancesHidden && visibleCategorySpending.isNotEmpty()) item(key = "home-category-spending") {
+                HomeCategoryDonut(homeCategorySlices(visibleCategorySpending,
+                    stringResource(R.string.phase2_other_categories)), balancesHidden)
+            }
+        }
+        if (HomeSection.RECENT.name !in hiddenSections) item(key = "brown-recent") {
+            val walletRows = monthTransactions.filter { it.accountId == AccountStore.DEFAULT_MPESA_ID }
+            BrownHomeRecent(walletRows.ifEmpty { monthTransactions }, ::formatMoney,
+                onTransactionClick, onActivityClick, balancesHidden, walletRows.isNotEmpty())
+        }
         item(key = "home-actions") {
             val uncategorized = chosenActivity?.trustedTransactions?.count {
                 it.reviewState != ReviewState.EXCLUDED.name &&
@@ -1380,25 +1397,8 @@ fun HomeScreen(
             BrownHomeAccounts(visibleAccountGroups, accountBalanceSnapshots,
                 ::formatMoney, onAccountsClick, balancesHidden) { addBalanceId = it }
         }
-        if (HomeSection.RECENT.name !in hiddenSections) item(key = "brown-recent") {
-            val walletRows = monthTransactions.filter { it.accountId == AccountStore.DEFAULT_MPESA_ID }
-            BrownHomeRecent(walletRows.ifEmpty { monthTransactions }, ::formatMoney,
-                onTransactionClick, onActivityClick, balancesHidden, walletRows.isNotEmpty())
-        }
         item(key = "home-debts") {
             TextButton(onClick = onDebtsClick) { Text("Debts and repayments  ›") }
-        }
-        val showMonth = HomeSection.MONTH.name !in hiddenSections
-        val showTip = HomeSection.INSIGHTS.name !in hiddenSections && chosenActivity != null &&
-            financialHealth.actions.isNotEmpty()
-        if (showMonth) {
-            item(key = "home-trusted-money-flow") {
-                HomeMonthLedgerTiles(selectedMoneyIn?.let(::formatMoney), selectedSpending?.let(::formatMoney), balancesHidden)
-            }
-            if (!balancesHidden && visibleCategorySpending.isNotEmpty()) item(key = "home-category-spending") {
-                HomeCategoryDonut(homeCategorySlices(visibleCategorySpending,
-                    stringResource(R.string.phase2_other_categories)), balancesHidden)
-            }
         }
         if (showMonth || showTip) item(key = "brown-monthly-snapshot") {
             HomeMonthCard(

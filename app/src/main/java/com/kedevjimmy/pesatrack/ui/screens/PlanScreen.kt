@@ -352,7 +352,15 @@ fun PlanScreen(
             planningAvailability.availableMinor
         ) else null,
         bills = journeyBillRows,
-        week = week
+        week = week,
+        budgetRows = budgetRows.map {
+            PlanJourneyProgressRow(it.name, formatPlanMoney(it.saved), formatPlanMoney(it.target),
+                planProgressPercent(it.saved, it.target))
+        },
+        goalRows = goalRows.map {
+            PlanJourneyProgressRow(it.name, formatPlanMoney(it.saved), formatPlanMoney(it.target),
+                planProgressPercent(it.saved, it.target))
+        }
     )
 
     LazyColumn(
