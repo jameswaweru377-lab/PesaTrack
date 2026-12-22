@@ -60,17 +60,19 @@ class PrivateSmsImportContract(unittest.TestCase):
     def test_interrupted_ownership_replay_does_not_silently_finish_onboarding(self):
         screen = source(SCREENS, "SmartOnboardingSetupScreen.kt")
         policy = source(INGESTION, "OnboardingOwnershipReplayPolicy.kt")
-        discovery = source(SCREENS, "OnboardingDiscoveryPage.kt")
+        stopped = source(SCREENS, "OnboardingSortingPage.kt")
         self.assertIn("ownershipReplayCompleted", screen)
         self.assertIn("ownershipReplayCompleted", policy)
         self.assertIn("if (applySelectedAccountOwnership())", screen)
-        self.assertIn("Continue with accounts only", discovery)
+        self.assertIn("R.string.onboarding_stopped_open", stopped)
+        # Work in progress is shown before the stopped page is considered, never as an error.
+        self.assertLess(screen.index("OnboardingSortingPage("), screen.index("OnboardingStoppedPage("))
+        self.assertNotIn("Message import is incomplete", screen)
         self.assertIn("ownershipReplayRequired", screen)
         self.assertIn("previouslyIncomplete", policy)
         self.assertIn("historicalScanUnverified by rememberSaveable", screen)
         self.assertIn("priorScanUnverified = historicalScanUnverified", screen)
         self.assertIn("committedOwnedKeys", screen)
-        self.assertIn("selectionsLocked", discovery)
         self.assertIn("isCancelled =", screen)
         # The accounts-only escape must never become available before the
         # account store has acknowledged the selected ownership writes.

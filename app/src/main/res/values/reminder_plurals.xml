@@ -8,4 +8,16 @@
         <item quantity="one">%d app approved</item>
         <item quantity="other">%d apps approved</item>
     </plurals>
+    <plurals name="onboarding_accounts_payments">
+        <item quantity="one">%d payment</item>
+        <item quantity="other">%d payments</item>
+    </plurals>
+    <plurals name="onboarding_accounts_continue">
+        <item quantity="one">Continue with %d account</item>
+        <item quantity="other">Continue with %d accounts</item>
+    </plurals>
+    <plurals name="onboarding_sorting_saved">
+        <item quantity="one">Your account is saved</item>
+        <item quantity="other">Your %d accounts are saved</item>
+    </plurals>
 </resources>

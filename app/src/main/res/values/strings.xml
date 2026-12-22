@@ -350,7 +350,26 @@
     <string name="onboarding_scan_messages">Finding M-Pesa and bank payments on this phone. This may take a moment.</string>
     <string name="onboarding_scan_saved">Checking the records already saved on this phone.</string>
     <string name="onboarding_accounts_title">Which accounts are yours?</string>
-    <string name="onboarding_accounts_found">We found messages from these. Leave out any bank that only sends you receipts.</string>
+    <string name="onboarding_accounts_found">Tick only the ones in your name.</string>
+    <string name="onboarding_accounts_none">Tick your accounts to continue</string>
+    <string name="onboarding_accounts_add">Add another bank</string>
+    <string name="onboarding_accounts_search">Search banks and money services</string>
+    <string name="onboarding_accounts_no_match">No match. Try another name.</string>
+    <string name="onboarding_accounts_bank">Bank</string>
+    <string name="onboarding_accounts_wallet">Mobile money</string>
+    <string name="onboarding_accounts_savings">Savings</string>
+    <string name="onboarding_accounts_no_number">No number added</string>
+    <string name="onboarding_accounts_add_number">Add number</string>
+    <string name="onboarding_accounts_change_number">Change</string>
+    <string name="onboarding_sorting_title">Sorting your payments</string>
+    <string name="onboarding_sorting_body">Putting each one in the right account. Personal chats are skipped, not read.</string>
+    <string name="onboarding_sorting_count">%1$,d</string>
+    <string name="onboarding_sorting_total">of %1$,d messages</string>
+    <string name="onboarding_stopped_title">We stopped before the end</string>
+    <string name="onboarding_stopped_body">Your accounts are saved, and so are the payments read so far.</string>
+    <string name="onboarding_stopped_later">If you open PesaTrack now, some older payments may be missing. You can import them later.</string>
+    <string name="onboarding_stopped_retry">Try again</string>
+    <string name="onboarding_stopped_open">Open PesaTrack anyway</string>
     <string name="onboarding_accounts_choose">Search for the banks and wallets you use.</string>
     <string name="saying_little" translatable="false">Haba na haba hujaza kibaba</string>
     <string name="saying_little_meaning">Little by little fills the measure</string>

@@ -286,7 +286,10 @@ fun SmartOnboardingSetupScreen(
     }
     var notificationPromptLaunched by rememberSaveable { mutableStateOf(false) }
     var accountSaveError by remember { mutableStateOf<String?>(null) }
+    // True from the moment accounts are saved until their messages are read, so closing the app
+    // halfway is noticed. While reviewSaving is true it means "working", not "failed".
     var replayIncomplete by rememberSaveable { mutableStateOf(false) }
+    var replayProgress by remember { mutableStateOf<com.kedevjimmy.pesatrack.ingestion.HistoricalImportProgress?>(null) }
     var committedOwnedKeys by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var importResult by remember {
         mutableStateOf<HistoricalImportResult?>(null)
@@ -1384,6 +1387,7 @@ fun SmartOnboardingSetupScreen(
         }
 
         reviewSaving = true
+        replayProgress = null
         try {
             val selectedKeys = if (replayIncomplete) committedOwnedKeys.toSet() else selectedOwnedKeys
             val owningJob = kotlinx.coroutines.currentCoroutineContext()[kotlinx.coroutines.Job]
@@ -1454,6 +1458,7 @@ fun SmartOnboardingSetupScreen(
                                 sinceEpochMs = startEpochMs,
                                 rebuildPayCycles = false,
                                 untilEpochMsExclusive = selectedImportEndExclusiveEpochMs,
+                                onProgress = { replayProgress = it },
                                 isCancelled = { owningJob?.isActive == false }
                             )
                         }
@@ -1828,20 +1833,53 @@ fun SmartOnboardingSetupScreen(
     }
     if (stage == SmartSetupStage.REVIEW) {
         val invalidPhone = androidx.compose.ui.res.stringResource(com.kedevjimmy.pesatrack.R.string.profile_setup_error_phone)
+        val confirmAccounts: () -> Unit = {
+            val selectedForConfirmation = if (replayIncomplete) committedOwnedKeys.toSet() else selectedOwnedKeys
+            val mpesaKeys = (detectedSources.map { it.reference } + manualInstitutionReferences.values)
+                .filter { it.providerKey == "SAFARICOM_MPESA" }.map { it.entityKey }
+            if (mpesaPhoneInput.isNotBlank() && mpesaKeys.any(selectedForConfirmation::contains) &&
+                OwnAccountTransferDetector.normalizeKenyanPhone(mpesaPhoneInput) == null
+            ) accountSaveError = invalidPhone
+            else if (!reviewSaving && selectedForConfirmation.isNotEmpty()) setupScope.launch {
+                accountSaveError = null
+                try {
+                    completedInstitutionKeys = selectedForConfirmation
+                    completionInstitutionCount = selectedForConfirmation.size
+                    if (applySelectedAccountOwnership()) {
+                        replayIncomplete = false
+                        committedOwnedKeys = emptyList()
+                        // Keeps the finished page up while the app moves on.
+                        completionNavigating = true
+                        onDone()
+                    } else {
+                        replayIncomplete = true
+                    }
+                } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    accountSaveError = "Could not save your accounts. Please try again."
+                }
+            }
+        }
+        // Leaving now would cut the import short.
+        val working = reviewSaving || completionNavigating
+        BackHandler(enabled = working) {}
+        if (working) {
+            OnboardingSortingPage(replayProgress,
+                completionInstitutionCount.takeIf { replayIncomplete || completionNavigating })
+            return
+        }
+        if (replayIncomplete) {
+            OnboardingStoppedPage(replayProgress, onRetry = confirmAccounts, onOpenAnyway = { onDone() })
+            return
+        }
         ReviewDiscoveryPage(
             sources = detectedSources,
-            selectedOwnedKeys = if (replayIncomplete) committedOwnedKeys.toSet() else selectedOwnedKeys,
-            mpesaIdentifierHint = mpesaPhoneSuggestion,
-            importResult = importResult,
-            applying = reviewSaving,
-            selectionsLocked = replayIncomplete,
-            error = accountSaveError ?: if (replayIncomplete) {
-                "Message import is incomplete. Retry, or continue with accounts only and import history later."
-            } else null,
+            selectedOwnedKeys = selectedOwnedKeys,
+            error = accountSaveError,
             onToggleAccount = { key, checked ->
                 selectedOwnedKeys = if (checked) selectedOwnedKeys + key else selectedOwnedKeys - key
                 accountSaveError = null
-                replayIncomplete = false
             },
             onSelectInstitution = { reference, checked ->
                 manualInstitutionReferences = if (checked)
@@ -1851,38 +1889,10 @@ fun SmartOnboardingSetupScreen(
                     selectedOwnedKeys + reference.entityKey
                 else selectedOwnedKeys - reference.entityKey
                 accountSaveError = null
-                replayIncomplete = false
             },
             mpesaPhone = mpesaPhoneInput,
             onMpesaPhone = { mpesaPhoneInput = it; accountSaveError = null },
-            onContinue = {
-                val selectedForConfirmation = if (replayIncomplete) committedOwnedKeys.toSet() else selectedOwnedKeys
-                val mpesaKeys = (detectedSources.map { it.reference } + manualInstitutionReferences.values)
-                    .filter { it.providerKey == "SAFARICOM_MPESA" }.map { it.entityKey }
-                if (mpesaPhoneInput.isNotBlank() && mpesaKeys.any(selectedForConfirmation::contains) &&
-                    OwnAccountTransferDetector.normalizeKenyanPhone(mpesaPhoneInput) == null
-                ) accountSaveError = invalidPhone
-                else if (!reviewSaving && selectedForConfirmation.isNotEmpty()) setupScope.launch {
-                    accountSaveError = null
-                    try {
-                        completedInstitutionKeys = selectedForConfirmation
-                        completionInstitutionCount = selectedForConfirmation.size
-                        if (applySelectedAccountOwnership()) {
-                            replayIncomplete = false
-                            committedOwnedKeys = emptyList()
-                            onDone()
-                        } else {
-                            replayIncomplete = true
-                            accountSaveError = "Message import stopped before finishing. Retry, or continue with your accounts and import history later."
-                        }
-                    } catch (cancelled: kotlin.coroutines.cancellation.CancellationException) {
-                        throw cancelled
-                    } catch (_: Exception) {
-                        accountSaveError = "Could not save your accounts. Please try again."
-                    }
-                }
-            },
-            onContinueWithAccountsOnly = if (replayIncomplete) ({ onDone() }) else null
+            onContinue = confirmAccounts
         )
         return
     }

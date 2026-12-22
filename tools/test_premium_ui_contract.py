@@ -258,12 +258,12 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertIn("OnboardingProgressPanel(", restore)
         self.assertIn("RestoreStep.REVIEW -> {\n                            if (busy)", restore)
 
-    def test_account_ownership_search_comes_first(self):
+    def test_account_search_opens_after_the_found_accounts(self):
         review = source(SCREENS / "OnboardingDiscoveryPage.kt")
         self.assertIn("R.string.onboarding_accounts_found", review)
         self.assertNotIn('Text("Top 5"', review)
-        self.assertLess(review.index("Search banks and money services"),
-                        review.index("matchingDetected.forEach"))
+        self.assertLess(review.index("AccountList(listed"), review.index("R.string.onboarding_accounts_search"))
+        self.assertIn("R.string.onboarding_accounts_add", review)
 
     def test_profile_replaces_more_with_workspaces_and_settings(self):
         profile = source(SCREENS / "ProfileEditorialHome.kt")

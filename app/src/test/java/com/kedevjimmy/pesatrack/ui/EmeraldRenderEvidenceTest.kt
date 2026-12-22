@@ -162,15 +162,28 @@ open class EmeraldRenderEvidenceTest {
         captureModes("14-reading-messages")
     }
     @Test fun accountsFound() {
-        val sources = listOf("Equity" to 48, "KCB" to 3).map { (name, count) ->
+        val wallet = com.kedevjimmy.pesatrack.domain.model.FinancialInstitutionDirectory.options
+            .first { it.reference.providerKey == "SAFARICOM_MPESA" }.reference
+        val sources = listOf(DetectedSetupSource("M-Pesa", "Wallet", 320, wallet)) + listOf("Equity" to 14, "KCB" to 1).map { (name, count) ->
             val found = com.kedevjimmy.pesatrack.domain.model.FinancialInstitutionDirectory.search(name)
                 .first { !OnboardingInstitutionPresentationPolicy.isSafaricomProduct(it.reference.providerKey) }
             DetectedSetupSource(found.reference.displayName, "Bank", count, found.reference)
         }
-        render { ReviewDiscoveryPage(sources, setOf(sources.first().reference.entityKey), null, null, applying = false,
-            onToggleAccount = { _, _ -> }, onSelectInstitution = { _, _ -> }, onContinue = {}) }
+        render { ReviewDiscoveryPage(sources, sources.take(2).map { it.reference.entityKey }.toSet(),
+            onToggleAccount = { _, _ -> }, onSelectInstitution = { _, _ -> }, onContinue = {}, mpesaPhone = "+254712345678") }
         ready(label(R.string.onboarding_accounts_title))
         captureModes("15-accounts-found")
+    }
+    private val halfRead = com.kedevjimmy.pesatrack.ingestion.HistoricalImportProgress(212, 1_339, 0, 0, 0, 0)
+    @Test fun sortingPayments() {
+        render { OnboardingSortingPage(halfRead, 2) }
+        ready(label(R.string.onboarding_sorting_title))
+        captureModes("17-sorting-payments")
+    }
+    @Test fun importStopped() {
+        render { OnboardingStoppedPage(halfRead, {}, {}) }
+        ready(label(R.string.onboarding_stopped_title))
+        captureModes("18-import-stopped")
     }
     @Test fun quickSetup() {
         render { PhaseFourQuickSetup({}, {}, {}, {}) }
