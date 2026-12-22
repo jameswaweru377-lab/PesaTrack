@@ -2,9 +2,16 @@
 
 _23 December 2026: Wave design on first-run pages (review branch)_
 
-The intro, profile and PIN, messages, reading, accounts and optional planning pages now share one Wave page: navy top, a three-step bar, and the action at the bottom. The intro greets with "Karibu" and says what the app does in place of the made-up SMS example. The reading page shows *Subira huvuta heri*. Reading and accounts now follow dark mode; they were always light before. Back from the profile returns to the intro instead of closing the app.
+The first-run pages share one Wave page: navy top, a four-step bar, and the action at the bottom. The owner approved new content for the first four (23 December 2026):
 
-The order, required name, phone and PIN, the unticked consent box, the Android permission request and the rule that no account is chosen for the person are unchanged. The accounts page now says to leave out a bank that only sends receipts. The drawn "I have a backup" button is new behaviour and is not built. No change to the ledger, stored data, permissions or database version. Phone acceptance pending.
+- **Intro:** a drawn scene, "Ala! Pesa yangu imeenda wapi?" answered by the app with "Nimeipata!". No amounts are shown.
+- **Name:** the only question on its page, with the reason for asking.
+- **PIN:** a number pad, then the same PIN again. Fingerprint unlock can be turned off here when the phone has it. The rule stays 6 to 8 digits.
+- **Messages:** what is read and what is not. "I agree, read my messages" is the consent and replaces the tick box; Android still asks for its own permission. "Not now" reads nothing.
+
+The M-Pesa number moved to the accounts page. It is asked only when M-Pesa is chosen, is filled in when the messages show it, and may be left empty. A number that is not a Kenyan mobile number is refused. Before this it was required on the profile page.
+
+The reading page shows *Subira huvuta heri*. Reading and accounts now follow dark mode. Back goes one page at a time. No account is chosen for the person, and the accounts page says to leave out a bank that only sends receipts. The drawn "I have a backup" button is new behaviour and is not built. No change to the ledger, permissions or database version. Phone acceptance pending.
 
 _22 December 2026: Wave design on Home and Activity (review branch)_
 

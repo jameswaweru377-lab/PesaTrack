@@ -44,10 +44,12 @@ private fun WelcomeHeader() = Column(Modifier.fillMaxWidth().waveHeader()) {
         Text(stringResource(R.string.app_name), color = PesaDesignTokens.waveOnHeader,
             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
     }
-    // No text sits on the ribbons. Large text needs their space more.
+    // Large text needs the picture's space more.
     if (LocalDensity.current.fontScale <= 1.35f)
-        Spacer(Modifier.fillMaxWidth().height(PesaDesignTokens.waveWelcomeHeight).waveHeader(ribbons = true, fadeFrom = 0f))
-    Column(Modifier.padding(horizontal = 24.dp)) {
+        Box(Modifier.fillMaxWidth().waveHeader(ribbons = true, fadeFrom = 0f), contentAlignment = Alignment.Center) {
+            OnboardingMoneyFoundPicture()
+        }
+    Column(Modifier.padding(horizontal = 24.dp).padding(top = PesaDesignTokens.sectionGap)) {
         Text(stringResource(R.string.welcome_greeting), color = PesaDesignTokens.waveOnHeaderMuted,
             style = MaterialTheme.typography.titleMedium)
         Text(stringResource(R.string.welcome_safe_spend_title), Modifier.semantics { heading() },

@@ -57,7 +57,7 @@ class PremiumUiContractTest(unittest.TestCase):
         screen = source(SCREENS / "PesaTrackWelcomePage.kt")
         self.assertIn("OnboardingWaveFrame(", screen)
         consent = source(SCREENS / "OnboardingLocalProfilePage.kt")
-        self.assertIn("if (error == null) showConsent = true", consent)
+        self.assertIn("if (repeatedPin == pin) step = ProfileStep.MESSAGES", consent)
         self.assertIn("saveProfile(requestSms = false)", consent)
         self.assertIn("saveProfile(requestSms = true)", consent)
         self.assertIn("QuickSetupField(", source(SCREENS / "PhaseFourQuickSetup.kt"))
@@ -162,7 +162,7 @@ class PremiumUiContractTest(unittest.TestCase):
         welcome = source(SCREENS / "PesaTrackWelcomePage.kt")
         strings = source(ROOT / "app/src/main/res/values/strings.xml")
         self.assertIn("stringResource(R.string.welcome_safe_spend_description)", welcome)
-        self.assertIn("PesaTrack reads your M-Pesa and bank messages and shows where your money goes, day by day.", strings)
+        self.assertIn("Your M-Pesa and bank messages become a clear record of where your money goes.", strings)
         self.assertNotIn("onboarding_cafe_clean", welcome)
         self.assertNotIn("onSkip", welcome)
         self.assertNotIn("ApprovedReferenceHero(", welcome)
@@ -240,7 +240,7 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertIn("stage = SmartSetupStage.ANALYZE", sms_result)
         self.assertIn("RequestPermission()", setup)
         self.assertIn("R.string.profile_setup_start_scan", privacy)
-        self.assertIn('name="profile_setup_start_scan">Allow messages</string>',
+        self.assertIn('name="profile_setup_start_scan">I agree, read my messages</string>',
                       source(ROOT / "app/src/main/res/values/strings.xml"))
         self.assertNotIn("Change dates", privacy)
 

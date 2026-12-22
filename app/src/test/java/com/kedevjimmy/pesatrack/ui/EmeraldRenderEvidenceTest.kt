@@ -137,7 +137,7 @@ open class EmeraldRenderEvidenceTest {
         captureModes("07-welcome")
     }
     @Test fun smsConsent() {
-        render { EmeraldSmsConsent(false, {}, null, {}, {}, {}) }
+        render { OnboardingMessagesPage(null, {}, {}, {}) }
         ready(label(R.string.emerald_sms_title))
         captureModes("08-sms-consent")
     }
@@ -145,6 +145,11 @@ open class EmeraldRenderEvidenceTest {
         render { OnboardingLocalProfilePage {} }
         ready(label(R.string.profile_setup_title))
         captureModes("13-profile-setup")
+    }
+    @Test fun createPin() {
+        render { OnboardingPinPage(R.string.profile_setup_pin, R.string.profile_setup_pin_hint, "2468", {}, null,
+            R.string.profile_setup_pin_next, onBack = {}, fingerprint = true) {} }
+        captureModes("16-create-pin")
     }
     @Test fun readingMessages() {
         render { OnboardingDarkScanPage(importing = true, phase = "Finding your accounts…") }

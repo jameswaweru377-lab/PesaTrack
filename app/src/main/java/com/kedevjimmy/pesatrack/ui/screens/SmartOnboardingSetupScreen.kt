@@ -817,6 +817,8 @@ fun SmartOnboardingSetupScreen(
             false // An inferred income pattern is not consent to create a salary rule.
         mpesaPhoneSuggestion =
             incomeDiscovery.second
+        // Shown on the accounts page, where the person can change it before confirming.
+        if (mpesaPhoneInput.isBlank()) mpesaPhoneInput = incomeDiscovery.second.orEmpty()
         delay(MIN_PROGRESS_STEP_MS)
 
         analysisStep =
@@ -1420,12 +1422,10 @@ fun SmartOnboardingSetupScreen(
                         entityKey = reference.entityKey, rebuildPayCycles = false
                     )
                 }
-                // The profile number becomes an owned M-PESA identifier only after
+                // The number becomes an owned M-PESA identifier only after
                 // the user explicitly selects M-PESA on this account screen.
                 if (directSources.any { it.providerKey == "SAFARICOM_MPESA" }) {
-                    val phone = context.getSharedPreferences(
-                        "pesatrack_preferences", Context.MODE_PRIVATE
-                    ).getString("profile_mpesa_phone", null)
+                    val phone = OwnAccountTransferDetector.normalizeKenyanPhone(mpesaPhoneInput)
                     if (phone != null) {
                         val wallet = accountStore.listAccounts(enabledOnly = false)
                             .firstOrNull { it.id == AccountStore.DEFAULT_MPESA_ID }
@@ -1852,9 +1852,16 @@ fun SmartOnboardingSetupScreen(
                 accountSaveError = null
                 replayIncomplete = false
             },
+            mpesaPhone = mpesaPhoneInput,
+            onMpesaPhone = { mpesaPhoneInput = it; accountSaveError = null },
             onContinue = {
                 val selectedForConfirmation = if (replayIncomplete) committedOwnedKeys.toSet() else selectedOwnedKeys
-                if (!reviewSaving && selectedForConfirmation.isNotEmpty()) setupScope.launch {
+                val mpesaKeys = (detectedSources.map { it.reference } + manualInstitutionReferences.values)
+                    .filter { it.providerKey == "SAFARICOM_MPESA" }.map { it.entityKey }
+                if (mpesaPhoneInput.isNotBlank() && mpesaKeys.any(selectedForConfirmation::contains) &&
+                    OwnAccountTransferDetector.normalizeKenyanPhone(mpesaPhoneInput) == null
+                ) accountSaveError = context.getString(com.kedevjimmy.pesatrack.R.string.profile_setup_error_phone)
+                else if (!reviewSaving && selectedForConfirmation.isNotEmpty()) setupScope.launch {
                     accountSaveError = null
                     try {
                         completedInstitutionKeys = selectedForConfirmation

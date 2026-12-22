@@ -53,9 +53,9 @@ class PesaTrackWelcomePageTest {
         compose.setContent { PesaTrackTheme { OnboardingLocalProfilePage { proceeded = true } } }
         compose.onNode(hasText(label(R.string.profile_setup_full_name)) and hasSetTextAction())
             .performScrollTo().performTextInput("Synthetic Owner")
-        compose.onNode(hasText(label(R.string.profile_setup_mpesa_phone)) and hasSetTextAction())
-            .performScrollTo().performTextInput("0700000000")
         compose.onNodeWithText(label(R.string.emerald_profile_next))
+            .performScrollTo().performClick()
+        compose.onNodeWithText(label(R.string.profile_setup_pin_next))
             .performScrollTo().performClick()
         compose.onNodeWithText(label(R.string.profile_setup_error_pin)).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText(label(R.string.profile_setup_continue_without_sms)).assertDoesNotExist()

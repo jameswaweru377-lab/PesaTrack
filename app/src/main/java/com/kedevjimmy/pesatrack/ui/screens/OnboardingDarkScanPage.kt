@@ -25,7 +25,7 @@ import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 internal fun OnboardingDarkScanPage(importing: Boolean, phase: String) {
     val scheme = MaterialTheme.colorScheme
     OnboardingWavePage(stringResource(R.string.onboarding_scan_title),
-        stringResource(if (importing) R.string.onboarding_scan_messages else R.string.onboarding_scan_saved), step = 2,
+        stringResource(if (importing) R.string.onboarding_scan_messages else R.string.onboarding_scan_saved), step = 3,
         footer = { SwahiliSaying(R.string.saying_patience, R.string.saying_patience_meaning) }) {
         Column(Modifier.fillMaxWidth().padding(vertical = PesaDesignTokens.cardContentPadding),
             horizontalAlignment = Alignment.CenterHorizontally,

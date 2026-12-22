@@ -29,7 +29,7 @@ import com.kedevjimmy.pesatrack.ui.theme.WaveCurveEdge
 import com.kedevjimmy.pesatrack.ui.theme.WaveStatusBar
 import com.kedevjimmy.pesatrack.ui.theme.waveHeader
 
-private const val SETUP_STEPS = 3
+private const val SETUP_STEPS = 4
 private val contentMaxWidth = 432.dp
 private val sidePadding = 24.dp
 

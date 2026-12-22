@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.domain.interpretation.FinancialAccountReference
@@ -46,7 +47,9 @@ internal fun ReviewDiscoveryPage(
     onToggleAccount: (String, Boolean) -> Unit,
     onSelectInstitution: (FinancialAccountReference, Boolean) -> Unit,
     onContinue: () -> Unit,
-    onContinueWithAccountsOnly: (() -> Unit)? = null
+    onContinueWithAccountsOnly: (() -> Unit)? = null,
+    mpesaPhone: String = "",
+    onMpesaPhone: (String) -> Unit = {}
 ) {
     val scheme = MaterialTheme.colorScheme
     var query by rememberSaveable { mutableStateOf("") }
@@ -57,6 +60,10 @@ internal fun ReviewDiscoveryPage(
             it.name.contains(query, ignoreCase = true)
         }
     }
+    val mpesaChosen = remember(sources, selectedOwnedKeys) {
+        (sources.map { it.reference } + FinancialInstitutionDirectory.options.map { it.reference })
+            .any { it.providerKey == "SAFARICOM_MPESA" && it.entityKey in selectedOwnedKeys }
+    }
     val directory = remember(query, sourceKeys) {
         if (query.isBlank()) emptyList() else FinancialInstitutionDirectory.search(query)
             .filterNot { it.reference.entityKey in sourceKeys }
@@ -65,7 +72,7 @@ internal fun ReviewDiscoveryPage(
     }
     OnboardingWavePage(stringResource(R.string.onboarding_accounts_title),
         stringResource(if (sources.isEmpty()) R.string.onboarding_accounts_choose else R.string.onboarding_accounts_found),
-        step = 3, footer = {
+        step = 4, footer = {
             Text("${selectedOwnedKeys.size} selected",
                 Modifier.testTag("onboarding-selected-institution-count"),
                 style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
@@ -122,6 +129,9 @@ internal fun ReviewDiscoveryPage(
                 }
             }
         }
+        if (mpesaChosen) OnboardingTextField(stringResource(R.string.profile_setup_mpesa_phone), mpesaPhone,
+            { typed -> onMpesaPhone(typed.filter { it.isDigit() || it == '+' }.take(14)) }, KeyboardType.Phone,
+            hint = stringResource(R.string.profile_setup_phone_hint), enabled = !applying && !selectionsLocked)
         if (matchingDetected.isEmpty() && directory.isEmpty()) {
             Text(if (query.isBlank()) "No transaction sources found. Search for the bank or wallet you use."
                 else "No matching institution. Try another name.",

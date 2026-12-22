@@ -22,6 +22,10 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import com.kedevjimmy.pesatrack.R
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
+import com.kedevjimmy.pesatrack.security.AppLockManager
+import com.kedevjimmy.pesatrack.data.local.SmsAccessConsentStore
 import com.kedevjimmy.pesatrack.domain.model.FinancialInstitutionDirectory
 import com.kedevjimmy.pesatrack.ui.theme.PesaTrackTheme
 import org.junit.Assert.assertEquals
@@ -45,11 +49,20 @@ class OnboardingWaveTest {
     private fun fill(id: Int, value: String) =
         compose.onNode(hasText(label(id)) and hasSetTextAction()).performScrollTo().performTextInput(value)
 
-    private fun fillProfile(confirmation: String) {
+    private fun type(pin: String) = pin.forEach { digit ->
+        compose.onNodeWithText(digit.toString()).performScrollTo().performClick()
+    }
+    private fun back() =
+        compose.onNodeWithContentDescription(label(R.string.onboarding_back)).performScrollTo().performClick()
+
+    private fun reachPin() {
         fill(R.string.profile_setup_full_name, "Example Owner")
-        fill(R.string.profile_setup_mpesa_phone, "0700000000")
-        fill(R.string.profile_setup_pin, "246810")
-        fill(R.string.profile_setup_confirm_pin, confirmation)
+        tap(R.string.emerald_profile_next)
+    }
+    private fun choosePin(repeated: String) {
+        type("246810")
+        tap(R.string.profile_setup_pin_next)
+        type(repeated)
         tap(R.string.emerald_profile_next)
     }
 
@@ -64,28 +77,91 @@ class OnboardingWaveTest {
         compose.runOnIdle { assertEquals(1, started) }
     }
 
-    @Test fun messagesNeedATickAndBackReturnsToTheProfile() {
-        var proceeded: Boolean? = null
-        var left = 0
-        show { OnboardingLocalProfilePage(onBack = { left++ }) { proceeded = it } }
-        fillProfile("246810")
-        compose.onNode(isToggleable()).performScrollTo().assertIsOff()
-        tap(R.string.profile_setup_start_scan)
-        compose.onNodeWithText(label(R.string.profile_setup_error_consent)).assertExists()
-        compose.runOnIdle { assertNull(proceeded) }
+    @Test fun thePictureIsDescribedForAScreenReader() {
+        show { PesaTrackWelcomePage {} }
+        compose.onNodeWithContentDescription(label(R.string.welcome_picture_description)).assertExists()
+    }
 
-        compose.onNodeWithContentDescription(label(R.string.onboarding_back)).performScrollTo().performClick()
-        compose.onNodeWithText("Example Owner").assertExists()
-        compose.runOnIdle { assertEquals(0, left) }
-        compose.onNodeWithContentDescription(label(R.string.onboarding_back)).performScrollTo().performClick()
-        compose.runOnIdle { assertEquals(1, left) }
+    @Test fun oneNameIsNotEnough() {
+        show { OnboardingLocalProfilePage {} }
+        fill(R.string.profile_setup_full_name, "Example")
+        tap(R.string.emerald_profile_next)
+        compose.onNodeWithText(label(R.string.profile_setup_error_name)).assertExists()
+        compose.onAllNodesWithText(label(R.string.profile_setup_pin)).assertCountEquals(0)
+    }
+
+    @Test fun aShortPinCannotContinue() {
+        show { OnboardingLocalProfilePage {} }
+        reachPin()
+        type("24681")
+        tap(R.string.profile_setup_pin_next)
+        compose.onNodeWithText(label(R.string.profile_setup_error_pin)).assertExists()
+        compose.onAllNodesWithText(label(R.string.profile_setup_confirm_pin)).assertCountEquals(0)
     }
 
     @Test fun differentPinsDoNotReachTheMessagesPage() {
         show { OnboardingLocalProfilePage {} }
-        fillProfile("135791")
+        reachPin()
+        choosePin("135791")
         compose.onNodeWithText(label(R.string.profile_setup_error_confirmation)).assertExists()
+        compose.onNodeWithContentDescription(lockPinProgressDescription(0)).assertExists()
         compose.onAllNodesWithText(label(R.string.emerald_sms_title)).assertCountEquals(0)
+    }
+
+    @Test fun nothingIsAgreedUntilThePersonAgrees() {
+        val app = RuntimeEnvironment.getApplication()
+        var proceeded: Boolean? = null
+        show { OnboardingLocalProfilePage { proceeded = it } }
+        reachPin()
+        choosePin("246810")
+        compose.onNodeWithText(label(R.string.emerald_sms_title)).assertExists()
+        compose.runOnIdle {
+            assertNull(proceeded)
+            assertFalse(SmsAccessConsentStore.hasConsent(app))
+        }
+        tap(R.string.profile_setup_start_scan)
+        compose.runOnIdle {
+            assertEquals(true, proceeded)
+            assertTrue(SmsAccessConsentStore.hasConsent(app))
+            assertTrue(AppLockManager(app).verifyPin("246810"))
+        }
+    }
+
+    @Test fun notNowKeepsMessagesUnread() {
+        var proceeded: Boolean? = null
+        show { OnboardingLocalProfilePage { proceeded = it } }
+        reachPin()
+        choosePin("246810")
+        tap(R.string.profile_setup_continue_without_sms)
+        compose.runOnIdle {
+            assertEquals(false, proceeded)
+            assertFalse(SmsAccessConsentStore.hasConsent(RuntimeEnvironment.getApplication()))
+        }
+    }
+
+    @Test fun backGoesOnePageAndStartsThePinAgain() {
+        var left = 0
+        show { OnboardingLocalProfilePage(onBack = { left++ }) {} }
+        reachPin()
+        choosePin("246810")
+        back()
+        compose.onNodeWithText(label(R.string.profile_setup_pin)).assertExists()
+        compose.onNodeWithContentDescription(lockPinProgressDescription(0)).assertExists()
+        back()
+        compose.onNodeWithText("Example Owner").assertExists()
+        compose.runOnIdle { assertEquals(0, left) }
+        back()
+        compose.runOnIdle { assertEquals(1, left) }
+    }
+
+    @Test fun fingerprintIsOfferedOnlyWhenThePhoneHasIt() {
+        var chosen: Boolean? = null
+        show {
+            OnboardingPinPage(R.string.profile_setup_pin, R.string.profile_setup_pin_hint, "", {}, null,
+                R.string.profile_setup_pin_next, onBack = {}, fingerprint = true, onFingerprint = { chosen = it }) {}
+        }
+        compose.onNode(isToggleable()).performScrollTo().performClick()
+        compose.runOnIdle { assertEquals(false, chosen) }
     }
 
     private fun accounts(sources: List<DetectedSetupSource>, selected: Set<String>) = show {
@@ -112,5 +188,18 @@ class OnboardingWaveTest {
         accounts(emptyList(), emptySet())
         compose.onNodeWithText(label(R.string.onboarding_accounts_choose)).assertExists()
         compose.onAllNodesWithText(label(R.string.onboarding_accounts_found)).assertCountEquals(0)
+    }
+
+    private val mpesa = FinancialInstitutionDirectory.options.first { it.reference.providerKey == "SAFARICOM_MPESA" }.reference
+
+    @Test fun theNumberIsAskedOnlyWhenMpesaIsChosen() {
+        accounts(listOf(bank), setOf(bank.reference.entityKey))
+        compose.onAllNodesWithText(label(R.string.profile_setup_mpesa_phone)).assertCountEquals(0)
+    }
+
+    @Test fun mpesaCanBeConfirmedWithoutANumber() {
+        accounts(emptyList(), setOf(mpesa.entityKey))
+        compose.onNode(hasText(label(R.string.profile_setup_mpesa_phone)) and hasSetTextAction()).assertExists()
+        compose.onNodeWithText("Confirm my accounts").assertIsEnabled()
     }
 }

@@ -34,7 +34,6 @@ object PesaDesignTokens {
     val homeActionSize = 52.dp
     /** First-run pages: the navy band above a step, the ribbons on the intro, and the curve under both. */
     val waveBandHeight = 96.dp
-    val waveWelcomeHeight = 220.dp
     val waveCurveHeight = 44.dp
     val screenHorizontalPadding =
         16.dp
