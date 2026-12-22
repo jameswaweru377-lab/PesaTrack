@@ -319,6 +319,14 @@
     <string name="home_day_none">No payments recorded on this day.</string>
     <string name="home_day_uncounted">Money in, transfers, loans and refunds are listed but not added to what you spent.</string>
     <string name="home_days_unavailable">Daily spending is unavailable right now.</string>
+    <string name="saying_little" translatable="false">Haba na haba hujaza kibaba</string>
+    <string name="saying_little_meaning">Little by little fills the measure</string>
+    <string name="saying_patience" translatable="false">Subira huvuta heri</string>
+    <string name="saying_patience_meaning">Patience brings good things</string>
+    <string name="saying_hurry" translatable="false">Haraka haraka haina baraka</string>
+    <string name="saying_hurry_meaning">Hurry, hurry has no blessing</string>
+    <string name="saying_records" translatable="false">Mali bila daftari hupotea bila habari</string>
+    <string name="saying_records_meaning">Wealth without a record is lost without a trace</string>
     <string name="home_recent_empty">No recorded activity this month</string>
     <string name="home_safe_bills">Bills before payday</string>
     <string name="money_left_bills_month">Unpaid bills this month</string>

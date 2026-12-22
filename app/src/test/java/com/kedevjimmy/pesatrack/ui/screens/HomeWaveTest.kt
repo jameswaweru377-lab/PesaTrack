@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.PesaTrackDatabase
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
@@ -102,6 +103,19 @@ class HomeWaveTest {
     @Test fun aShortfallIsSaidUnderTheFigure() {
         show(known.copy(shortfall = "KES 900"))
         compose.onNodeWithText("KES 900 short", substring = true).assertExists()
+    }
+
+    @Test fun theSayingFitsTheMoment() {
+        fun saying(data: HomeSafeHeroData) = homeSaying(data).first
+        assertEquals(R.string.saying_little, saying(known))
+        assertEquals(R.string.saying_patience, saying(known.copy(daysToPayday = 3)))
+        assertEquals(R.string.saying_little, saying(known.copy(daysToPayday = 0)))
+        assertEquals(R.string.saying_little, saying(known.copy(daysToPayday = null)))
+        // Money being short wins, even just before payday.
+        assertEquals(R.string.saying_hurry, saying(known.copy(daysToPayday = 1, shortfall = "KES 900")))
+        assertEquals(R.string.saying_hurry, saying(known.copy(partialShort = true)))
+        show(known)
+        compose.onNodeWithText("Haba na haba hujaza kibaba").assertExists()
     }
 
     @Test fun theStripReachesBackIntoLastMonth() {

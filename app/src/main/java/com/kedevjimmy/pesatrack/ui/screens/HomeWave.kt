@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -106,6 +107,26 @@ internal fun HomeMoneyHero(data: HomeSafeHeroData, hidden: Boolean, onOpen: () -
     }
 }
 
+/** The saying and its meaning that fit the moment: money short, payday close, or an ordinary day. */
+internal fun homeSaying(data: HomeSafeHeroData): Pair<Int, Int> = when {
+    data.shortfall != null || data.partialShort -> R.string.saying_hurry to R.string.saying_hurry_meaning
+    data.daysToPayday in 1..3 -> R.string.saying_patience to R.string.saying_patience_meaning
+    else -> R.string.saying_little to R.string.saying_little_meaning
+}
+
+/** A Swahili saying with its meaning under it. One per page, never beside a warning. */
+@Composable
+internal fun SwahiliSaying(saying: Int, meaning: Int, modifier: Modifier = Modifier) {
+    Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.surfaceVariant) {
+        Column(Modifier.padding(PesaDesignTokens.cardContentPadding)) {
+            Text(stringResource(saying), color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(meaning), Modifier.padding(top = 2.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
 /** The last seven days, day by day, then what is kept back from the money left. */
 @Composable
 internal fun HomeSpending(
@@ -144,7 +165,8 @@ internal fun HomeSpending(
         HomeAmountRow(stringResource(R.string.money_left_set_aside), if (hidden) MASK else data.setAside,
             if (onSetAside == null) Modifier.fillMaxWidth() else Modifier.fillMaxWidth().clickable(role = Role.Button,
                 onClickLabel = stringResource(R.string.money_left_set_aside_change), onClick = onSetAside))
-        HorizontalDivider(color = scheme.outlineVariant)
+        val (saying, meaning) = homeSaying(data)
+        SwahiliSaying(saying, meaning, Modifier.padding(top = PesaDesignTokens.compactGap))
     }
 }
 

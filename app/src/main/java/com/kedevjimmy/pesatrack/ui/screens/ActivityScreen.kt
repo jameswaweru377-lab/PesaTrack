@@ -3160,6 +3160,8 @@ private fun EmptyActivityState(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (capturedCount == 0) SwahiliSaying(R.string.saying_records, R.string.saying_records_meaning,
+                Modifier.padding(top = 12.dp))
         }
     }
 }
