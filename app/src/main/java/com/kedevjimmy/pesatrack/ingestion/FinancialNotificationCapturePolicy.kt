@@ -3,6 +3,7 @@ package com.kedevjimmy.pesatrack.ingestion
 import com.kedevjimmy.pesatrack.domain.interpretation.FinancialMessageNormalizer
 import com.kedevjimmy.pesatrack.domain.interpretation.FinancialMessageRelevance
 import com.kedevjimmy.pesatrack.domain.interpretation.FinancialMessageRelevanceGate
+import com.kedevjimmy.pesatrack.domain.interpretation.TaughtMessages
 
 data class FinancialNotificationScreening(
     val shouldIngest: Boolean,
@@ -56,7 +57,8 @@ object FinancialNotificationCapturePolicy {
                 !fromSelf &&
                     normalized.body
                         .isNotBlank() &&
-                    relevance.isRelevant,
+                    // Lessons exist for wording this gate does not know.
+                    (relevance.isRelevant || TaughtMessages.matches(title, body)),
             relevance = relevance
         )
     }

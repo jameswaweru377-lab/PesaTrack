@@ -45,7 +45,7 @@ data class TaughtMessageFormat(
         val digest = MessageDigest.getInstance("SHA-256").digest(
             (FinancialSmsSenderPolicy.normalize(sender) + parts.joinToString("|")).toByteArray(Charsets.UTF_8)
         )
-        "user." + digest.take(8).joinToString("") { "%02x".format(it) }
+        ID_PREFIX + digest.take(8).joinToString("") { "%02x".format(it) }
     }
 
     private val fields = parts.filterIsInstance<TaughtPart.Field>().map { it.field }
@@ -64,7 +64,7 @@ data class TaughtMessageFormat(
         val groups = regex.matchEntire(body.trim())?.groupValues ?: return null
         fun value(field: TaughtMessageField) = fields.indexOf(field).takeIf { it >= 0 }?.let { groups[it + 1].trim() }
         val amount = value(TaughtMessageField.AMOUNT)?.let(KesMoneyInput::parse)?.takeIf { it > 0L } ?: return null
-        val party = value(TaughtMessageField.PARTY)?.takeIf { text -> text.any(Char::isLetter) } ?: return null
+        val party = value(TaughtMessageField.PARTY)?.takeIf(TaughtParty::isName) ?: return null
         return TaughtReading(
             amountMinor = amount,
             party = party,
@@ -76,7 +76,39 @@ data class TaughtMessageFormat(
 
     companion object {
         const val MAX_BODY = 1_000
+        const val ID_PREFIX = "user."
     }
+}
+
+/**
+ * A name, and nothing else. The place of a name can match any text, so without this a later
+ * "SHOP was not completed" or "SHOP. New balance ..." would be recorded as a payment to that "shop".
+ */
+internal object TaughtParty {
+    private val joiners = setOf("and", "of", "the", "for", "in", "at", "de", "la", "na", "ya", "wa", "za", "cha")
+    private val shortForm = Regex("(?i)\\b(?:st|dr|mr|mrs|ms|no|co|ltd|[a-z])\\.(?=\\s+[A-Za-z0-9])")
+    private val sentenceBreak = Regex("[.!?;:]\\s")
+    private val money = Regex("(?i)(?:(?<![A-Z])(?:KES|KSHS?|SHS?)[\\s.:]*[0-9]|[0-9]\\.[0-9]{2}(?![0-9]))")
+
+    fun isName(text: String): Boolean {
+        if (text.none(Char::isLetter) || money.containsMatchIn(text) || TaughtFailure.isIn(text)) return false
+        // "LTD. New balance" is a new sentence; only titles and initials may be followed by more of the name.
+        val joined = shortForm.replace(text) { if (it.value.lowercase() in setOf("co.", "ltd.")) it.value else it.value.dropLast(1) }
+        if (sentenceBreak.containsMatchIn(joined)) return false
+        // Names are capitalised. Ordinary lower-case words mean the message is saying something else.
+        return text.split(Regex("\\s+")).all { word ->
+            word.firstOrNull()?.isLowerCase() != true || word.lowercase() in joiners
+        }
+    }
+}
+
+/** Words that say the money did not move, in English and Swahili. */
+internal object TaughtFailure {
+    private val words = Regex(
+        "(?i)\\b(?:failed|fail|unsuccessful|declined|rejected|cancell?ed|not\\s+(?:been\\s+)?(?:completed?|successful|processed|sent|go\\s+through)|" +
+            "imeshindikana|imeshindwa|imefeli|imekataliwa|imesitishwa|imeghairiwa|haikufanikiwa|haijafanikiwa|haikukamilika|haijakamilika)\\b"
+    )
+    fun isIn(text: String) = words.containsMatchIn(text)
 }
 
 /** Decides which pieces of the wording may change from one message to the next. */

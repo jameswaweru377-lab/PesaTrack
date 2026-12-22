@@ -162,6 +162,48 @@ class TaughtMessageFormatTest {
         }
     }
 
+    @Test fun aNameNeverSwallowsTheRestOfTheMessage() {
+        val shop = "You have spent KES 100.00 at DEMO SHOP"
+        val fields = listOf(AMOUNT to "100.00", PARTY to "DEMO SHOP")
+        learn(teach(shop, fields), teach("$shop. Thank you", fields))
+        listOf(
+            "$shop. New balance is KES 500.00", "$shop. Win airtime, dial *123#", "$shop but it did not go through",
+            "$shop was not completed. Thank you", "$shop and KES 300.00 at THIRD. Thank you", "$shop IMESHINDIKANA. Thank you"
+        ).forEach { assertTrue(it, read(it).events.isEmpty()) }
+        listOf("ST. MARY'S CLINIC", "Mama Njeri & Sons", "BANK OF DEMO LTD.", "5th Avenue Cafe", "Shop 24").forEach { name ->
+            val payment = read("You have spent KES 100.00 at $name. Thank you").events.single() as PaymentEventFact
+            assertEquals(name, payment.counterparty)
+        }
+    }
+
+    @Test fun aFailedSwahiliMessageIsNeitherTaughtNorRecorded() {
+        val body = "Umetuma KES 900.00 kwa JANE DEMO. Asante sana"
+        val fields = listOf(AMOUNT to "900.00", PARTY to "JANE DEMO")
+        learn(teach(body, fields))
+        assertTrue(read(body.replace("JANE DEMO", "SAM MFANO imeshindikana")).events.isEmpty())
+        TaughtMessages.source = { emptyList() }
+        assertEquals(TeachRefusal.NOT_A_SIMPLE_PAYMENT, refusal(teach("$body. Malipo imeshindikana", fields)))
+    }
+
+    @Test fun onlyMarkedKenyanShillingsCanBeTaught() {
+        fun lesson(mark: String) = teach("You have spent $mark at DEMO SHOP. Thank you", listOf(AMOUNT to "100.00", PARTY to "DEMO SHOP"))
+        listOf("TSh 100.00", "USh 100.00", "Sh 100.00", "100.00 dollars", "100.00 points", "100.00", "Usd 100.00").forEach {
+            assertEquals(it, TeachRefusal.OTHER_CURRENCY, refusal(lesson(it)))
+        }
+        listOf("KES 100.00", "Ksh100.00", "Kshs. 100.00", "100.00 KES").forEach { assertTrue(it, lesson(it) is TeachResult.Ready) }
+    }
+
+    @Test fun aNumberThatRepeatsCannotBeTheCode() {
+        fun lesson(words: String, code: String) = teach(
+            "You have spent KES 100.00 at DEMO SHOP $words $code. Thank you",
+            listOf(AMOUNT to "100.00", PARTY to "DEMO SHOP", REFERENCE to code)
+        )
+        listOf("for account" to "12345678", "for" to "0712345678", "for account no." to "DEMO1234", "from your" to "wallet").forEach { (words, code) ->
+            assertEquals(code, TeachRefusal.FIELD_NOT_CLEAR, refusal(lesson(words, code)))
+        }
+        listOf("DEMO77X", "TLKQWERTYU").forEach { assertTrue(it, lesson("code", it) is TeachResult.Ready) }
+    }
+
     @Test fun hostileOrHugeMessagesAreHandledQuickly() {
         learn(teach())
         val started = System.nanoTime()

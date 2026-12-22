@@ -4,7 +4,6 @@ import com.kedevjimmy.pesatrack.domain.ingestion.FinancialSmsSenderPolicy
 import com.kedevjimmy.pesatrack.domain.messagepack.MessageParseProvenance
 import com.kedevjimmy.pesatrack.domain.messagepack.MessageParseRoute
 import com.kedevjimmy.pesatrack.domain.model.AccountType
-import java.util.Currency
 
 /** The exact characters a person pointed at in the example message. */
 data class TaughtFieldSpan(val field: TaughtMessageField, val start: Int, val endExclusive: Int)
@@ -34,9 +33,9 @@ object TaughtMessages {
         FinancialSemanticIntent.LOAN_DISBURSEMENT, FinancialSemanticIntent.LOAN_REPAYMENT,
         FinancialSemanticIntent.INVESTMENT_ORDER, FinancialSemanticIntent.INVESTMENT_EXECUTED
     )
-    private val phone = Regex("(?:254|0)[17][0-9]{8}")
-    private val currencyBefore = Regex("([A-Za-z]+|[$€£])[\\s.:]*$")
-    private val currencyAfter = Regex("^\\s*([A-Za-z]+|[$€£])")
+    private val shillingsBefore = Regex("(?i)(?<![A-Z])(?:KES|KSHS?)[\\s.:]*$")
+    private val shillingsAfter = Regex("(?i)^\\s*(?:KES|KSHS?)(?![A-Z])")
+    private val accountBefore = Regex("(?i)(?<![A-Z])(?:a/?c|acct?|account|akaunti|customer|member|meter|policy)(?![A-Z])[^A-Z0-9]*(?:(?:no|number|namba|id)(?![A-Z])[^A-Z0-9]*)?$")
 
     /** [accountType] is the person's answer to "Is this your account?"; there is no lesson without a yes. */
     fun teach(
@@ -51,11 +50,11 @@ object TaughtMessages {
         if (spans.distinctBy { it.field }.size != spans.size || ordered.any { !isClear(it, body) } ||
             ordered.zipWithNext().any { (a, b) -> a.endExclusive > b.start || body.substring(a.endExclusive, b.start).isBlank() }
         ) return no(TeachRefusal.FIELD_NOT_CLEAR)
-        if (spans.any { it.field in moneyFields && hasOtherCurrency(it, body) }) return no(TeachRefusal.OTHER_CURRENCY)
+        if (spans.any { it.field in moneyFields && !isMarkedShillings(it, body) }) return no(TeachRefusal.OTHER_CURRENCY)
 
         val known = FinancialMessageInterpreter.interpret(sender, body)
         if (known.events.isNotEmpty()) return no(TeachRefusal.ALREADY_UNDERSTOOD)
-        if (!mayBeSimplePayment(known, assess(sender, body))) return no(TeachRefusal.NOT_A_SIMPLE_PAYMENT)
+        if (!mayBeSimplePayment(known, assess(sender, body), body)) return no(TeachRefusal.NOT_A_SIMPLE_PAYMENT)
 
         val parts = parts(ordered, body)
         if (parts.filterIsInstance<TaughtPart.Words>().sumOf { TaughtWording.fixedWordCount(it.text) } < 2) {
@@ -69,6 +68,12 @@ object TaughtMessages {
         return TeachResult.Ready(format, reading)
     }
 
+    /** True when a lesson can read this message, even if its words mean nothing to the built-in engine. */
+    fun matches(sender: String?, body: String): Boolean = source().any { it.read(sender, body) != null }
+
+    fun wasTaught(interpretation: FinancialMessageInterpretation): Boolean =
+        interpretation.parseProvenance.templateId?.startsWith(TaughtMessageFormat.ID_PREFIX) == true
+
     internal fun fillGap(sender: String?, body: String, builtIn: FinancialMessageInterpretation): FinancialMessageInterpretation {
         if (builtIn.events.isNotEmpty()) return builtIn
         val matches = source().mapNotNull { format -> format.read(sender, body)?.let { format to it } }
@@ -76,7 +81,7 @@ object TaughtMessages {
         val (format, reading) = matches.distinctBy { (format, reading) -> Triple(format.kind, format.accountType, reading) }
             .singleOrNull() ?: return builtIn
         val assessment = assess(sender, body)
-        if (!mayBeSimplePayment(builtIn, assessment)) return builtIn
+        if (!mayBeSimplePayment(builtIn, assessment, body)) return builtIn
         val account = account(format.sender, format.accountType) ?: return builtIn
         val high = InterpretationConfidence.HIGH
         val event = when (format.kind) {
@@ -122,8 +127,8 @@ object TaughtMessages {
     private fun assess(sender: String?, body: String) =
         FinancialSemanticAnalyzer.analyze(FinancialMessageNormalizer.normalize(title = sender, body = body))
 
-    private fun mayBeSimplePayment(builtIn: FinancialMessageInterpretation, assessment: FinancialSemanticAssessment) =
-        !builtIn.blocksLegacyTransactionParsing && assessment.investment == null &&
+    private fun mayBeSimplePayment(builtIn: FinancialMessageInterpretation, assessment: FinancialSemanticAssessment, body: String) =
+        !TaughtFailure.isIn(body) && !builtIn.blocksLegacyTransactionParsing && assessment.investment == null &&
             assessment.role != FinancialSemanticRole.PENDING_ACTION && assessment.intents.none { it in otherMeanings }
 
     private fun isClear(span: TaughtFieldSpan, body: String): Boolean {
@@ -131,8 +136,8 @@ object TaughtMessages {
         val text = body.substring(span.start, span.endExclusive)
         if (text != text.trim() || !Regex(span.field.pattern).matches(text)) return false
         return when (span.field) {
-            TaughtMessageField.PARTY -> text.any(Char::isLetter)
-            TaughtMessageField.REFERENCE -> !phone.matches(text) && isWhole(span, body) { it.isLetterOrDigit() }
+            TaughtMessageField.PARTY -> TaughtParty.isName(text)
+            TaughtMessageField.REFERENCE -> isPaymentCode(text) && !accountBefore.containsMatchIn(body.substring(0, span.start)) && isWhole(span, body) { it.isLetterOrDigit() }
             else -> isWhole(span, body) { it.isDigit() } && body.getOrNull(span.start - 1) != '-'
         }
     }
@@ -146,12 +151,17 @@ object TaughtMessages {
         return !joins(span.start - 1, span.start - 2) && !joins(span.endExclusive, span.endExclusive + 1)
     }
 
-    private fun hasOtherCurrency(span: TaughtFieldSpan, body: String): Boolean = listOfNotNull(
-        currencyBefore.find(body.substring(0, span.start)), currencyAfter.find(body.substring(span.endExclusive))
-    ).any { match ->
-        val mark = match.groupValues[1]
-        mark in setOf("$", "€", "£") || mark != "KES" && Currency.getAvailableCurrencies().any { it.currencyCode == mark }
-    }
+    /**
+     * A code that repeats would make a later payment look already recorded, so account, customer and
+     * phone numbers are refused. All-digit codes look the same as those and stay unmarked.
+     */
+    private fun isPaymentCode(text: String): Boolean =
+        text.any(Char::isLetter) && (text.any(Char::isDigit) || text.all(Char::isUpperCase))
+
+    /** "Sh" alone, "TSh", "USh", points and unmarked numbers are uncertain, so they cannot be taught. */
+    private fun isMarkedShillings(span: TaughtFieldSpan, body: String): Boolean =
+        shillingsBefore.containsMatchIn(body.substring(0, span.start)) ||
+            shillingsAfter.containsMatchIn(body.substring(span.endExclusive))
 
     private fun parts(ordered: List<TaughtFieldSpan>, body: String): List<TaughtPart> = buildList {
         var at = 0

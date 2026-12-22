@@ -2,15 +2,23 @@ package com.kedevjimmy.pesatrack.ingestion
 
 import android.app.Application
 import android.content.Context
+import com.kedevjimmy.pesatrack.data.local.AccountStore
+import com.kedevjimmy.pesatrack.data.local.FinancialSmsSenderApprovalStore
+import com.kedevjimmy.pesatrack.data.local.RuleStore
 import com.kedevjimmy.pesatrack.data.local.TaughtMessageStore
+import com.kedevjimmy.pesatrack.data.local.TaughtSaveResult
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.domain.interpretation.TaughtFieldSpan
 import com.kedevjimmy.pesatrack.domain.interpretation.TaughtMessageField
+import com.kedevjimmy.pesatrack.domain.interpretation.TaughtMessageFormat
 import com.kedevjimmy.pesatrack.domain.interpretation.TaughtMessageKind
 import com.kedevjimmy.pesatrack.domain.interpretation.TaughtMessages
 import com.kedevjimmy.pesatrack.domain.interpretation.TeachResult
 import com.kedevjimmy.pesatrack.domain.model.AccountType
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
+import com.kedevjimmy.pesatrack.domain.model.MpesaTransactionType
+import com.kedevjimmy.pesatrack.domain.model.ParsedMpesaTransaction
+import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -36,12 +44,14 @@ class TaughtMessageIngestionTest {
         resetIngestionStores()
         context.deleteDatabase("pesatrack.db")
         settings().edit().clear().commit()
+        context.getSharedPreferences("pesatrack_financial_sms_senders", Context.MODE_PRIVATE).edit().clear().commit()
         store = TaughtMessageStore(context).also { it.connect() }
     }
 
     @After fun cleanup() {
         TaughtMessages.source = { emptyList() }
         settings().edit().clear().commit()
+        context.getSharedPreferences("pesatrack_financial_sms_senders", Context.MODE_PRIVATE).edit().clear().commit()
         resetIngestionStores()
         context.deleteDatabase("pesatrack.db")
     }
@@ -56,11 +66,23 @@ class TaughtMessageIngestionTest {
         ).map { (field, text) -> example.indexOf(text).let { TaughtFieldSpan(field, it, it + text.length) } }
     ) as TeachResult.Ready).format
 
-    private fun receive(body: String, at: Long = 1_798_000_000_000L) = FinancialMessageIngestionCoordinator.get(context).ingest(
+    private fun receive(body: String, at: Long = 1_798_000_000_000L, kind: String = HistoricalSmsImporter.SOURCE_HISTORICAL_FINANCIAL_MESSAGE) = FinancialMessageIngestionCoordinator.get(context).ingest(
         title = "ZURIWALLET", body = body, sourcePackage = null,
-        sourceKind = HistoricalSmsImporter.SOURCE_HISTORICAL_FINANCIAL_MESSAGE,
+        sourceKind = kind,
         receivedAtEpochMs = at, rebuildPayCycles = false
     )
+
+    private val spent = "You have spent KES 500.00 at DEMO SHOP. Thank you"
+    private val noon = 1_798_000_000_000L
+
+    private fun simple(body: String, kind: TaughtMessageKind, amount: String, party: String) = (TaughtMessages.teach(
+        "ZURIWALLET", body, kind, AccountType.MOBILE_WALLET,
+        listOf(TaughtMessageField.AMOUNT to amount, TaughtMessageField.PARTY to party)
+            .map { (field, text) -> body.indexOf(text).let { TaughtFieldSpan(field, it, it + text.length) } }
+    ) as TeachResult.Ready).format
+
+    private fun save(format: TaughtMessageFormat) =
+        assertEquals(TaughtSaveResult.SAVED_SENDER_NOT_APPROVED, store.save(format))
 
     private fun ledger() = TransactionStore.get(context).transactionsBetween(0L, Long.MAX_VALUE)
 
@@ -68,7 +90,7 @@ class TaughtMessageIngestionTest {
         receive(example)
         assertTrue("Nothing is recorded before the lesson", ledger().isEmpty())
 
-        assertTrue(store.save(lesson()))
+        save(lesson())
         listOf(example, next, example, next).forEach { receive(it) }
 
         val rows = ledger().sortedBy { it.amountMinor }
@@ -82,14 +104,14 @@ class TaughtMessageIngestionTest {
     }
 
     @Test fun aConfirmedBankAccountRecordsTheMoneyToo() {
-        assertTrue(store.save(lesson(AccountType.BANK)))
+        save(lesson(AccountType.BANK))
         receive(example)
         assertNotNull(ledger().single().accountId)
     }
 
     @Test fun forgettingStopsNewRecordsAndKeepsOldOnes() {
         val format = lesson()
-        store.save(format)
+        save(format)
         receive(example)
         assertTrue(store.forget(format.id))
         assertTrue(store.list().isEmpty())
@@ -98,10 +120,73 @@ class TaughtMessageIngestionTest {
     }
 
     @Test fun lessonsSurviveARestartAndSavingAgainReplacesTheFirst() {
-        // Both are prepared first: once saved, the same example is refused as already understood.
-        val lessons = listOf(lesson(), lesson(AccountType.SAVINGS))
-        lessons.forEach { assertTrue(store.save(it)) }
-        assertEquals(listOf(AccountType.SAVINGS), TaughtMessageStore(context).list().map { it.accountType })
+        // Prepared first: once saved, the same example is refused as already understood.
+        val lessons = listOf(lesson(), lesson())
+        lessons.forEach { save(it) }
+        assertEquals(1, TaughtMessageStore(context).list().size)
+    }
+
+    @Test fun aSecondLessonCannotMoveTheSenderToAnotherAccount() {
+        val savings = lesson(AccountType.SAVINGS)
+        save(lesson())
+        val accounts = AccountStore.get(context).listAccounts(enabledOnly = false)
+        assertEquals(TaughtSaveResult.ACCOUNT_DIFFERS, store.save(savings))
+        assertEquals(accounts, AccountStore.get(context).listAccounts(enabledOnly = false))
+        assertEquals(listOf(AccountType.MOBILE_WALLET), store.list().map { it.accountType })
+    }
+
+    @Test fun savingSaysWhenSmsFromTheSenderWouldStayUnread() {
+        val format = lesson()
+        assertEquals(TaughtSaveResult.SAVED_SENDER_NOT_APPROVED, store.save(format))
+        assertTrue(FinancialSmsSenderApprovalStore(context).listApproved().isEmpty())
+        assertTrue(FinancialSmsSenderApprovalStore(context).approve("ZURIWALLET"))
+        assertEquals(TaughtSaveResult.SAVED, store.save(format))
+    }
+
+    @Test fun taughtMoneyInIsIncome() {
+        val body = "Umepokea KES 900.00 kutoka JANE DEMO. Asante sana"
+        save(simple(body, TaughtMessageKind.MONEY_IN, "900.00", "JANE DEMO"))
+        receive(body)
+        assertEquals(MoneyDirection.INCOME.name, ledger().single().direction)
+    }
+
+    @Test fun anAlertAndItsSmsCountOnceButTwoEqualPaymentsCountTwice() {
+        save(simple(spent, TaughtMessageKind.MONEY_OUT, "500.00", "DEMO SHOP"))
+        receive(spent, noon + 2_000, MpesaNotificationListenerService.SOURCE_FINANCIAL_NOTIFICATION)
+        receive(spent, noon)
+        assertEquals("One payment, seen twice", 1, ledger().size)
+        receive(spent, noon + 60_000)
+        assertEquals("A second equal SMS is a second payment", 2, ledger().size)
+        // Reading everything again, in any order, changes nothing.
+        receive(spent, noon + 60_000); receive(spent, noon); receive(spent, noon + 2_000, MpesaNotificationListenerService.SOURCE_FINANCIAL_NOTIFICATION)
+        assertEquals(2, ledger().size)
+        receive(spent, noon + 3_600_000, MpesaNotificationListenerService.SOURCE_FINANCIAL_NOTIFICATION)
+        assertEquals(3, ledger().size)
+    }
+
+    @Test fun aMessageItsCustomRuleRecordedIsNotRecordedAgain() {
+        val rule = RuleStore.get(context).save(
+            name = "Demo shop", counterpartyContains = "", category = TransactionCategory.OTHER,
+            direction = MoneyDirection.EXPENSE, notificationTitleContains = "ZURIWALLET", messageContains = "DEMO SHOP"
+        )
+        fun recordByRule(kind: String, at: Long) = TransactionStore.get(context).insertIfNew(
+            parsed = ParsedMpesaTransaction(
+                transactionCode = null, type = MpesaTransactionType.OTHER, amountMinor = 50_000L, counterparty = "Demo shop",
+                feeMinor = 0L, balanceMinor = null, occurredAtText = null, rawMessage = spent
+            ),
+            sourcePackage = null, sourceKind = kind, receivedAtEpochMs = at, matchedRule = rule
+        )
+        assertTrue(recordByRule(HistoricalSmsImporter.SOURCE_HISTORICAL_SMS, noon))
+        assertTrue(recordByRule(MpesaNotificationListenerService.SOURCE_CONFIGURED_NOTIFICATION, noon + 3_600_000))
+        save(simple(spent, TaughtMessageKind.MONEY_OUT, "500.00", "DEMO SHOP"))
+        repeat(2) {
+            receive(spent, noon)
+            receive(spent, noon + 3_598_000)
+        }
+        assertEquals(2, ledger().size)
+        assertTrue(ledger().all { it.ruleId == rule.id })
+        receive(spent, noon + 7_200_000)
+        assertEquals("A new payment is still recorded", 3, ledger().size)
     }
 
     @Test fun damagedSettingsNeverStopMessages() {
