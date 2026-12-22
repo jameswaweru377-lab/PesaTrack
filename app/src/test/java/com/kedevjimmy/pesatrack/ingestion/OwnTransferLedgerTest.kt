@@ -71,6 +71,9 @@ class OwnTransferLedgerTest {
         }
         receive(*messages)
         assertEquals("Two messages, two rows", listOf("EXPENSE", "INCOME"), ledger().map { it.direction }.sorted())
+        val before = TransactionStore.get(context).activitySnapshot(sentAt).summary
+        assertEquals("A bank credit is money in, but not proven income", 0L, before.incomeMinor)
+        assertEquals("Only the fee left your accounts", -3_400L, before.netMinor)
         val question = store.pendingCandidates().single()
         assertEquals(setOf(TransferClue.ACCOUNT_NAMED, TransferClue.OWN_NAME), question.clues)
         assertEquals(TransferDecisionResult.APPLIED, store.decide(question, TransferPairDecision.CONFIRMED))
@@ -80,6 +83,7 @@ class OwnTransferLedgerTest {
         assertEquals(0L, summary.spentMinor)
         assertEquals(400_000L, summary.transferMinor)
         assertEquals(3_400L, summary.feesMinor)
+        assertEquals(-3_400L, summary.netMinor)
         receive(sent, arrived)
         assertEquals("Reading the same messages again adds nothing", 2, ledger().size)
         assertTrue(store.pendingCandidates().isEmpty())

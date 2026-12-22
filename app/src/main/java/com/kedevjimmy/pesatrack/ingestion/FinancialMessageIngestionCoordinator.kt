@@ -644,6 +644,12 @@ class FinancialMessageIngestionCoordinator private constructor(
                                     rebuildPayCycles,
                                 accountIdOverride =
                                     effectiveAccountId,
+                                // Without this, only M-Pesa receipts were saved as money in.
+                                directionOverride =
+                                    effectiveAccountId
+                                        ?.let {
+                                            MoneyDirection.INCOME
+                                        },
                                 reviewStateOverride =
                                     effectiveAccountId
                                         ?.let {
