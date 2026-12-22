@@ -47,7 +47,7 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertIn("0xFF059669", themes)
         self.assertGreaterEqual(contrast_ratio("06140E", "059669"), 4.5)
         home = source(SCREENS / "HomeScreen.kt")
-        order = [home.index(f'item(key = "{key}")') for key in ("brown-money-hero", "home-trusted-money-flow", "home-category-spending", "brown-recent", "home-actions")]
+        order = [home.index(f'item(key = "{key}")') for key in ("brown-money-hero", "brown-recent", "home-trusted-money-flow", "home-category-spending", "home-actions")]
         self.assertEqual(order, sorted(order))
         shell = source(COMPONENTS / "AppScaffold.kt")
         modal = shell[shell.index("if (toolsOpen)"):]
@@ -405,10 +405,11 @@ class PremiumUiContractTest(unittest.TestCase):
         insights = source(SCREENS / "ReportsInsightsScreen.kt")
         strings = source(ROOT / "app/src/main/res/values/strings.xml")
         self.assertNotIn("Color(0x", charts)
-        self.assertIn("bucketByDay(", home)
-        self.assertIn("EXPENSE", home[home.index("bucketByDay("):home.index("bucketByDay(") + 400])
+        # Daily spending follows the canonical spending rule (kanga Home, 22 December 2026).
+        self.assertIn("readHomeDays(", home)
+        self.assertIn("PeriodSpending.from(", source(SCREENS / "HomeDays.kt"))
         self.assertIn("SpendingRingCard(current.spending", insights)
-        for key in ("home_week_title", "rpt_ring_title", "rpt_ring_other"):
+        for key in ("home_day_spent", "rpt_ring_title", "rpt_ring_other"):
             with self.subTest(key=key):
                 self.assertIn(f'name="{key}"', strings)
 
@@ -470,7 +471,7 @@ class PremiumUiContractTest(unittest.TestCase):
 
     def test_v2_home_follows_approved_layout_with_existing_figures(self):
         screen = source(SCREENS / "HomeScreen.kt")
-        for key in ("brown-money-hero", "home-actions", "home-week-upcoming"):
+        for key in ("brown-money-hero", "home-actions", "home-upcoming"):
             self.assertIn(key, screen)
         # Home and Plan share one money-left figure (owner decision, 22 December 2026).
         plan = source(SCREENS / "PlanScreen.kt")
@@ -485,9 +486,11 @@ class PremiumUiContractTest(unittest.TestCase):
         for key in ("brown-accounts", "brown-recent", "home-debts", "brown-monthly-snapshot", "money-wellness"):
             self.assertIn(key, screen)
         v2 = source(SCREENS / "HomeV2.kt")
-        self.assertIn("fun HomeSafeHero(", v2)
+        cloth = source(SCREENS / "HomeCloth.kt")
+        self.assertIn("fun HomeCloth(", cloth)
+        self.assertNotIn("Color(0x", cloth)
         self.assertIn("fun HomeQuickActions(", v2)
-        self.assertIn("fun HomeWeekAndUpcoming(", v2)
+        self.assertIn("fun HomeUpcoming(", v2)
 
     def test_emerald_wallets_use_separate_cards_that_keep_every_action(self):
         accounts = source(SCREENS / "ApprovedAccountsSurface.kt")

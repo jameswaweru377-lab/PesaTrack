@@ -297,9 +297,6 @@
     <string name="hero_breakdown">See breakdown</string>
 
     <!-- v2 charts -->
-    <string name="home_week_title">Spent this week</string>
-    <string name="home_week_desc">Spending for each of the last seven days</string>
-    <string name="home_week_hidden_desc">Daily spending is hidden</string>
     <string name="rpt_ring_title">Where it went</string>
     <string name="rpt_ring_spent">Spent</string>
     <string name="rpt_ring_other">Everything else</string>
@@ -312,9 +309,21 @@
     <string name="home_safe_title">Money left</string>
     <string name="home_safe_days">%1$d days to payday</string>
     <string name="home_safe_one_day">1 day to payday</string>
-    <string name="home_safe_today">Today</string>
-    <string name="home_safe_payday">Payday</string>
-    <string name="home_safe_per_day">Per day</string>
+    <string name="home_cloth_per_day">%1$s a day. %2$s.</string>
+    <string name="home_day_today_spent">Today, you spent</string>
+    <string name="home_day_spent">%1$s, you spent</string>
+    <string name="home_day_fees">%1$s of it was fees.</string>
+    <string name="home_day_desc">%1$s, spent %2$s</string>
+    <string name="home_day_hidden_desc">%1$s, amount hidden</string>
+    <string name="home_day_unknown_desc">%1$s, spending unavailable</string>
+    <string name="home_day_none">No payments recorded on this day.</string>
+    <string name="home_day_uncounted">Money in, transfers, loans and refunds are listed but not added to what you spent.</string>
+    <string name="home_days_unavailable">Daily spending is unavailable right now.</string>
+    <string name="home_saying_calm" translatable="false">Haba na haba hujaza kibaba</string>
+    <string name="home_saying_calm_meaning">Little by little fills the measure</string>
+    <string name="home_saying_short" translatable="false">Haraka haraka haina baraka</string>
+    <string name="home_saying_short_meaning">Hurry, hurry has no blessing</string>
+    <string name="home_recent_empty">No recorded activity this month</string>
     <string name="home_safe_bills">Bills before payday</string>
     <string name="money_left_bills_month">Unpaid bills this month</string>
     <string name="money_left_set_aside">Set aside</string>

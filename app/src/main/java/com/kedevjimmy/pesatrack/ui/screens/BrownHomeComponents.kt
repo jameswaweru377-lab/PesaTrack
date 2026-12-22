@@ -37,7 +37,6 @@ import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.domain.rules.TrackedAccountGroup
 import java.text.SimpleDateFormat
-import java.util.Calendar
 import java.util.Date
 
 /** Reference photography is decorative; all displayed financial figures remain ledger-backed. */
@@ -50,43 +49,6 @@ internal fun BrownHomeHero(available: String, onAccounts: () -> Unit, partial: B
     hidden: Boolean, onToggle: () -> Unit) {
     SageBalanceCard(stringResource(R.string.home_safe_title), available, brownHomeBalanceSubtitle(partial),
         hidden, onToggle, onAccounts)
-}
-
-/** Eight midnight boundaries (device time zone) covering today and the six days before it. */
-internal fun homeWeekDayStarts(nowMs: Long = System.currentTimeMillis()): List<Long> {
-    val cal = Calendar.getInstance().apply {
-        timeInMillis = nowMs
-        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
-        set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        add(Calendar.DAY_OF_YEAR, -6)
-    }
-    return List(8) { cal.timeInMillis.also { cal.add(Calendar.DAY_OF_YEAR, 1) } }
-}
-
-/** v2 week strip: recorded spending per day for the last seven days, today highlighted. */
-@Composable
-internal fun HomeWeekCard(values: List<Long>, dayStarts: List<Long>, hidden: Boolean,
-    format: (Long) -> String) {
-    val colors = MaterialTheme.colorScheme
-    val locale = LocalConfiguration.current.locales[0]
-    val labels = remember(dayStarts, locale) {
-        val dayFormat = SimpleDateFormat("EEEEE", locale)
-        dayStarts.dropLast(1).map { dayFormat.format(Date(it)) }
-    }
-    val total = values.sum()
-    Surface(shape = MaterialTheme.shapes.large, color = colors.surface) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column {
-                Text(stringResource(R.string.home_week_title), style = MaterialTheme.typography.labelLarge,
-                    color = colors.onSurfaceVariant)
-                Text(if (hidden) "••••••" else format(total),
-                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
-            }
-            WeekBars(values, labels, values.lastIndex,
-                stringResource(if (hidden) R.string.home_week_hidden_desc else R.string.home_week_desc),
-                hidden)
-        }
-    }
 }
 
 private data class BrownShortcut(val label: String, val icon: ImageVector)
@@ -279,7 +241,8 @@ private fun homeReadableMovementColor(direction: MoneyDirection, dark: Boolean):
 @Composable
 internal fun BrownHomeRecent(
     rows: List<StoredTransaction>, money: (Long) -> String,
-    onOpen: (Long) -> Unit, onSeeAll: () -> Unit, hidden: Boolean = false, mpesaOnly: Boolean = false
+    onOpen: (Long) -> Unit, onSeeAll: () -> Unit, hidden: Boolean = false, mpesaOnly: Boolean = false,
+    day: String? = null
 ) {
     val p = homeColors()
     val locale = LocalConfiguration.current.locales[0]
@@ -287,13 +250,13 @@ internal fun BrownHomeRecent(
     val categories = remember(context) { CategoryStore.get(context) }
     val timeFormat = remember(locale) { SimpleDateFormat("d MMM · h:mm a", locale) }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        BrownHomeSectionTitle(stringResource(if (mpesaOnly) R.string.phase2_recent_mpesa else R.string.home_recent_title),
+        BrownHomeSectionTitle(day ?: stringResource(if (mpesaOnly) R.string.phase2_recent_mpesa else R.string.home_recent_title),
             "See all", onSeeAll)
         if (rows.isEmpty()) {
-            Text("No recorded activity this month", Modifier.clickable(onClick = onSeeAll)
+            Text(stringResource(if (day == null) R.string.home_recent_empty else R.string.home_day_none), Modifier.clickable(onClick = onSeeAll)
                 .padding(vertical = 10.dp), color = p.muted, fontSize = 13.sp)
         }
-        rows.take(3).forEach { row ->
+        (if (day == null) rows.take(3) else rows).forEach { row ->
             val income = row.direction == MoneyDirection.INCOME.name
             val expense = row.direction == MoneyDirection.EXPENSE.name
             val title = row.paymentDisplayName()?.takeIf(String::isNotBlank)

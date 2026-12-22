@@ -1,6 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import com.kedevjimmy.pesatrack.data.local.isLivingExpense
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import com.kedevjimmy.pesatrack.domain.model.AccountType
 import androidx.compose.foundation.BorderStroke
@@ -50,6 +51,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -1142,19 +1144,21 @@ fun HomeScreen(
             isCurrentMonth = selectedHomeMonthOffset==0
         )
     )
-    val weekDayStarts = remember(activitySnapshot) { homeWeekDayStarts() }
-    val weekValues = remember(activitySnapshot, heldDuplicateIds, weekDayStarts) {
-        bucketByDay(
-            activitySnapshot.trustedTransactions
-                .filter {
-                    it.direction == MoneyDirection.EXPENSE.name &&
-                        it.reviewState != ReviewState.EXCLUDED.name &&
-                        it.id !in heldDuplicateIds
-                }
-                .map { it.occurredAtEpochMs to it.amountMinor },
-            weekDayStarts
-        )
+    var homeDays by remember { mutableStateOf<List<HomeDay>?>(null) }
+    var homeDaysFailed by remember { mutableStateOf(false) }
+    var pickedDayMs by rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(activitySnapshot, receivableShares) {
+        try {
+            homeDays = withContext(Dispatchers.IO) { readHomeDays(context.applicationContext) }
+            homeDaysFailed = false
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            homeDays = null
+            homeDaysFailed = true
+        }
     }
+    val pickedDay = homeDays?.firstOrNull { it.startMs == pickedDayMs }
     val monthTransactions = if (selectedHomeMonthOffset == 0)
         recentCanonicalTransactions.take(4)
     else selectedTrusted.sortedByDescending { it.occurredAtEpochMs }.take(4)
@@ -1342,7 +1346,8 @@ fun HomeScreen(
     LazyColumn(
         modifier = Modifier.padding(scaffoldPadding)
             .sageAppBackground(phaseTwoCanvasColor()),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
+        contentPadding = PaddingValues(start = PesaDesignTokens.screenHorizontalPadding,
+            end = PesaDesignTokens.screenHorizontalPadding, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (homeError) item(key = "reference-error") {
@@ -1351,23 +1356,36 @@ fun HomeScreen(
             TextButton(onClick = { refresh() }) { Text("Retry") }
         }
         item(key = "brown-money-hero") {
-            val left = homeSummary.currentAvailableMinor
-            val bills = moneyLeft.billsMinor
-            if (left != null && bills != null) HomeSafeHero(
-                HomeSafeHeroData(
-                    moneyLeft = formatMoney(left),
-                    daysToPayday = moneyLeft.daysToPayday,
-                    perDay = moneyLeft.perDayMinor?.let(::formatMoney),
-                    bills = formatMoney(bills),
-                    setAside = formatMoney(moneyLeft.setAsideMinor),
-                    shortfall = moneyLeft.statedShortfallMinor?.let(::formatMoney),
-                    partial = moneyLeft.partial, partialShort = moneyLeft.partialShort
-                ), balancesHidden, { balancesHidden = !balancesHidden }, onAccountsClick,
-                onSetAside = if (cycleSnapshot.cycle != null) ({ showProtectionDialog = true }) else null
-            ) else BrownHomeHero(
-                stringResource(R.string.money_left_unknown), onAccountsClick, partial = true,
-                hidden = balancesHidden, onToggle = { balancesHidden = !balancesHidden }
-            )
+            Box(Modifier.edgeToEdge(PesaDesignTokens.screenHorizontalPadding)) {
+                HomeCloth(
+                    HomeSafeHeroData(
+                        moneyLeft = homeSummary.currentAvailableMinor?.let(::formatMoney),
+                        daysToPayday = moneyLeft.daysToPayday,
+                        perDay = moneyLeft.perDayMinor?.let(::formatMoney),
+                        bills = moneyLeft.billsMinor?.let(::formatMoney),
+                        setAside = formatMoney(moneyLeft.setAsideMinor),
+                        shortfall = moneyLeft.statedShortfallMinor?.let(::formatMoney),
+                        partial = moneyLeft.partial || moneyLeft.everydayMinor == null,
+                        partialShort = moneyLeft.partialShort
+                    ), homeDays, homeDaysFailed, pickedDay ?: homeDays?.lastOrNull(), balancesHidden,
+                    onDay = { day -> pickedDayMs = day.startMs.takeIf { it != homeDays?.lastOrNull()?.startMs } },
+                    onOpen = onAccountsClick,
+                    onSetAside = if (cycleSnapshot.cycle != null) ({ showProtectionDialog = true }) else null
+                )
+            }
+        }
+        if (pickedDay != null || HomeSection.RECENT.name !in hiddenSections) item(key = "brown-recent") {
+            if (pickedDay != null) Column {
+                BrownHomeRecent(pickedDay.rows, ::formatMoney, onTransactionClick, onActivityClick, balancesHidden,
+                    day = homeDayName(pickedDay.startMs, homeConfigurationLocale))
+                if (pickedDay.rows.isNotEmpty() && !pickedDay.allCounted) Text(
+                    stringResource(R.string.home_day_uncounted), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall)
+            } else {
+                val walletRows = monthTransactions.filter { it.accountId == AccountStore.DEFAULT_MPESA_ID }
+                BrownHomeRecent(walletRows.ifEmpty { monthTransactions }, ::formatMoney,
+                    onTransactionClick, onActivityClick, balancesHidden, walletRows.isNotEmpty())
+            }
         }
         val showMonth = HomeSection.MONTH.name !in hiddenSections
         val showTip = HomeSection.INSIGHTS.name !in hiddenSections && chosenActivity != null &&
@@ -1381,11 +1399,6 @@ fun HomeScreen(
                     stringResource(R.string.phase2_other_categories)), balancesHidden)
             }
         }
-        if (HomeSection.RECENT.name !in hiddenSections) item(key = "brown-recent") {
-            val walletRows = monthTransactions.filter { it.accountId == AccountStore.DEFAULT_MPESA_ID }
-            BrownHomeRecent(walletRows.ifEmpty { monthTransactions }, ::formatMoney,
-                onTransactionClick, onActivityClick, balancesHidden, walletRows.isNotEmpty())
-        }
         item(key = "home-actions") {
             val uncategorized = chosenActivity?.trustedTransactions?.count {
                 it.reviewState != ReviewState.EXCLUDED.name &&
@@ -1398,11 +1411,8 @@ fun HomeScreen(
                 onBudgets = onBudgetClick, onInsights = onReportsClick
             )
         }
-        val showUpcoming = HomeSection.UPCOMING.name !in hiddenSections
-        if (showUpcoming || weekValues.any { it > 0L }) item(key = "home-week-upcoming") {
-            HomeWeekAndUpcoming(weekValues, weekDayStarts, balancesHidden, ::formatMoney,
-                if (showUpcoming) upcomingReferenceItems else emptyList(),
-                onPlanClick, onBillsClick, onSalaryClick)
+        if (HomeSection.UPCOMING.name !in hiddenSections) item(key = "home-upcoming") {
+            HomeUpcoming(balancesHidden, upcomingReferenceItems, onPlanClick, onBillsClick, onSalaryClick)
         }
         if (HomeSection.ACCOUNTS.name !in hiddenSections) item(key = "brown-accounts") {
             BrownHomeAccounts(visibleAccountGroups, accountBalanceSnapshots,
