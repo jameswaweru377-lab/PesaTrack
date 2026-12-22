@@ -55,10 +55,9 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertIn("StatementImportSheet(", modal)
         self.assertNotIn("ActivityMoneyActions(", modal)
         screen = source(SCREENS / "PesaTrackWelcomePage.kt")
-        self.assertIn("MaterialTheme.colorScheme.background", screen)
-        self.assertIn("WelcomeExampleCard(", screen)
+        self.assertIn("OnboardingWaveFrame(", screen)
         consent = source(SCREENS / "OnboardingLocalProfilePage.kt")
-        self.assertIn("if (error == null) showConsent = true", consent)
+        self.assertIn("if (repeatedPin == pin) step = ProfileStep.MESSAGES", consent)
         self.assertIn("saveProfile(requestSms = false)", consent)
         self.assertIn("saveProfile(requestSms = true)", consent)
         self.assertIn("QuickSetupField(", source(SCREENS / "PhaseFourQuickSetup.kt"))
@@ -163,7 +162,7 @@ class PremiumUiContractTest(unittest.TestCase):
         welcome = source(SCREENS / "PesaTrackWelcomePage.kt")
         strings = source(ROOT / "app/src/main/res/values/strings.xml")
         self.assertIn("stringResource(R.string.welcome_safe_spend_description)", welcome)
-        self.assertIn("Track supported M-Pesa and bank alerts. Financial processing stays on your phone.", strings)
+        self.assertIn("Your M-Pesa and bank messages become a clear record of where your money goes.", strings)
         self.assertNotIn("onboarding_cafe_clean", welcome)
         self.assertNotIn("onSkip", welcome)
         self.assertNotIn("ApprovedReferenceHero(", welcome)
@@ -181,18 +180,15 @@ class PremiumUiContractTest(unittest.TestCase):
         welcome = source(SCREENS / "PesaTrackWelcomePage.kt")
         for file in (splash, welcome):
             self.assertNotIn("onboarding_cafe_clean", file)
-            self.assertIn("PremiumVisualTokens.darkCanvas", file)
+        self.assertIn("PremiumVisualTokens.darkCanvas", splash)
         self.assertIn("PesaLogoMark(size = 88.dp)", splash)
         self.assertIn("stringResource(R.string.welcome_safe_spend_title)", welcome)
-        self.assertIn("WelcomeExampleHero(", welcome)
-        self.assertIn("KesMoneyFormat.signed", welcome)
+        self.assertIn("waveHeader(ribbons = true", welcome)
         self.assertIn("clearAndSetSemantics", welcome)
         self.assertNotIn("WelcomeRings(", welcome)
         self.assertNotIn("painterResource(", welcome)
         self.assertNotIn("viewModel(", welcome)
         self.assertIn("onClick = onGetStarted", welcome)
-        self.assertIn("colors = ButtonDefaults.buttonColors(", welcome)
-        self.assertIn("onGetStarted", welcome)
         self.assertNotIn("onSkip", welcome)
 
     def test_onboarding_drops_old_step_dots_and_import_choices(self):
@@ -221,7 +217,8 @@ class PremiumUiContractTest(unittest.TestCase):
         setup = source(SCREENS / "SmartOnboardingSetupScreen.kt")
         self.assertIn("CircularProgressIndicator(", scan)
         self.assertNotIn("progress =", scan)
-        self.assertIn("PremiumVisualTokens.cream", scan)
+        self.assertIn("OnboardingWavePage(", scan)
+        self.assertNotIn("PremiumVisualTokens", scan)
         self.assertIn("Text(phase", scan)
         self.assertIn('"Checking for duplicates…"', setup)
 
@@ -243,7 +240,7 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertIn("stage = SmartSetupStage.ANALYZE", sms_result)
         self.assertIn("RequestPermission()", setup)
         self.assertIn("R.string.profile_setup_start_scan", privacy)
-        self.assertIn('name="profile_setup_start_scan">Allow SMS auto-sync</string>',
+        self.assertIn('name="profile_setup_start_scan">I agree, read my messages</string>',
                       source(ROOT / "app/src/main/res/values/strings.xml"))
         self.assertNotIn("Change dates", privacy)
 
@@ -263,7 +260,7 @@ class PremiumUiContractTest(unittest.TestCase):
 
     def test_account_ownership_search_comes_first(self):
         review = source(SCREENS / "OnboardingDiscoveryPage.kt")
-        self.assertIn("Select only the services you personally use.", review)
+        self.assertIn("R.string.onboarding_accounts_found", review)
         self.assertNotIn('Text("Top 5"', review)
         self.assertLess(review.index("Search banks and money services"),
                         review.index("matchingDetected.forEach"))

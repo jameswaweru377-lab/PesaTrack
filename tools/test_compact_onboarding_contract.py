@@ -24,14 +24,15 @@ class CompactOnboardingContract(unittest.TestCase):
 
     def test_historical_sms_and_live_listener_are_explained_separately(self):
         profile = contents("OnboardingLocalProfilePage.kt")
-        self.assertIn("R.string.phase4_sms_history", profile)
+        self.assertIn("R.string.onboarding_messages_why", profile)
+        self.assertIn("R.string.profile_setup_consent_scope", profile)
         self.assertIn("R.string.phase4_live_listener", profile)
         self.assertIn("saveProfile(requestSms = false)", profile)
     def test_v2_welcome_has_no_photo_and_current_logo(self):
         welcome = contents("PesaTrackWelcomePage.kt")
         logo = (COMPONENTS / "PesaComponents.kt").read_text(encoding="utf-8")
         self.assertNotIn("onboarding_cafe_clean", welcome)
-        self.assertIn("PremiumVisualTokens.darkCanvas", welcome)
+        self.assertIn("OnboardingWaveFrame(", welcome)
         self.assertNotIn("onSkip", welcome)
         self.assertIn("ic_pesatrack_home_mark", logo)
 
@@ -39,7 +40,9 @@ class CompactOnboardingContract(unittest.TestCase):
         profile = contents("OnboardingLocalProfilePage.kt")
         setup = contents("SmartOnboardingSetupScreen.kt")
         self.assertIn("R.string.profile_setup_full_name", profile)
-        self.assertIn("R.string.profile_setup_mpesa_phone", profile)
+        self.assertNotIn("R.string.profile_setup_mpesa_phone", profile)
+        self.assertIn("if (mpesaChosen) OnboardingTextField(stringResource(R.string.profile_setup_mpesa_phone)",
+                      contents("OnboardingDiscoveryPage.kt"))
         self.assertIn("R.string.profile_setup_confirm_pin", profile)
         self.assertIn("AppLockManager", profile)
         self.assertIn("SmsAccessConsentStore.setAccepted", profile)
@@ -47,18 +50,21 @@ class CompactOnboardingContract(unittest.TestCase):
         self.assertIn("RequestPermission()", setup)
         self.assertNotIn("SmartSmsPermissionPage(", setup)
 
-    def test_profile_setup_uses_theme_grouped_ui_without_preselecting_consent(self):
+    def test_profile_setup_uses_theme_grouped_ui_and_an_explicit_agreement(self):
         profile = contents("OnboardingLocalProfilePage.kt")
         strings = (ROOT / "app/src/main/res/values/strings.xml").read_text(encoding="utf-8")
-        self.assertIn("background(MaterialTheme.colorScheme.background)", profile)
-        self.assertIn("R.string.profile_setup_about_you", profile)
-        self.assertIn("R.string.profile_setup_app_lock", profile)
-        self.assertIn("R.string.profile_setup_financial_sms", profile)
-        self.assertIn("mutableStateOf(false)", profile)
-        self.assertIn("!accepted ->", profile)
-        self.assertIn("KeyboardType.NumberPassword, secret = true", profile)
-        self.assertIn("PasswordVisualTransformation()", profile)
-        self.assertIn("verticalScroll(rememberScrollState())", profile)
+        frame = contents("OnboardingWave.kt")
+        self.assertIn("background(MaterialTheme.colorScheme.background)", frame)
+        self.assertIn("OnboardingWavePage(", profile)
+        # Consent is saved in one place, and only the agree button asks for it.
+        self.assertEqual(profile.count("SmsAccessConsentStore.setAccepted("), 1)
+        self.assertEqual(profile.count("saveProfile(requestSms = true)"), 1)
+        self.assertIn("allow = { saveProfile(requestSms = true) }", profile)
+        self.assertIn("I agree, read my messages", strings)
+        pin = contents("OnboardingPinPage.kt")
+        self.assertIn("PinDots(pin.length)", pin)
+        self.assertNotIn("Text(pin", pin)
+        self.assertIn("verticalScroll(rememberScrollState())", frame)
         self.assertNotIn("RequestPermission(", profile)
         self.assertIn("profile_setup_consent_scope", strings)
         self.assertIn("only from recognised or approved financial senders", strings)
@@ -67,7 +73,6 @@ class CompactOnboardingContract(unittest.TestCase):
         profile = contents("OnboardingLocalProfilePage.kt")
         self.assertNotIn("context.getString(", profile)
         self.assertIn("stringResource(errorMessageId)", profile)
-        self.assertIn("!accepted -> R.string.profile_setup_error_consent", profile)
         self.assertIn("else error = R.string.profile_setup_error_save", profile)
 
 
@@ -75,7 +80,6 @@ class CompactOnboardingContract(unittest.TestCase):
         profile = contents("OnboardingLocalProfilePage.kt")
         setup = contents("SmartOnboardingSetupScreen.kt")
         self.assertIn("profile_setup_continue_without_sms", profile)
-        self.assertIn("requestSms && !accepted", profile)
         self.assertIn("SmsAccessConsentStore.setAccepted(context, requestSms)", profile)
         self.assertIn("saveProfile(requestSms = false)", profile)
         self.assertIn("saveProfile(requestSms = true)", profile)
@@ -95,7 +99,7 @@ class CompactOnboardingContract(unittest.TestCase):
         self.assertIn("sinceEpochMs = startEpochMs", setup)
         self.assertIn("CircularProgressIndicator", scanning)
         self.assertIn("Receipt", scanning)
-        self.assertIn("PremiumVisualTokens.cream", scanning)
+        self.assertIn("OnboardingWavePage(", scanning)
         self.assertNotIn("OnboardingProgressPanel", scanning)
 
     def test_borderless_search_and_explicit_selection_to_home(self):

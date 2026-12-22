@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import android.content.res.Configuration
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
@@ -132,14 +133,44 @@ open class EmeraldRenderEvidenceTest {
     }
 
     @Test fun welcome() {
-        render { PesaTrackWelcomePage {} }
+        val talk = mutableIntStateOf(0)
+        render { PesaTrackWelcomePage(talk.intValue) {} }
         ready(label(R.string.welcome_safe_spend_get_started))
         captureModes("07-welcome")
+        for (next in 1 until moneyTalkCount) {
+            compose.runOnIdle { talk.intValue = next; dark.value = next % 2 == 0 }
+            capture("07-welcome-talk-${next + 1}")
+        }
     }
     @Test fun smsConsent() {
-        render { EmeraldSmsConsent(false, {}, null, {}, {}, {}) }
+        render { OnboardingMessagesPage(null, {}, {}, {}) }
         ready(label(R.string.emerald_sms_title))
         captureModes("08-sms-consent")
+    }
+    @Test fun profileSetup() {
+        render { OnboardingLocalProfilePage {} }
+        ready(label(R.string.profile_setup_title))
+        captureModes("13-profile-setup")
+    }
+    @Test fun createPin() {
+        render { OnboardingPinPage(R.string.profile_setup_pin, R.string.profile_setup_pin_hint, "2468", {}, null,
+            R.string.profile_setup_pin_next, onBack = {}, fingerprint = true) {} }
+        captureModes("16-create-pin")
+    }
+    @Test fun readingMessages() {
+        render { OnboardingDarkScanPage(importing = true, phase = "Finding your accounts…") }
+        captureModes("14-reading-messages")
+    }
+    @Test fun accountsFound() {
+        val sources = listOf("Equity" to 48, "KCB" to 3).map { (name, count) ->
+            val found = com.kedevjimmy.pesatrack.domain.model.FinancialInstitutionDirectory.search(name)
+                .first { !OnboardingInstitutionPresentationPolicy.isSafaricomProduct(it.reference.providerKey) }
+            DetectedSetupSource(found.reference.displayName, "Bank", count, found.reference)
+        }
+        render { ReviewDiscoveryPage(sources, setOf(sources.first().reference.entityKey), null, null, applying = false,
+            onToggleAccount = { _, _ -> }, onSelectInstitution = { _, _ -> }, onContinue = {}) }
+        ready(label(R.string.onboarding_accounts_title))
+        captureModes("15-accounts-found")
     }
     @Test fun quickSetup() {
         render { PhaseFourQuickSetup({}, {}, {}, {}) }

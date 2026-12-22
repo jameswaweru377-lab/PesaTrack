@@ -1,5 +1,18 @@
 # PesaTrack Current State
 
+_23 December 2026: Wave design on first-run pages (review branch)_
+
+The first-run pages share one Wave page: navy top, a four-step bar, and the action at the bottom. The owner approved new content for the first four (23 December 2026):
+
+- **Intro:** a drawn scene of someone with an empty wallet and the app finding the money. One of five short conversations is picked at random on each opening, starting from "Ala! Pesa yangu imeenda wapi?" and "Nimeipata!", with a matching list on the phone (owner wording, 23 December 2026). They are jokes: nothing is read from the person's records.
+- **Name:** the only question on its page, with the reason for asking.
+- **PIN:** a number pad, then the same PIN again. Fingerprint unlock can be turned off here when the phone has it. The rule stays 6 to 8 digits.
+- **Messages:** what is read and what is not. "I agree, read my messages" is the consent and replaces the tick box; Android still asks for its own permission. "Not now" reads nothing.
+
+The M-Pesa number moved to the accounts page. It is asked only when M-Pesa is chosen, is filled in when the messages show it, and may be left empty. A number that is not a Kenyan mobile number is refused. Before this it was required on the profile page.
+
+The reading page shows *Subira huvuta heri*. Reading and accounts now follow dark mode. Back goes one page at a time. No account is chosen for the person, and the accounts page says to leave out a bank that only sends receipts. The drawn "I have a backup" button is new behaviour and is not built. No change to the ledger, permissions or database version. Phone acceptance pending.
+
 _22 December 2026: Wave design on Home and Activity (review branch)_
 
 The owner chose the Wave design ("Let's go with wave 1") over the kanga and Emerald looks. It is now the approved design: white pages, violet actions, and a navy header with soft ribbons, in light and dark. This change covers the shared colours, the tab bar, Home and Activity. The other pages take the new colours now and their new layouts in later changes. Everyone moves to the Wave palette once; a palette chosen after that is kept. Dark mode uses navy in every palette.

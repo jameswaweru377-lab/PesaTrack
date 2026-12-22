@@ -1,160 +1,147 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.ui.graphics.vector.ImageVector
 import android.content.Context
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.selection.toggleable
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.Message
+import androidx.compose.material.icons.rounded.AccountBalance
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Password
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.SmsAccessConsentStore
-import com.kedevjimmy.pesatrack.domain.rules.OwnAccountTransferDetector
 import com.kedevjimmy.pesatrack.security.AppLockManager
+import com.kedevjimmy.pesatrack.security.StrongBiometrics
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
-import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 
-/** Local-only setup. Identity hints must never automatically confirm account ownership. */
+private enum class ProfileStep { NAME, PIN, REPEAT_PIN, MESSAGES }
+
+/** Local-only setup, one question at a time. Nothing is saved until the person answers the messages page. */
 @Composable
-internal fun OnboardingLocalProfilePage(onProceed: (requestSms: Boolean) -> Unit) {
+internal fun OnboardingLocalProfilePage(onBack: () -> Unit = {}, onProceed: (requestSms: Boolean) -> Unit) {
     val context = LocalContext.current
     var fullName by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
     var pin by remember { mutableStateOf("") }
-    var confirmPin by remember { mutableStateOf("") }
-    var accepted by remember { mutableStateOf(false) }
+    var repeatedPin by remember { mutableStateOf("") }
+    var fingerprint by remember { mutableStateOf(true) }
+    val fingerprintAvailable = remember { StrongBiometrics.available(context) }
     var error by remember { mutableStateOf<Int?>(null) }
-    var showConsent by remember { mutableStateOf(false) }
-    BackHandler(enabled = showConsent) { showConsent = false; error = null }
+    var step by remember { mutableStateOf(ProfileStep.NAME) }
 
-    fun profileError(): Int? = when {
-        fullName.trim().split(Regex("\\s+")).size < 2 -> R.string.profile_setup_error_name
-        OwnAccountTransferDetector.normalizeKenyanPhone(phone) == null -> R.string.profile_setup_error_phone
-        pin.length !in 6..8 -> R.string.profile_setup_error_pin
-        pin != confirmPin -> R.string.profile_setup_error_confirmation
-        else -> null
+    fun goBack() {
+        error = null
+        repeatedPin = ""
+        when (step) {
+            ProfileStep.NAME -> onBack()
+            ProfileStep.PIN -> step = ProfileStep.NAME
+            // The PIN cannot be seen, so going back starts it again.
+            ProfileStep.REPEAT_PIN, ProfileStep.MESSAGES -> { pin = ""; step = ProfileStep.PIN }
+        }
     }
+    BackHandler { goBack() }
 
     fun saveProfile(requestSms: Boolean) {
-        val normalized = OwnAccountTransferDetector.normalizeKenyanPhone(phone)
-        error = profileError() ?: when {
-            requestSms && !accepted -> R.string.profile_setup_error_consent
-            else -> null
-        }
-        if (error == null && normalized != null) {
-            val saved = runCatching {
-                val preferences = context.getSharedPreferences("pesatrack_preferences", Context.MODE_PRIVATE)
-                check(preferences.edit()
-                    .putString("profile_name", fullName.trim().replace(Regex("\\s+"), " "))
-                    .putString("profile_mpesa_phone", normalized).commit())
-                AppLockManager(context).setPin(pin)
-                check(SmsAccessConsentStore.setAccepted(context, requestSms))
+        val saved = runCatching {
+            val preferences = context.getSharedPreferences("pesatrack_preferences", Context.MODE_PRIVATE)
+            check(preferences.edit().putString("profile_name", fullName.trim().replace(Regex("\\s+"), " ")).commit())
+            AppLockManager(context).run {
+                setPin(pin)
+                if (fingerprintAvailable) setBiometricUnlockEnabled(fingerprint)
             }
-            if (saved.isSuccess) onProceed(requestSms)
-            else error = R.string.profile_setup_error_save
+            check(SmsAccessConsentStore.setAccepted(context, requestSms))
         }
+        if (saved.isSuccess) onProceed(requestSms)
+        else error = R.string.profile_setup_error_save
     }
 
-    if (showConsent) {
-        EmeraldSmsConsent(accepted, { accepted = it; error = null }, error,
-            onBack = { showConsent = false; error = null },
-            allow = { saveProfile(requestSms = true) }, manual = { saveProfile(requestSms = false) })
-        return
-    }
-
-    Column(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .imePadding().verticalScroll(rememberScrollState())
-            .padding(horizontal = PesaDesignTokens.screenHorizontalPadding, vertical = PesaDesignTokens.screenVerticalPadding),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Column(Modifier.widthIn(max = 432.dp).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
-            ProfileSetupHeading(stringResource(R.string.profile_setup_kicker))
-            Text(stringResource(R.string.profile_setup_title), modifier = Modifier.semantics { heading() },
-                color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.ExtraBold)
-            Text(stringResource(R.string.profile_setup_local), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodyMedium)
-            Spacer(Modifier.height(PesaDesignTokens.compactGap))
-            ProfileSetupHeading(stringResource(R.string.profile_setup_about_you))
-            DarkSetupField(stringResource(R.string.profile_setup_full_name), fullName,
+    when (step) {
+        ProfileStep.NAME -> OnboardingWavePage(stringResource(R.string.profile_setup_title),
+            stringResource(R.string.profile_setup_local), step = 1, onBack = ::goBack, footer = {
+                SetupError(error)
+                OnboardingButton(stringResource(R.string.emerald_profile_next)) {
+                    if (fullName.trim().split(Regex("\\s+")).size < 2) error = R.string.profile_setup_error_name
+                    else { error = null; step = ProfileStep.PIN }
+                }
+            }) {
+            OnboardingTextField(stringResource(R.string.profile_setup_full_name), fullName,
                 { fullName = it.take(90); error = null }, KeyboardType.Text)
-            DarkSetupField(stringResource(R.string.profile_setup_mpesa_phone), phone,
-                { phone = it.filter { c -> c.isDigit() || c == '+' }.take(14); error = null }, KeyboardType.Phone)
-            Text(stringResource(R.string.profile_setup_phone_hint), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall)
-
-            Spacer(Modifier.height(PesaDesignTokens.compactGap))
-            ProfileSetupHeading(stringResource(R.string.profile_setup_app_lock))
-            DarkSetupField(stringResource(R.string.profile_setup_pin), pin,
-                { pin = it.filter(Char::isDigit).take(8); error = null },
-                KeyboardType.NumberPassword, secret = true,
-                hint = stringResource(R.string.profile_setup_pin_hint))
-            DarkSetupField(stringResource(R.string.profile_setup_confirm_pin), confirmPin,
-                { confirmPin = it.filter(Char::isDigit).take(8); error = null },
-                KeyboardType.NumberPassword, secret = true)
-
-            error?.let { errorMessageId ->
-                Text(stringResource(errorMessageId), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-                    color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-            }
-            Button(onClick = { error = profileError(); if (error == null) showConsent = true },
-                modifier = Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget),
-                shape = MaterialTheme.shapes.small) {
-                Text(stringResource(R.string.emerald_profile_next), fontWeight = FontWeight.Bold)
-            }
+            WhyWeAsk()
         }
+        ProfileStep.PIN -> OnboardingPinPage(R.string.profile_setup_pin, R.string.profile_setup_pin_hint, pin,
+            { pin = it; error = null }, error, R.string.profile_setup_pin_next, onBack = ::goBack,
+            fingerprint = fingerprint.takeIf { fingerprintAvailable }, onFingerprint = { fingerprint = it }) {
+            if (pin.length < MIN_PIN_LENGTH) error = R.string.profile_setup_error_pin
+            else step = ProfileStep.REPEAT_PIN
+        }
+        ProfileStep.REPEAT_PIN -> OnboardingPinPage(R.string.profile_setup_confirm_pin,
+            R.string.profile_setup_confirm_pin_hint, repeatedPin, { repeatedPin = it; error = null }, error,
+            R.string.emerald_profile_next, onBack = ::goBack) {
+            if (repeatedPin == pin) step = ProfileStep.MESSAGES
+            else { error = R.string.profile_setup_error_confirmation; repeatedPin = "" }
+        }
+        ProfileStep.MESSAGES -> OnboardingMessagesPage(error, onBack = ::goBack,
+            allow = { saveProfile(requestSms = true) }, manual = { saveProfile(requestSms = false) })
     }
 }
 
 @Composable
-private fun ProfileSetupHeading(title: String) {
-    Text(title, color = MaterialTheme.colorScheme.secondary, modifier = Modifier.semantics { heading() },
-        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+private fun WhyWeAsk() = Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small,
+    color = MaterialTheme.colorScheme.surfaceVariant) {
+    Row(Modifier.padding(PesaDesignTokens.cardContentPadding),
+        horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
+        Icon(Icons.Rounded.SwapHoriz, null, tint = MaterialTheme.colorScheme.primary)
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.profile_setup_name_why_title), color = MaterialTheme.colorScheme.onBackground,
+                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.profile_setup_name_why), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+}
+
+/** Sits beside the button that raised it, so it is on screen when it appears. */
+@Composable
+internal fun SetupError(messageId: Int?) {
+    val errorMessageId = messageId ?: return
+    Text(stringResource(errorMessageId), Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
 }
 
 @Composable
-private fun DarkSetupField(
+internal fun OnboardingTextField(
     title: String, value: String, onChange: (String) -> Unit, keyboardType: KeyboardType,
-    secret: Boolean = false, hint: String? = null
+    hint: String? = null, enabled: Boolean = true
 ) {
     OutlinedTextField(
-        value = value, onValueChange = onChange,
+        value = value, onValueChange = onChange, enabled = enabled,
         modifier = Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget),
         label = { Text(title) }, singleLine = true,
         supportingText = hint?.let { supporting -> { Text(supporting) } },
-        visualTransformation = if (secret) PasswordVisualTransformation() else VisualTransformation.None,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType,
+            capitalization = if (keyboardType == KeyboardType.Text) KeyboardCapitalization.Words else KeyboardCapitalization.None),
         shape = RoundedCornerShape(PesaDesignTokens.innerRadius),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -172,79 +159,56 @@ private fun DarkSetupField(
     )
 }
 
-
-/** Optional consent shown after valid profile/PIN; underlying native permission path is unchanged. */
+/** What is read and what is not. Agreeing here is the consent; Android then asks for its own permission. */
 @Composable
-internal fun EmeraldSmsConsent(accepted: Boolean, onAccepted: (Boolean) -> Unit, error: Int?,
-    onBack: () -> Unit, allow: () -> Unit, manual: () -> Unit) {
+internal fun OnboardingMessagesPage(error: Int?, onBack: () -> Unit, allow: () -> Unit, manual: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing)
-        .verticalScroll(rememberScrollState()).padding(PesaDesignTokens.screenHorizontalPadding),
-        verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.emerald_sms_back)) }
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.emerald_step_two), style = MaterialTheme.typography.labelMedium)
-                LinearProgressIndicator(progress = { 2f / 3f }, modifier = Modifier.fillMaxWidth())
+    OnboardingWavePage(stringResource(R.string.emerald_sms_title), stringResource(R.string.onboarding_messages_why),
+        step = 3, onBack = onBack, footer = {
+            SetupError(error)
+            OnboardingButton(stringResource(R.string.profile_setup_start_scan), onClick = allow)
+            TextButton(onClick = manual, modifier = Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget)) {
+                Text(stringResource(R.string.profile_setup_continue_without_sms), fontWeight = FontWeight.Bold)
             }
-            TextButton(onClick = manual) { Text(stringResource(R.string.emerald_quick_skip)) }
+        }) {
+        MessageList(R.string.onboarding_messages_read, read = true,
+            Icons.AutoMirrored.Rounded.Message to R.string.onboarding_messages_mpesa,
+            Icons.Rounded.AccountBalance to R.string.onboarding_messages_banks,
+            Icons.Rounded.Person to R.string.onboarding_messages_approved)
+        MessageList(R.string.onboarding_messages_unused, read = false,
+            Icons.Rounded.Forum to R.string.onboarding_messages_chats,
+            Icons.Rounded.Password to R.string.onboarding_messages_codes)
+        Row(horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
+            Icon(Icons.Rounded.Lock, null, tint = scheme.primary)
+            Text(stringResource(R.string.emerald_sms_privacy_body), Modifier.weight(1f), color = scheme.onBackground,
+                style = MaterialTheme.typography.bodyMedium)
         }
-        Surface(shape = MaterialTheme.shapes.small, color = scheme.secondaryContainer) {
-            Box(Modifier.size(PesaDesignTokens.iconBubble), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.Shield, null, tint = scheme.onSecondaryContainer)
-            }
-        }
-        Text(stringResource(R.string.emerald_sms_title), style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold)
-        Text(stringResource(R.string.profile_setup_financial_sms), style = MaterialTheme.typography.labelMedium, color = scheme.secondary)
-        Row(horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
-            listOf(R.string.emerald_sms_mpesa, R.string.emerald_sms_banks).forEach { label ->
-                Surface(shape = CircleShape, color = scheme.surface) {
-                    Text(stringResource(label), Modifier.padding(PesaDesignTokens.compactGap),
-                        style = MaterialTheme.typography.labelMedium, color = scheme.secondary)
-                }
-            }
-        }
-        Surface(shape = MaterialTheme.shapes.medium, color = scheme.secondaryContainer) {
-            Column(Modifier.fillMaxWidth().padding(PesaDesignTokens.cardContentPadding),
-                verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
-                Text(stringResource(R.string.phase4_sms_history), color = scheme.onSecondaryContainer,
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.profile_setup_consent_scope), color = scheme.onSecondaryContainer, style = MaterialTheme.typography.bodyMedium)
-                HorizontalDivider()
-                ConsentBenefit(Icons.Rounded.Lock, R.string.emerald_sms_privacy, R.string.emerald_sms_privacy_body)
-                HorizontalDivider()
-                ConsentBenefit(Icons.Rounded.Block, R.string.emerald_sms_chats, R.string.emerald_sms_chats_body)
-                HorizontalDivider()
-                ConsentBenefit(Icons.Rounded.Notifications, R.string.emerald_sms_notifications, R.string.phase4_live_listener)
-                Row(Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget)
-                    .toggleable(value = accepted, role = Role.Checkbox, onValueChange = onAccepted),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Checkbox(checked = accepted, onCheckedChange = null)
-                    Text(stringResource(R.string.profile_setup_consent_check), color = scheme.onSecondaryContainer,
-                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                }
-            }
-        }
-        error?.let { errorMessageId ->
-            Text(stringResource(errorMessageId), Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                color = scheme.error, style = MaterialTheme.typography.bodyMedium)
-        }
-        Button(onClick = allow, modifier = Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget),
-            shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.profile_setup_start_scan)) }
-        OutlinedButton(onClick = manual, modifier = Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget),
-            shape = MaterialTheme.shapes.small) { Text(stringResource(R.string.profile_setup_continue_without_sms)) }
-        Text(stringResource(R.string.emerald_sms_manual), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-        Text(stringResource(R.string.profile_setup_manage_access), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+        Text(stringResource(R.string.profile_setup_consent_scope) + " " + stringResource(R.string.phase4_live_listener),
+            color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
     }
 }
 
 @Composable
-private fun ConsentBenefit(icon: ImageVector, title: Int, body: Int) {
-    Row(horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap), verticalAlignment = Alignment.Top) {
-        Icon(icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
-        Column(Modifier.weight(1f)) {
-            Text(stringResource(title), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.titleSmall)
-            Text(stringResource(body), color = MaterialTheme.colorScheme.onSecondaryContainer, style = MaterialTheme.typography.bodySmall)
+private fun MessageList(title: Int, read: Boolean, vararg rows: Pair<ImageVector, Int>) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.small,
+        color = if (read) scheme.surfaceVariant else scheme.background,
+        border = if (read) null else BorderStroke(1.dp, scheme.outlineVariant)) {
+        Column(Modifier.padding(PesaDesignTokens.cardContentPadding),
+            verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
+            Text(stringResource(title), Modifier.semantics { heading() }, color = scheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+            rows.forEach { (icon, label) ->
+                Row(verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
+                    Icon(icon, null, tint = if (read) scheme.primary else scheme.onSurfaceVariant)
+                    Text(stringResource(label), Modifier.weight(1f), color = scheme.onBackground,
+                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    // The list's title already says this for a screen reader.
+                    Icon(if (read) Icons.Rounded.Check else Icons.Rounded.Close, null,
+                        tint = if (read) scheme.primary else scheme.onSurfaceVariant)
+                }
+            }
         }
     }
 }
