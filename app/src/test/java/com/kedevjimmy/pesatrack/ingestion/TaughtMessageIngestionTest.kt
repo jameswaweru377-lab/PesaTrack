@@ -75,7 +75,7 @@ class TaughtMessageIngestionTest {
         assertEquals(listOf(8_550L, 125_000L), rows.map { it.amountMinor })
         assertEquals(listOf("MAMA DEMO SHOP", "GREENSPOON KENYA"), rows.map { it.counterparty })
         rows.forEach {
-            assertEquals(MoneyDirection.EXPENSE, it.direction)
+            assertEquals(MoneyDirection.EXPENSE.name, it.direction)
             assertNotNull(it.accountId)
         }
         assertEquals(1, rows.map { it.accountId }.distinct().size)
@@ -97,9 +97,10 @@ class TaughtMessageIngestionTest {
         assertEquals(listOf(125_000L), ledger().map { it.amountMinor })
     }
 
-    @Test fun lessonsSurviveARestartAndTeachingAgainDoesNotDuplicate() {
-        store.save(lesson())
-        store.save(lesson(AccountType.SAVINGS))
+    @Test fun lessonsSurviveARestartAndSavingAgainReplacesTheFirst() {
+        // Both are prepared first: once saved, the same example is refused as already understood.
+        val lessons = listOf(lesson(), lesson(AccountType.SAVINGS))
+        lessons.forEach { assertTrue(store.save(it)) }
         assertEquals(listOf(AccountType.SAVINGS), TaughtMessageStore(context).list().map { it.accountType })
     }
 
