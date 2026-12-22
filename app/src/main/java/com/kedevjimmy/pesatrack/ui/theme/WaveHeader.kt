@@ -36,8 +36,8 @@ internal object WaveStatusBar {
 internal fun isWaveDark(): Boolean = MaterialTheme.colorScheme.background == PremiumVisualTokens.darkCanvas
 
 /**
- * The navy header. [ribbons] start at [fadeFrom] of the width so text on the left stays clear, and are left out at
- * large text sizes where text needs the width.
+ * The navy header. [ribbons] fade in from [fadeFrom] of the width so text on the left stays clear, or cross the whole
+ * width when it is 0. They are left out at large text sizes where text needs the width.
  */
 @Composable
 internal fun Modifier.waveHeader(ribbons: Boolean = false, fadeFrom: Float = 0.45f): Modifier {
@@ -87,7 +87,7 @@ private fun DrawScope.waveRibbons(strength: Float, fadeFrom: Float) = clipRect {
             cubicTo(x(180f), y(top + 80f + depth), x(90f), y(top + 20f + depth), x(-10f), y(top + 90f + depth))
             close()
         }, Brush.horizontalGradient(
-            fadeFrom to from.copy(alpha = 0f), 0.8f to from.copy(alpha = 0.75f * strength), 1f to to.copy(alpha = strength)
+            fadeFrom to from.copy(alpha = if (fadeFrom > 0f) 0f else 0.75f * strength), 0.8f to from.copy(alpha = 0.75f * strength), 1f to to.copy(alpha = strength)
         ))
     }
 }

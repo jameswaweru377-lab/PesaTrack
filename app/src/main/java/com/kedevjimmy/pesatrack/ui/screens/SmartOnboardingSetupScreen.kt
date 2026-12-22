@@ -1827,6 +1827,7 @@ fun SmartOnboardingSetupScreen(
         return
     }
     if (stage == SmartSetupStage.REVIEW) {
+        val invalidPhone = androidx.compose.ui.res.stringResource(com.kedevjimmy.pesatrack.R.string.profile_setup_error_phone)
         ReviewDiscoveryPage(
             sources = detectedSources,
             selectedOwnedKeys = if (replayIncomplete) committedOwnedKeys.toSet() else selectedOwnedKeys,
@@ -1860,7 +1861,7 @@ fun SmartOnboardingSetupScreen(
                     .filter { it.providerKey == "SAFARICOM_MPESA" }.map { it.entityKey }
                 if (mpesaPhoneInput.isNotBlank() && mpesaKeys.any(selectedForConfirmation::contains) &&
                     OwnAccountTransferDetector.normalizeKenyanPhone(mpesaPhoneInput) == null
-                ) accountSaveError = context.getString(com.kedevjimmy.pesatrack.R.string.profile_setup_error_phone)
+                ) accountSaveError = invalidPhone
                 else if (!reviewSaving && selectedForConfirmation.isNotEmpty()) setupScope.launch {
                     accountSaveError = null
                     try {

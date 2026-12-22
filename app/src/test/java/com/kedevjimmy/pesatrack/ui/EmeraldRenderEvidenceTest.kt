@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
 import android.content.res.Configuration
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
@@ -132,9 +133,14 @@ open class EmeraldRenderEvidenceTest {
     }
 
     @Test fun welcome() {
-        render { PesaTrackWelcomePage {} }
+        val talk = mutableIntStateOf(0)
+        render { PesaTrackWelcomePage(talk.intValue) {} }
         ready(label(R.string.welcome_safe_spend_get_started))
         captureModes("07-welcome")
+        for (next in 1 until moneyTalkCount) {
+            compose.runOnIdle { talk.intValue = next; dark.value = next % 2 == 0 }
+            capture("07-welcome-talk-${next + 1}")
+        }
     }
     @Test fun smsConsent() {
         render { OnboardingMessagesPage(null, {}, {}, {}) }

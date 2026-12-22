@@ -4,7 +4,9 @@ import android.app.Application
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -12,6 +14,7 @@ import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -77,9 +80,29 @@ class OnboardingWaveTest {
         compose.runOnIdle { assertEquals(1, started) }
     }
 
-    @Test fun thePictureIsDescribedForAScreenReader() {
-        show { PesaTrackWelcomePage {} }
-        compose.onNodeWithContentDescription(label(R.string.welcome_picture_description)).assertExists()
+    @Test fun everyConversationIsReadOutAndLeadsOn() {
+        val questions = listOf(R.string.welcome_talk_where, R.string.welcome_talk_yesterday, R.string.welcome_talk_salary,
+            R.string.welcome_talk_nothing, R.string.welcome_talk_together)
+        assertEquals(questions.size, moneyTalkCount)
+        val talk = mutableIntStateOf(0)
+        var started = 0
+        show { PesaTrackWelcomePage(talk.intValue) { started++ } }
+        questions.forEachIndexed { index, question ->
+            compose.runOnIdle { talk.intValue = index }
+            compose.onNodeWithContentDescription(label(question).replace('\n', ' '), substring = true).assertExists()
+            tap(R.string.welcome_safe_spend_get_started)
+        }
+        compose.runOnIdle { assertEquals(questions.size, started) }
+    }
+
+    @Test fun theConversationStaysTheSameWhenThePhoneIsTurned() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { PesaTrackTheme { PesaTrackWelcomePage {} } }
+        fun heard() = compose.onNodeWithContentDescription("PesaTrack answers", substring = true)
+            .fetchSemanticsNode().config[SemanticsProperties.ContentDescription].single()
+        val before = heard()
+        restoration.emulateSavedInstanceStateRestore()
+        assertEquals(before, heard())
     }
 
     @Test fun oneNameIsNotEnough() {
