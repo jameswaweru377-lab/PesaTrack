@@ -69,8 +69,7 @@ internal fun homeColors(): HomeColors {
 }
 
 @Composable
-internal fun BrownHomeHeader(onNotifications: () -> Unit, onProfile: () -> Unit) {
-    val p = MaterialTheme.colorScheme
+internal fun BrownHomeHeader(onNotifications: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val revision by com.kedevjimmy.pesatrack.planning.LocalNotificationInboxStore.revision.collectAsState()
     val unread = remember(context, revision) {
@@ -82,7 +81,7 @@ internal fun BrownHomeHeader(onNotifications: () -> Unit, onProfile: () -> Unit)
             .trim().substringBefore(' ')
     }
     Box(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 4.dp)) {
-        HomeGreetingHeader(name, unread, onProfile, onNotifications)
+        HomeGreetingHeader(name, unread, onNotifications)
     }
 }
 
@@ -109,12 +108,12 @@ internal fun BrownCompactTabTitle(
     }
 }
 
-/** Four labelled destinations around the Emerald quick-entry action. */
+/** The five approved tabs. Add is the first action on Home. */
 @Composable
 internal fun BrownHomeBottomBar(
     currentTab: MainTab,
     onSelected: (MainTab) -> Unit,
-    onAdd: () -> Unit
+    onProfile: () -> Unit
 ) {
     val p = MaterialTheme.colorScheme
     Surface(Modifier.fillMaxWidth(), color = p.surface,
@@ -124,20 +123,9 @@ internal fun BrownHomeBottomBar(
             verticalAlignment = Alignment.CenterVertically) {
             BrownNavTab(MainTab.HOME, currentTab, R.string.nav_home, Icons.Outlined.Home, Modifier.weight(1f)) { onSelected(MainTab.HOME) }
             BrownNavTab(MainTab.ACTIVITY, currentTab, R.string.nav_activity, Icons.Rounded.ShowChart, Modifier.weight(1f)) { onSelected(MainTab.ACTIVITY) }
-            val addLabel = androidx.compose.ui.res.stringResource(R.string.nav_add)
-            Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                Surface(Modifier.size(56.dp), shape = CircleShape, color = p.secondaryContainer) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Box(Modifier.size(PesaDesignTokens.minimumTouchTarget).clip(CircleShape).background(PesaDesignTokens.emeraldHero)
-                            .clickable(onClickLabel = addLabel, role = Role.Button, onClick = onAdd),
-                            contentAlignment = Alignment.Center) {
-                            Icon(Icons.Rounded.Add, addLabel, Modifier.size(26.dp), tint = PremiumVisualTokens.darkCanvas)
-                        }
-                    }
-                }
-            }
             BrownNavTab(MainTab.PLAN, currentTab, R.string.nav_plan, Icons.Outlined.CalendarMonth, Modifier.weight(1f)) { onSelected(MainTab.PLAN) }
             BrownNavTab(MainTab.ACCOUNTS, currentTab, R.string.nav_accounts, Icons.Outlined.AccountBalanceWallet, Modifier.weight(1f)) { onSelected(MainTab.ACCOUNTS) }
+            BrownNavTab(MainTab.MORE, currentTab, R.string.nav_profile, Icons.Outlined.Person, Modifier.weight(1f), onProfile)
         }
         if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f) {
             Text(androidx.compose.ui.res.stringResource(when (currentTab) {
@@ -153,7 +141,7 @@ internal fun BrownHomeBottomBar(
     }
 }
 
-/** All four destinations keep visible labels and accessible tab selection. */
+/** Every destination keeps a visible label and accessible tab selection. */
 @Composable
 private fun BrownNavTab(
     tab: MainTab, current: MainTab, @androidx.annotation.StringRes label: Int,
@@ -171,18 +159,18 @@ private fun BrownNavTab(
         }).padding(vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Surface(shape = CircleShape, color = if (selected) p.secondaryContainer else Color.Transparent) {
+        Surface(color = Color.Transparent) {
             Box(Modifier.width(40.dp).height(24.dp), contentAlignment = Alignment.Center) {
-                Icon(icon, if (large) text else null, Modifier.size(20.dp), tint = if (selected) p.onSecondaryContainer else p.onSurfaceVariant)
+                Icon(icon, if (large) text else null, Modifier.size(20.dp), tint = if (selected) p.primary else p.onSurfaceVariant)
             }
         }
-        if (!large) Text(text, color = if (selected) p.secondary else p.onSurfaceVariant,
+        if (!large) Text(text, color = if (selected) p.primary else p.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
     }
 }
 
-/** Profile now lives behind this round button in the Home, Plan and Accounts headers. */
+/** Plan and Accounts keep this button until they get the Wave header. */
 @Composable
 internal fun ProfileAvatarButton(onClick: () -> Unit) {
     val p = MaterialTheme.colorScheme

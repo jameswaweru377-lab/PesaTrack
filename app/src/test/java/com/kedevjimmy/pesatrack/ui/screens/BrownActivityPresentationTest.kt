@@ -37,9 +37,9 @@ class BrownActivityPresentationTest {
             brownActivitySecondaryFilters.map { it.key })
     }
 
-    @Test fun phaseTwoAddsExplicitChipsWithoutMovingLegacyAdvancedKinds() {
-        assertEquals(listOf("All", "M-Pesa", "Money In", "Money Out", "Fees"),
-            brownActivityPhase2Filters.map { it.key })
+    @Test fun waveChipsLeadWithTheApprovedFourAndKeepTheRest() {
+        assertEquals(listOf("All", "Money Out", "Money In", "Needs Review", "M-Pesa", "Fees"),
+            brownActivityWaveFilters.map { it.key })
         assertEquals(listOf("Transfers", "Needs Review"), brownActivityAdvancedFilters.map { it.key })
     }
 

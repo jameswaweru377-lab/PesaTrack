@@ -59,7 +59,7 @@ open class EmeraldRenderEvidenceTest {
         PesaTrackDatabase.resetForTests()
         context.deleteDatabase("pesatrack.db")
         com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.choose(context,
-            com.kedevjimmy.pesatrack.ui.theme.AppColorTheme.EMERALD)
+            com.kedevjimmy.pesatrack.ui.theme.AppColorTheme.WAVE)
     }
 
     private fun fixture(): Long {
@@ -180,7 +180,7 @@ open class EmeraldRenderEvidenceTest {
             compose.onNode((hasText(label(id)) or hasContentDescription(label(id))) and hasClickAction()).performClick()
             when (id) {
                 R.string.nav_home -> ready("Example supermarket")
-                R.string.nav_activity -> ready("Weekly cash flow")
+                R.string.nav_activity -> ready(label(R.string.activity_v2_spent))
                 R.string.nav_plan -> ready(label(R.string.phase3_monthly_budget))
                 R.string.nav_accounts -> ready("Example bank")
             }
@@ -191,7 +191,9 @@ open class EmeraldRenderEvidenceTest {
             captureModes(name)
             compose.runOnIdle { dark.value = false }
         }
-        compose.onNode(hasContentDescription(label(R.string.nav_add)) and hasClickAction()).performClick()
+        compose.onNode((hasText(label(R.string.nav_home)) or hasContentDescription(label(R.string.nav_home))) and hasClickAction()).performClick()
+        ready(label(R.string.home_action_add))
+        compose.onNode(hasText(label(R.string.home_action_add)) and hasClickAction()).performScrollTo().performClick()
         ready(label(R.string.emerald_quick_log_title))
         if (narrowLargeText) ready(label(R.string.emerald_quick_log_amount))
         compose.onNode(hasText(label(R.string.emerald_quick_log_amount)) and hasSetTextAction()).performTextInput("1250")

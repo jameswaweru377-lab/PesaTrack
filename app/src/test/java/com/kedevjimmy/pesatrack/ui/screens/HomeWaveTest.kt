@@ -2,9 +2,13 @@ package com.kedevjimmy.pesatrack.ui.screens
 
 import android.app.Application
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -21,6 +25,7 @@ import com.kedevjimmy.pesatrack.domain.model.ReviewState
 import com.kedevjimmy.pesatrack.ui.theme.PesaTrackTheme
 import java.time.Instant
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -32,7 +37,7 @@ import org.robolectric.annotation.Config
 /** Invented payments and balances only. */
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [33], qualifiers = "w360dp-h800dp-mdpi")
-class HomeClothTest {
+class HomeWaveTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     private val now = Instant.parse("2027-01-02T09:00:00Z").toEpochMilli()
@@ -46,7 +51,10 @@ class HomeClothTest {
 
     private fun show(data: HomeSafeHeroData) = compose.setContent {
         PesaTrackTheme {
-            HomeCloth(data, days, false, chosen, hidden, { chosen = it }, {}, {})
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                HomeMoneyHero(data, hidden) {}
+                HomeSpending(data, days, false, chosen, hidden, { chosen = it }, {})
+            }
         }
     }
 
@@ -63,6 +71,19 @@ class HomeClothTest {
         compose.onNodeWithText("of it was fees", substring = true).assertDoesNotExist()
     }
 
+    @Test fun theWeekAddsUpTheLastSevenDaysOnly() {
+        // Days 7 to 13 of the strip: 700 + 800 + 900 + 1,000 + 1,100 + 1,200 + 1,300.
+        assertEquals(700_000L, homeWeekSpent(days))
+        show(known)
+        compose.onNodeWithText("Spent in the last 7 days").assertExists()
+        compose.onNodeWithText("KES 7,000").assertExists()
+    }
+
+    @Test fun aWeekWithAnUnknownOrHugeDayHasNoTotal() {
+        assertNull(homeWeekSpent(days.dropLast(1) + days.last().copy(spentMinor = null)))
+        assertNull(homeWeekSpent(days.dropLast(1) + days.last().copy(spentMinor = Long.MAX_VALUE)))
+    }
+
     @Test fun hidingBalancesLeavesNoAmountOnScreenOrForAScreenReader() {
         hidden = true
         show(known)
@@ -76,12 +97,10 @@ class HomeClothTest {
         show(known.copy(moneyLeft = null, bills = null, perDay = null, daysToPayday = null, partial = true))
         assertEquals(3, compose.onAllNodesWithText("Unavailable", substring = true).fetchSemanticsNodes().size)
         compose.onNodeWithText("Some balances are missing or old, so they are left out.").assertExists()
-        compose.onNodeWithText("Haba na haba hujaza kibaba").assertExists()
     }
 
-    @Test fun aShortfallChangesTheSaying() {
+    @Test fun aShortfallIsSaidUnderTheFigure() {
         show(known.copy(shortfall = "KES 900"))
-        compose.onNodeWithText("Haraka haraka haina baraka").assertExists()
         compose.onNodeWithText("KES 900 short", substring = true).assertExists()
     }
 

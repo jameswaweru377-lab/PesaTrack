@@ -28,7 +28,6 @@ import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.domain.model.ReviewState
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
-import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -50,11 +49,8 @@ internal fun BrownActivityDateHeader(dayEpochMs: Long, netMinor: Long?) {
         .format(Date(dayEpochMs))
     val title = if (dayName == "Today" || dayName == "Yesterday")
         "$dayName · $shortDate" else dayName
-    val panel = if (p.canvas == PremiumVisualTokens.darkCanvas) p.cream else p.white
-    Surface(modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        shape = RoundedCornerShape(topStart = PesaDesignTokens.innerRadius, topEnd = PesaDesignTokens.innerRadius),
-        color = panel) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+    Surface(Modifier.fillMaxWidth().padding(top = 8.dp), color = p.canvas) {
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(title, Modifier.weight(1f), color = p.ink,
@@ -85,8 +81,6 @@ internal fun BrownActivityRow(
         .getOrDefault(MoneyDirection.NEUTRAL)
     val needsReview = item.reviewState == ReviewState.NEEDS_REVIEW.name
     val refund = item.relationType == TransactionStore.RELATION_REFUND
-    val dark = p.canvas == PremiumVisualTokens.darkCanvas
-    val panel = if (dark) p.cream else p.white
     val displayName = financialActivityDisplayName(
         item = item,
         rawDisplayName = item.evidenceLabel?.takeIf {
@@ -94,25 +88,15 @@ internal fun BrownActivityRow(
         } ?: item.paymentDisplayName() ?: humanize(item.type),
         accountName = accountName
     )
-    Surface(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = if (position == ActivityGroupPosition.LAST ||
-            position == ActivityGroupPosition.ONLY)
-            RoundedCornerShape(bottomStart = PesaDesignTokens.innerRadius, bottomEnd = PesaDesignTokens.innerRadius)
-        else RoundedCornerShape(0.dp), color = panel) {
+    Surface(Modifier.fillMaxWidth().clickable(onClick = onClick), color = p.canvas) {
         Column {
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp)
-                .padding(horizontal = 12.dp, vertical = 8.dp),
+                .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(PesaDesignTokens.iconBubble),
                     contentAlignment = Alignment.Center) {
-                    val visual = activityCategoryIconVisual(categories.labelFor(categoryId), direction)
-                    Surface(shape = RoundedCornerShape(PesaDesignTokens.iconRadius), color = visual.container) {
-                        Box(Modifier.size(PesaDesignTokens.iconBubble),
-                            contentAlignment = Alignment.Center) {
-                            Icon(visual.icon, null, Modifier.size(21.dp), tint = PremiumVisualTokens.darkCanvas)
-                        }
-                    }
+                    CategoryMark(activityCategoryIconVisual(categories.labelFor(categoryId), direction))
                     if (needsReview) {
                         Surface(Modifier.align(Alignment.BottomEnd).size(8.dp),
                             shape = RoundedCornerShape(8.dp), color = p.coffee,
@@ -134,7 +118,7 @@ internal fun BrownActivityRow(
             }
             if (position == ActivityGroupPosition.FIRST ||
                 position == ActivityGroupPosition.MIDDLE) {
-                HorizontalDivider(Modifier.padding(start = 64.dp, end = 12.dp),
+                HorizontalDivider(Modifier.padding(start = 52.dp),
                     color = p.outline.copy(alpha = .75f), thickness = 1.dp)
             }
         }
@@ -168,7 +152,8 @@ private fun BrownActivityRowAmount(
         Text(amountLabel(item, direction)
             .replace("+ KES", "+KES").replace("- KES", "−KES"),
             modifier = Modifier.widthIn(max = 124.dp),
-            color = themeMoneyMovementColor(direction, refund),
+            color = if (direction == MoneyDirection.EXPENSE && !refund) homeColors().ink
+                else themeMoneyMovementColor(direction, refund),
             fontWeight = FontWeight.SemiBold, fontSize = 13.sp,
             maxLines = 2, overflow = TextOverflow.Ellipsis)
     }

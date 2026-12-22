@@ -444,11 +444,6 @@ fun PesaTrackApp(
                             "transaction-detail/$id"
                         )
                     },
-                    onProfileClick = {
-                        navController.navigate(
-                            "profile"
-                        )
-                    },
                     onIdentityReviewClick = {
                         navController.navigate(
                             "identity-review"
@@ -491,11 +486,6 @@ fun PesaTrackApp(
                     onTransactionClick = { id ->
                         navController.navigate(
                             "transaction-detail/$id"
-                        )
-                    },
-                    onProfileClick = {
-                        navController.navigate(
-                            "profile"
                         )
                     },
                     onIdentityReviewClick = {

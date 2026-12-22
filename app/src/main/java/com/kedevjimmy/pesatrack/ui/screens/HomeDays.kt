@@ -49,6 +49,12 @@ internal fun homeDays(
     HomeDay(from, spent, fees ?: 0L, today, spent != null && listed == spent)
 }
 
+/** The last seven days added up; null when one of them cannot be. */
+internal fun homeWeekSpent(days: List<HomeDay>): Long? {
+    val week = days.takeLast(7).map { it.spentMinor ?: return null }
+    return CheckedMoney.orNull { CheckedMoney.sum(week.asSequence()) }
+}
+
 /** [share] of the strip's height. A [torn] bar stands for more than the strip can show. */
 internal data class HomeDayBar(val share: Float, val torn: Boolean)
 

@@ -12,19 +12,26 @@ object PesaDesignTokens {
     val emeraldHeroInk = androidx.compose.ui.graphics.Color(0xFF06140E)
     val emeraldMint = androidx.compose.ui.graphics.Color(0xFFDDF3EA)
     val emeraldReadable = androidx.compose.ui.graphics.Color(0xFF006B52)
-    val emeraldDarkMint = androidx.compose.ui.graphics.Color(0xFF173F35)
-    val emeraldDarkReadable = androidx.compose.ui.graphics.Color(0xFFB4F5DA)
     val emeraldAccountHero = androidx.compose.ui.graphics.Color(0xFF142E38)
     val emeraldHeroDark = androidx.compose.ui.graphics.Color(0xFF08775B)
-    /** Kanga colours, approved by the owner on 22 December 2026. Home uses them first. */
-    val kangaCloth = androidx.compose.ui.graphics.Color(0xFF2F3CE0)
-    val kangaClothDark = androidx.compose.ui.graphics.Color(0xFF1D1A63)
-    val kangaSun = androidx.compose.ui.graphics.Color(0xFFFFB21A)
-    val kangaSunDark = androidx.compose.ui.graphics.Color(0xFFFFC247)
-    val kangaBorder = androidx.compose.ui.graphics.Color(0xFFC81E50)
-    val kangaBorderDark = androidx.compose.ui.graphics.Color(0xFFD63867)
-    val kangaOnCloth = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
-    val kangaInk = androidx.compose.ui.graphics.Color(0xFF17162B)
+    /** Wave colours, chosen by the owner on 22 December 2026. The navy header is the same in every palette. */
+    val waveHeader = androidx.compose.ui.graphics.Color(0xFF15105C)
+    val waveHeaderDark = androidx.compose.ui.graphics.Color(0xFF0E0A45)
+    val waveOnHeader = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+    val waveOnHeaderMuted = androidx.compose.ui.graphics.Color(0xFFDAD8FF)
+    val waveTrack = androidx.compose.ui.graphics.Color(0xFF2B2580)
+    val waveHeaderBar = androidx.compose.ui.graphics.Color(0xFF6A60E0)
+    val waveHeaderBarNow = androidx.compose.ui.graphics.Color(0xFF8FD0FF)
+    val waveBar = androidx.compose.ui.graphics.Color(0xFFC9C5FA)
+    val waveBarDark = androidx.compose.ui.graphics.Color(0xFF3E3A78)
+    /** Each ribbon runs from the first colour to the second, left to right. */
+    internal val waveRibbons = listOf(
+        androidx.compose.ui.graphics.Color(0xFF2A22A8) to androidx.compose.ui.graphics.Color(0xFF4F6BFF),
+        androidx.compose.ui.graphics.Color(0xFF3D55F0) to androidx.compose.ui.graphics.Color(0xFF62C6FF),
+        androidx.compose.ui.graphics.Color(0xFF7A5CF5) to androidx.compose.ui.graphics.Color(0xFFF0A2F2)
+    )
+    val barRadius = 7.dp
+    val homeActionSize = 52.dp
     val screenHorizontalPadding =
         16.dp
     val screenVerticalPadding =

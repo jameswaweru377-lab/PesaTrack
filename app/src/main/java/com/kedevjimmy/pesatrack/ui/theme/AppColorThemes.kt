@@ -27,12 +27,18 @@ internal enum class AppColorTheme(
     /** Solid canvas without the decorative corner gradients. */
     val plainCanvas: Boolean = false
 ) {
+    // Owner-approved default (22 Dec 2026): white pages, violet actions, navy header.
+    WAVE("Wave", "White and violet", LightColorPalette(
+        Color(0xFF4B3FE4), Color(0xFF3D55F0), Color(0xFF15105C),
+        Color(0xFFE4E1FC), Color(0xFFE8E9FF), Color(0xFFFFFFFF),
+        Color(0xFFF3F2FC), Color(0xFFECEBF5), Color(0xFF8F86F5)
+    ), plainCanvas = true),
     EMERALD("Emerald & Off-White", "Emerald green and cool off-white", LightColorPalette(
         Color(0xFF006B52), Color(0xFF047857), Color(0xFF006B52),
         Color(0xFFDDF3EA), Color(0xFFFFEBCF), Color(0xFFF7F9FC),
         Color(0xFFE7EDF2), Color(0xFFDCE5EC), Color(0xFF059669)
     ), plainCanvas = true),
-    // Owner-approved v2 default (17 Dec 2026): near-black ink with one lime accent.
+    // Near-black ink with one lime accent.
     LIME("Lime & Night", "Near-black and fresh lime", LightColorPalette(
         Color(0xFF0C0F0E), Color(0xFF2E3A36), Color(0xFF0C0F0E),
         Color(0xFFD4F55B), Color(0xFFE9F9B5), Color(0xFFF2F3EF),
@@ -66,7 +72,7 @@ internal enum class AppColorTheme(
 
     companion object {
         fun fromStored(value: String?): AppColorTheme =
-            entries.firstOrNull { it.name == value } ?: EMERALD
+            entries.firstOrNull { it.name == value } ?: WAVE
     }
 }
 
@@ -75,36 +81,19 @@ internal object AppColorThemes {
     private const val PREFS = "pesatrack_appearance"
     private const val KEY = "light_color_theme"
 
-    var selected by mutableStateOf(AppColorTheme.EMERALD)
+    var selected by mutableStateOf(AppColorTheme.WAVE)
         private set
 
     val palette: LightColorPalette get() = selected.palette
 
-    private const val V2_KEY = "v2_palette_applied"
-
-    /** One-time move off the old default (Sage, or nothing saved) onto Lime & Night. */
-    internal fun v2Migrated(stored: String?, alreadyApplied: Boolean): String? =
-        if (!alreadyApplied && (stored == null || stored == AppColorTheme.SAGE.name))
-            AppColorTheme.LIME.name else stored
-
-    private const val EMERALD_KEY = "emerald_palette_applied"
-
-    internal fun emeraldMigrated(stored: String?, alreadyApplied: Boolean): String? =
-        if (!alreadyApplied) AppColorTheme.EMERALD.name else stored
+    private const val WAVE_KEY = "wave_palette_applied"
 
     fun load(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val stored = prefs.getString(KEY, null)
-        val migrated = v2Migrated(stored, prefs.getBoolean(V2_KEY, false))
-        if (!prefs.getBoolean(V2_KEY, false)) {
-            prefs.edit().putBoolean(V2_KEY, true).apply {
-                if (migrated != stored) putString(KEY, migrated)
-            }.apply()
-        }
-        val applied = prefs.getBoolean(EMERALD_KEY, false)
-        val emerald = emeraldMigrated(migrated, applied)
-        if (!applied) prefs.edit().putBoolean(EMERALD_KEY, true).putString(KEY, emerald).apply()
-        selected = AppColorTheme.fromStored(emerald)
+        // Everyone moves to Wave once; a palette chosen after that is kept.
+        if (!prefs.getBoolean(WAVE_KEY, false)) prefs.edit().putBoolean(WAVE_KEY, true)
+            .putString(KEY, AppColorTheme.WAVE.name).apply()
+        selected = AppColorTheme.fromStored(prefs.getString(KEY, null))
     }
 
     fun choose(context: Context, theme: AppColorTheme) {
@@ -115,5 +104,5 @@ internal object AppColorThemes {
 
     /** The Android launcher remains the permanent brand; non-default in-app marks follow the theme. */
     fun markColorFilter(): ColorFilter? =
-        if (selected.plainCanvas) null else ColorFilter.tint(palette.mid)
+        if (selected.plainCanvas && selected != AppColorTheme.WAVE) null else ColorFilter.tint(palette.mid)
 }

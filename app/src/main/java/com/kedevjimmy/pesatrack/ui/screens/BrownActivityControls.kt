@@ -49,7 +49,6 @@ internal data class BrownActivityControlActions(
     val onQuery: (String) -> Unit,
     val onToggleFilters: () -> Unit,
     val onHeaderHeightChanged: (Int) -> Unit,
-    val onProfile: () -> Unit,
     val onShowAll: () -> Unit,
     val onShowUnresolved: () -> Unit,
     val onShowReview: () -> Unit,
@@ -66,27 +65,36 @@ internal fun LazyListScope.brownActivityControlItems(
     actions: BrownActivityControlActions
 ) {
     stickyHeader(key = "activity-ledger-header") {
-        BrownActivityHeader(
-            month = view.periodLabel,
-            payCycleMode = view.payCycleMode,
-            searchOpen = view.searchOpen,
-            searchQuery = view.searchQuery,
-            filtersActive = view.extraFiltersOpen ||
-                brownActivityPrimaryFilters.none { it.key == view.selectedFilter },
-            period = view.period,
-            onSelectPeriod = actions.onSelectPeriod,
-            onChooseMonth = actions.onChooseMonth,
-            onCycle = actions.onCycle,
-            onToggleSearch = actions.onToggleSearch,
-            onQuery = actions.onQuery,
-            onToggleFilters = actions.onToggleFilters,
-            onHeaderHeightChanged = actions.onHeaderHeightChanged,
-            onProfile = actions.onProfile
-        )
+        Box(Modifier.edgeToEdge(PesaDesignTokens.screenHorizontalPadding)) {
+            BrownActivityHeader(
+                month = view.periodLabel,
+                payCycleMode = view.payCycleMode,
+                searchOpen = view.searchOpen,
+                searchQuery = view.searchQuery,
+                filtersActive = view.extraFiltersOpen ||
+                    brownActivityWaveFilters.none { it.key == view.selectedFilter },
+                period = view.period,
+                onSelectPeriod = actions.onSelectPeriod,
+                onChooseMonth = actions.onChooseMonth,
+                onCycle = actions.onCycle,
+                onToggleSearch = actions.onToggleSearch,
+                onQuery = actions.onQuery,
+                onToggleFilters = actions.onToggleFilters,
+                onHeaderHeightChanged = actions.onHeaderHeightChanged
+            )
+        }
+    }
+    item(key = "activity-period-overview") {
+        Box(Modifier.edgeToEdge(PesaDesignTokens.screenHorizontalPadding)) {
+            ActivityV2Hero(view.snapshot, view.payCycleMode, view.balance, view.periodReady,
+                view.payCycleMode || view.period == ReportPeriod.MONTH, view.range, actions.onRetryPeriod)
+        }
     }
     item(key = "premium-filters") {
         Column(Modifier.padding(bottom = 4.dp)) {
-            BrownActivitySegmentedFilters(view.selectedFilter, actions.onSelectFilter)
+            BrownActivitySegmentedFilters(view.selectedFilter, view.pendingReviewCount) { filter ->
+                if (filter == "Needs Review") actions.onShowReview() else actions.onSelectFilter(filter)
+            }
             if (view.extraFiltersOpen && view.categoryFilters.isNotEmpty()) LazyRow(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)
@@ -100,13 +108,6 @@ internal fun LazyListScope.brownActivityControlItems(
                     }
                 }
             }
-        }
-    }
-    item(key = "activity-period-overview") {
-        Box(Modifier.padding(bottom = 8.dp)) {
-            ActivityV2Hero(view.snapshot, view.payCycleMode, view.balance, view.periodReady,
-                view.payCycleMode || view.period == ReportPeriod.MONTH, view.range, view.pendingReviewCount,
-                { actions.onSelectFilter("Money In") }, actions.onShowReview, actions.onRetryPeriod)
         }
     }
     if (view.snapshot.summary.unresolvedCreditsMinor > 0L || view.pendingReviewCount > 0) {

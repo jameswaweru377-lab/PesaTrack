@@ -30,11 +30,11 @@ class AppColorThemesTest {
     }
 
     @Test
-    fun missingOrUnknownValueFallsBackToEmerald() {
-        assertEquals(AppColorTheme.EMERALD, AppColorThemes.selected)
+    fun missingOrUnknownValueFallsBackToWave() {
+        assertEquals(AppColorTheme.WAVE, AppColorThemes.selected)
         prefs.edit().putString("light_color_theme", "obsolete").commit()
         AppColorThemes.load(context)
-        assertEquals(AppColorTheme.EMERALD, AppColorThemes.selected)
+        assertEquals(AppColorTheme.WAVE, AppColorThemes.selected)
     }
 
     @Test
@@ -77,29 +77,15 @@ class AppColorThemesTest {
     }
 
     @Test
-    fun v2MigrationMovesSageAndUnsetToLimeOnce() {
-        assertEquals("LIME", AppColorThemes.v2Migrated(null, false))
-        assertEquals("LIME", AppColorThemes.v2Migrated("SAGE", false))
-        assertEquals("SAGE", AppColorThemes.v2Migrated("SAGE", true))
-        assertEquals("GOLD", AppColorThemes.v2Migrated("GOLD", false))
-    }
-
-    @Test
-    fun emeraldUpgradeThenManualChoice() {
-        assertEquals("EMERALD", AppColorThemes.emeraldMigrated("LIME", false))
-        assertEquals("EMERALD", AppColorThemes.emeraldMigrated("COFFEE", false))
-        assertEquals("SAGE", AppColorThemes.emeraldMigrated("SAGE", true))
-        assertEquals(PesaDesignTokens.emeraldCanvas, AppColorTheme.EMERALD.palette.canvas)
-        assertEquals(PesaDesignTokens.emeraldHero, AppColorTheme.EMERALD.palette.accent)
-    }
-
-    @Test
     fun loadAppliesMigrationOnlyOnce() {
         prefs.edit().clear().putString("light_color_theme", "SAGE").commit()
         AppColorThemes.load(context)
-        assertEquals(AppColorTheme.EMERALD, AppColorThemes.selected)
+        assertEquals(AppColorTheme.WAVE, AppColorThemes.selected)
         AppColorThemes.choose(context, AppColorTheme.SAGE)
         AppColorThemes.load(context)
         assertEquals(AppColorTheme.SAGE, AppColorThemes.selected)
+        assertEquals(null, AppColorThemes.markColorFilter())
+        AppColorThemes.choose(context, AppColorTheme.WAVE)
+        assertNotEquals(null, AppColorThemes.markColorFilter())
     }
 }

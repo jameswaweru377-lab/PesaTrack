@@ -207,10 +207,13 @@ class MainActivity : ComponentActivity() {
             }
 
             val useDark = themeMode == ThemeMode.DARK
+            // The lock screen covers a navy header, so it keeps its own dark icons.
+            val navyHeader = com.kedevjimmy.pesatrack.ui.theme.WaveStatusBar.pages > 0 &&
+                !appLocked && !pinRecoveryAuthorized
 
             androidx.compose.runtime.SideEffect {
                 val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
-                controller.isAppearanceLightStatusBars = !useDark
+                controller.isAppearanceLightStatusBars = !useDark && !navyHeader
                 controller.isAppearanceLightNavigationBars = !useDark
             }
             PesaTrackTheme(darkTheme = useDark) {

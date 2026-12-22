@@ -85,8 +85,7 @@ import java.nio.charset.CodingErrorAction
  var add by rememberSaveable {mutableStateOf(false)};var importing by rememberSaveable {mutableStateOf(false)}
  Column(Modifier.fillMaxWidth(),verticalArrangement=Arrangement.spacedBy(10.dp)) {
   Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-   Button(onClick={add=true},modifier=Modifier.weight(1f).heightIn(min=54.dp),
-    colors=ButtonDefaults.buttonColors(containerColor=PesaDesignTokens.emeraldHero, contentColor=PesaDesignTokens.emeraldHeroInk)) {
+   Button(onClick={add=true},modifier=Modifier.weight(1f).heightIn(min=54.dp)) {
     Icon(Icons.Rounded.Add,null);Spacer(Modifier.width(8.dp));Text("Add entry",maxLines=1)
    }
    OutlinedButton(onClick={importing=true},modifier=Modifier.weight(1f).heightIn(min=54.dp)) {

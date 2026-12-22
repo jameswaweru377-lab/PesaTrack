@@ -1,12 +1,24 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.ui.theme.CategoryIconPalette as C
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
+import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
+import com.kedevjimmy.pesatrack.ui.theme.isWaveDark
 
 /** One icon and colour language for category selection and the Activity ledger. */
 internal data class CategoryIconVisual(val icon: ImageVector, val tint: Color) {
@@ -15,6 +27,18 @@ internal data class CategoryIconVisual(val icon: ImageVector, val tint: Color) {
 }
 
 private const val TILE_LIGHTEN = .72f
+private const val TILE_DARKEN = .55f
+
+/** The round mark beside a payment: the category's own colour on its pastel, swapped in dark mode. */
+@Composable
+internal fun CategoryMark(visual: CategoryIconVisual) {
+    val dark = isWaveDark()
+    Box(Modifier.size(PesaDesignTokens.iconBubble).background(
+        if (dark) lerp(visual.tint, PremiumVisualTokens.darkCanvas, TILE_DARKEN) else visual.container, CircleShape),
+        contentAlignment = Alignment.Center) {
+        Icon(visual.icon, null, Modifier.size(21.dp), tint = if (dark) visual.container else visual.tint)
+    }
+}
 
 internal fun categoryIconVisual(label: String): CategoryIconVisual {
     val name = label.trim().lowercase()

@@ -23,15 +23,25 @@ val PesaShapes = Shapes(
     extraLarge = RoundedCornerShape(28.dp)
 )
 
+private fun readableAccent() = when (AppColorThemes.selected) {
+    AppColorTheme.WAVE -> PremiumVisualTokens.coffee
+    AppColorTheme.EMERALD -> PesaDesignTokens.emeraldReadable
+    else -> PremiumVisualTokens.leafReadable
+}
+
 private fun lightColors() = lightColorScheme(
     primary = PremiumVisualTokens.primaryAction,
     onPrimary = PremiumVisualTokens.onAction,
     primaryContainer = PremiumVisualTokens.sand,
     onPrimaryContainer = PremiumVisualTokens.ink,
-    secondary = if (AppColorThemes.selected == AppColorTheme.EMERALD) PesaDesignTokens.emeraldReadable else PremiumVisualTokens.leafReadable,
+    secondary = readableAccent(),
     onSecondary = PremiumVisualTokens.card,
-    secondaryContainer = if (AppColorThemes.selected == AppColorTheme.EMERALD) PesaDesignTokens.emeraldMint else AquaSoft,
-    onSecondaryContainer = if (AppColorThemes.selected == AppColorTheme.EMERALD) PesaDesignTokens.emeraldReadable else PremiumVisualTokens.leafReadable,
+    secondaryContainer = when (AppColorThemes.selected) {
+        AppColorTheme.WAVE -> PremiumVisualTokens.sand
+        AppColorTheme.EMERALD -> PesaDesignTokens.emeraldMint
+        else -> AquaSoft
+    },
+    onSecondaryContainer = readableAccent(),
     tertiary = Amber,
     onTertiary = PremiumVisualTokens.ink,
     tertiaryContainer = AmberSoft,
@@ -63,10 +73,10 @@ private val DarkColors = darkColorScheme(
     onPrimary = PremiumVisualTokens.darkCanvas,
     primaryContainer = PremiumVisualTokens.darkSurface,
     onPrimaryContainer = PremiumVisualTokens.darkText,
-    secondary = PesaDesignTokens.emeraldDarkReadable,
+    secondary = PremiumVisualTokens.darkCoffee,
     onSecondary = PremiumVisualTokens.darkCanvas,
-    secondaryContainer = PesaDesignTokens.emeraldDarkMint,
-    onSecondaryContainer = PesaDesignTokens.emeraldDarkReadable,
+    secondaryContainer = PremiumVisualTokens.darkSurface,
+    onSecondaryContainer = PremiumVisualTokens.darkCoffee,
     tertiary = PremiumGold,
     onTertiary = PremiumVisualTokens.darkCanvas,
     tertiaryContainer = NightAmberSurface,
