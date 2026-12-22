@@ -901,11 +901,11 @@ fun HomeScreen(
         return
     }
 
-    val unresolvedDuplicateSecondIds =
+    val heldDuplicateIds =
         activitySnapshot
             .possibleDuplicates
-            .map {
-                it.second.id
+            .flatMap {
+                it.heldIds
             }
             .toSet()
     val recentCanonicalTransactions =
@@ -917,7 +917,7 @@ fun HomeScreen(
             }
             .filter {
                 it.id !in
-                    unresolvedDuplicateSecondIds
+                    heldDuplicateIds
             }
             .sortedByDescending {
                 it.occurredAtEpochMs
@@ -1127,13 +1127,13 @@ fun HomeScreen(
         )
     )
     val weekDayStarts = remember(activitySnapshot) { homeWeekDayStarts() }
-    val weekValues = remember(activitySnapshot, unresolvedDuplicateSecondIds, weekDayStarts) {
+    val weekValues = remember(activitySnapshot, heldDuplicateIds, weekDayStarts) {
         bucketByDay(
             activitySnapshot.trustedTransactions
                 .filter {
                     it.direction == MoneyDirection.EXPENSE.name &&
                         it.reviewState != ReviewState.EXCLUDED.name &&
-                        it.id !in unresolvedDuplicateSecondIds
+                        it.id !in heldDuplicateIds
                 }
                 .map { it.occurredAtEpochMs to it.amountMinor },
             weekDayStarts

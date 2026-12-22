@@ -784,7 +784,7 @@ fun ActivityScreen(
                 it.receivedAtEpochMs
             }
     val possibleDuplicateIds = shownSnapshot.possibleDuplicates
-        .flatMap { listOf(it.first.id, it.second.id) }
+        .flatMap { it.heldIds }
         .toSet()
     // Match Money In rows to the same trusted ledger used by the headline total.
     // Uncertain receipts remain in Needs Review, never silently counted as income.

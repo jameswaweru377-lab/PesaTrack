@@ -1408,7 +1408,7 @@ class TransactionStore private constructor(context: Context) {
 
         val possibleDuplicates =
             buildPossibleDuplicateGroups(
-                attentionTransactions
+                (attentionTransactions + countedCopiesOf(attentionTransactions)).distinctBy { it.id }
             )
         val possibleDuplicateIds =
             possibleDuplicates
@@ -1504,7 +1504,7 @@ class TransactionStore private constructor(context: Context) {
             monthTransactions
         )
         val possibleDuplicateIds = possibleDuplicates
-            .flatMap { listOf(it.first.id, it.second.id) }
+            .flatMap { it.heldIds }
             .toSet()
 
         val effective = monthTransactions.filter { item ->
@@ -2504,12 +2504,7 @@ class TransactionStore private constructor(context: Context) {
             category = TransactionCategory.UNCATEGORIZED.name, hasProtectedCashRole = false,
             counterparty = parsed.counterparty, evidenceLabel = null, type = parsed.type.name
         )
-        val window = PossibleDuplicatePolicy.MAX_CANDIDATE_WINDOW_MS
-        val nearby = database.readableDatabase.rawQuery(
-            BASE_SELECT + " WHERE account_id = ? AND amount_minor = ? AND direction = ? AND received_at_epoch_ms BETWEEN ? AND ?",
-            arrayOf(accountId, copy.amountMinor.toString(), MoneyDirection.INCOME.name,
-                (copy.receivedAtEpochMs - window).toString(), (copy.receivedAtEpochMs + window).toString())
-        ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.toStoredTransaction()) } }
+        val nearby = countedReceiptsNear(accountId, copy.amountMinor, copy.receivedAtEpochMs)
         val references = normalizedCorrelationReferences(parsed.transactionCode, externalReferences)
         return nearby.any {
             PossibleDuplicatePolicy.isSecondCopyOfReceipt(copy, it.toPossibleDuplicateObservation()) &&
@@ -2517,6 +2512,20 @@ class TransactionStore private constructor(context: Context) {
                 (references.isEmpty() || externalReferencesForTransaction(it.id).isEmpty())
         }
     }
+
+    private fun countedReceiptsNear(accountId: String, amountMinor: Long, receivedAtEpochMs: Long): List<StoredTransaction> {
+        val window = PossibleDuplicatePolicy.MAX_CANDIDATE_WINDOW_MS
+        return database.readableDatabase.rawQuery(
+            BASE_SELECT + " WHERE account_id = ? AND amount_minor = ? AND direction = ? AND received_at_epoch_ms BETWEEN ? AND ?",
+            arrayOf(accountId, amountMinor.toString(), MoneyDirection.INCOME.name,
+                (receivedAtEpochMs - window).toString(), (receivedAtEpochMs + window).toString())
+        ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.toStoredTransaction()) } }
+    }
+
+    /** A held receipt is asked about beside the copy that counts, which needs no review itself. */
+    private fun countedCopiesOf(rows: List<StoredTransaction>): List<StoredTransaction> =
+        rows.filter { it.direction == MoneyDirection.NEUTRAL.name && it.reviewState == ReviewState.NEEDS_REVIEW.name }
+            .flatMap { held -> held.accountId?.let { countedReceiptsNear(it, held.amountMinor, held.receivedAtEpochMs) }.orEmpty() }
 
     private fun findMirrorCandidate(
         parsed: ParsedMpesaTransaction,

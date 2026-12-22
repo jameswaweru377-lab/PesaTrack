@@ -117,6 +117,10 @@ class OwnTransferLedgerTest {
         assertEquals(400_000L, moneyIn())
 
         val store = TransactionStore.get(context)
+        val open = store.activitySnapshot(sentAt)
+        assertEquals("Activity counts it once while the question is open", 400_000L, open.summary.cashReceiptsMinor)
+        assertEquals(400_000L, open.trustedTransactions.single().amountMinor)
+        assertEquals(1, open.possibleDuplicates.size)
         val question = store.activityReviewOverview(performMaintenance = false).possibleDuplicates.single()
         assertTrue(store.resolvePossibleDuplicate(question.key, true, question.first, question.second))
         assertEquals("The counted copy is the one kept", 400_000L, moneyIn())
