@@ -18,7 +18,9 @@ internal data class PlanSpendableBalance(
     val protectedMinor: Long?,
     val totalAccountsMinor: Long?,
     val needsReview: Boolean,
-    val spendablePartial: Boolean
+    val spendablePartial: Boolean,
+    /** Everyday accounts with a current balance only, before bills; can be below zero. */
+    val freshLiquidMinor: Long? = null
 )
 
 internal object PlanSpendableBalancePolicy {
@@ -69,7 +71,8 @@ internal object PlanSpendableBalancePolicy {
             totalAccountsMinor = totalAccounts,
             needsReview = spendable == null || savedTotal == null || possible?.signum() == -1 ||
                 totalAccounts == null || distinct.any(::needsBalanceCheck),
-            spendablePartial = spendable != null && partial
+            spendablePartial = spendable != null && partial,
+            freshLiquidMinor = freshLiquidTotal
         )
     }
 }

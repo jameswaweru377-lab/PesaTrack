@@ -65,6 +65,9 @@ import com.kedevjimmy.pesatrack.data.local.ActivitySummary
 import com.kedevjimmy.pesatrack.data.local.BudgetStore
 import com.kedevjimmy.pesatrack.data.local.CategoryStore
 import com.kedevjimmy.pesatrack.data.local.CycleProtectionStore
+import com.kedevjimmy.pesatrack.data.local.SalaryForecastRepository
+import com.kedevjimmy.pesatrack.domain.rules.MoneyLeftCommitments
+import com.kedevjimmy.pesatrack.domain.rules.MoneyLeftPolicy
 import com.kedevjimmy.pesatrack.data.local.DebtAccountSnapshot
 import com.kedevjimmy.pesatrack.data.local.DebtStore
 import com.kedevjimmy.pesatrack.data.local.FinancialHealthEvidenceStore
@@ -92,7 +95,6 @@ import com.kedevjimmy.pesatrack.domain.model.SmartRule
 import com.kedevjimmy.pesatrack.domain.rules.AccountDisplayPolicy
 import com.kedevjimmy.pesatrack.domain.rules.AccountIdentityPresentation
 import com.kedevjimmy.pesatrack.domain.rules.SalaryExpectationPolicy
-import com.kedevjimmy.pesatrack.domain.rules.PlanSpendableBalancePolicy
 import com.kedevjimmy.pesatrack.planning.HomeBalanceReviewNotification
 import com.kedevjimmy.pesatrack.planning.BillSchedules
 import com.kedevjimmy.pesatrack.planning.ScheduledBill
@@ -128,6 +130,7 @@ data class HomeCoreState(
     val confirmedAccountIds: Set<String>,
     val salaryRule: SmartRule?,
     val upcomingBills: List<ScheduledBill>,
+    val moneyLeftCommitments: MoneyLeftCommitments,
     val accountBalanceSnapshots:
         List<PaydayAccountSnapshot>
 )
@@ -151,6 +154,7 @@ data class HomeLoadedState(
     val confirmedAccountIds: Set<String>,
     val salaryRule: SmartRule?,
     val upcomingBills: List<ScheduledBill>,
+    val moneyLeftCommitments: MoneyLeftCommitments,
     val needsAttentionCount: Int,
     val accountBalanceSnapshots:
         List<PaydayAccountSnapshot>,
@@ -391,6 +395,9 @@ fun HomeScreen(
                 ?: emptyList()
         )
     }
+    var moneyLeftCommitments by remember {
+        mutableStateOf(warmHome?.moneyLeftCommitments ?: MoneyLeftCommitments())
+    }
     var needsAttentionCount by remember {
         mutableStateOf(
             warmHome?.needsAttentionCount
@@ -469,10 +476,10 @@ fun HomeScreen(
                 }
             )
             val budgets = budgetStore.list()
+            val cycle = traceFinancialRead("home.payCycleSnapshot") { cycleStore.snapshot() }
+            val scheduledBills = billSchedules.list()
             HomeCoreState(
-                cycleSnapshot = traceFinancialRead("home.payCycleSnapshot") {
-                    cycleStore.snapshot()
-                },
+                cycleSnapshot = cycle,
                 ledgerSnapshot = traceFinancialRead("home.ledgerSummary") {
                     transactionStore.snapshot()
                 },
@@ -496,8 +503,9 @@ fun HomeScreen(
                             it.startsPayCycle
                         },
                 upcomingBills =
-                    billSchedules
-                        .upcomingThisMonth(),
+                    scheduledBills.filter { it.dueThisMonth && it.remainingMinor > 0L },
+                moneyLeftCommitments = SalaryForecastRepository(context)
+                    .moneyLeftCommitments(cycle, scheduledBills),
                 accountBalanceSnapshots =
                     balanceSnapshots
             )
@@ -569,6 +577,7 @@ fun HomeScreen(
             core.salaryRule
         upcomingBills =
             core.upcomingBills
+        moneyLeftCommitments = core.moneyLeftCommitments
         accountBalanceSnapshots =
             core.accountBalanceSnapshots
     }
@@ -611,6 +620,7 @@ fun HomeScreen(
                     core.salaryRule,
                 upcomingBills =
                     core.upcomingBills,
+                moneyLeftCommitments = core.moneyLeftCommitments,
                 needsAttentionCount =
                     supplemental
                         .needsAttentionCount,
@@ -683,6 +693,7 @@ fun HomeScreen(
                                         core.salaryRule,
                                     upcomingBills =
                                         core.upcomingBills,
+                                    moneyLeftCommitments = core.moneyLeftCommitments,
                                     accountBalanceSnapshots =
                                         core.accountBalanceSnapshots
                                 )
@@ -976,8 +987,13 @@ fun HomeScreen(
         )
     }
 
-    val maximumProtectionMinor = CheckedMoney.orNull {
-        CheckedMoney.add(cycleSnapshot.availableToLiveMinor, cycleSnapshot.userProtectedMinor)
+    val balanceNow = System.currentTimeMillis()
+    val currentAccountMoney = VerifiedAccountBalancePolicy.planAccounts(
+        balanceAccounts, confirmedAccountIds, accountBalanceSnapshots, balanceNow
+    )
+    val moneyLeft = MoneyLeftPolicy.calculate(currentAccountMoney, moneyLeftCommitments, balanceNow)
+    val maximumProtectionMinor = moneyLeft.everydayMinor?.let { everyday ->
+        moneyLeft.billsMinor?.let { CheckedMoney.orNull { CheckedMoney.subtract(everyday, it) } }
     }
     if (showProtectionDialog && maximumProtectionMinor == null) {
         AlertDialog(onDismissRequest = { showProtectionDialog = false },
@@ -1261,10 +1277,6 @@ fun HomeScreen(
     // the attractive KES amounts in the reference artwork are never hardcoded.
     val monthName = SimpleDateFormat("MMMM yyyy", homeConfigurationLocale)
         .format(selectedCalendar.time)
-    val balanceNow = System.currentTimeMillis()
-    val currentAccountMoney = VerifiedAccountBalancePolicy.planAccounts(
-        balanceAccounts, confirmedAccountIds, accountBalanceSnapshots, balanceNow
-    )
     val missingBalanceIds = currentAccountMoney.filter { !it.isProtected && it.provisional }
         .mapNotNull { balance -> balanceAccounts.firstOrNull { it.id == balance.id }?.id }
         .distinct().sorted()
@@ -1275,13 +1287,8 @@ fun HomeScreen(
             HomeBalanceReviewNotification.update(context, missingBalanceIds)
         }
     }
-    val currentSpendable = PlanSpendableBalancePolicy.calculate(
-        currentAccountMoney,
-        planUpcomingBillsTotalMinor(upcomingBills.map { it.remainingMinor }),
-        nowEpochMs = balanceNow
-    )
     val homeSummary = homeSummaryScope(
-        currentAvailableMinor = currentSpendable.spendableMinor,
+        currentAvailableMinor = moneyLeft.leftMinor,
         selectedNetFlowMinor = selectedNetFlow,
         monthLabel = monthName
     )
@@ -1344,18 +1351,22 @@ fun HomeScreen(
             TextButton(onClick = { refresh() }) { Text("Retry") }
         }
         item(key = "brown-money-hero") {
-            val days = cycleSnapshot.estimatedDaysRemaining
-            if (days != null) HomeSafeHero(
+            val left = homeSummary.currentAvailableMinor
+            val bills = moneyLeft.billsMinor
+            if (left != null && bills != null) HomeSafeHero(
                 HomeSafeHeroData(
-                    safeToSpend = formatMoney(cycleSnapshot.availableToLiveMinor),
-                    daysToPayday = days,
-                    perDay = cycleSnapshot.safeTodayMinor?.let(::formatMoney),
-                    billsAhead = formatMoney(cycleSnapshot.remainingCommitmentsMinor)
-                ), balancesHidden, { balancesHidden = !balancesHidden }, onAccountsClick
+                    moneyLeft = formatMoney(left),
+                    daysToPayday = moneyLeft.daysToPayday,
+                    perDay = moneyLeft.perDayMinor?.let(::formatMoney),
+                    bills = formatMoney(bills),
+                    setAside = formatMoney(moneyLeft.setAsideMinor),
+                    shortfall = moneyLeft.statedShortfallMinor?.let(::formatMoney),
+                    partial = moneyLeft.partial, partialShort = moneyLeft.partialShort
+                ), balancesHidden, { balancesHidden = !balancesHidden }, onAccountsClick,
+                onSetAside = if (cycleSnapshot.cycle != null) ({ showProtectionDialog = true }) else null
             ) else BrownHomeHero(
-                homeSummary.currentAvailableMinor?.let(::formatMoney) ?: "Unavailable",
-                onAccountsClick, currentSpendable.spendablePartial, balancesHidden,
-                onToggle = { balancesHidden = !balancesHidden }
+                stringResource(R.string.money_left_unknown), onAccountsClick, partial = true,
+                hidden = balancesHidden, onToggle = { balancesHidden = !balancesHidden }
             )
         }
         val showMonth = HomeSection.MONTH.name !in hiddenSections
