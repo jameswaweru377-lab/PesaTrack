@@ -66,6 +66,22 @@ class LenderReviewTest {
             "on 2/10/26 at 7:33 AM. Loan balance is Ksh0.00. Transaction cost Kshs 2.00", 36_000L, 200L)
     }
 
+    @Test fun overpaidLoanIsSavedOnceAsDebtAndNeverAsSpending() {
+        val body = "TST45LRP01 Confirmed. Loan of Ksh1,500.00 repaid from your M-PESA account on 3/12/26. " +
+            "M-PESA balance is Ksh820.00. Your loan is repaid in full, and the overpayment has been moved to your " +
+            "Savings Account. New M-Shwari balance is Ksh45.00. Transaction cost Ksh0.00"
+        assertEquals(1, ingest(body).insertedFinancialEvents)
+        assertEquals(0, ingest(body).insertedFinancialEvents)
+        assertNull(TransactionStore.get(context).findByTransactionCode("TST45LRP01"))
+        PesaTrackDatabase.get(context).readableDatabase.rawQuery(
+            "SELECT COUNT(*), SUM(amount_minor), MAX(outstanding_after_minor) FROM debt_events", null
+        ).use {
+            assertTrue(it.moveToFirst())
+            assertEquals(1, it.getInt(0)); assertEquals(150_000L, it.getLong(1)); assertEquals(0L, it.getLong(2))
+        }
+        assertEquals(0L, DebtStore.get(context).accounts().single { it.providerKey == "NCBA_MSHWARI_LOAN" }.outstandingMinor)
+    }
+
     @Test fun branchPaymentKeepsTheFeeAndWaitsForPurpose() {
         checkReview("TST45OUT01", "TST45OUT01 Confirmed. Ksh 650.00 sent to BRANCH MICROFINANCE BANK LIMITED " +
             "0712000000 on 28/9/26 at 7:10 PM. New M-PESA balance is Ksh 950.00. Transaction cost, Ksh 7.00.",

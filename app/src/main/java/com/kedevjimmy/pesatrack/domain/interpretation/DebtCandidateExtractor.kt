@@ -94,7 +94,7 @@ object DebtCandidateExtractor {
     )
 
     private val genericLoanBalanceRegex = Regex(
-        """(?:^|[.!?]\s+)(?:Your\s+)?([A-Za-z][A-Za-z0-9&'’-]*(?:\s+[A-Za-z0-9&'’-]+){0,5}\s+loan)\s+(?:outstanding\s+)?balance\s*(?:is|:)?\s*(?:Ksh|KES)\s*([0-9,]+(?:\.\d{1,2})?)""",
+        """(?:^|[.!?]\s+)(?:Your\s+)?(?!(?:your|total|new|current|remaining|outstanding)\s)([A-Za-z][A-Za-z0-9&'’-]*(?:\s+[A-Za-z0-9&'’-]+){0,5}\s+loan)\s+(?:outstanding\s+)?balance\s*(?:is|:)?\s*(?:Ksh|KES)\s*([0-9,]+(?:\.\d{1,2})?)""",
         setOf(
             RegexOption.IGNORE_CASE,
             RegexOption.MULTILINE
@@ -103,7 +103,7 @@ object DebtCandidateExtractor {
 
     private val senderScopedLoanBalanceRegex =
         Regex(
-            """(?:^|[.!?]\s+)(?:Your\s+)?loan\s+(?:outstanding\s+)?balance\s*(?:is|:)?\s*(?:Ksh|KES)\s*([0-9,]+(?:\.\d{1,2})?)""",
+            """(?:^|[.!?]\s+)(?:Your\s+)?(?:(?:total|new|current|remaining|outstanding)\s+)?loan\s+(?:outstanding\s+)?balance\s*(?:is|:)?\s*(?:Ksh|KES)\s*([0-9,]+(?:\.\d{1,2})?)""",
             setOf(
                 RegexOption.IGNORE_CASE,
                 RegexOption.MULTILINE
@@ -133,6 +133,130 @@ object DebtCandidateExtractor {
             RegexOption.DOT_MATCHES_ALL
         )
     )
+
+    /*
+     * A repayment told in any lender's words. The amount counts only where the wording says it was
+     * paid: "loan of KES 500 has been repaid" may be naming the size of the loan instead.
+     */
+    private const val LOAN_NAME =
+        """(?!(?:your|the|a|this|new|outstanding|current|existing|previous|active|mobile|personal)\s)([A-Za-z][A-Za-z0-9&'’-]*(?:\s+(?!(?:your|the)\s)[A-Za-z0-9&'’-]+){0,3})\s+"""
+    private const val PAID_FROM =
+        """from\s+(?:your\s+)?([A-Za-z][A-Za-z0-9&'’-]*(?:\s+[A-Za-z0-9&'’-]+){0,4}?)(?=\s+(?:account|wallet)\b|\s+on\s+\d|[.,;]|$)"""
+
+    /** Group 1 is the lender, group 2 the amount. */
+    private val loanRepaidRegexes = listOf(
+        Regex(
+            """(?:(?:[.!?]\s+|\byour\s+)$LOAN_NAME)?\bloan\s+of\s+KES\s*([0-9,]+(?:\.\d{1,2})?)\s+(?:(?:has\s+been|was|is)\s+)?(?:(?:successfully|fully|partially)\s+)?repaid\s+(?:in\s+full\s+)?(?=from\s)""",
+            RegexOption.IGNORE_CASE
+        ),
+        Regex(
+            """()\bKES\s*([0-9,]+(?:\.\d{1,2})?)\s+(?:(?:has\s+been|was)\s+)?(?:successfully\s+)?repaid\s+(?=(?:to|towards|for|on)\s+your\s)""",
+            RegexOption.IGNORE_CASE
+        ),
+        Regex(
+            """()\byou\s+(?:have\s+)?(?:successfully\s+)?repaid\s+KES\s*([0-9,]+(?:\.\d{1,2})?)\s+(?=(?:to|towards|for|on|of)\s+your\s)""",
+            RegexOption.IGNORE_CASE
+        )
+    )
+    private val repaidTowardsLoanRegex = Regex(
+        """^(?:to|towards|for|on|of)\s+your\s+(?:(?:outstanding|current|existing)\s+)?(?:$LOAN_NAME)?loan\b""",
+        RegexOption.IGNORE_CASE
+    )
+    private val paidFromRegex = Regex(PAID_FROM, RegexOption.IGNORE_CASE)
+    private val loanSettledRegex = Regex(
+        """\bloan\s+(?:(?:is|was|has\s+been)\s+)?(?:now\s+)?(?:(?:fully|completely)\s+(?:repaid|paid|settled|cleared)|(?:repaid|paid|settled)\s+in\s+full|cleared)\b""",
+        RegexOption.IGNORE_CASE
+    )
+    private val conditionRegex = Regex(
+        """\b(?:if|once|when|unless|until|before|after)\b""",
+        RegexOption.IGNORE_CASE
+    )
+    private val sentenceEndRegex = Regex("""[.!?]\s""")
+    private val otherBalanceRegex = Regex(
+        """(?:^|[.!?]\s+)(?:New\s+|Your\s+)?([A-Za-z][A-Za-z0-9&'’-]*(?:\s+[A-Za-z0-9&'’-]+){0,3})\s+balance\s+(?:is|of)\b""",
+        RegexOption.IGNORE_CASE
+    )
+
+    /** "Once your loan is repaid in full" is a promise, not something that happened. */
+    private fun isConditional(body: String, start: Int): Boolean {
+        val before = body.substring(0, start)
+        val sentenceStart = sentenceEndRegex.findAll(before).lastOrNull()?.range?.last ?: 0
+        return conditionRegex.containsMatchIn(before.substring(sentenceStart))
+    }
+
+    private fun loanRepaidMatch(body: String): MatchResult? =
+        loanRepaidRegexes.asSequence()
+            .flatMap { it.findAll(body) }
+            .firstOrNull { match ->
+                val rest = body.substring(match.range.last + 1)
+                (rest.startsWith("from", ignoreCase = true) || repaidTowardsLoanRegex.containsMatchIn(rest)) &&
+                    !isConditional(body, match.range.first)
+            }
+
+    internal fun statesLoanRepayment(body: String): Boolean = loanRepaidMatch(body) != null
+
+    private fun loanRepaid(message: NormalizedFinancialMessage): DebtRepaymentCandidate? {
+        val body = message.body
+        val match = loanRepaidMatch(body) ?: return null
+        val amount = match.groups[2] ?: return null
+        val restStart = match.range.last + 1
+        val rest = body.substring(restStart)
+        val sentence = rest.substring(0, sentenceEndRegex.find(rest)?.let { it.range.first + 1 } ?: rest.length)
+        val name = (match.groups[1]?.takeIf { it.value.isNotBlank() }
+            ?: repaidTowardsLoanRegex.find(rest)?.groups?.get(1))?.value?.trim()
+        val balance = genericLoanBalanceRegex.find(body)
+        val liability = name?.let { "$it Loan" }
+            ?: balance?.groups?.get(1)?.value?.trim()
+            ?: lenderFromSender(message.title)
+            ?: lenderFromOtherBalance(body)
+            // No lender is named, so no debt can be said to be paid.
+            ?: return null
+        val outstanding = balance?.takeIf { sameFinancialLabel(liability, it.groups[1]?.value) }?.groups?.get(2)
+            ?: senderScopedLoanBalanceRegex.find(body)?.groups?.get(1)
+        val outstandingMinor = outstanding?.value?.let(::amountToMinor)
+        val funding = paidFromRegex.find(sentence)?.groups?.get(1)
+            ?.takeIf { FinancialProviderRegistry.resolveAccount(it.value).providerKey != null }
+        val settled = loanSettledRegex.findAll(body).any { !isConditional(body, it.range.first) } ||
+            Regex("""\b(?:fully\s+repaid|repaid\s+in\s+full)\b""", RegexOption.IGNORE_CASE).containsMatchIn(match.value)
+        return DebtRepaymentCandidate(
+            amountMinor = amountToMinor(amount.value),
+            amountSpan = amount.range.toSpan(),
+            fundingAccountLabel = funding?.value?.trim(),
+            fundingAccountSpan = funding?.range?.let {
+                MessageSpan(restStart + it.first, restStart + it.last + 1)
+            },
+            liabilityLabel = liability,
+            liabilitySpan = null,
+            completion = when {
+                outstandingMinor == 0L -> DebtCompletion.FULL
+                outstandingMinor != null -> DebtCompletion.PARTIAL
+                settled -> DebtCompletion.FULL
+                match.value.contains("partially", ignoreCase = true) -> DebtCompletion.PARTIAL
+                else -> DebtCompletion.UNKNOWN
+            },
+            outstandingAfterMinor = outstandingMinor,
+            outstandingSpan = outstanding?.range?.toSpan(),
+            availableCreditAfterMinor = null,
+            availableCreditSpan = null,
+            ruleId = "debt.repayment.loan_repaid"
+        )
+    }
+
+    /** M-Pesa carries other lenders' messages, so it is never taken as the lender. */
+    private fun lenderFromSender(title: String?): String? =
+        title?.trim()?.takeIf {
+            it.isNotBlank() && FinancialProviderRegistry.resolveAccount(it).providerKey !=
+                FinancialProviderRegistry.mpesaAccount().providerKey
+        }?.let { if (it.endsWith("loan", ignoreCase = true)) it else "$it Loan" }
+
+    /** "New M-Shwari balance is" names the product when exactly one known lender is mentioned that way. */
+    private fun lenderFromOtherBalance(body: String): String? =
+        otherBalanceRegex.findAll(body)
+            .mapNotNull { FinancialProviderRegistry.knownLiabilityInContext(it.groupValues[1], title = null, body = "") }
+            .distinctBy { it.providerKey }
+            .toList()
+            .singleOrNull()
+            ?.displayName
 
     fun extract(
         message: NormalizedFinancialMessage
@@ -363,6 +487,10 @@ object DebtCandidateExtractor {
                         )
                 )
             }
+        }
+
+        loanRepaid(message)?.let {
+            return DebtMessageCandidates(drawdown = null, repayment = it)
         }
 
         val senderScopedDisbursement =
