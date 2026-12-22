@@ -35,6 +35,7 @@ object TaughtMessages {
     )
     private val shillingsBefore = Regex("(?i)(?<![A-Z])(?:KES|KSHS?)[\\s.:]*$")
     private val shillingsAfter = Regex("(?i)^\\s*(?:KES|KSHS?)(?![A-Z])")
+    private val shillings = Regex("(?i)(?<![A-Z])(?:KES|KSHS?)[\\s.:]*[0-9]|[0-9]\\s*(?:KES|KSHS?)(?![A-Z])")
     private val accountBefore = Regex("(?i)(?<![A-Z])(?:a/?c|acct?|account|akaunti|customer|member|meter|policy)(?![A-Z])[^A-Z0-9]*(?:(?:no|number|namba|id)(?![A-Z])[^A-Z0-9]*)?$")
 
     /** [accountType] is the person's answer to "Is this your account?"; there is no lesson without a yes. */
@@ -66,6 +67,14 @@ object TaughtMessages {
         val party = ordered.first { it.field == TaughtMessageField.PARTY }
         if (reading.party != body.substring(party.start, party.endExclusive)) return no(TeachRefusal.FIELD_NOT_CLEAR)
         return TeachResult.Ready(format, reading)
+    }
+
+    /** A message about shillings that nothing here reads yet and that a lesson could teach. */
+    fun isUnread(sender: String?, body: String): Boolean {
+        if (sender == null || body.length > TaughtMessageFormat.MAX_BODY || !shillings.containsMatchIn(body) ||
+            account(sender, AccountType.BANK) == null) return false
+        val known = FinancialMessageInterpreter.interpret(sender, body)
+        return known.events.isEmpty() && mayBeSimplePayment(known, assess(sender, body), body)
     }
 
     /** True when a lesson can read this message, even if its words mean nothing to the built-in engine. */
@@ -124,7 +133,7 @@ object TaughtMessages {
         )
     }
 
-    private fun assess(sender: String?, body: String) =
+    internal fun assess(sender: String?, body: String) =
         FinancialSemanticAnalyzer.analyze(FinancialMessageNormalizer.normalize(title = sender, body = body))
 
     private fun mayBeSimplePayment(builtIn: FinancialMessageInterpretation, assessment: FinancialSemanticAssessment, body: String) =
@@ -159,7 +168,7 @@ object TaughtMessages {
         text.any(Char::isLetter) && (text.any(Char::isDigit) || text.all(Char::isUpperCase))
 
     /** "Sh" alone, "TSh", "USh", points and unmarked numbers are uncertain, so they cannot be taught. */
-    private fun isMarkedShillings(span: TaughtFieldSpan, body: String): Boolean =
+    internal fun isMarkedShillings(span: TaughtFieldSpan, body: String): Boolean =
         shillingsBefore.containsMatchIn(body.substring(0, span.start)) ||
             shillingsAfter.containsMatchIn(body.substring(span.endExclusive))
 

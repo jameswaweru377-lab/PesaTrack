@@ -217,7 +217,7 @@ private fun DayBar(bar: HomeDayBar, color: Color) {
 
 /** The pindo, a kanga's border. */
 @Composable
-private fun KangaBorder(sun: Color, dark: Boolean) {
+internal fun KangaBorder(sun: Color, dark: Boolean) {
     val red = if (dark) PesaDesignTokens.kangaBorderDark else PesaDesignTokens.kangaBorder
     Canvas(Modifier.fillMaxWidth().height(14.dp)) {
         drawRect(red)

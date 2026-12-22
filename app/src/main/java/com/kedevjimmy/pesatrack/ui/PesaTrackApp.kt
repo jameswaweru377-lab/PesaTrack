@@ -879,10 +879,24 @@ fun PesaTrackApp(
                     onMpesaConnectionClick = { navController.navigate("mpesa-connection") },
                     onSmartRulesClick = { navController.navigate("smart-rules") },
                     onHistoricalImportClick = { navController.navigate("historical-import") },
+                    onTeachMessageClick = { navController.navigate("teach-message") { launchSingleTop = true } },
                     onAdvancedClick = { navController.navigate("data-health") },
                     onPayCycleClick = { navController.navigate("pay-cycle") },
                     onReportsClick = { navController.navigate("reports") }
                 ) }
+            }
+        }
+
+        composable("teach-message") {
+            AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } },
+                currentTab = null,
+                onTabSelected = ::navigateToTab
+            ) { padding ->
+                TeachMessageScreen(
+                    scaffoldPadding = padding,
+                    onBack = { navController.popBackStack() },
+                    onSmsAccess = { navController.navigate("historical-import") }
+                )
             }
         }
 
