@@ -5,6 +5,7 @@ import android.content.ContentValues
 import android.content.Context
 import com.kedevjimmy.pesatrack.data.local.AccountOwnershipConsentStore
 import com.kedevjimmy.pesatrack.data.local.AccountStore
+import com.kedevjimmy.pesatrack.data.local.FinancialUnderstandingStore
 import com.kedevjimmy.pesatrack.data.local.OwnedTransferReviewStore
 import com.kedevjimmy.pesatrack.data.local.PaydaySnapshotStore
 import com.kedevjimmy.pesatrack.data.local.PesaTrackDatabase
@@ -17,6 +18,7 @@ import java.time.Instant
 import java.util.TimeZone
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -59,12 +61,16 @@ class OwnTransferLedgerTest {
             sourceKind = HistoricalSmsImporter.SOURCE_HISTORICAL_FINANCIAL_MESSAGE, receivedAtEpochMs = at, rebuildPayCycles = false)
     }
 
-    private fun confirmWhatWasReceived() {
-        val rows = ledger()
-        assertEquals("Two messages, two rows", listOf("EXPENSE", "INCOME"), rows.map { it.direction }.sorted())
+    private fun countsOnce(vararg messages: Triple<String, Long, String>) {
         val store = OwnedTransferReviewStore(context)
+        receive(*messages)
         assertTrue("Never asked before both accounts are confirmed", store.pendingCandidates().isEmpty())
-        own(*rows.mapNotNull { it.accountId }.toTypedArray())
+        // Setup confirms the accounts it saw, then the messages are read again.
+        listOf("provider:SAFARICOM_MPESA", "provider:KENYAN_BANK_KCB").forEach {
+            assertNotNull(it, FinancialUnderstandingStore.get(context).confirmEntityOwned(it))
+        }
+        receive(*messages)
+        assertEquals("Two messages, two rows", listOf("EXPENSE", "INCOME"), ledger().map { it.direction }.sorted())
         val question = store.pendingCandidates().single()
         assertEquals(setOf(TransferClue.ACCOUNT_NAMED, TransferClue.OWN_NAME), question.clues)
         assertEquals(TransferDecisionResult.APPLIED, store.decide(question, TransferPairDecision.CONFIRMED))
@@ -83,8 +89,8 @@ class OwnTransferLedgerTest {
         assertTrue("An undone match is not suggested again", store.pendingCandidates().isEmpty())
     }
 
-    @Test fun mpesaToBankCountsOnceWhenMpesaArrivesFirst() { receive(sent, arrived); confirmWhatWasReceived() }
-    @Test fun mpesaToBankCountsOnceWhenTheBankArrivesFirst() { receive(arrived, sent); confirmWhatWasReceived() }
+    @Test fun mpesaToBankCountsOnceWhenMpesaArrivesFirst() = countsOnce(sent, arrived)
+    @Test fun mpesaToBankCountsOnceWhenTheBankArrivesFirst() = countsOnce(arrived, sent)
 
     private fun row(id: Long, account: String, direction: String, at: Long, name: String?, code: String? = null, quotes: String? = null) {
         val db = PesaTrackDatabase.get(context).writableDatabase
