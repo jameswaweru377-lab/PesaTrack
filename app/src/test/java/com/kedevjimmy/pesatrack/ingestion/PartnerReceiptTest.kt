@@ -17,6 +17,19 @@ class PartnerReceiptTest {
         assertFalse(payment().acknowledgement)
     }
 
+    @Test fun theReceivingBanksReceiptIsNotAPayment() {
+        val receipt = "Ksh 250.00 sent to KCB Pay Bill 000000 for account 000***0111 JANE DEMO PERSON has been received " +
+            "on 02/01/2027 at 12:00 PM. M-PESA ref DEMO11AAA6. To reverse this transaction, SMS this message to 00000."
+        assertTrue(PartnerReceipt.confirmsWalletPayment("KCB", receipt))
+        assertFalse("Another bank", PartnerReceipt.confirmsWalletPayment("EQUITY", receipt))
+        assertFalse("Not a bank", PartnerReceipt.confirmsWalletPayment("UNKNOWN", receipt))
+        assertFalse("M-Pesa's own message is the payment", PartnerReceipt.confirmsWalletPayment("MPESA", wallet))
+        assertFalse("No M-Pesa code", PartnerReceipt.confirmsWalletPayment("KCB", receipt.replace("M-PESA ref DEMO11AAA6. ", "")))
+        assertFalse("Not received", PartnerReceipt.confirmsWalletPayment("KCB", receipt.replace("has been received", "has failed")))
+        assertFalse("Money leaving the bank", PartnerReceipt.confirmsWalletPayment("KCB",
+            "Ksh 250.00 sent to JANE DEMO on 02/01/2027 at 12:00 PM. M-PESA ref DEMO11AAA6."))
+    }
+
     @Test fun timeAndAmountAreInsufficient() {
         for (conflict in listOf(bank.replace("001234", "1234"), bank.replace("XZ0", "YY0"),
                 bank.replace("85", "86"))) {

@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_22 December 2026: receipts from the bank that was paid (review branch)_
+
+When someone pays a KCB account from M-Pesa, KCB may text the payer that the money "has been received", with the M-Pesa code. PesaTrack read that as money leaving a KCB account the person may not have. It is now treated as a receipt: M-Pesa's own message stays the one record of the payment, and the receipt alone records nothing. The rule needs the bank that sent the message to be the bank named in it, and an M-Pesa code (owner decision, 22 December 2026). Entries saved earlier are not changed. No database version change. Phone acceptance pending.
+
 _22 December 2026: M-Pesa balance without a full stop (review branch)_
 
 M-Pesa leaves out the full stop between the time and "New M-PESA balance is" on money received from a bank and on payments "for account". PesaTrack skipped the balance in those messages, so the M-Pesa balance and the money left stayed on an older figure. It now reads a balance that comes right after a time. The wording comes from samples the owner supplied; the tests use invented names, codes and amounts. Messages already read are not changed until they are read again. No database version change. Phone acceptance pending.

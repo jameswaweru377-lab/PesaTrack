@@ -98,7 +98,7 @@ class FinancialMessageIngestionCoordinator private constructor(
             FinancialDiagnosticMode.RECORD
     ): FinancialMessageIngestionResult {
         val partner = PartnerReceipt.parse(title, body)
-        val result = if (partner?.acknowledgement == true) {
+        val result = if (partner?.acknowledgement == true || PartnerReceipt.confirmsWalletPayment(title, body)) {
             FinancialMessageIngestionResult(
                 recognized = true, consumesLegacyTransactionParsing = true, changed = false,
                 insertedTransactions = 0, insertedFinancialEvents = 0, pendingReviewEvents = 0,
