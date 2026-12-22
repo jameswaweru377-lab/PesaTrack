@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_22 December 2026: transfers between any two of your own accounts (review branch)_
+
+The transfer question now covers any pair of confirmed bank, mobile-wallet and savings accounts, not only bank to M-Pesa. It weighs quoted codes, your name, your phone number, the other account's name and your earlier answers against the time between the two messages. A yes teaches the name used; a no or an undo unteaches it. It still only asks: nothing changes in the ledger until you confirm. A confirmed transfer leaves the first account at the first message's time and reaches the second at the second message's time. Money moved "from your account" to someone is now read as going out, and a named electronic deposit as a receipt instead of cash. No schema, permission or network change. Checked with invented messages only; Airtel Money messages are not read yet. App-level tests, full build and phone acceptance pending.
+
 _22 December 2026 · Emerald correction #862 (work in progress)_
 
 The owner approved the two six-screen Emerald concept boards as the visual target. The new default has a one-time migration to Emerald with subsequent manual choices preserved; the shared brand icon changes in-app only. Welcome, secure profile/SMS consent, Quick Setup, Home, Activity, Plan, Accounts, both Settings routes, Profile, Reports, Quick Log and transaction details now have active layout/palette changes. Existing canonical writes and projections, optional consent, PIN and record ownership remain in place. No imported demo data, fabricated yields, false SMS/OCR claims, schema or release signing changes. The separate #770 timezone and other existing PRs remain separate. Runtime/screenshot acceptance and exact-head CI are still pending.

@@ -954,28 +954,30 @@ class PaydaySnapshotStore private constructor(
                    fee_minor,
                    direction,
                    account_id,
-                   linked_account_id
+                   linked_account_id,
+                   occurred_at_epoch_ms,
+                   $ARRIVED_AT AS arrived_at_epoch_ms
             FROM transactions
-            WHERE occurred_at_epoch_ms > ?
-              AND occurred_at_epoch_ms <= ?
-              AND review_state != ?
+            WHERE review_state != ?
               AND review_state != ?
               AND type != ?
               AND (
-                    account_id = ?
-                    OR linked_account_id = ?
+                    (account_id = ? AND occurred_at_epoch_ms > ? AND occurred_at_epoch_ms <= ?)
+                    OR (linked_account_id = ? AND $ARRIVED_AT > CAST(? AS INTEGER) AND $ARRIVED_AT <= CAST(? AS INTEGER))
                   )
             ORDER BY occurred_at_epoch_ms ASC,
                      id ASC
             """.trimIndent(),
             arrayOf(
-                fromExclusive.toString(),
-                toInclusive.toString(),
                 ReviewState.EXCLUDED.name,
                 ReviewState.NEEDS_REVIEW.name,
                 MpesaTransactionType.REVERSAL.name,
                 accountId,
-                accountId
+                fromExclusive.toString(),
+                toInclusive.toString(),
+                accountId,
+                fromExclusive.toString(),
+                toInclusive.toString()
             )
         ).use { cursor ->
             var delta = BigInteger.ZERO
@@ -1011,8 +1013,10 @@ class PaydaySnapshotStore private constructor(
                         cursor.getString(4)
                     }
 
+                val inWindow = { epochMs: Long -> epochMs > fromExclusive && epochMs <= toInclusive }
+
                 if (
-                    source == accountId
+                    source == accountId && inWindow(cursor.getLong(5))
                 ) {
                     delta +=
                         when (direction) {
@@ -1038,7 +1042,8 @@ class PaydaySnapshotStore private constructor(
                     destination == accountId &&
                     source != accountId &&
                     direction ==
-                    MoneyDirection.TRANSFER
+                    MoneyDirection.TRANSFER &&
+                    inWindow(cursor.getLong(6))
                 ) {
                     delta += BigInteger.valueOf(amount)
                 }
@@ -1287,6 +1292,11 @@ class PaydaySnapshotStore private constructor(
     )
 
     companion object {
+        /** A confirmed transfer leaves one account when it was sent and reaches the other when its own message says so. */
+        private const val ARRIVED_AT = """COALESCE((SELECT arrival.occurred_at_epoch_ms
+            FROM owned_transfer_review_decisions pair JOIN transactions arrival ON arrival.id = pair.destination_transaction_id
+            WHERE pair.source_transaction_id = transactions.id AND pair.decision = 'CONFIRMED'), transactions.occurred_at_epoch_ms)"""
+
         private val TRACKED_ACCOUNT_TYPES =
             setOf(
                 AccountType.MOBILE_WALLET,

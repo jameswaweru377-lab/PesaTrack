@@ -247,10 +247,9 @@ class OwnedTransferReviewStoreTest {
         accounts.updateDetails(AccountStore.DEFAULT_MPESA_ID, null, 10000, epoch - 1)
         val wallet = accounts.listAccounts().single { it.id == AccountStore.DEFAULT_MPESA_ID }
         consent()
-        assertTrue(store.pendingCandidates().isEmpty())
+        assertEquals(TransferDecisionResult.APPLIED, store.decide(store.pendingCandidates().single(), TransferPairDecision.CONFIRMED))
         assertEquals(10000L, PaydaySnapshotStore.get(context).currentAccountSnapshot(wallet, epoch + 1000).balanceMinor)
         assertEquals(20000L, PaydaySnapshotStore.get(context).currentAccountSnapshot(wallet, epoch + 60000).balanceMinor)
-        assertEquals(0L, scalar("SELECT COUNT(*) FROM owned_transfer_review_decisions"))
     }
     @Test fun confirmationCannotDisplaceAnExistingHigherPriorityBalanceCheck() {
         val db = PesaTrackDatabase.get(context).writableDatabase

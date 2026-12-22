@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.kedevjimmy.pesatrack.domain.evidence.*
-import com.kedevjimmy.pesatrack.domain.identity.SelfNameEvidenceLevel
 import com.kedevjimmy.pesatrack.ui.screens.OwnedTransferReviewCard
 import com.kedevjimmy.pesatrack.ui.screens.OwnedTransferReviewSection
 import com.kedevjimmy.pesatrack.ui.screens.TransactionDetailScreen
@@ -23,11 +22,11 @@ class OwnedTransferReviewJourneyTest {
     private val source = TransferReviewObservation(1, "bank", "BANK", "EXPENSE", 10000, 0, "KES", 1000,
         setOf("SYNTHETIC01"), "James Waweru", null, "source")
     private val destination = source.copy(id = 2, accountId = "account-mpesa", direction = "INCOME")
-    private val candidate = TransferReviewCandidate(source, destination, 1, 1, SelfNameEvidenceLevel.TWO_OF_THREE_REVIEW, false)
+    private val candidate = TransferReviewCandidate(source, destination, 1, 1, setOf(TransferClue.OWN_NAME))
     @Test fun partialNamesNeverDecideWithoutUserActionAndAllThreeChoicesAreDistinct() {
         val decisions = mutableListOf<TransferPairDecision>()
         compose.setContent { MaterialTheme { OwnedTransferReviewCard(candidate, "Synthetic Bank", "M-Pesa", false) { decisions.add(it) } } }
-        compose.onNodeWithText("Two names match your profile. Your confirmation is required.").assertExists()
+        compose.onNodeWithText("Your name is in the message.").assertExists()
         compose.runOnIdle { assertTrue(decisions.isEmpty()) }
         compose.onNodeWithText("Reject match").performClick()
         compose.onNodeWithText("Not now").performClick()
