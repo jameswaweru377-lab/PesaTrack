@@ -10,6 +10,11 @@ object PesaDesignTokens {
     val emeraldCanvas = androidx.compose.ui.graphics.Color(0xFFF7F9FC)
     val emeraldHero = androidx.compose.ui.graphics.Color(0xFF059669)
     val emeraldHeroInk = androidx.compose.ui.graphics.Color(0xFF06140E)
+    val emeraldMint = androidx.compose.ui.graphics.Color(0xFFDDF3EA)
+    val emeraldReadable = androidx.compose.ui.graphics.Color(0xFF006B52)
+    val emeraldDarkMint = androidx.compose.ui.graphics.Color(0xFF173F35)
+    val emeraldDarkReadable = androidx.compose.ui.graphics.Color(0xFFB4F5DA)
+    val emeraldAccountHero = androidx.compose.ui.graphics.Color(0xFF142E38)
     val emeraldHeroDark = androidx.compose.ui.graphics.Color(0xFF08775B)
     val screenHorizontalPadding =
         16.dp

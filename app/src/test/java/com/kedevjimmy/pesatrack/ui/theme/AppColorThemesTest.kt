@@ -30,11 +30,11 @@ class AppColorThemesTest {
     }
 
     @Test
-    fun missingOrUnknownValueFallsBackToLime() {
-        assertEquals(AppColorTheme.LIME, AppColorThemes.selected)
+    fun missingOrUnknownValueFallsBackToEmerald() {
+        assertEquals(AppColorTheme.EMERALD, AppColorThemes.selected)
         prefs.edit().putString("light_color_theme", "obsolete").commit()
         AppColorThemes.load(context)
-        assertEquals(AppColorTheme.LIME, AppColorThemes.selected)
+        assertEquals(AppColorTheme.EMERALD, AppColorThemes.selected)
     }
 
     @Test
@@ -85,10 +85,19 @@ class AppColorThemesTest {
     }
 
     @Test
+    fun emeraldUpgradeThenManualChoice() {
+        assertEquals("EMERALD", AppColorThemes.emeraldMigrated("LIME", false))
+        assertEquals("EMERALD", AppColorThemes.emeraldMigrated("COFFEE", false))
+        assertEquals("SAGE", AppColorThemes.emeraldMigrated("SAGE", true))
+        assertEquals(PesaDesignTokens.emeraldCanvas, AppColorTheme.EMERALD.palette.canvas)
+        assertEquals(PesaDesignTokens.emeraldHero, AppColorTheme.EMERALD.palette.accent)
+    }
+
+    @Test
     fun loadAppliesMigrationOnlyOnce() {
         prefs.edit().clear().putString("light_color_theme", "SAGE").commit()
         AppColorThemes.load(context)
-        assertEquals(AppColorTheme.LIME, AppColorThemes.selected)
+        assertEquals(AppColorTheme.EMERALD, AppColorThemes.selected)
         AppColorThemes.choose(context, AppColorTheme.SAGE)
         AppColorThemes.load(context)
         assertEquals(AppColorTheme.SAGE, AppColorThemes.selected)

@@ -25,7 +25,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-internal fun ReportExportButton(content: ReportPdfContent?, csvRows: List<StoredTransaction>) {
+internal fun ReportExportButton(content: ReportPdfContent?, csvRows: List<StoredTransaction>, compact: Boolean = false) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val primary = MaterialTheme.colorScheme.primary
@@ -83,7 +83,13 @@ internal fun ReportExportButton(content: ReportPdfContent?, csvRows: List<Stored
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        PesaCard(Modifier.fillMaxWidth().clickable(enabled = content != null && !saving) {
+        if (compact) FilledTonalButton(onClick = { showConfirm = true }, enabled = content != null && !saving,
+            modifier = Modifier.heightIn(min = com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens.minimumTouchTarget),
+            contentPadding = PaddingValues(horizontal = 8.dp)) {
+            Icon(Icons.Rounded.PictureAsPdf, null, Modifier.size(18.dp))
+            if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+            else Text("PDF / CSV", style = MaterialTheme.typography.labelMedium)
+        } else PesaCard(Modifier.fillMaxWidth().clickable(enabled = content != null && !saving) {
             showConfirm = true
         }) {
             Row(

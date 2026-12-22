@@ -90,26 +90,30 @@ internal fun BrownActivityHeader(
     onToggleSearch: () -> Unit,
     onQuery: (String) -> Unit,
     onToggleFilters: () -> Unit,
-    onHeaderHeightChanged: (Int) -> Unit
+    onHeaderHeightChanged: (Int) -> Unit,
+    onProfile: () -> Unit
 ) {
     val p = homeColors()
     Column(Modifier.fillMaxWidth().sageHeaderBackground(p.canvas)
         .onSizeChanged { onHeaderHeightChanged(it.height) }
         .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget),
-            verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.activity_v2_title), Modifier.weight(1f),
-                style = MaterialTheme.typography.headlineSmall, color = p.ink, fontWeight = FontWeight.SemiBold)
-            IconButton(onClick = onToggleSearch, modifier = Modifier.size(48.dp)) {
-                Icon(if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search,
-                    if (searchOpen) "Close search" else "Search transactions",
-                    Modifier.size(24.dp), tint = p.ink)
+        val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
+        if (large) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+                com.kedevjimmy.pesatrack.ui.components.PesaLogoMark(size = PesaDesignTokens.compactWordmarkLogoSize)
+                Text(stringResource(R.string.activity_v2_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall,
+                    color = p.ink, fontWeight = FontWeight.SemiBold)
             }
-            IconButton(onClick = onToggleFilters, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.Tune, "Advanced filters and tools",
-                    Modifier.size(24.dp), tint = if (filtersActive) p.coffee else p.ink)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                ActivityHeaderActions(searchOpen, filtersActive, onToggleSearch, onToggleFilters, onProfile)
             }
+        } else Row(Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget), verticalAlignment = Alignment.CenterVertically) {
+            com.kedevjimmy.pesatrack.ui.components.PesaLogoMark(size = PesaDesignTokens.compactWordmarkLogoSize)
+            Spacer(Modifier.width(PesaDesignTokens.compactGap))
+            Text(stringResource(R.string.activity_v2_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall,
+                color = p.ink, fontWeight = FontWeight.SemiBold)
+            ActivityHeaderActions(searchOpen, filtersActive, onToggleSearch, onToggleFilters, onProfile)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
             activityV2Periods.forEach { option ->
@@ -122,22 +126,42 @@ internal fun BrownActivityHeader(
                     onClick = { onSelectPeriod(option) }, modifier = Modifier.weight(1f))
             }
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+        if (large) {
+            ActivityDateSelector(month, onChooseMonth, Modifier.fillMaxWidth())
+            BrownActivityPeriodPill(stringResource(R.string.activity_v2_pay_cycle), selected = payCycleMode, onClick = onCycle, modifier = Modifier.fillMaxWidth())
+        } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
-            val chooseDescription = stringResource(R.string.activity_v2_choose_period, month)
-            Surface(onClick = onChooseMonth, color = Color.Transparent,
-                modifier = Modifier.weight(1f).heightIn(min = PesaDesignTokens.minimumTouchTarget)
-                    .semantics { contentDescription = chooseDescription }) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(month, color = p.ink, style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                    Icon(Icons.Rounded.ExpandMore, null, Modifier.size(24.dp), tint = p.ink)
-                }
-            }
-            BrownActivityPeriodPill(stringResource(R.string.activity_v2_pay_cycle), selected = payCycleMode,
-                onClick = onCycle, modifier = Modifier.weight(1f))
+            ActivityDateSelector(month, onChooseMonth, Modifier.weight(1f))
+            BrownActivityPeriodPill(stringResource(R.string.activity_v2_pay_cycle), selected = payCycleMode, onClick = onCycle, modifier = Modifier.weight(1f))
         }
         if (searchOpen) BrownActivityInlineSearch(searchQuery, onQuery)
+    }
+}
+
+@Composable
+private fun ActivityHeaderActions(searchOpen: Boolean, filtersActive: Boolean,
+    onToggleSearch: () -> Unit, onToggleFilters: () -> Unit, onProfile: () -> Unit) {
+    val p = homeColors()
+    IconButton(onClick = onToggleSearch, modifier = Modifier.size(PesaDesignTokens.minimumTouchTarget)) {
+        Icon(if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search,
+            if (searchOpen) "Close search" else "Search transactions", Modifier.size(24.dp), tint = p.ink)
+    }
+    IconButton(onClick = onToggleFilters, modifier = Modifier.size(PesaDesignTokens.minimumTouchTarget)) {
+        Icon(Icons.Rounded.Tune, "Advanced filters and tools", Modifier.size(24.dp), tint = if (filtersActive) p.coffee else p.ink)
+    }
+    ProfileAvatarButton(onProfile)
+}
+
+@Composable
+private fun ActivityDateSelector(month: String, onChooseMonth: () -> Unit, modifier: Modifier) {
+    val p = homeColors()
+    val chooseDescription = stringResource(R.string.activity_v2_choose_period, month)
+    Surface(onClick = onChooseMonth, color = Color.Transparent,
+        modifier = modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget).semantics { contentDescription = chooseDescription }) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(month, color = p.ink, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Icon(Icons.Rounded.ExpandMore, null, Modifier.size(24.dp), tint = p.ink)
+        }
     }
 }
 

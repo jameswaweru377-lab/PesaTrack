@@ -64,7 +64,7 @@ fun SettingsScreen(scaffoldPadding: PaddingValues, themeMode: ThemeMode, onTheme
             terms = { legalReturnPage = "about"; page = "terms" },
             financialNotice = { legalReturnPage = "about"; page = "financial_notice" })
         else -> EverydayPage("Settings", scaffoldPadding, onBack) {
-            item { Text("Money and message access", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+            item { Text(stringResource(R.string.emerald_settings_money), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
             item {
                 SettingsGroup {
                     SettingsCompactRow(Icons.Rounded.Message, "Historical SMS import", "Read older financial messages with permission", onClick = onHistoricalImportClick)
@@ -72,7 +72,7 @@ fun SettingsScreen(scaffoldPadding: PaddingValues, themeMode: ThemeMode, onTheme
                     SettingsCompactRow(Icons.Rounded.CalendarMonth, "Pay cycle and KES", "Manage salary schedule", onClick = onPayCycleClick)
                 }
             }
-            item { Text("Display and protection", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+            item { Text(stringResource(R.string.emerald_settings_display), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
             item {
                 SettingsGroup {
                     SettingsCompactRow(Icons.Rounded.Palette, "App theme", "Light or dark appearance") { page = "appearance" }
@@ -83,7 +83,7 @@ fun SettingsScreen(scaffoldPadding: PaddingValues, themeMode: ThemeMode, onTheme
                 val mask = balanceMaskState()
                 ChoiceSwitch("Hide balances", "Hide amounts on supported money screens", mask.value) { mask.value = it }
             }
-            item { Text("Local reports and storage", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+            item { Text(stringResource(R.string.emerald_settings_security), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
             item {
                 SettingsGroup {
                     SettingsCompactRow(Icons.Rounded.BarChart, "PDF and CSV reports", "Open local reporting and export", onClick = onReportsClick)
@@ -125,8 +125,8 @@ private fun SettingsCompactRow(
         .padding(horizontal = PesaDesignTokens.cardContentPadding, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically) {
         IconBubble(icon,
-            tint = if (night) MaterialTheme.colorScheme.primary else C.ink,
-            background = if (night) MaterialTheme.colorScheme.surfaceVariant else C.lilac)
+            tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            background = MaterialTheme.colorScheme.secondaryContainer)
         Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

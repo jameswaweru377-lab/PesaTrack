@@ -39,6 +39,30 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertIn("PremiumVisualTokens.coffee", profile)
         self.assertIn("PremiumVisualTokens.cream", profile)
 
+    def test_emerald_upgrade_and_active_screen_contract(self):
+        themes = source(THEME / "AppColorThemes.kt")
+        self.assertIn("emerald_palette_applied", themes)
+        self.assertIn("mutableStateOf(AppColorTheme.EMERALD)", themes)
+        self.assertIn("0xFFF7F9FC", themes)
+        self.assertIn("0xFF059669", themes)
+        self.assertGreaterEqual(contrast_ratio("06140E", "059669"), 4.5)
+        home = source(SCREENS / "HomeScreen.kt")
+        order = [home.index(f'item(key = "{key}")') for key in ("brown-money-hero", "home-trusted-money-flow", "home-category-spending", "brown-recent", "home-actions")]
+        self.assertEqual(order, sorted(order))
+        shell = source(COMPONENTS / "AppScaffold.kt")
+        modal = shell[shell.index("if (toolsOpen)"):]
+        self.assertIn("ManualEntrySheet(", modal)
+        self.assertIn("StatementImportSheet(", modal)
+        self.assertNotIn("ActivityMoneyActions(", modal)
+        screen = source(SCREENS / "PesaTrackWelcomePage.kt")
+        self.assertIn("MaterialTheme.colorScheme.background", screen)
+        self.assertIn("WelcomeExampleCard(", screen)
+        consent = source(SCREENS / "OnboardingLocalProfilePage.kt")
+        self.assertIn("if (error == null) showConsent = true", consent)
+        self.assertIn("saveProfile(requestSms = false)", consent)
+        self.assertIn("saveProfile(requestSms = true)", consent)
+        self.assertIn("QuickSetupField(", source(SCREENS / "PhaseFourQuickSetup.kt"))
+
     def test_sage_text_contrast(self):
         for fg, bg in (("202121", "F8F8F3"), ("62615D", "FFFFFF"), ("FFFFFF", "123D2B"), ("195B27", "E7F1D6")):
             self.assertGreaterEqual(contrast_ratio(fg, bg), 4.5)
@@ -58,7 +82,7 @@ class PremiumUiContractTest(unittest.TestCase):
 
     def test_material_light_theme_uses_shared_neutral_palette(self):
         theme = source(THEME / "Theme.kt")
-        self.assertIn("primary = PremiumVisualTokens.coffee", theme)
+        self.assertIn("primary = PremiumVisualTokens.primaryAction", theme)
         self.assertIn("background = PremiumVisualTokens.cream", theme)
         self.assertIn("surface = PremiumVisualTokens.card", theme)
         self.assertNotIn("primary = AuroraIndigo,", theme)
@@ -139,7 +163,7 @@ class PremiumUiContractTest(unittest.TestCase):
         welcome = source(SCREENS / "PesaTrackWelcomePage.kt")
         strings = source(ROOT / "app/src/main/res/values/strings.xml")
         self.assertIn("stringResource(R.string.welcome_safe_spend_description)", welcome)
-        self.assertIn("Your M-Pesa and bank SMS, turned into one number you can trust.", strings)
+        self.assertIn("Track supported M-Pesa and bank alerts. Financial processing stays on your phone.", strings)
         self.assertNotIn("onboarding_cafe_clean", welcome)
         self.assertNotIn("onSkip", welcome)
         self.assertNotIn("ApprovedReferenceHero(", welcome)
@@ -161,7 +185,7 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertIn("PesaLogoMark(size = 88.dp)", splash)
         self.assertIn("stringResource(R.string.welcome_safe_spend_title)", welcome)
         self.assertIn("WelcomeExampleHero(", welcome)
-        self.assertIn("KesMoneyFormat.amount", welcome)
+        self.assertIn("KesMoneyFormat.signed", welcome)
         self.assertIn("clearAndSetSemantics", welcome)
         self.assertNotIn("WelcomeRings(", welcome)
         self.assertNotIn("painterResource(", welcome)
@@ -219,7 +243,7 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertIn("stage = SmartSetupStage.ANALYZE", sms_result)
         self.assertIn("RequestPermission()", setup)
         self.assertIn("R.string.profile_setup_start_scan", privacy)
-        self.assertIn('name="profile_setup_start_scan">Start scanning</string>',
+        self.assertIn('name="profile_setup_start_scan">Allow SMS auto-sync</string>',
                       source(ROOT / "app/src/main/res/values/strings.xml"))
         self.assertNotIn("Change dates", privacy)
 
@@ -312,7 +336,7 @@ class PremiumUiContractTest(unittest.TestCase):
         values = dict(re.findall(r"val (\w+) = Color\(0xFF([0-9A-F]{6})\)", palette))
         palettes = source(THEME / "AppColorThemes.kt")
         blocks = re.findall(r'([A-Z]+)\("[^"]+", "[^"]+", LightColorPalette\((.*?)\n    \)(?:, plainCanvas = true)?\)', palettes, re.S)
-        self.assertEqual({name for name, _ in blocks}, {"LIME", "SAGE", "COFFEE", "ROSE", "OCEAN", "PLUM"})
+        self.assertEqual({name for name, _ in blocks}, {"EMERALD", "LIME", "SAGE", "COFFEE", "ROSE", "OCEAN", "PLUM"})
         for name, block in blocks:
             colors = re.findall(r"Color\(0xFF([0-9A-F]{6})\)", block)
             self.assertEqual(len(colors), 9)
@@ -334,13 +358,13 @@ class PremiumUiContractTest(unittest.TestCase):
         # v2: dark primary is lime, so text on it must be the near-black canvas.
         self.assertGreaterEqual(contrast_ratio(values["darkCanvas"], values["darkCoffee"]), 4.5)
 
-    def test_v2_font_is_bundled_and_lime_is_the_default_palette(self):
+    def test_v2_font_is_bundled_and_emerald_is_the_default_palette(self):
         fonts = ROOT / "app/src/main/res/font"
         for weight in ("regular", "medium", "semibold", "bold", "extrabold"):
             with self.subTest(weight=weight):
                 self.assertTrue((fonts / f"plus_jakarta_sans_{weight}.ttf").exists())
         self.assertIn("R.font.plus_jakarta_sans_regular", source(THEME / "Type.kt"))
-        self.assertIn("?: LIME", source(THEME / "AppColorThemes.kt"))
+        self.assertIn("?: EMERALD", source(THEME / "AppColorThemes.kt"))
 
     def test_dark_mode_is_detected_by_token_not_by_an_old_hex_value(self):
         home = source(SCREENS / "BrownHomeComponents.kt")
@@ -400,7 +424,7 @@ class PremiumUiContractTest(unittest.TestCase):
             "onGoals, Modifier.weight(1f)",
             "R.string.phase3_bills to onBills",
             "R.string.phase3_payday to onPayday",
-            "TextButton(onClick = action",
+            "FilterChip(selected = label == R.string.phase3_budget, onClick = action",
             "TextButton(onClick = onSalary) { Text(stringResource(R.string.phase3_salary_settings)) }",
         ):
             with self.subTest(call=call):
@@ -459,10 +483,10 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertIn("fun HomeQuickActions(", v2)
         self.assertIn("fun HomeWeekAndUpcoming(", v2)
 
-    def test_v2_wallets_use_a_stacked_deck_that_keeps_every_action(self):
+    def test_emerald_wallets_use_separate_cards_that_keep_every_action(self):
         accounts = source(SCREENS / "ApprovedAccountsSurface.kt")
-        for needle in ("fun WalletCard(", "WALLET_STRIP", "zIndex", "frontKey",
-                       "onBalanceClick", "View M-Pesa details", "AccountSavingsBranches(savings"):
+        for needle in ("fun WalletCard(", "lines.forEachIndexed", "line.accountId?.let", "savings.forEachIndexed",
+                       "onBalanceClick", "R.string.emerald_accounts_protected", "onAccountClick?.invoke(it)"):
             self.assertIn(needle, accounts)
         # Unknown balances stay unknown: no guessed amount is drawn on a card.
         unknown_label = "stringResource(R.string.phase3_balance_unknown)"

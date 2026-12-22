@@ -1,0 +1,210 @@
+package com.kedevjimmy.pesatrack.ui
+
+import android.app.Application
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.inspector.WindowInspector
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import android.content.res.Configuration
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import com.kedevjimmy.pesatrack.R
+import com.kedevjimmy.pesatrack.data.local.AccountOwnershipConsentStore
+import com.kedevjimmy.pesatrack.data.local.BudgetStore
+import com.kedevjimmy.pesatrack.data.local.PaydaySnapshotStore
+import com.kedevjimmy.pesatrack.data.local.PesaTrackDatabase
+import com.kedevjimmy.pesatrack.domain.model.AccountType
+import com.kedevjimmy.pesatrack.data.local.AccountStore
+import com.kedevjimmy.pesatrack.data.local.EverydayMoneyStore
+import com.kedevjimmy.pesatrack.data.local.TransactionStore
+import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
+import com.kedevjimmy.pesatrack.ui.screens.*
+import com.kedevjimmy.pesatrack.ui.theme.PesaTrackTheme
+import com.kedevjimmy.pesatrack.ui.theme.ThemeMode
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+
+/** Actual native Compose screens rendered against synthetic local data, never a concept redraw. */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [33], qualifiers = "w390dp-h844dp-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+open class EmeraldRenderEvidenceTest {
+    protected open val narrowLargeText = false
+    protected open val evidenceSuffix = ""
+    @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+    private val dark = mutableStateOf(false)
+
+    private fun label(id: Int) = context.getString(id)
+    @Before fun freshSyntheticDatabase() {
+        if (narrowLargeText) RuntimeEnvironment.setFontScale(2f)
+        PesaTrackDatabase.resetForTests()
+        context.deleteDatabase("pesatrack.db")
+        com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.choose(context,
+            com.kedevjimmy.pesatrack.ui.theme.AppColorTheme.EMERALD)
+    }
+
+    private fun fixture(): Long {
+        val consent = AccountOwnershipConsentStore(context)
+        val wallet = consent.createOwnedAccount("Example M-Pesa wallet", AccountType.MOBILE_WALLET)
+        val bank = consent.createOwnedAccount("Example bank", AccountType.BANK)
+        val savings = consent.createOwnedAccount("Example savings", AccountType.SAVINGS)
+        val now = System.currentTimeMillis() - 60_000
+        val accounts = AccountStore.get(context)
+        accounts.updateDetails(wallet.id, "0700000000", 4230000, now + 1000)
+        accounts.updateDetails(bank.id, "SYNTHETIC001", 8120000, now + 1000)
+        accounts.updateDetails(savings.id, "SYNTHETIC002", 2500000, now + 1000)
+        val store = EverydayMoneyStore(context)
+        store.addEntry("visual-fixture-in", wallet.id, 13500000, now - 86400000,
+            "Example income", TransactionCategory.INCOME.name, true)
+        store.addEntry("visual-fixture-out", wallet.id, 485000, now,
+            "Example supermarket", TransactionCategory.GROCERIES.name, false)
+        store.addEntry("visual-fixture-bills", wallet.id, 390000, now - 2 * 86400000L,
+            "Example electricity", TransactionCategory.ELECTRICITY.name, false)
+        store.addEntry("visual-fixture-transport", bank.id, 225000, now - 4 * 86400000L,
+            "Example bus", TransactionCategory.TRANSPORT.name, false)
+        BudgetStore.get(context).save(TransactionCategory.GROCERIES.name, 2200000)
+        BudgetStore.get(context).save(TransactionCategory.TRANSPORT.name, 1500000)
+        context.getSharedPreferences("pesatrack_preferences", Context.MODE_PRIVATE).edit()
+            .putString("profile_name", "Example Owner").commit()
+        return TransactionStore.get(context).recent().first { it.counterparty == "Example supermarket" }.id
+    }
+
+    private fun render(screen: @Composable () -> Unit) {
+        compose.setContent {
+            val density = LocalDensity.current
+            val configuration = Configuration(LocalConfiguration.current).apply { if (narrowLargeText) fontScale = 2f }
+            CompositionLocalProvider(LocalConfiguration provides configuration,
+                LocalDensity provides (if (narrowLargeText) Density(density.density, 2f) else density)) {
+                PesaTrackTheme(darkTheme = dark.value) { Surface { screen() } }
+            }
+        }
+        compose.waitForIdle()
+    }
+    private fun capture(name: String, overlay: Boolean = false) {
+        compose.waitForIdle()
+        val bitmap = compose.runOnIdle {
+            // PixelCopy requests a hardware redraw that Robolectric cannot complete;
+            // draw the actual attached Android window's Compose view to native Canvas.
+            val decor = compose.activity.window.decorView
+            val view = if (overlay) WindowInspector.getGlobalWindowViews().lastOrNull { it.width > 100 && it.height > 100 } ?: decor else decor
+            Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888).also {
+                view.draw(Canvas(it))
+            }
+        }
+        assertTrue("Nonempty rendering required", bitmap.width > 100 && bitmap.height > 100)
+        val colors = HashSet<Int>()
+        for (y in 0 until bitmap.height step 8) for (x in 0 until bitmap.width step 8) colors.add(bitmap.getPixel(x,y))
+        assertTrue("Screenshot must not be a blank surface: $name", colors.size > 20)
+        val directory = File("build/emerald-visual-evidence").apply { mkdirs() }
+        File(directory, "$name$evidenceSuffix.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+    }
+    private fun captureModes(name: String, overlay: Boolean = false) {
+        capture("$name-light", overlay)
+        compose.runOnIdle { dark.value = true }
+        capture("$name-dark", overlay)
+    }
+    private fun ready(text: String) {
+        if (narrowLargeText) {
+            try { compose.waitUntil(3000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() } }
+            catch (_: ComposeTimeoutException) {
+                compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(text, substring = true))
+            }
+        } else compose.waitUntil(20_000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    @Test fun welcome() {
+        render { PesaTrackWelcomePage {} }
+        ready(label(R.string.welcome_safe_spend_get_started))
+        captureModes("07-welcome")
+    }
+    @Test fun smsConsent() {
+        render { EmeraldSmsConsent(false, {}, null, {}, {}, {}) }
+        ready(label(R.string.emerald_sms_title))
+        captureModes("08-sms-consent")
+    }
+    @Test fun quickSetup() {
+        render { PhaseFourQuickSetup({}, {}, {}, {}) }
+        ready(label(R.string.emerald_quick_title))
+        captureModes("09-quick-setup")
+    }
+    @Test fun reports() {
+        fixture()
+        render { ReportsInsightsScreen(PaddingValues(), {}) }
+        ready(label(R.string.emerald_pace_title))
+        captureModes("10-reports")
+    }
+    @Test fun profile() {
+        fixture()
+        render { ProfileScreen(PaddingValues(), {}, {}, themeMode = if (dark.value) ThemeMode.DARK else ThemeMode.LIGHT) }
+        ready("Example Owner")
+        captureModes("06-profile")
+    }
+    @Test fun settings() {
+        fixture()
+        render { ProfileScreen(PaddingValues(), {}, {}, initialPage = "settings") }
+        ready(label(R.string.emerald_settings_money))
+        captureModes("05-settings")
+    }
+    @Test fun transactionDetails() {
+        val id = fixture()
+        render { TransactionDetailScreen(PaddingValues(), id, {}) }
+        ready("Example supermarket")
+        captureModes("12-transaction")
+    }
+    @Test fun mainDestinationScreens() {
+        fixture()
+        render { PesaTrackApp(themeMode = if (dark.value) ThemeMode.DARK else ThemeMode.LIGHT,
+            onThemeModeChange = {}, setupComplete = true, onSetupComplete = {}) }
+        val screens = listOf("01-home" to R.string.nav_home, "02-activity" to R.string.nav_activity,
+            "03-plan" to R.string.nav_plan, "04-accounts" to R.string.nav_accounts)
+        for ((name,id) in screens) {
+            compose.onNode((hasText(label(id)) or hasContentDescription(label(id))) and hasClickAction()).performClick()
+            when (id) {
+                R.string.nav_home -> ready("Example supermarket")
+                R.string.nav_activity -> ready("Weekly cash flow")
+                R.string.nav_plan -> ready(label(R.string.phase3_monthly_budget))
+                R.string.nav_accounts -> ready("Example bank")
+            }
+            if (narrowLargeText && id == R.string.nav_home) {
+                compose.onAllNodes(hasScrollAction()).onFirst().performScrollToIndex(0)
+            }
+            compose.waitForIdle()
+            captureModes(name)
+            compose.runOnIdle { dark.value = false }
+        }
+        compose.onNode(hasContentDescription(label(R.string.nav_add)) and hasClickAction()).performClick()
+        ready(label(R.string.emerald_quick_log_title))
+        if (narrowLargeText) ready(label(R.string.emerald_quick_log_amount))
+        compose.onNode(hasText(label(R.string.emerald_quick_log_amount)) and hasSetTextAction()).performTextInput("1250")
+        captureModes("11-quick-log", overlay = true)
+    }
+}
+
+
+/** Repeat the real layout at 360dp with the largest 2x font scale. */
+@RunWith(RobolectricTestRunner::class)
+@Config(application = Application::class, sdk = [33], qualifiers = "w360dp-h800dp-mdpi")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class EmeraldNarrowEvidenceTest : EmeraldRenderEvidenceTest() {
+    override val narrowLargeText = true
+    override val evidenceSuffix = "-360dp-2x"
+}

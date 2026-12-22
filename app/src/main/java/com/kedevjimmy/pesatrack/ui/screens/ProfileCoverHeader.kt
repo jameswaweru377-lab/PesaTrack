@@ -1,6 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 
 import androidx.compose.material3.MaterialTheme
 import android.graphics.Bitmap
@@ -88,7 +89,10 @@ internal fun ProfileCoverHeader(
         picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
     }
 
-    Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+    Surface(Modifier.fillMaxWidth().padding(horizontal = PesaDesignTokens.screenHorizontalPadding),
+        shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer,
+        border = BorderStroke(PesaDesignTokens.cardOutlineWidth, MaterialTheme.colorScheme.outlineVariant)) {
+        Box(Modifier.fillMaxWidth()) {
         ProfileCoverArtwork(
             cover = coverPhoto, busy = busy, onBack = onBack,
             onPersonal = onAvatarEdit,
@@ -113,8 +117,10 @@ internal fun ProfileCoverHeader(
             OutlinedButton(onClick = onAvatarEdit, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                 Text("Edit profile")
             }
+            Spacer(Modifier.height(PesaDesignTokens.sectionGap))
         }
         SnackbarHost(snackbar, modifier = Modifier.align(Alignment.BottomCenter))
+        }
     }
 }
 
@@ -129,7 +135,7 @@ private fun ProfileCoverArtwork(
         if (cover == null) {
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(
                 MaterialTheme.colorScheme.primary.copy(alpha = .22f),
-                MaterialTheme.colorScheme.surfaceVariant))))
+                MaterialTheme.colorScheme.secondaryContainer))))
         } else {
             Image(cover.asImageBitmap(), "Your cover photo", Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop)
@@ -137,16 +143,11 @@ private fun ProfileCoverArtwork(
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
             0f to Color.Transparent,
             .28f to Color.Transparent,
-            .49f to MaterialTheme.colorScheme.background.copy(alpha = .36f),
-            .72f to MaterialTheme.colorScheme.background.copy(alpha = .90f),
-            .95f to MaterialTheme.colorScheme.background,
-            1f to MaterialTheme.colorScheme.background
+            .49f to MaterialTheme.colorScheme.secondaryContainer.copy(alpha = .36f),
+            .72f to MaterialTheme.colorScheme.secondaryContainer.copy(alpha = .90f),
+            .95f to MaterialTheme.colorScheme.secondaryContainer,
+            1f to MaterialTheme.colorScheme.secondaryContainer
         )))
-        IconButton(onClick = onBack,
-            modifier = Modifier.align(Alignment.TopStart).padding(8.dp).size(48.dp)
-                .clip(CircleShape).background(Color.Black.copy(alpha = .32f))) {
-            Icon(Icons.Rounded.ChevronLeft, "Back", Modifier.size(32.dp), tint = Color.White)
-        }
         Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) {
             IconButton(onClick = { menuOpen = true }, enabled = !busy,
                 modifier = Modifier.size(48.dp).clip(CircleShape)

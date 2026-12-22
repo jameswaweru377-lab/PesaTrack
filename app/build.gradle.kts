@@ -202,6 +202,9 @@ dependencies {
     implementation("androidx.work:work-runtime:2.12.0")
     implementation("com.google.code.gson:gson:2.13.1")
 
+    // Native host Compose visual evidence, using the same pinned BOM as Android UI tests.
+    testImplementation(composeBom)
+    testImplementation("androidx.compose.ui:ui-test-junit4")
     testImplementation("junit:junit:4.13.2")
     // Exercise reconciliation persistence against isolated Android databases on the host.
     testImplementation("org.robolectric:robolectric:4.16.1")

@@ -49,6 +49,7 @@ internal data class BrownActivityControlActions(
     val onQuery: (String) -> Unit,
     val onToggleFilters: () -> Unit,
     val onHeaderHeightChanged: (Int) -> Unit,
+    val onProfile: () -> Unit,
     val onShowAll: () -> Unit,
     val onShowUnresolved: () -> Unit,
     val onShowReview: () -> Unit,
@@ -79,8 +80,27 @@ internal fun LazyListScope.brownActivityControlItems(
             onToggleSearch = actions.onToggleSearch,
             onQuery = actions.onQuery,
             onToggleFilters = actions.onToggleFilters,
-            onHeaderHeightChanged = actions.onHeaderHeightChanged
+            onHeaderHeightChanged = actions.onHeaderHeightChanged,
+            onProfile = actions.onProfile
         )
+    }
+    item(key = "premium-filters") {
+        Column(Modifier.padding(bottom = 4.dp)) {
+            BrownActivitySegmentedFilters(view.selectedFilter, actions.onSelectFilter)
+            if (view.extraFiltersOpen && view.categoryFilters.isNotEmpty()) LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)
+            ) {
+                view.categoryFilters.forEach { filter ->
+                    item(key = filter.key) {
+                        FilterChip(selected = view.selectedFilter == filter.key,
+                            onClick = { actions.onSelectFilter(if (view.selectedFilter == filter.key) "All" else filter.key) },
+                            modifier = Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget),
+                            label = { Text(filter.label) })
+                    }
+                }
+            }
+        }
     }
     item(key = "activity-period-overview") {
         Box(Modifier.padding(bottom = 8.dp)) {
@@ -98,24 +118,6 @@ internal fun LazyListScope.brownActivityControlItems(
     if (view.selectedFilter == "Unresolved Credits") item(key = "unresolved-credits-title") {
         androidx.compose.material3.TextButton(onClick = actions.onShowAll) {
             Text("‹  Unresolved credits · Back to activity")
-        }
-    }
-    item(key = "premium-filters") {
-        Column(Modifier.padding(bottom = 4.dp)) {
-            BrownActivitySegmentedFilters(view.selectedFilter, actions.onSelectFilter)
-            if (view.categoryFilters.isNotEmpty()) LazyRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)
-            ) {
-                view.categoryFilters.forEach { filter ->
-                    item(key = filter.key) {
-                        FilterChip(selected = view.selectedFilter == filter.key,
-                            onClick = { actions.onSelectFilter(if (view.selectedFilter == filter.key) "All" else filter.key) },
-                            modifier = Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget),
-                            label = { Text(filter.label) })
-                    }
-                }
-            }
         }
     }
     if (view.extraFiltersOpen) item(key = "activity-flow-ticker") {

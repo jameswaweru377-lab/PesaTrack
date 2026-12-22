@@ -17,7 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
-import com.kedevjimmy.pesatrack.ui.screens.ActivityMoneyActions
+import com.kedevjimmy.pesatrack.ui.screens.ManualEntrySheet
+import com.kedevjimmy.pesatrack.ui.screens.StatementImportSheet
 import com.kedevjimmy.pesatrack.ui.screens.BrownHomeHeader
 import com.kedevjimmy.pesatrack.ui.screens.BrownCompactTabTitle
 import com.kedevjimmy.pesatrack.ui.screens.BrownHomeBottomBar
@@ -71,6 +72,7 @@ fun AppScaffold(
     content: @Composable (PaddingValues) -> Unit
 ) {
     var toolsOpen by remember { mutableStateOf(false) }
+    var importOpen by remember { mutableStateOf(false) }
     val sharedNotifications = LocalAppNotificationsDestination.current
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -108,29 +110,14 @@ fun AppScaffold(
         content = content
     )
     if (toolsOpen) {
-        ModalBottomSheet(onDismissRequest = { toolsOpen = false }) {
-            Column(
-                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 28.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Text("Add & tools", style = MaterialTheme.typography.titleLarge)
-                Text("Quick Log: record manual money in or out, import statements, or review your paychecks.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall)
-                ActivityMoneyActions(
-                    onChanged = {
-                        LedgerUpdateBus.notifyChanged()
-                        toolsOpen = false
-                    },
-                    onPaycheckClick = {
-                        toolsOpen = false
-                        onPaycheckClick()
-                    },
-                    onStatementsClick = onStatementsClick?.let { goToStatements ->
-                        { toolsOpen = false; goToStatements() }
-                    }
-                )
-            }
-        }
+        ManualEntrySheet(onDismiss = { toolsOpen = false },
+            onChanged = { LedgerUpdateBus.notifyChanged(); toolsOpen = false },
+            onImport = { toolsOpen = false; importOpen = true },
+            onPaycheck = { toolsOpen = false; onPaycheckClick() },
+            onStatements = onStatementsClick?.let { go -> { toolsOpen = false; go() } })
     }
+    if (importOpen) StatementImportSheet(onDismiss = { importOpen = false },
+        onChanged = { LedgerUpdateBus.notifyChanged(); importOpen = false },
+        onPaycheckClick = { importOpen = false; onPaycheckClick() },
+        onOpenStatements = onStatementsClick?.let { go -> { importOpen = false; go() } })
 }

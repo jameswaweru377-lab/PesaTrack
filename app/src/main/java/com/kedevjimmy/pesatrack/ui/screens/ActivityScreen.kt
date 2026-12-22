@@ -912,6 +912,7 @@ fun ActivityScreen(
                     onQuery = { searchQuery = it },
                     onToggleFilters = { showExtraFilters = !showExtraFilters },
                     onHeaderHeightChanged = { stickyActivityHeaderHeightPx = it },
+                    onProfile = onProfileClick,
                     onShowAll = {
                         searchQuery = ""; showSearch = false; showExtraFilters = false
                         selectedFilter = "All"; selectedGlobalQueue = null

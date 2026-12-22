@@ -1,180 +1,138 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.Sms
-import androidx.compose.material.icons.rounded.SouthWest
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Icon
-import androidx.compose.material3.Text
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
-import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
+import com.kedevjimmy.pesatrack.ui.components.PesaLogoMark
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens as D
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 
-/** Existing first-run entry; artwork is illustrative and Get started only advances to setup. */
+/** The only action advances to required local profile and PIN setup. */
 @Composable
 internal fun PesaTrackWelcomePage(onGetStarted: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize()
-            .background(PremiumVisualTokens.darkCanvas)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .padding(
-                horizontal = PesaDesignTokens.screenHorizontalPadding,
-                vertical = PesaDesignTokens.screenVerticalPadding
-            ),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Column(
-            Modifier.widthIn(max = 432.dp).fillMaxWidth().weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = PesaDesignTokens.sectionGap)
-        ) {
-            Text(stringResource(R.string.phase4_step_one), color = PesaDesignTokens.emeraldHero,
-                fontWeight = FontWeight.Bold, fontSize = 13.sp)
-            WelcomeExampleHero()
-            Row(
-                Modifier.padding(bottom = PesaDesignTokens.sectionGap).clearAndSetSemantics {},
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                Spacer(Modifier.size(22.dp, 5.dp).background(PesaDesignTokens.emeraldHero, CircleShape))
-                repeat(2) {
-                    Spacer(Modifier.size(6.dp, 5.dp).background(PremiumVisualTokens.darkBorder, CircleShape))
+    val scheme = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
+        .windowInsetsPadding(WindowInsets.safeDrawing).padding(D.screenHorizontalPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(D.sectionGap)) {
+        Column(Modifier.widthIn(max = 432.dp).fillMaxWidth().weight(1f)
+            .verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(D.sectionGap)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Row(horizontalArrangement = Arrangement.spacedBy(D.compactGap), modifier = Modifier.clearAndSetSemantics {}) {
+                    Spacer(Modifier.size(24.dp, 4.dp).background(D.emeraldHero, CircleShape))
+                    repeat(2) { Spacer(Modifier.size(8.dp, 4.dp).background(scheme.outline, CircleShape)) }
                 }
+                Text(stringResource(R.string.phase4_step_one), style = MaterialTheme.typography.labelMedium)
             }
-            Text(
-                stringResource(R.string.welcome_safe_spend_title),
-                color = PremiumVisualTokens.darkText,
-                fontSize = 32.sp,
-                lineHeight = 35.sp,
-                fontWeight = FontWeight.ExtraBold
-            )
-            Text(
-                stringResource(R.string.welcome_safe_spend_description),
-                modifier = Modifier.padding(top = PesaDesignTokens.sectionGap),
-                color = PremiumVisualTokens.darkMuted,
-                fontSize = 15.sp,
-                lineHeight = 21.sp
-            )
+            val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
+            Spacer(Modifier.height(D.compactGap))
+            if (!large) WelcomeExampleHero()
+            Text(stringResource(R.string.emerald_welcome_kicker), style = MaterialTheme.typography.labelMedium, color = scheme.secondary)
+            Text(stringResource(R.string.welcome_safe_spend_title), style = MaterialTheme.typography.displaySmall,
+                color = scheme.onBackground, fontWeight = FontWeight.ExtraBold)
+            Text(stringResource(R.string.welcome_safe_spend_description), style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
+            if (large) WelcomeExampleHero()
+            if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f) {
+                WelcomeBenefit(Icons.Rounded.Lock, R.string.emerald_welcome_privacy, Modifier.fillMaxWidth())
+                WelcomeBenefit(Icons.Rounded.AccountBalance, R.string.emerald_welcome_providers, Modifier.fillMaxWidth())
+                WelcomeBenefit(Icons.Rounded.Bolt, R.string.emerald_welcome_tracking, Modifier.fillMaxWidth())
+            } else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(D.compactGap)) {
+                WelcomeBenefit(Icons.Rounded.Lock, R.string.emerald_welcome_privacy, Modifier.weight(1f))
+                WelcomeBenefit(Icons.Rounded.AccountBalance, R.string.emerald_welcome_providers, Modifier.weight(1f))
+                WelcomeBenefit(Icons.Rounded.Bolt, R.string.emerald_welcome_tracking, Modifier.weight(1f))
+            }
         }
-        Button(
-            onClick = onGetStarted,
-            modifier = Modifier.widthIn(max = 432.dp).fillMaxWidth().heightIn(min = 52.dp),
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(
-                containerColor = PesaDesignTokens.emeraldHero,
-                contentColor = PremiumVisualTokens.darkCanvas
-            )
-        ) {
-            Text(stringResource(R.string.welcome_safe_spend_get_started), fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Button(onClick = onGetStarted, modifier = Modifier.widthIn(max = 432.dp).fillMaxWidth().heightIn(min = D.minimumTouchTarget),
+            shape = MaterialTheme.shapes.small, colors = ButtonDefaults.buttonColors(containerColor = D.emeraldHero,
+                contentColor = PremiumVisualTokens.darkCanvas)) {
+            Text(stringResource(R.string.welcome_safe_spend_get_started), fontWeight = FontWeight.Bold)
         }
+        Text(stringResource(R.string.emerald_welcome_local), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
     }
 }
 
-/** Decorative sample, never computed from or announced as a user's balance. */
+/** Clearly marked illustrative SMS and resulting transaction; no personal records. */
 @Composable
 private fun WelcomeExampleHero() {
-    val screenDensity = LocalDensity.current
-    CompositionLocalProvider(LocalDensity provides Density(screenDensity.density, 1f)) {
-        BoxWithConstraints(Modifier.fillMaxWidth().clearAndSetSemantics {}) {
-            val artHeight = (maxWidth * 0.98f).coerceIn(234.dp, 332.dp)
-            Box(Modifier.fillMaxWidth().height(artHeight)) {
-                Column(
-                    Modifier.align(Alignment.TopCenter).padding(top = artHeight * 0.20f)
-                        .fillMaxWidth(0.84f).height(artHeight * 0.52f).rotate(-5f)
-                        .background(PesaDesignTokens.emeraldHero, RoundedCornerShape(PesaDesignTokens.heroRadius))
-                        .padding(PesaDesignTokens.cardContentPadding)
-                ) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(stringResource(R.string.welcome_example_safe_to_spend),
-                            Modifier.weight(1f), color = PremiumVisualTokens.darkCanvas,
-                            fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        Text(stringResource(R.string.welcome_example_label),
-                            color = PremiumVisualTokens.darkCanvas, fontSize = 12.sp)
-                    }
-                    Text(KesMoneyFormat.amount(486_000L), color = PremiumVisualTokens.darkCanvas,
-                        fontSize = 36.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1, softWrap = false)
-                    Spacer(Modifier.height(PesaDesignTokens.compactGap))
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        repeat(10) { segment ->
-                            Spacer(Modifier.weight(1f).height(7.dp).background(
-                                PremiumVisualTokens.darkCanvas.copy(alpha = if (segment == 0) 1f else 0.24f), CircleShape
-                            ))
-                        }
-                    }
-                }
-                WelcomeExampleChip(
-                    Modifier.align(Alignment.TopEnd).padding(top = artHeight * 0.06f).rotate(5f),
-                    Icons.Rounded.SouthWest, PremiumVisualTokens.darkMoneyIn,
-                    stringResource(R.string.welcome_example_salary), KesMoneyFormat.signed(6_800_000L)
-                )
-                WelcomeExampleChip(
-                    Modifier.align(Alignment.BottomStart).padding(bottom = artHeight * 0.11f).rotate(4f),
-                    Icons.Rounded.Home, PremiumVisualTokens.darkMoneyOut,
-                    stringResource(R.string.welcome_example_rent), KesMoneyFormat.signed(-1_500_000L)
-                )
-                WelcomeExampleChip(
-                    Modifier.align(Alignment.BottomEnd).padding(end = PesaDesignTokens.compactGap,
-                        bottom = PesaDesignTokens.compactGap).rotate(-5f),
-                    Icons.Rounded.Sms, PremiumVisualTokens.darkTransfer,
-                    stringResource(R.string.welcome_example_from_sms)
-                )
+    val scheme = MaterialTheme.colorScheme
+    Surface(Modifier.fillMaxWidth().clearAndSetSemantics {}, shape = MaterialTheme.shapes.large, color = scheme.secondaryContainer) {
+        Box(Modifier.fillMaxWidth()) {
+            Canvas(Modifier.matchParentSize()) {
+                for (ratio in listOf(.18f, .29f, .40f, .53f)) drawCircle(scheme.secondary.copy(alpha = .13f),
+                    radius = size.width * ratio, center = center.copy(y = size.height * .42f), style = Stroke(width = 1.dp.toPx()))
+            }
+            Column(Modifier.fillMaxWidth().padding(D.cardContentPadding), horizontalAlignment = Alignment.CenterHorizontally) {
+                PesaLogoMark(size = D.regularWordmarkLogoSize)
+                Spacer(Modifier.height(D.sectionGap))
+                WelcomeExampleCard(Icons.Rounded.Smartphone, R.string.emerald_welcome_message, R.string.emerald_welcome_message_example, true)
+                Icon(Icons.Rounded.ArrowDownward, null, tint = scheme.secondary, modifier = Modifier.padding(D.compactGap).size(24.dp))
+                WelcomeExampleCard(Icons.Rounded.ShoppingCart, R.string.emerald_welcome_merchant, R.string.emerald_welcome_category, false)
             }
         }
     }
 }
 
 @Composable
-private fun WelcomeExampleChip(
-    modifier: Modifier,
-    icon: ImageVector,
-    tint: Color,
-    label: String,
-    amount: String? = null
-) {
-    val shape = RoundedCornerShape(PesaDesignTokens.innerRadius)
-    Row(
-        modifier.background(PremiumVisualTokens.darkCard, shape)
-            .border(PesaDesignTokens.cardOutlineWidth, PremiumVisualTokens.darkSurface, shape)
-            .padding(PesaDesignTokens.compactGap),
-        horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            Modifier.size(30.dp).background(tint, RoundedCornerShape(PesaDesignTokens.chipRadius)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = null, tint = PremiumVisualTokens.darkCanvas, modifier = Modifier.size(17.dp))
+private fun WelcomeExampleCard(icon: ImageVector, title: Int, subtitle: Int, message: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(shape = MaterialTheme.shapes.medium, color = scheme.surface, modifier = Modifier.fillMaxWidth()) {
+        val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
+        if (large) Column(Modifier.padding(D.cardContentPadding), verticalArrangement = Arrangement.spacedBy(D.compactGap)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(D.compactGap)) {
+                WelcomeIcon(icon)
+                Text(stringResource(title), Modifier.weight(1f), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+            }
+            Text(stringResource(subtitle), style = MaterialTheme.typography.bodySmall)
+            if (message) Text(stringResource(R.string.welcome_example_label), color = scheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            else Text(KesMoneyFormat.signed(-485000L), color = scheme.error, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+        } else Row(Modifier.padding(D.cardContentPadding), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(D.compactGap)) {
+            WelcomeIcon(icon)
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(title), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(subtitle), style = MaterialTheme.typography.bodySmall)
+                if (message) Text(stringResource(R.string.welcome_example_label), color = scheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+            }
+            if (!message) Text(KesMoneyFormat.signed(-485000L), color = scheme.error, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
         }
-        Column {
-            Text(label, color = PremiumVisualTokens.darkText, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-            amount?.let { Text(it, color = PremiumVisualTokens.darkText, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+    }
+}
+
+@Composable
+private fun WelcomeIcon(icon: ImageVector) {
+    Surface(shape = MaterialTheme.shapes.small, color = MaterialTheme.colorScheme.secondaryContainer) {
+        Box(Modifier.size(D.iconBubble), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
+        }
+    }
+}
+
+@Composable
+private fun WelcomeBenefit(icon: ImageVector, label: Int, modifier: Modifier) {
+    OutlinedCard(modifier.heightIn(min = 104.dp), shape = MaterialTheme.shapes.medium,
+        colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.fillMaxWidth().padding(D.compactGap), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(D.compactGap)) {
+            WelcomeIcon(icon)
+            Text(stringResource(label), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
         }
     }
 }

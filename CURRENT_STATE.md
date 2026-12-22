@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_22 December 2026 · Emerald correction #862 (work in progress)_
+
+The owner approved the two six-screen Emerald concept boards as the visual target. The new default has a one-time migration to Emerald with subsequent manual choices preserved; the shared brand icon changes in-app only. Welcome, secure profile/SMS consent, Quick Setup, Home, Activity, Plan, Accounts, both Settings routes, Profile, Reports, Quick Log and transaction details now have active layout/palette changes. Existing canonical writes and projections, optional consent, PIN and record ownership remain in place. No imported demo data, fabricated yields, false SMS/OCR claims, schema or release signing changes. The separate #770 timezone and other existing PRs remain separate. Runtime/screenshot acceptance and exact-head CI are still pending.
+
 _21 December 2026: SMS-free first-run setup (#852)_
 
 The profile screen can now continue without SMS. It saves the same local profile and PIN, stores no SMS consent, makes no Android SMS permission request, and opens manual account selection without starting import. The existing opt-in scan and explicit ownership confirmation stay unchanged. Import history remains available later. Physical phone acceptance pending.

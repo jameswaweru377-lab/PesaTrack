@@ -72,20 +72,36 @@ internal fun compactAccountLabel(raw: String): String = raw
 internal fun ApprovedBalanceHero(
     summary: VerifiedAccountBalanceSummary, hidden: Boolean, onBreakdown: () -> Unit, onToggleHidden: () -> Unit
 ) {
-    SageBalanceCard(
-        title = if (summary.complete) "Total across accounts" else "Recorded balances",
-        amount = summary.totalMinor?.let(::formatKesAmount) ?: "Unavailable",
-        caption = if (summary.complete) "Balances from ${summary.accountCount} accounts"
-            else "${summary.recordedCount} of ${summary.accountCount} balances recorded · estimates excluded",
-        hidden = hidden, onToggle = onToggleHidden, onBreakdown = onBreakdown
-    )
+    val canvas = PesaDesignTokens.emeraldAccountHero
+    val caption = if (summary.complete) "Balances from ${summary.accountCount} accounts"
+        else "${summary.recordedCount} of ${summary.accountCount} balances recorded · estimates excluded"
+    Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = canvas, contentColor = PremiumVisualTokens.card) {
+        Column(Modifier.fillMaxWidth().padding(PesaDesignTokens.cardContentPadding), verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(if (summary.complete) "Total across accounts" else "Recorded balances", Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                IconButton(onClick = onToggleHidden) {
+                    Icon(if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                        stringResource(if (hidden) R.string.hero_show_balances else R.string.hero_hide_balances), tint = PremiumVisualTokens.card)
+                }
+            }
+            Text(if (hidden) stringResource(R.string.phase2_amounts_hidden) else summary.totalMinor?.let(::formatKesAmount) ?: "Unavailable",
+                style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.ExtraBold)
+            if (LocalConfiguration.current.fontScale > 1.35f) {
+                Text(caption, style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = onBreakdown) { Text(stringResource(R.string.hero_breakdown), color = PremiumVisualTokens.card) }
+            } else Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(caption, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = onBreakdown) { Text(stringResource(R.string.hero_breakdown), color = PremiumVisualTokens.card) }
+            }
+        }
+    }
 }
 
 @Composable
 internal fun ApprovedAccountsList(lines: List<AccountDisplayLine>, savings: List<AccountDisplayLine>,
     hidden: Boolean, onAccountClick: ((String) -> Unit)?, onAdd: (() -> Unit)?,
     onBalanceClick: ((String) -> Unit)?) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             AccountHeading("Your accounts", Modifier.weight(1f))
@@ -97,41 +113,23 @@ internal fun ApprovedAccountsList(lines: List<AccountDisplayLine>, savings: List
                 Icon(Icons.Rounded.Add, null, Modifier.padding(start = 4.dp).size(18.dp), tint = MaterialTheme.colorScheme.primary)
             }
         }
-        val hasMpesa = lines.any { it.name.contains("M-Pesa", true) }
-        val deck = if (hasMpesa) lines else lines + savings
-        var frontKey by rememberSaveable { mutableStateOf<String?>(null) }
-        val front = deck.firstOrNull { (it.accountId ?: it.name) == frontKey } ?: deck.lastOrNull()
-        val ordered = deck.filter { it !== front } + listOfNotNull(front)
-        val mpesaFront = front != null && front.name.contains("M-Pesa", true) && savings.isNotEmpty()
-        if (ordered.isNotEmpty()) Box(Modifier.fillMaxWidth()
-            .height(WALLET_STRIP * (ordered.size - 1) + WALLET_CARD_HEIGHT)) {
-            ordered.forEachIndexed { index, line ->
-                val isFront = line === front
-                WalletCard(line, index, hidden, isFront,
-                    Modifier.offset(y = WALLET_STRIP * index).zIndex(index.toFloat()),
-                    onBalanceClick = line.accountId?.let { id -> onBalanceClick?.let { cb -> { cb(id) } } },
-                    onClick = {
-                        when {
-                            !isFront -> frontKey = line.accountId ?: line.name
-                            mpesaFront -> expanded = !expanded
-                            else -> line.accountId?.let { onAccountClick?.invoke(it) }
-                        }
-                    })
-            }
+        lines.forEachIndexed { index, line ->
+            WalletCard(line, index, hidden, true, Modifier,
+                onBalanceClick = line.accountId?.let { id -> onBalanceClick?.let { cb -> { cb(id) } } },
+                onClick = { line.accountId?.let { onAccountClick?.invoke(it) } })
         }
-        if (mpesaFront && expanded) AccountCard {
-            front?.accountId?.let { id ->
-                TextButton(onClick = { onAccountClick?.invoke(id) }) { Text("View M-Pesa details") }
+        if (savings.isNotEmpty()) {
+            AccountHeading(stringResource(R.string.emerald_accounts_protected))
+            savings.forEachIndexed { index, line ->
+                WalletCard(line, index, hidden, true, Modifier,
+                    onBalanceClick = line.accountId?.let { id -> onBalanceClick?.let { cb -> { cb(id) } } },
+                    onClick = { line.accountId?.let { onAccountClick?.invoke(it) } })
             }
-            AccountSavingsBranches(savings, hidden, onAccountClick)
         }
     }
 }
 
-private val WALLET_CARD_HEIGHT = 132.dp
-private val WALLET_STRIP = 68.dp
-
-/** v2 wallet deck card: provider-tinted, the front card shows its details, the others peek out above it. */
+/** Independent full-width wallet card; no information is hidden by a stacked deck. */
 @Composable
 private fun WalletCard(
     line: AccountDisplayLine, index: Int, hidden: Boolean, isFront: Boolean, modifier: Modifier,
@@ -144,7 +142,7 @@ private fun WalletCard(
         line.name.contains("Shwari", true) || line.name.contains("lock", true) -> PremiumVisualTokens.gold
         else -> listOf(PremiumVisualTokens.leaf, PremiumVisualTokens.gold)[index % 2]
     }
-    val ink = PremiumVisualTokens.darkCanvas
+    val ink = MaterialTheme.colorScheme.onSurface
     val evidence = walletEvidence(line.balanceMinor, line.quality, line.observedAt, System.currentTimeMillis())
     val amount = when {
         hidden -> stringResource(R.string.phase2_amounts_hidden)
@@ -152,23 +150,25 @@ private fun WalletCard(
         else -> line.balanceMinor?.let(::formatKesAmount) ?: stringResource(R.string.phase3_balance_unknown)
     }
     val label = compactAccountLabel(line.name)
-    Surface(modifier.fillMaxWidth().height(WALLET_CARD_HEIGHT)
+    Surface(modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget)
         .clickable(onClickLabel = if (isFront) null else "Bring $label to front", role = Role.Button, onClick = onClick),
-        shape = RoundedCornerShape(PesaDesignTokens.heroRadius), color = pastel, contentColor = ink) {
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+        shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = MaterialTheme.colorScheme.surface, contentColor = ink,
+        border = BorderStroke(PesaDesignTokens.cardOutlineWidth, MaterialTheme.colorScheme.outlineVariant)) {
+        val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                AccountProviderMark(line.name, Modifier.size(32.dp))
-                Text(label, Modifier.weight(1f).padding(start = 10.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                Surface(shape=MaterialTheme.shapes.small,color=pastel) { AccountProviderMark(line.name, Modifier.size(40.dp).padding(4.dp)) }
+                Text(label, Modifier.weight(1f).padding(start = 10.dp), maxLines = if (large) 4 else 2, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
-                Text(amount, maxLines = 1, style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold)
+                if (!large) Text(amount, maxLines = 1, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
             }
-            Spacer(Modifier.weight(1f))
+            if (large) Text(amount, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+            Spacer(Modifier.height(PesaDesignTokens.compactGap))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 val meta = if (!hidden) evidenceTime(line.observedAt) else null
                 val status = if (hidden) "" else stringResource(evidence.label)
                 Text(listOfNotNull(status.takeIf { it.isNotBlank() }, meta).joinToString(" · "),
-                    Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    Modifier.weight(1f), maxLines = if (large) 4 else 2, overflow = TextOverflow.Ellipsis,
                     style = MaterialTheme.typography.bodySmall, color = ink.copy(alpha = .72f))
                 if (!hidden && line.balanceMinor == null && onBalanceClick != null && isFront)
                     TextButton(onClick = onBalanceClick) { Text("Add balance", color = ink, fontWeight = FontWeight.ExtraBold) }

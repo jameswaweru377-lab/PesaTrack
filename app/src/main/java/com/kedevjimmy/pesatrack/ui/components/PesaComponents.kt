@@ -68,7 +68,11 @@ fun PesaLogoMark(modifier: Modifier = Modifier, size: Dp = PesaDesignTokens.icon
         color = Color.Transparent
     ) {
         androidx.compose.foundation.Image(
-            painter = painterResource(R.drawable.ic_pesatrack_home_mark),
+            painter = painterResource(
+                if (com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.selected ==
+                    com.kedevjimmy.pesatrack.ui.theme.AppColorTheme.EMERALD)
+                    R.drawable.ic_pesatrack_emerald_mark else R.drawable.ic_pesatrack_home_mark
+            ),
             colorFilter = com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.markColorFilter(),
             contentDescription = "PesaTrack",
             modifier = Modifier.fillMaxSize()

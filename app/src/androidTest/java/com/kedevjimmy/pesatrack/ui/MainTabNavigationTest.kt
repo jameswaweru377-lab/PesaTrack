@@ -43,7 +43,7 @@ class MainTabNavigationTest {
         }
 
         compose.onNodeWithContentDescription(label(R.string.nav_add)).performClick()
-        compose.onNodeWithText("Add & tools").assertIsDisplayed()
+        compose.onNodeWithText(label(R.string.emerald_quick_log_title)).assertIsDisplayed()
     }
 
     @Test

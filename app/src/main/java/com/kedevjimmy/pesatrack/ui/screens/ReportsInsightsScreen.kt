@@ -111,9 +111,11 @@ fun ReportsInsightsScreen(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        item { ReportsPageTitle(expandedCategories) {
-            if (expandedCategories) expandedCategories = false else onBack()
-        } }
+        item { ReportsPageTitle(expandedCategories,
+            export = {
+                if (!expandedCategories && !amountsHidden && current != null)
+                    ReportExportButton(current.pdfContent, current.current.trustedTransactions, compact = true)
+            }) { if (expandedCategories) expandedCategories = false else onBack() } }
         item {
             ReportsPeriodSelector(period, current?.range?.label, selectedEpochMs,
                 onPeriod = { period = it },
@@ -147,22 +149,12 @@ fun ReportsInsightsScreen(
                     }
                 }
             }
-            item { ReportsTopMetrics(current, onReviewClick) }
-            if (current.pdfContent.categoryDifferenceMinor != 0L) item {
-                Text(current.pdfContent.categoryNote, style = MaterialTheme.typography.bodySmall)
-            }
-            item { ReportsTrendCard(current.trend, period, current.spending,
+            if (current.pace != null) item { EmeraldReportPaceCard(current.pace) }
+            else item { ReportsTrendCard(current.trend, period, current.spending,
                 hasReviewCandidates = broad.isNotEmpty(),
                 onReviewCategories = { reviewType = ReportReviewType.BROAD }) }
-            if (current.spending.any { it.second > 0L }) item {
-                SpendingRingCard(current.spending, current.currentSpent)
-            }
-            item {
-                CategoryEntry(current.topCategory) { expandedCategories = true }
-            }
-            if (period == ReportPeriod.YEAR) {
-                item { SharedAccountingReportCard(current.annualAccounting) }
-            }
+            item { ReportsTopMetrics(current, onReviewClick) }
+            item { EmeraldReportFeeCard(current.pdfContent.feesMinor) }
             if (current.merchantPayments.isNotEmpty()) item {
                 PesaCard {
                     Column(Modifier.padding(PesaDesignTokens.cardContentPadding),
@@ -178,8 +170,22 @@ fun ReportsInsightsScreen(
                     }
                 }
             }
+
+            if (current.pdfContent.categoryDifferenceMinor != 0L) item {
+                Text(current.pdfContent.categoryNote, style = MaterialTheme.typography.bodySmall)
+            }
+            if (current.spending.any { it.second > 0L }) item {
+                SpendingRingCard(current.spending, current.currentSpent)
+            }
+            item {
+                CategoryEntry(current.topCategory) { expandedCategories = true }
+            }
+            if (period == ReportPeriod.YEAR) {
+                item { SharedAccountingReportCard(current.annualAccounting) }
+            }
+            if (current.pace != null) item { ReportsTrendCard(current.trend, period, current.spending,
+                hasReviewCandidates = broad.isNotEmpty(), onReviewCategories = { reviewType = ReportReviewType.BROAD }) }
             item { ReportsPaycheckEntry(onPaycheckClick) }
-            item { ReportExportButton(current.pdfContent, current.current.trustedTransactions) }
             item {
                 Text("From trusted Activity entries. Imported statements remain separate " +
                     "until reviewed; transactions needing review are not silently counted.",
@@ -191,22 +197,39 @@ fun ReportsInsightsScreen(
 }
 
 @Composable
-private fun ReportsPageTitle(categories: Boolean, onBack: () -> Unit) {
-    Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-        Text(
-            if (categories) stringResource(R.string.rpt_categories) else stringResource(R.string.rpt_title),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
-            textAlign = TextAlign.Center,
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold
-        )
-        IconButton(
-            onClick = onBack,
-            modifier = Modifier.align(Alignment.CenterStart).size(48.dp)
-        ) {
-            Icon(Icons.Rounded.ChevronLeft, contentDescription = stringResource(R.string.rpt_back),
-                modifier = Modifier.size(28.dp))
+private fun EmeraldReportFeeCard(feesMinor: Long) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(shape = MaterialTheme.shapes.medium, color = scheme.tertiaryContainer,
+        border = androidx.compose.foundation.BorderStroke(PesaDesignTokens.cardOutlineWidth, scheme.outlineVariant)) {
+        Column(Modifier.fillMaxWidth().padding(PesaDesignTokens.cardContentPadding),
+            verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+            Text(stringResource(R.string.emerald_report_fees), style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold, color = scheme.onTertiaryContainer)
+            Text(formatKesAmount(feesMinor), style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.ExtraBold, color = scheme.onTertiaryContainer)
+            Text(stringResource(R.string.emerald_report_fees_note), style = MaterialTheme.typography.bodySmall,
+                color = scheme.onTertiaryContainer)
         }
+    }
+}
+
+@Composable
+private fun ReportsPageTitle(categories: Boolean, export: @Composable () -> Unit = {}, onBack: () -> Unit) {
+    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
+    if (large) {
+        Column(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onBack) { Icon(Icons.Rounded.ChevronLeft, contentDescription = stringResource(R.string.rpt_back)) }
+                Text(if (categories) stringResource(R.string.rpt_categories) else stringResource(R.string.rpt_title),
+                    modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { export() }
+        }
+    } else Row(Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget), verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onBack) { Icon(Icons.Rounded.ChevronLeft, contentDescription = stringResource(R.string.rpt_back)) }
+        Text(if (categories) stringResource(R.string.rpt_categories) else stringResource(R.string.rpt_title),
+            modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        export()
     }
 }
 
@@ -265,7 +288,14 @@ private fun ReportsTopMetrics(data: ReportsInsightData, openActivity: () -> Unit
     )[0] ?: Locale.ENGLISH
     val dates = SimpleDateFormat("d MMM yyyy, HH:mm", locale)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        ReportHero(data)
+        Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface,
+            border = androidx.compose.foundation.BorderStroke(PesaDesignTokens.cardOutlineWidth, MaterialTheme.colorScheme.outlineVariant)) {
+            Column(Modifier.fillMaxWidth().padding(PesaDesignTokens.compactGap)) {
+                Text(stringResource(R.string.rpt_total), style = MaterialTheme.typography.labelMedium)
+                Text(data.totalWithFees?.let(::formatKesAmount) ?: stringResource(R.string.home_unavailable),
+                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            }
+        }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val label = previous?.let { spendingChangeLabel(data.currentSpent, it) }
             val comparison = when {
@@ -290,6 +320,7 @@ private fun ReportsTopMetrics(data: ReportsInsightData, openActivity: () -> Unit
                 Icon(if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null)
             }
             if (expanded) {
+                ReportHero(data)
                 val report = data.pdfContent
                 report.reconciliation.forEach { (name, value) -> ReportAmount(name, value) }
                 Text(report.explanation, style = MaterialTheme.typography.bodySmall)
@@ -434,11 +465,12 @@ private fun ReportsTrendPlot(values: List<ReportTrendValue>) {
         else -> 1_000_000.0
     }
     val upperKes = ceil(largestKes / roundToKes) * roundToKes
+    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("KES", style = MaterialTheme.typography.labelSmall,
+        Text(if (large) stringResource(R.string.emerald_chart_axis_max, reportsTrendAxisLabel(upperKes)) else stringResource(R.string.emerald_chart_currency), style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.width(44.dp).height(160.dp),
+            if (!large) Column(Modifier.width(44.dp).height(124.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
                 horizontalAlignment = Alignment.End) {
                 for (tick in 3 downTo 0) {
@@ -447,8 +479,8 @@ private fun ReportsTrendPlot(values: List<ReportTrendValue>) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
-            Spacer(Modifier.width(8.dp))
-            Canvas(Modifier.weight(1f).height(160.dp).semantics {
+            if (!large) Spacer(Modifier.width(8.dp))
+            Canvas(Modifier.weight(1f).height(124.dp).semantics {
                 contentDescription = "Spending trend: " +
                     values.joinToString { "${it.label}, ${formatKesAmount(it.spentMinor)}" }
             }) {
@@ -487,10 +519,11 @@ private fun ReportsTrendPlot(values: List<ReportTrendValue>) {
             }
         }
         Row(Modifier.fillMaxWidth()) {
-            Spacer(Modifier.width(52.dp))
+            if (!large) Spacer(Modifier.width(52.dp))
             values.forEachIndexed { index, value ->
+                if (large && index != 0 && index != values.lastIndex) return@forEachIndexed
                 Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-                    if (values.size <= 7 || index % 2 == 0 || index == values.lastIndex) {
+                    if ((large && (index == 0 || index == values.lastIndex)) || (!large && (values.size <= 7 || index % 2 == 0 || index == values.lastIndex))) {
                         Text(value.label, style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }

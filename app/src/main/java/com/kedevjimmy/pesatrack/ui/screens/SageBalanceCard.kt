@@ -28,7 +28,10 @@ internal data class HeroColors(
     val chip: androidx.compose.ui.graphics.Color
 )
 
-internal fun heroColors(dark: Boolean): HeroColors = if (dark) HeroColors(
+internal fun heroColors(dark: Boolean): HeroColors = if (com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.selected == com.kedevjimmy.pesatrack.ui.theme.AppColorTheme.EMERALD) {
+    val ink = if (dark) PremiumVisualTokens.card else PesaDesignTokens.emeraldHeroInk
+    HeroColors(if (dark) PesaDesignTokens.emeraldHeroDark else PesaDesignTokens.emeraldHero, ink, ink, ink.copy(alpha = .12f))
+} else if (dark) HeroColors(
     container = PremiumVisualTokens.leaf, content = PremiumVisualTokens.darkCanvas,
     amount = PremiumVisualTokens.darkCanvas, chip = PremiumVisualTokens.darkCanvas.copy(alpha = .09f)
 ) else HeroColors(
@@ -56,7 +59,15 @@ internal fun SageBalanceCard(
             }
             Text(if (hidden) "••••••" else amount, Modifier.padding(end = 12.dp), color = c.amount,
                 style = MaterialTheme.typography.displayMedium)
-            Row(Modifier.padding(top = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically,
+            if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f) {
+                Column(Modifier.fillMaxWidth().padding(end = PesaDesignTokens.compactGap),
+                    verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+                    Text(caption, style = MaterialTheme.typography.labelLarge)
+                    if (onBreakdown != null) TextButton(onClick = onBreakdown) {
+                        Text(stringResource(R.string.hero_breakdown), color = c.content)
+                    }
+                }
+            } else Row(Modifier.padding(top = 12.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Surface(Modifier.weight(1f, fill = false), shape = RoundedCornerShape(PesaDesignTokens.chipRadius),
                     color = c.chip, contentColor = c.content) {

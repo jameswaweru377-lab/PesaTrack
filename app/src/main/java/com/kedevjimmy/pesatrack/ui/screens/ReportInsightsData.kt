@@ -25,7 +25,8 @@ internal data class ReportsInsightData(
     val reviewCandidates: List<ReportReviewCandidate>,
     val trend: List<ReportTrendValue>,
     val annualAccounting: SharedAccountingViewPolicy.View?,
-    val merchantPayments: List<Pair<String, Long>> = emptyList()
+    val merchantPayments: List<Pair<String, Long>> = emptyList(),
+    val pace: ReportPaceSeries? = null
 ) {
     val currentSpent: Long get() = current.summary.spentMinor
     val totalWithFees: Long? get() = RecordedOutflowPolicy.available(currentSpent, current.summary.feesMinor)
@@ -33,6 +34,26 @@ internal data class ReportsInsightData(
     val pdfContent: ReportPdfContent = buildReportPdfContent(
         range.label, current.summary, spending, trend, reviewCandidates, current.possibleDuplicates.size
     )
+}
+
+/** Cumulative recorded period expenses, sampled from the exact canonical windows.
+ * Neither forecast spending nor a missing prior zero is fabricated.
+ */
+internal data class ReportPaceSeries(val current: List<Long>, val prior: List<Long>?)
+
+internal fun reportPaceSeries(range: ReportPeriodRange, window: ReportComparisonWindow,
+    recordedSpent: (Long, Long) -> Long): ReportPaceSeries? {
+    if (window.endExclusive <= range.startEpochMs) return null
+    fun sampled(start: Long, end: Long): List<Long> {
+        val width = end - start
+        if (width <= 0) return emptyList()
+        val cutoffs = (1L..4L).map { step -> start + width / 4L * step + (width % 4L) * step / 4L }
+            .filter { it > start }.distinct()
+        return listOf(0L) + cutoffs.map { recordedSpent(start, it) }
+    }
+    val current = sampled(range.startEpochMs, window.endExclusive)
+    val prior = window.priorEndExclusive?.let { sampled(range.previousStartEpochMs, it).takeIf { values -> values.isNotEmpty() } }
+    return ReportPaceSeries(current, prior)
 }
 
 internal fun reportSpendingChangePercent(current: Long, previous: Long): Int? {
@@ -157,6 +178,9 @@ internal class ReportsInsightsReader(private val context: Context) {
             .groupBy({ it.first }, { it.second })
             .map { (payee, payments) -> payee to com.kedevjimmy.pesatrack.domain.model.CheckedMoney.sum(payments.asSequence()) }
             .sortedWith(compareByDescending<Pair<String, Long>> { it.second }.thenBy { it.first }).take(5)
-        return ReportsInsightData(range, current, previous, window, spending, candidates, trend, annualAccounting, payees)
+        val pace = try { reportPaceSeries(range, window) { start, end -> snapshot(start, end).summary.spentMinor } }
+            catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+            catch (_: Exception) { android.util.Log.w("PesaTrackReports", "Period pace chart unavailable"); null }
+        return ReportsInsightData(range, current, previous, window, spending, candidates, trend, annualAccounting, payees, pace)
     }
 }
