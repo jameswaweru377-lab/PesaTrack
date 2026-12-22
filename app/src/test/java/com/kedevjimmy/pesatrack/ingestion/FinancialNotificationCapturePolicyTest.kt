@@ -1,11 +1,40 @@
 package com.kedevjimmy.pesatrack.ingestion
 
+import com.kedevjimmy.pesatrack.domain.interpretation.TaughtMessageField
+import com.kedevjimmy.pesatrack.domain.interpretation.TaughtMessageFormat
+import com.kedevjimmy.pesatrack.domain.interpretation.TaughtMessageKind
+import com.kedevjimmy.pesatrack.domain.interpretation.TaughtMessages
+import com.kedevjimmy.pesatrack.domain.interpretation.TaughtPart
+import com.kedevjimmy.pesatrack.domain.model.AccountType
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FinancialNotificationCapturePolicyTest {
+    @After fun clear() { TaughtMessages.source = { emptyList() } }
+
+    @Test
+    fun aTaughtMessageIsAcceptedInWordsTheGateDoesNotKnow() {
+        fun accepted(body: String, approved: Boolean = true) = FinancialNotificationCapturePolicy.assess(
+            title = "ZURIWALLET", body = body, sourcePackage = "ke.example.sms",
+            selfPackage = "com.kedevjimmy.pesatrack", sourceApproved = approved
+        ).shouldIngest
+        val next = "Umepokea KES 75.00 kutoka SAM MFANO. Salio lako ni KES 1,615.00"
+        assertFalse(accepted(next))
+        TaughtMessages.source = {
+            listOf(TaughtMessageFormat("ZURIWALLET", TaughtMessageKind.MONEY_IN, AccountType.MOBILE_WALLET, listOf(
+                TaughtPart.Words("Umepokea KES "), TaughtPart.Field(TaughtMessageField.AMOUNT),
+                TaughtPart.Words(" kutoka "), TaughtPart.Field(TaughtMessageField.PARTY),
+                TaughtPart.Words(". Salio lako ni KES "), TaughtPart.Field(TaughtMessageField.BALANCE)
+            )))
+        }
+        assertTrue(accepted(next))
+        assertFalse(accepted("Habari ya asubuhi"))
+        assertFalse(accepted(next, approved = false))
+    }
+
     @Test
     fun financialContentFromUnapprovedForwarderIsRejected() {
         assertFalse(FinancialNotificationCapturePolicy.assess(

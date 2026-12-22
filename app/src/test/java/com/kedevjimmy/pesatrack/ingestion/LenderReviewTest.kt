@@ -31,29 +31,13 @@ class LenderReviewTest {
 
     @Before fun setup() {
         context = RuntimeEnvironment.getApplication()
-        PesaTrackDatabase.resetForTests()
-        resetStores()
+        resetIngestionStores()
         context.deleteDatabase("pesatrack.db")
     }
 
     @After fun cleanup() {
-        PesaTrackDatabase.resetForTests()
-        resetStores()
+        resetIngestionStores()
         context.deleteDatabase("pesatrack.db")
-    }
-
-    private fun resetStores() {
-        // A fresh Robolectric application must not reuse a prior fixture database.
-        listOf(FinancialMessageIngestionCoordinator::class.java, FinancialUnderstandingStore::class.java,
-            DebtStore::class.java, PersonalLearningStore::class.java, IdentityGraphStore::class.java,
-            RuleStore::class.java, CategoryStore::class.java, PayCycleStore::class.java,
-            PaydaySnapshotStore::class.java, FinancialIngestionDiagnosticsStore::class.java,
-            MessageLabStore::class.java).forEach { type ->
-            type.declaredFields.firstOrNull { it.name == "instance" }?.apply {
-                isAccessible = true
-                set(null, null)
-            }
-        }
     }
 
     private fun ingest(body: String) = FinancialMessageIngestionCoordinator.get(context).ingest(
