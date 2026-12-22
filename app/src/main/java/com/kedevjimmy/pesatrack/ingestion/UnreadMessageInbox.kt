@@ -9,6 +9,7 @@ import com.kedevjimmy.pesatrack.data.local.RuleStore
 import com.kedevjimmy.pesatrack.domain.interpretation.TaughtMessageFormat
 import com.kedevjimmy.pesatrack.domain.interpretation.TaughtMessages
 import com.kedevjimmy.pesatrack.domain.interpretation.TaughtWording
+import com.kedevjimmy.pesatrack.domain.rules.OwnAccountTransferDetector
 import com.kedevjimmy.pesatrack.domain.rules.SmartRuleEngine
 
 data class UnreadMessage(val sender: String, val body: String, val receivedAtEpochMs: Long)

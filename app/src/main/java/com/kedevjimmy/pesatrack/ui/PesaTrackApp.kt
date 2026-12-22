@@ -61,6 +61,7 @@ import com.kedevjimmy.pesatrack.ui.screens.PrivacyPage
 import com.kedevjimmy.pesatrack.ui.screens.ReportsInsightsScreen
 import com.kedevjimmy.pesatrack.ui.screens.SavingGoalsScreen
 import com.kedevjimmy.pesatrack.ui.screens.SettingsScreen
+import com.kedevjimmy.pesatrack.ui.screens.TeachMessageScreen
 import com.kedevjimmy.pesatrack.ui.screens.SmartOnboardingSetupScreen
 import com.kedevjimmy.pesatrack.ui.screens.ReviewQuestionScreen
 import com.kedevjimmy.pesatrack.ui.screens.TransactionDetailScreen
