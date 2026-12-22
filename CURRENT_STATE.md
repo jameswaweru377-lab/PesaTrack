@@ -1,5 +1,15 @@
 # PesaTrack Current State
 
+_23 December 2026: accounts page in three parts (review branch)_
+
+The first-run accounts page showed "Message import is incomplete" in red while the import was still running normally. The app marks the import unfinished before it starts, so that closing halfway is noticed, and the page showed that mark as an error. The mark stays; the page now has three parts (owner approved the drawings, 23 December 2026):
+
+- **Choose:** a list to tick. Nothing is ticked for the person. The M-Pesa number sits inside the M-Pesa row and stays optional. Search opens from "Add another bank", and an account found there stays listed once ticked.
+- **Sorting:** shown while accounts are saved and messages are read, with the real count. The count covers the whole inbox, so the page says personal chats are skipped, not read. "Accounts are saved" appears only after they are. System Back does nothing here.
+- **Stopped:** only when the import really ended early or the app closed halfway. "Try again" reads from the start without duplicates; "Open PesaTrack anyway" keeps the accounts.
+
+No change to what is imported, the ledger, permissions or the database version. Phone acceptance pending.
+
 _23 December 2026: Wave design on first-run pages (review branch)_
 
 The first-run pages share one Wave page: navy top, a four-step bar, and the action at the bottom. The owner approved new content for the first four (23 December 2026):

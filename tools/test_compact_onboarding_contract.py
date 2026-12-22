@@ -41,8 +41,9 @@ class CompactOnboardingContract(unittest.TestCase):
         setup = contents("SmartOnboardingSetupScreen.kt")
         self.assertIn("R.string.profile_setup_full_name", profile)
         self.assertNotIn("R.string.profile_setup_mpesa_phone", profile)
-        self.assertIn("if (mpesaChosen) OnboardingTextField(stringResource(R.string.profile_setup_mpesa_phone)",
-                      contents("OnboardingDiscoveryPage.kt"))
+        picker = contents("OnboardingDiscoveryPage.kt")
+        self.assertIn('key in selected && row.reference.providerKey == "SAFARICOM_MPESA"', picker)
+        self.assertIn("OnboardingTextField(stringResource(R.string.profile_setup_mpesa_phone)", picker)
         self.assertIn("R.string.profile_setup_confirm_pin", profile)
         self.assertIn("AppLockManager", profile)
         self.assertIn("SmsAccessConsentStore.setAccepted", profile)

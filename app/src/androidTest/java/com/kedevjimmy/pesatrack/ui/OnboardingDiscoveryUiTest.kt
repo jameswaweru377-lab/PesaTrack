@@ -44,7 +44,7 @@ class OnboardingDiscoveryUiTest {
             PesaTrackTheme(darkTheme = true) {
                 ReviewDiscoveryPage(
                     sources = emptyList(),
-                    selectedOwnedKeys = emptySet(), mpesaIdentifierHint = null, importResult = null, applying = false,
+                    selectedOwnedKeys = emptySet(),
                     onToggleAccount = { _, _ -> },
                     onSelectInstitution = { _, _ -> },
                     onContinue = { error("No account was selected") }
@@ -52,7 +52,7 @@ class OnboardingDiscoveryUiTest {
             }
         }
         compose.onNodeWithText("Which accounts are yours?").assertExists()
-        compose.onNodeWithText("Confirm my accounts").assertIsNotEnabled()
+        compose.onNodeWithText("Tick your accounts to continue").assertIsNotEnabled()
     }
 
     @Test fun missingBankDirectoryOpensOnlyWhenRequested() {
@@ -60,7 +60,7 @@ class OnboardingDiscoveryUiTest {
             PesaTrackTheme(darkTheme = true) {
                 ReviewDiscoveryPage(
                     sources = emptyList(),
-                    selectedOwnedKeys = emptySet(), mpesaIdentifierHint = null, importResult = null, applying = false,
+                    selectedOwnedKeys = emptySet(),
                     onToggleAccount = { _, _ -> }, onSelectInstitution = { _, _ -> }, onContinue = {}
                 )
             }

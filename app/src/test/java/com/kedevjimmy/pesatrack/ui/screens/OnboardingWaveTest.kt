@@ -5,23 +5,27 @@ import androidx.activity.ComponentActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import com.kedevjimmy.pesatrack.R
@@ -30,6 +34,7 @@ import org.junit.Assert.assertFalse
 import com.kedevjimmy.pesatrack.security.AppLockManager
 import com.kedevjimmy.pesatrack.data.local.SmsAccessConsentStore
 import com.kedevjimmy.pesatrack.domain.model.FinancialInstitutionDirectory
+import com.kedevjimmy.pesatrack.ingestion.HistoricalImportProgress
 import com.kedevjimmy.pesatrack.ui.theme.PesaTrackTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -187,10 +192,11 @@ class OnboardingWaveTest {
         compose.runOnIdle { assertEquals(false, chosen) }
     }
 
-    private fun accounts(sources: List<DetectedSetupSource>, selected: Set<String>) = show {
-        ReviewDiscoveryPage(sources, selected, null, null, applying = false,
-            onToggleAccount = { _, _ -> }, onSelectInstitution = { _, _ -> }, onContinue = {})
+    private fun accounts(sources: List<DetectedSetupSource>, selected: Set<String>, phone: String = "") = show {
+        ReviewDiscoveryPage(sources, selected,
+            onToggleAccount = { _, _ -> }, onSelectInstitution = { _, _ -> }, onContinue = {}, mpesaPhone = phone)
     }
+    private fun counted(id: Int, count: Int) = RuntimeEnvironment.getApplication().resources.getQuantityString(id, count, count)
     private val bank = FinancialInstitutionDirectory.search("Equity").first().let {
         DetectedSetupSource(it.reference.displayName, "Bank", 48, it.reference)
     }
@@ -199,12 +205,12 @@ class OnboardingWaveTest {
         accounts(listOf(bank), emptySet())
         compose.onNodeWithText(label(R.string.onboarding_accounts_found)).assertExists()
         compose.onNodeWithTag("detected-account-${bank.reference.entityKey}").assertIsOff()
-        compose.onNodeWithText("Confirm my accounts").assertIsNotEnabled()
+        compose.onNodeWithText(label(R.string.onboarding_accounts_none)).assertIsNotEnabled()
     }
 
     @Test fun aChosenBankCanBeConfirmed() {
         accounts(listOf(bank), setOf(bank.reference.entityKey))
-        compose.onNodeWithText("Confirm my accounts").assertIsEnabled()
+        compose.onNodeWithText(counted(R.plurals.onboarding_accounts_continue, 1)).assertIsEnabled()
     }
 
     @Test fun withoutMessagesThePageDoesNotClaimItFoundAny() {
@@ -217,12 +223,74 @@ class OnboardingWaveTest {
 
     @Test fun theNumberIsAskedOnlyWhenMpesaIsChosen() {
         accounts(listOf(bank), setOf(bank.reference.entityKey))
+        compose.onAllNodesWithText(label(R.string.onboarding_accounts_no_number)).assertCountEquals(0)
         compose.onAllNodesWithText(label(R.string.profile_setup_mpesa_phone)).assertCountEquals(0)
     }
 
     @Test fun mpesaCanBeConfirmedWithoutANumber() {
         accounts(emptyList(), setOf(mpesa.entityKey))
+        compose.onNodeWithText(counted(R.plurals.onboarding_accounts_continue, 1)).assertIsEnabled()
+        tap(R.string.onboarding_accounts_add_number)
         compose.onNode(hasText(label(R.string.profile_setup_mpesa_phone)) and hasSetTextAction()).assertExists()
-        compose.onNodeWithText("Confirm my accounts").assertIsEnabled()
+    }
+
+    @Test fun aNumberFromMessagesIsShownAndCanBeChanged() {
+        accounts(emptyList(), setOf(mpesa.entityKey), "+254712345678")
+        compose.onNodeWithText("+254712345678").assertExists()
+        tap(R.string.onboarding_accounts_change_number)
+        compose.onNode(hasText("+254712345678") and hasSetTextAction()).assertExists()
+    }
+
+    @Test fun anUnreadableNumberOpensForCorrection() {
+        accounts(emptyList(), setOf(mpesa.entityKey), "0712")
+        compose.onNode(hasText("0712") and hasSetTextAction()).assertExists()
+    }
+
+    @Test fun onePaymentIsNotCalledPayments() {
+        accounts(listOf(DetectedSetupSource(bank.name, "Bank", 1, bank.reference)), emptySet())
+        compose.onNodeWithText("1 payment").assertExists()
+    }
+
+    @Test fun aBankFoundBySearchStaysInSightOnceTicked() {
+        val selected = mutableStateOf(emptySet<String>())
+        show {
+            ReviewDiscoveryPage(listOf(DetectedSetupSource("M-Pesa", "Wallet", 5, mpesa)), selected.value,
+                onToggleAccount = { _, _ -> }, onSelectInstitution = { reference, on ->
+                    selected.value = if (on) selected.value + reference.entityKey else selected.value - reference.entityKey
+                }, onContinue = {})
+        }
+        compose.onAllNodesWithTag("onboarding-institution-search").assertCountEquals(0)
+        tap(R.string.onboarding_accounts_add)
+        val row = "detected-account-${bank.reference.entityKey}"
+        compose.onNodeWithTag("onboarding-institution-search").performScrollTo().performTextInput("Equity")
+        compose.onNodeWithTag(row).performScrollTo().performClick()
+        compose.onNodeWithTag("onboarding-institution-search").performScrollTo().performTextClearance()
+        compose.onNodeWithTag(row).assertIsOn()
+    }
+
+    private fun progress(scanned: Int, total: Int) = HistoricalImportProgress(scanned, total, 0, 0, 0, 0)
+
+    @Test fun workingShowsProgressAndNeverAProblem() {
+        show { OnboardingSortingPage(progress(212, 1_339), savedAccounts = 3) }
+        compose.onNodeWithText("212").assertExists()
+        compose.onNodeWithText("of 1,339 messages").assertExists()
+        compose.onNodeWithText(counted(R.plurals.onboarding_sorting_saved, 3)).assertExists()
+        compose.onAllNodesWithText(label(R.string.onboarding_stopped_title)).assertCountEquals(0)
+        compose.onAllNodesWithText(label(R.string.onboarding_stopped_retry)).assertCountEquals(0)
+    }
+
+    @Test fun accountsAreNotCalledSavedBeforeTheyAre() {
+        show { OnboardingSortingPage(null, savedAccounts = null) }
+        compose.onAllNodesWithText(counted(R.plurals.onboarding_sorting_saved, 3)).assertCountEquals(0)
+        compose.onAllNodesWithText("of", substring = true).assertCountEquals(0)
+    }
+
+    @Test fun aRealStopOffersBothWaysOnWithoutAKnownCount() {
+        var retried = 0
+        var opened = 0
+        show { OnboardingStoppedPage(null, onRetry = { retried++ }, onOpenAnyway = { opened++ }) }
+        tap(R.string.onboarding_stopped_retry)
+        tap(R.string.onboarding_stopped_open)
+        compose.runOnIdle { assertEquals(1 to 1, retried to opened) }
     }
 }
