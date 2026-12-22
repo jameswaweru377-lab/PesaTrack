@@ -67,6 +67,9 @@ class OwnedTransferReviewJourneyTest {
             val store = OwnedTransferReviewStore(context)
             store.decide(store.pendingCandidates().single(), TransferPairDecision.CONFIRMED)
             compose.setContent { MaterialTheme { TransactionDetailScreen(PaddingValues(), 102, onBack = {}) } }
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag("transaction-sage-summary").fetchSemanticsNodes().isNotEmpty()
+            }
             compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Undo transfer match"))
             compose.onNodeWithText("Undo transfer match").performClick()
             compose.onNodeWithText("Cancel").performClick()

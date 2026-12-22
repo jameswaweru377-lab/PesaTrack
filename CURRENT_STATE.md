@@ -1634,3 +1634,7 @@ Plan links existing Budget, Savings, Bills and Payday flows. Calendar-month budg
 _22 December 2026: Phase 4 Onboarding, Settings and Profile (#861) candidate_
 
 Welcome uses the emerald sample M-Pesa card; PIN and local profile still precede the historical SMS choice. Future live notifications require separate Android access and approved sources. Optional quick setup follows successful ownership setup and uses existing Salary, Pay Cycle and Budget screens. Grouped settings link existing reports, security, masking and backup. Profile uses current-revision Home evidence for its habits summary and exposes existing Accounts. No schema, permissions, identity inference or Nairobi clock changes. Device acceptance pending.
+
+_22 December 2026: Phase 5 Quick Log and transaction details (#861) candidate_
+
+Quick Log uses the existing manual entry store, duplicate token, owned-account selector, income/expense choice and category grid. Transaction details read a revision-keyed snapshot on IO, distinguish loading/missing/read failure, and load original SMS and merchant history on demand. Existing note, receipt, rule, category and split writes retain canonical policies and execute off the UI thread. Balance masking removes sensitive detail content until unhidden. Existing split accounting, schema, SMS access and five deferred Nairobi files are unchanged. Device acceptance pending.

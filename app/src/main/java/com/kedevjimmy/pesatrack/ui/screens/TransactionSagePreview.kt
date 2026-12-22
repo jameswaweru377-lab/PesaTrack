@@ -151,8 +151,13 @@ private fun PreviewReceiptTopBar(onDismiss: () -> Unit) {
         IconButton(onClick = onDismiss) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = p.ink)
         }
-        Text("Receipt", Modifier.weight(1f), fontSize = 22.sp, fontWeight = FontWeight.Bold, color = p.ink)
-        Icon(Icons.Rounded.ReceiptLong, null, tint = p.ink)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text("Receipt", fontSize = 22.sp, fontWeight = FontWeight.Bold, color = p.ink)
+            Text("Local transaction evidence", style = MaterialTheme.typography.labelMedium, color = p.muted)
+        }
+        Surface(shape = MaterialTheme.shapes.medium, color = p.sage) {
+            Icon(Icons.Rounded.ReceiptLong, null, tint = p.ink, modifier = Modifier.padding(10.dp).size(24.dp))
+        }
     }
 }
 
