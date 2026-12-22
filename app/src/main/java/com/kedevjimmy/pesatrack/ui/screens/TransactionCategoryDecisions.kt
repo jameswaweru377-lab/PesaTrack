@@ -39,6 +39,10 @@ internal fun canMarkOwnTransfer(item: StoredTransaction): Boolean =
         item.direction != MoneyDirection.TRANSFER.name &&
         item.reviewState != ReviewState.EXCLUDED.name
 
+/** Whether "My own money" can also say which account it came from. */
+internal val StoredTransaction.canNameSource: Boolean
+    get() = direction == MoneyDirection.INCOME.name && accountId != null && linkedAccountId == null
+
 /**
  * The existing category writes, moved out of Transaction Details unchanged so Review uses the
  * same code. Call from a background thread.
@@ -99,10 +103,14 @@ internal class TransactionCategoryDecisions(context: Context) {
         }
     }
 
-    /** Marks the latest saved copy as an own-account transfer; false when it no longer can be. */
-    fun markOwnTransfer(transactionId: Long): Boolean {
+    /**
+     * Marks the latest saved copy as an own-account transfer; false when it no longer can be.
+     * [fromAccountId] is the account the person says received money came from, when they follow it here.
+     */
+    fun markOwnTransfer(transactionId: Long, fromAccountId: String? = null): Boolean {
         val latest = store.getById(transactionId) ?: return false
         if (!canMarkOwnTransfer(latest)) return false
+        if (latest.canNameSource) return store.markReceivedOwnMoney(latest.id, fromAccountId)
         store.classifyManually(
             id = latest.id,
             category = TransactionCategory.TRANSFER,

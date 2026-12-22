@@ -32,6 +32,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.kedevjimmy.pesatrack.R
+import com.kedevjimmy.pesatrack.data.local.AccountStore
 import com.kedevjimmy.pesatrack.data.local.CategoryKind
 import com.kedevjimmy.pesatrack.data.local.CategoryStore
 import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
@@ -43,6 +44,7 @@ import com.kedevjimmy.pesatrack.data.local.RememberCategoryRepository
 import com.kedevjimmy.pesatrack.data.local.ReviewGroup
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
+import com.kedevjimmy.pesatrack.data.local.isUnansweredGap
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.domain.model.UserFacingError
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
@@ -58,7 +60,7 @@ private data class ReviewQueue(val groups: List<ReviewGroup> = emptyList(), val 
 
 /** The transaction shown for the current group, with what the answers need to know about it. */
 private data class ReviewItem(val transaction: StoredTransaction, val suggestedCategoryId: String?,
-    val confirmedTransfer: Boolean)
+    val confirmedTransfer: Boolean, val accountName: String?)
 
 /** Waiting for "only this one" or "remember for matches" on a spending category. */
 private data class PendingMemory(val item: StoredTransaction, val categoryId: String,
@@ -130,7 +132,8 @@ private fun loadReviewItem(context: Context, store: TransactionStore, id: Long):
     val transaction = store.getById(id) ?: return null
     val suggestion = runCatching { PersonalLearningStore.get(context).suggestionFor(transaction) }.getOrNull()
     val confirmed = OwnedTransferReviewStore(context).isConfirmedPair(id)
-    return ReviewItem(transaction, suggestion?.categoryId, confirmed)
+    val account = AccountStore.get(context).listAccounts().firstOrNull { it.id == transaction.accountId }?.name
+    return ReviewItem(transaction, suggestion?.categoryId, confirmed, account)
 }
 
 /**
@@ -209,8 +212,8 @@ private class ReviewAnswerActions(
         repaymentOpen = false
     }
 
-    fun markOwnMoney() = save {
-        val applied = withContext(Dispatchers.IO) { decisions.markOwnTransfer(transaction.id) }
+    fun markOwnMoney(fromAccountId: String?) = save {
+        val applied = withContext(Dispatchers.IO) { decisions.markOwnTransfer(transaction.id, fromAccountId) }
         confirmOwnMoney = false
         if (!applied) throw IllegalStateException("Own-account transfer was not applied")
     }
@@ -255,9 +258,9 @@ private fun ReviewAnswerDialogs(actions: ReviewAnswerActions, categoryStore: Cat
     if (actions.repaymentOpen) ReviewRepaymentDialog(transaction, actions.busy, actions.error,
         onDismiss = { actions.repaymentOpen = false },
         onSave = { person, amount, leftover -> actions.recordRepayment(person, amount, leftover) })
-    if (actions.confirmOwnMoney) OwnMoneyConfirmDialog(actions.busy,
+    if (actions.confirmOwnMoney) OwnMoneyConfirmDialog(transaction, actions.busy, actions.error,
         onDismiss = { actions.confirmOwnMoney = false },
-        onConfirm = { actions.markOwnMoney() })
+        onConfirm = { actions.markOwnMoney(it) })
     if (actions.chooserOpen) TransactionCategoryChooser(
         item = transaction,
         initialCategoryId = categoryStore.canonicalId(transaction.category),
@@ -288,7 +291,9 @@ private fun ReviewQuestionBody(
     val transaction = current.transaction
     val kind = reviewQuestionKind(transaction.direction)
     ReviewTransactionCard(transaction, group.label, group.transactionCount, kind == ReviewQuestionKind.MONEY_IN)
-    Text(stringResource(when (kind) {
+    Text(if (transaction.isUnansweredGap && current.accountName != null)
+        stringResource(R.string.review_question_unseen, formatKesAmount(transaction.amountMinor), current.accountName)
+    else stringResource(when (kind) {
         ReviewQuestionKind.MONEY_IN -> R.string.review_question_money_in
         ReviewQuestionKind.MONEY_OUT -> R.string.review_question_money_out
         ReviewQuestionKind.OTHER -> R.string.review_question_other
@@ -317,14 +322,21 @@ private fun ReviewQuestionBody(
 }
 
 @Composable
-private fun OwnMoneyConfirmDialog(busy: Boolean, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+private fun OwnMoneyConfirmDialog(transaction: StoredTransaction, busy: Boolean, error: String?, onDismiss: () -> Unit, onConfirm: (String?) -> Unit) {
+    val source = rememberOwnMoneySource(transaction)
     val prompt = transactionCorrectionPrompt(TransactionCorrectionAction.MARK_OWN_TRANSFER)
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(prompt.title) },
-        text = { Text(prompt.explanation) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                Text(prompt.explanation)
+                OwnMoneySourceChoice(source, busy)
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+            }
+        },
         dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text(stringResource(R.string.review_cancel)) } },
-        confirmButton = { Button(enabled = !busy, onClick = onConfirm) { Text(prompt.confirmLabel) } }
+        confirmButton = { Button(enabled = !busy && source.ready, onClick = { onConfirm(source.accountId) }) { Text(prompt.confirmLabel) } }
     )
 }
 

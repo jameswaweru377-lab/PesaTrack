@@ -141,7 +141,7 @@ class OwnedTransferReviewStore(context: Context) {
                OR EXISTS(SELECT 1 FROM transactions r WHERE r.related_transaction_id=t.id OR
                    (t.transaction_code IS NOT NULL AND r.reversal_of_code=t.transaction_code))) AS b2_related
             FROM transactions t JOIN money_accounts a ON a.id=t.account_id
-            WHERE t.direction IN ('EXPENSE','INCOME')
+            WHERE t.direction IN ('EXPENSE','INCOME') AND t.source_kind != '${UnseenMoneyStore.SOURCE_KIND}'
               AND t.id NOT IN (SELECT destination_transaction_id FROM owned_transfer_review_decisions WHERE decision='CONFIRMED')
             ORDER BY t.occurred_at_epoch_ms DESC,t.id DESC LIMIT 5001
         """.trimIndent(), null).use { cursor -> buildList {

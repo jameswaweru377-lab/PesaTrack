@@ -849,6 +849,7 @@ class PaydaySnapshotStore private constructor(
             FROM transactions
             WHERE account_id = ?
               AND balance_minor IS NOT NULL
+              AND $OWN_BALANCE
               AND occurred_at_epoch_ms <= ?
               AND review_state != ?
 
@@ -905,6 +906,7 @@ class PaydaySnapshotStore private constructor(
             FROM transactions
             WHERE account_id = ?
               AND balance_minor IS NOT NULL
+              AND $OWN_BALANCE
               AND occurred_at_epoch_ms > ?
               AND review_state != ?
 
@@ -1293,7 +1295,10 @@ class PaydaySnapshotStore private constructor(
 
     companion object {
         /** A confirmed transfer leaves one account when it was sent and reaches the other when its own message says so. */
-        private const val ARRIVED_AT = """COALESCE((SELECT arrival.occurred_at_epoch_ms
+        /** A transfer into M-Pesa is saved under the account it left, but quotes the M-Pesa balance. */
+        internal const val OWN_BALANCE = "NOT (direction = 'TRANSFER' AND linked_account_id = '${AccountStore.DEFAULT_MPESA_ID}' AND account_id != '${AccountStore.DEFAULT_MPESA_ID}')"
+
+        internal const val ARRIVED_AT = """COALESCE((SELECT arrival.occurred_at_epoch_ms
             FROM owned_transfer_review_decisions pair JOIN transactions arrival ON arrival.id = pair.destination_transaction_id
             WHERE pair.source_transaction_id = transactions.id AND pair.decision = 'CONFIRMED'), transactions.occurred_at_epoch_ms)"""
 

@@ -290,12 +290,15 @@ fun TransactionDetailScreen(
     if (current != null && pendingCorrection != null) {
         val selectedAction = pendingCorrection!!
         val prompt = transactionCorrectionPrompt(selectedAction)
+        val ownMoneySource = rememberOwnMoneySource(
+            current.takeIf { selectedAction == TransactionCorrectionAction.MARK_OWN_TRANSFER })
         AlertDialog(
             onDismissRequest = { if (!correctionBusy) pendingCorrection = null },
             title = { Text(prompt.title) },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(prompt.explanation)
+                    OwnMoneySourceChoice(ownMoneySource, correctionBusy)
                     Text(
                         "Current entry: " + formatTransactionDetailMoney(current.amountMinor),
                         modifier = Modifier.padding(top = 12.dp),
@@ -318,7 +321,7 @@ fun TransactionDetailScreen(
             },
             confirmButton = {
                 Button(
-                    enabled = !correctionBusy,
+                    enabled = !correctionBusy && ownMoneySource.ready,
                     onClick = {
                         correctionBusy = true
                         correctionError = null
@@ -336,7 +339,7 @@ fun TransactionDetailScreen(
                                             latest.relationType == TransactionStore.RELATION_REFUND &&
                                                 store.unlinkRefund(latest.id)
                                         selectedAction == TransactionCorrectionAction.MARK_OWN_TRANSFER ->
-                                            categoryDecisions.markOwnTransfer(latest.id)
+                                            categoryDecisions.markOwnTransfer(latest.id, ownMoneySource.accountId)
                                         selectedAction == TransactionCorrectionAction.EXCLUDE_ENTRY ->
                                             if (latest.reviewState == ReviewState.EXCLUDED.name) false
                                             else {
