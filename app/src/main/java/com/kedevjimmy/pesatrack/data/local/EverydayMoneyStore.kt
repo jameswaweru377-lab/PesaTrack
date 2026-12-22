@@ -159,9 +159,14 @@ class EverydayMoneyStore(context:Context) {
   val account=requireOwned(accountId);require(balance>=0 || account.type==AccountType.BANK){"Balance cannot be below zero for this account."}
   val now=System.currentTimeMillis();val current=PaydaySnapshotStore.get(app).currentAccountSnapshot(account,now).balanceMinor
   require(current==expected){"Your balance changed. Check it again before saving."}
-  // A balance observation is not income, expense, or a balancing transaction.
+  // The balance is only an observation. If it is higher than expected, UnseenMoneyStore records the difference as unclassified money in.
   val entity=database.readableDatabase.rawQuery("SELECT entity_key FROM financial_entities WHERE confirmed_account_id = ? LIMIT 1",arrayOf(accountId)).use {if(it.moveToFirst())it.getString(0)else "user-account:$accountId"}
-  database.writableDatabase.insertOrThrow("account_balance_observations",null,ContentValues().apply {put("observation_key","user-check:"+UUID.randomUUID());put("entity_key",entity);put("account_id",accountId);put("balance_minor",balance);put("confidence","HIGH");put("observed_at_epoch_ms",now);put("source_kind","user_balance_check");put("created_at_epoch_ms",now)})
+  val key="user-check:"+UUID.randomUUID();val db=database.writableDatabase;db.beginTransaction()
+  try {
+  db.insertOrThrow("account_balance_observations",null,ContentValues().apply {put("observation_key",key);put("entity_key",entity);put("account_id",accountId);put("balance_minor",balance);put("confidence","HIGH");put("observed_at_epoch_ms",now);put("source_kind","user_balance_check");put("created_at_epoch_ms",now)})
+  if(UnseenMoneyStore(app).reconcile(key))PayCycleStore.get(app).rebuild()
+  db.setTransactionSuccessful()
+  } finally {db.endTransaction()}
   LedgerUpdateBus.notifyChanged()
  }
  /** A receipt reference is only duplicate evidence when the observed

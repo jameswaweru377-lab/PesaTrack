@@ -1400,6 +1400,7 @@ class TransactionStore private constructor(context: Context) {
             ensureBuiltInRecognitionReconciled()
             ensureSemanticReviewStateReconciled()
             ensureRefundsReconciled()
+            ensureUnseenMoneyRecorded()
         }
 
         // Activity's attention strip only needs unresolved rows. Loading
@@ -1504,6 +1505,7 @@ class TransactionStore private constructor(context: Context) {
             ensureSemanticReviewStateReconciled()
             ensureRefundsReconciled()
             reconcileRecentReviewTriage(nowEpochMs, timeZone)
+            ensureUnseenMoneyRecorded()
         }
 
         val reversedIds = reversedTransactionIds()
@@ -1574,6 +1576,7 @@ class TransactionStore private constructor(context: Context) {
                     it.id !in possibleDuplicateIds &&
                         (
                             it.reviewState == ReviewState.NEEDS_REVIEW.name ||
+                                it.isUnansweredGap ||
                                 it.cycleCandidateReason != null
                             )
                 },
@@ -1715,10 +1718,14 @@ class TransactionStore private constructor(context: Context) {
                 """
                  WHERE review_state = ?
                     OR cycle_candidate_reason IS NOT NULL
+                    OR (source_kind = ? AND review_state = ? AND category = ?)
                  ORDER BY occurred_at_epoch_ms DESC, id DESC
                 """.trimIndent(),
             arrayOf(
-                ReviewState.NEEDS_REVIEW.name
+                ReviewState.NEEDS_REVIEW.name,
+                UnseenMoneyStore.SOURCE_KIND,
+                ReviewState.AUTO_CLASSIFIED.name,
+                TransactionCategory.UNCATEGORIZED.name
             )
         ).use { cursor ->
             buildList {
@@ -1737,6 +1744,7 @@ class TransactionStore private constructor(context: Context) {
         transactions
             .filter { item ->
                 item.reviewState == ReviewState.NEEDS_REVIEW.name ||
+                    item.isUnansweredGap ||
                     item.cycleCandidateReason != null
             }
             .groupBy { item ->
@@ -2138,6 +2146,12 @@ class TransactionStore private constructor(context: Context) {
      */
     fun reconcileMirrorDuplicates(): Int = 0
 
+    private fun ensureUnseenMoneyRecorded() {
+        if (!UnseenMoneyStore(appContext).reconcile()) return
+        PayCycleStore.get(appContext).rebuild()
+        LedgerUpdateBus.notifyChanged()
+    }
+
     private fun ensureMirrorReconciled() {
         val preferences = appContext.getSharedPreferences(
             "pesatrack_preferences",
@@ -2527,7 +2541,8 @@ class TransactionStore private constructor(context: Context) {
     private fun countedReceiptsNear(accountId: String, amountMinor: Long, receivedAtEpochMs: Long): List<StoredTransaction> {
         val window = PossibleDuplicatePolicy.MAX_CANDIDATE_WINDOW_MS
         return database.readableDatabase.rawQuery(
-            BASE_SELECT + " WHERE account_id = ? AND amount_minor = ? AND direction = ? AND received_at_epoch_ms BETWEEN ? AND ?",
+            BASE_SELECT + " WHERE account_id = ? AND amount_minor = ? AND direction = ? AND received_at_epoch_ms BETWEEN ? AND ?" +
+                " AND source_kind != '${UnseenMoneyStore.SOURCE_KIND}'",
             arrayOf(accountId, amountMinor.toString(), MoneyDirection.INCOME.name,
                 (receivedAtEpochMs - window).toString(), (receivedAtEpochMs + window).toString())
         ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.toStoredTransaction()) } }
@@ -3210,7 +3225,8 @@ class TransactionStore private constructor(context: Context) {
         val eligible = transactions
             .filter { item ->
                 item.reviewState != ReviewState.EXCLUDED.name &&
-                    item.reviewState != ReviewState.USER_CLASSIFIED.name
+                    item.reviewState != ReviewState.USER_CLASSIFIED.name &&
+                    item.sourceKind != UnseenMoneyStore.SOURCE_KIND
             }
             .sortedByDescending(StoredTransaction::receivedAtEpochMs)
 
@@ -3647,6 +3663,12 @@ class TransactionStore private constructor(context: Context) {
                 put("planning_month", planningMonth)
             }
         }
+        // Calling it something else also takes back the account it was said to come from.
+        if (!markTransfer) database.writableDatabase.execSQL(
+            "UPDATE transactions SET account_id = linked_account_id, linked_account_id = NULL, evidence_source = NULL " +
+                "WHERE id = ? AND evidence_source = ? AND linked_account_id IS NOT NULL",
+            arrayOf<Any>(id, OWN_MONEY_RECEIVED)
+        )
         database.writableDatabase.update(
             "transactions",
             values,
@@ -3658,6 +3680,42 @@ class TransactionStore private constructor(context: Context) {
         PayCycleStore.get(appContext).rebuild()
         LedgerUpdateBus.notifyChanged()
     }
+    }
+
+    /**
+     * The person says money that arrived was already theirs. With [fromAccountId] it leaves that account;
+     * without one it came from an account PesaTrack does not follow. Either way it still arrived here.
+     */
+    fun markReceivedOwnMoney(id: Long, fromAccountId: String?): Boolean = synchronized(CanonicalStoreLock.monitor) {
+        val row = getById(id) ?: return@synchronized false
+        val arrivedIn = row.accountId
+        if (arrivedIn == null || row.linkedAccountId != null || row.direction != MoneyDirection.INCOME.name ||
+            row.relationType != null || row.reviewState == ReviewState.EXCLUDED.name) return@synchronized false
+        require(fromAccountId == null || fromAccountId != arrivedIn &&
+            UnseenMoneyStore(appContext).ownAccounts().any { it.id == fromAccountId }) { "Choose one of your accounts." }
+        val db = database.writableDatabase
+        db.beginTransaction()
+        try {
+            // The balance in the message belongs to the account the money reached, so keep it there.
+            val anchored = db.rawQuery("SELECT 1 FROM account_balance_observations WHERE account_id=? AND observed_at_epoch_ms=? LIMIT 1",
+                arrayOf(arrivedIn, row.occurredAtEpochMs.toString())).use { it.moveToFirst() }
+            if (row.balanceMinor != null && !anchored) db.insertOrThrow("account_balance_observations", null, ContentValues().apply {
+                put("observation_key", "own-money-balance:$id"); put("entity_key", "account:$arrivedIn"); put("account_id", arrivedIn)
+                put("balance_minor", row.balanceMinor); put("confidence", row.evidenceConfidence ?: "MEDIUM")
+                put("observed_at_epoch_ms", row.occurredAtEpochMs); put("source_package", row.sourcePackage)
+                put("source_kind", row.sourceKind); put("created_at_epoch_ms", System.currentTimeMillis())
+            })
+            db.update("transactions", ContentValues().apply {
+                put("account_id", fromAccountId); put("linked_account_id", arrivedIn); put("evidence_source", OWN_MONEY_RECEIVED)
+            }, "id = ?", arrayOf(id.toString()))
+            classifyManually(id, TransactionCategory.TRANSFER, MoneyDirection.TRANSFER, markTransfer = true)
+            if (UnseenMoneyStore(appContext).reconcile()) PayCycleStore.get(appContext).rebuild()
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        LedgerUpdateBus.notifyChanged()
+        true
     }
 
     fun markInvestmentSettlement(
@@ -4346,6 +4404,7 @@ class TransactionStore private constructor(context: Context) {
             MpesaTransactionType.BUY_GOODS.name
         )
 
+        private const val OWN_MONEY_RECEIVED = "user_confirmed_own_money_received"
         private const val BASE_SELECT = """
             SELECT id, transaction_code, fingerprint, type, amount_minor, fee_minor,
                    balance_minor, counterparty, counterparty_phone, occurred_at_text,
