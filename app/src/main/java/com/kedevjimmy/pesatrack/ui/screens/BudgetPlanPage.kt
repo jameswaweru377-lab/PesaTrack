@@ -95,12 +95,14 @@ internal fun BudgetPlanPage(padding: PaddingValues, close: () -> Unit) {
             stringResource(R.string.bplan_of, KesMoneyFormat.number(income.coerceAtLeast(0L))))
         else -> PlanPageHead(stringResource(R.string.bplan_step, 3), stringResource(if (left == 0L) R.string.bplan_all_have_jobs else R.string.bplan_check), leftWords)
     }
-    WavePage(stringResource(R.string.bplan_title), head, padding, back,
+    // Large text has no room for both, so what is left takes the place of the title.
+    val large = planLargeText()
+    WavePage(if (step == 2 && large) leftWords else stringResource(R.string.bplan_title), head, padding, back,
         stringResource(when (step) { 1 -> R.string.bplan_next_share; 2 -> R.string.bplan_next_check; else -> if (saving) R.string.bplan_saving else R.string.bplan_save }),
         { if (step < 3) step++ else save() }, "budget-plan-$step",
         actionEnabled = plan != null && !saving && when (step) { 1 -> income > 0L; 2 -> given.isNotEmpty(); else -> given.isNotEmpty() && left != null },
         // Stays in sight while the sliders are scrolled.
-        barActions = { if (step == 2) Text(leftWords, Modifier.padding(end = 16.dp).clearAndSetSemantics {}, PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) },
+        barActions = { if (step == 2 && !large) Text(leftWords, Modifier.padding(end = 16.dp).clearAndSetSemantics {}, PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold) },
         scene = { PlanSteps(step, if (step == 2) names.map { shares[it.id] ?: 0L } else null, income) }) {
         when {
             failed -> item {
@@ -193,6 +195,7 @@ private fun ShillingKeys(press: (String) -> Unit) = Column(verticalArrangement =
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ShareSlider(group: BudgetPlanGroup, minor: Long, income: Long, color: androidx.compose.ui.graphics.Color, change: (Long) -> Unit) = Column {
     val step = shareStep(income)
@@ -206,7 +209,9 @@ private fun ShareSlider(group: BudgetPlanGroup, minor: Long, income: Long, color
     // Rounded in shillings, which a Float holds exactly for any income these keys can type.
     Slider((minor / 100L).toFloat(), { change(roundShare(it.toLong() * 100L, step, group.savedMinor != null)) },
         Modifier.semantics { contentDescription = group.name; stateDescription = amount }, valueRange = 0f..(maxOf(income, minor) / 100L).toFloat().coerceAtLeast(1f),
-        colors = SliderDefaults.colors(thumbColor = color, activeTrackColor = color, inactiveTrackColor = scheme.outlineVariant))
+        thumb = { Box(Modifier.size(28.dp).background(PesaDesignTokens.receiptPaper, CircleShape).border(7.dp, color, CircleShape)) },
+        track = { SliderDefaults.Track(it, Modifier.height(10.dp), colors = SliderDefaults.colors(activeTrackColor = color, inactiveTrackColor = scheme.outlineVariant),
+            drawStopIndicator = null, thumbTrackGapSize = 0.dp) })
     Text(if (group.lastMonthMinor > 0L) stringResource(R.string.bplan_last_amount, KesMoneyFormat.number(group.lastMonthMinor)) else stringResource(R.string.bplan_last_none),
         color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
 }

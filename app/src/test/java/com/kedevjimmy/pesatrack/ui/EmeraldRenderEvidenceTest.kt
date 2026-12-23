@@ -766,14 +766,15 @@ open class EmeraldRenderEvidenceTest {
         compose.runOnIdle { dark.value = false }
         compose.onNodeWithTag("budget-plan-1").performScrollToNode(hasContentDescription(label(R.string.bplan_erase)))
         compose.onNodeWithContentDescription(label(R.string.bplan_erase)).performClick()
-        compose.onNodeWithText("000").performClick()
+        compose.onNodeWithTag("budget-plan-1").performScrollToNode(hasText("0"))
+        compose.onNodeWithText("0").performClick()
         compose.onNodeWithText(label(R.string.bplan_next_share)).performClick()
         ready(label(R.string.bplan_step_two))
         captureModes("115-budget-share")
         compose.runOnIdle { dark.value = false }
         val rent = compose.onNodeWithContentDescription("Rent")
-        rent.performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(22_120f) }
-        compose.onNodeWithText("22,000").assertExists()
+        rent.performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(21_120f) }
+        compose.onNodeWithText("21,000").assertExists()
         compose.onNodeWithText(label(R.string.bplan_next_check)).performClick()
         ready("Mpango si matumizi")
         captureModes("116-budget-check")
@@ -781,7 +782,7 @@ open class EmeraldRenderEvidenceTest {
         org.junit.Assert.assertTrue("Nothing is saved before the last button", BudgetStore.get(context).list().none { it.categoryId == TransactionCategory.RENT.name })
         compose.onNodeWithText(label(R.string.bplan_save)).performClick()
         ready(label(R.string.bplan_open))
-        org.junit.Assert.assertEquals(2_200_000L, BudgetStore.get(context).list().single { it.categoryId == TransactionCategory.RENT.name }.baseLimitMinor)
+        org.junit.Assert.assertEquals(2_100_000L, BudgetStore.get(context).list().single { it.categoryId == TransactionCategory.RENT.name }.baseLimitMinor)
     }
     @Test fun moneyStory() {
         fixture()
