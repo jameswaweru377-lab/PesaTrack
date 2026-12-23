@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_23 December 2026: a budget in three steps (review branch)_
+
+Budgets can share out a whole month: what comes in, a slider for each group, then a last look. The limits are saved together or not at all, and only at the end. They repeat every month like the limits before them. What comes in is not saved, and limits that follow a week or a pay period are left alone. Phone acceptance pending.
+
 _23 December 2026: a month or a year told page by page (review branch)_
 
 Reports has a card that opens a month in up to five full-colour pages and a year in up to eight, with a slip at the end. The totals are the ones Reports shows, a page with nothing to say is left out, and months without records are named. The slip can be shared; its amounts are covered unless the person turns them on. Sharing uses Android's file provider, not exported, for one picture in the app's cache. Phone acceptance pending.
