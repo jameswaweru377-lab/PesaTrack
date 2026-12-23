@@ -107,7 +107,8 @@ jobs:
           path: ~/.m2/repository/org/robolectric
           key: ${{ steps.robolectric.outputs.cache-primary-key }}
 
-      - name: Unit tests, lint and debug APK
+      # Lint runs in its own job below, at the same time as this one.
+      - name: Unit tests and debug APK
         env:
           PESATRACK_SYNTHETIC_CORPUS_REQUIRED: "1"
           PESATRACK_ENTITY_ENRICHMENT_URL: https://pesatrack.jameswaweru399.workers.dev/v1/entity/resolve
@@ -115,7 +116,7 @@ jobs:
         run: |
           set -o pipefail
           export PESATRACK_LAB_SOURCE_SHA="$(git rev-parse HEAD)"
-          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:compileDebugAndroidTestKotlin --stacktrace 2>&1 | tee /tmp/pesatrack-build.log
+          ./gradlew :app:testDebugUnitTest :app:assembleDebug :app:compileDebugAndroidTestKotlin --stacktrace 2>&1 | tee /tmp/pesatrack-build.log
 
       - name: Verify debug APK integrity and Android package metadata
         shell: bash
@@ -163,14 +164,6 @@ jobs:
           print(json.dumps(evidence, indent=2))
           PY
 
-      - name: Print lint report on failure
-        if: failure()
-        run: |
-          report="app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt"
-          if [ -f "$report" ]; then
-            cat "$report"
-          fi
-
       - name: Test offline pdfplumber against invented physical-grid PDFs
         run: |
           python3 -m pip install --disable-pip-version-check "pdfplumber==0.11.9" "reportlab==4.4.9"
@@ -188,7 +181,7 @@ jobs:
           export PESATRACK_LAB_SOURCE_SHA="$(git rev-parse HEAD)"
           export PESATRACK_PYTHON_LAB_EXPORT=1
           rm -f app/build/python-lab/kotlin-output.json
-          ./gradlew :app:testDebugUnitTest --tests '*PythonFinancialLabExportTest' --tests '*FinancialContractLabTest' --rerun-tasks --stacktrace
+          ./gradlew :app:testDebugUnitTest --tests '*PythonFinancialLabExportTest' --tests '*FinancialContractLabTest' --rerun --stacktrace
           python3 -m tools.python_lab.kotlin_evaluation > app/build/python-lab/evaluation.json
           cat app/build/python-lab/evaluation.json
 
@@ -222,6 +215,50 @@ jobs:
           if-no-files-found: error
           retention-days: 3
 
+
+  # Lint is the slowest single task, so it gets its own runner instead of holding up the tests.
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@b843ebf9b913146b38da2eaa7aeddf76074ae1ad # v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Python 3.13 for embedded offline PDF extraction
+        uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v6.0.0
+        with:
+          python-version: "3.13"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+
+      - name: Install Android SDK packages
+        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Set up Gradle 9.5
+        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
+        with:
+          gradle-version: "wrapper"
+
+      - name: Lint
+        env:
+          PESATRACK_ENTITY_ENRICHMENT_URL: https://pesatrack.jameswaweru399.workers.dev/v1/entity/resolve
+        run: ./gradlew :app:lintDebug --stacktrace
+
+      - name: Print lint report on failure
+        if: failure()
+        run: |
+          report="app/build/intermediates/lint_intermediate_text_report/debug/lintReportDebug/lint-results-debug.txt"
+          if [ -f "$report" ]; then
+            cat "$report"
+          fi
 
   # Emulator review is paused and stays opt-in through a new manual request.
   instrumentation:
@@ -283,8 +320,8 @@ jobs:
             ANDROID_TEST_SOURCE_SHA.txt
 
   publish:
-    needs: [build]
-    if: needs.build.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build, lint]
+    if: needs.build.result == 'success' && needs.lint.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
