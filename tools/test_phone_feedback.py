@@ -22,11 +22,11 @@ class PhoneFeedback(unittest.TestCase):
         self.assertIn('PutAwayDialog(', source('BalanceAccountNotice'))
 
     def test_unique_preferences(self):
-        hub = source('ProfileWorkspaceAndSettings').split('fun ProfileSettingsHub')[1]
-        for page in ['appearance','security','backup']:
-            self.assertNotIn('"'+page+'"', hub)
-        self.assertNotIn('AppearancePage(',source('SettingsScreen'))
-        self.assertIn('AppearanceSwitch("Dark mode"',source('ProfileAppearancePage'))
+        # One list: each setting has exactly one row on Profile.
+        home = source('ProfileEditorialHome').split('fun ProfileHome(')[1].split('internal fun lockLine')[0]
+        for page in ['appearance','security','backup','notifications','access','privacy','support','about']:
+            self.assertEqual(1, home.count('open("'+page+'")'), page)
+        self.assertIn('ThemeMode.SYSTEM',source('ProfileAppearancePage'))
 
     def test_planning_forms(self):
         editor = source('SavingGoalEditor')

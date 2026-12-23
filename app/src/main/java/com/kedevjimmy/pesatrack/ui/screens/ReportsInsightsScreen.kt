@@ -1,13 +1,12 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
 import android.app.DatePickerDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.ui.res.stringResource
 import com.kedevjimmy.pesatrack.R
+import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -28,7 +27,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
 import com.kedevjimmy.pesatrack.ui.components.IconBubble
@@ -43,8 +41,6 @@ import java.util.Locale
 import java.text.SimpleDateFormat
 import kotlin.math.max
 import kotlin.math.ceil
-import kotlin.math.roundToInt
-import androidx.compose.foundation.shape.CircleShape
 
 /** Approved Reports & Insights Design 2; data stays owned by the existing Activity ledger. */
 @Composable
@@ -65,6 +61,7 @@ fun ReportsInsightsScreen(
     var retry by remember { mutableIntStateOf(0) }
     var reviewType by remember { mutableStateOf<ReportReviewType?>(null) }
     var expandedCategories by remember { mutableStateOf(false) }
+    var receiptMonth by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Long?>(null) }
 
     val overviewScroll = rememberLazyListState()
     val detailScroll = rememberLazyListState()
@@ -105,35 +102,33 @@ fun ReportsInsightsScreen(
             onTransactionClick = { id -> reviewType = null; onTransactionClick(id) }
         )
     }
-    LazyColumn(
+    if (receiptMonth != null) {
+        MonthReceiptPage(scaffoldPadding, { receiptMonth = null }, receiptMonth ?: return)
+        return
+    }
+    val total = current?.totalWithFees
+    val head = when {
+        current == null -> PlanPageHead("", "", stringResource(if (loadError == null) R.string.rpt_loading else R.string.rpt_error))
+        amountsHidden -> PlanPageHead(stringResource(R.string.rpt_spent_in, current.range.label), PLAN_MASK, stringResource(R.string.phase2_amounts_hidden))
+        else -> PlanPageHead(stringResource(R.string.rpt_spent_in, current.range.label), total?.let(KesMoneyFormat::amount) ?: stringResource(R.string.home_unavailable),
+            if (current.pdfContent.feesMinor > 0L) stringResource(R.string.rpt_fees_took, KesMoneyFormat.number(current.pdfContent.feesMinor))
+            else stringResource(R.string.rpt_no_fees))
+    }
+    WavePage(stringResource(if (expandedCategories) R.string.rpt_categories else R.string.pro_reports), head, scaffoldPadding,
+        { if (expandedCategories) expandedCategories = false else onBack() }, null, {}, "reports-page",
         state = if (expandedCategories) detailScroll else overviewScroll,
-        modifier = Modifier.padding(scaffoldPadding).sageAppBackground(phaseTwoCanvasColor()),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        item { ReportsPageTitle(expandedCategories,
-            export = {
-                if (!expandedCategories && !amountsHidden && current != null)
-                    ReportExportButton(current.pdfContent, current.current.trustedTransactions, compact = true)
-            }) { if (expandedCategories) expandedCategories = false else onBack() } }
-        item {
-            ReportsPeriodSelector(period, current?.range?.label, selectedEpochMs,
-                onPeriod = { period = it },
-                onDate = { selectedEpochMs = it })
-        }
+        scene = { ReportsPeriodSelector(period, current?.range?.label, selectedEpochMs, onPeriod = { period = it }, onDate = { selectedEpochMs = it }) }) {
         if (loadError != null) {
             item {
-                PesaCard { Column(Modifier.padding(16.dp)) {
+                Column {
                     Text(loadError.orEmpty(), color = MaterialTheme.colorScheme.error)
                     TextButton(onClick = { retry++ }) { Text(stringResource(R.string.rpt_retry)) }
-                } }
+                }
             }
         } else if (current == null) {
             item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-            item { Text(stringResource(R.string.rpt_loading),
-                style = MaterialTheme.typography.bodySmall) }
         } else if (amountsHidden) {
-            item { Text(stringResource(R.string.phase2_amounts_hidden)) }
+            item { ShowAmountsButton() }
         } else if (expandedCategories) {
             item { CategoryBreakdown(current, broad.size) { reviewType = ReportReviewType.BROAD } }
             item { ReportsReviewActions(uncategorized.size,
@@ -149,37 +144,28 @@ fun ReportsInsightsScreen(
                     }
                 }
             }
+            if (current.spending.any { it.second > 0L }) item { ChapatiChart(current.spending) { expandedCategories = true } }
+            else item { CategoryEntry(current.topCategory) { expandedCategories = true } }
+            if (current.pdfContent.categoryDifferenceMinor != 0L) item {
+                Text(current.pdfContent.categoryNote, style = MaterialTheme.typography.bodySmall)
+            }
+            item {
+                ProfileRows(ProfileItem(Icons.Rounded.ReceiptLong, stringResource(R.string.rpt_receipt), stringResource(R.string.rpt_receipt_line),
+                    { receiptMonth = selectedEpochMs }))
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                ReportExportButton(current.pdfContent, current.current.trustedTransactions)
+            }
+            if (current.merchantPayments.isNotEmpty()) item {
+                PlanPageHeading(stringResource(R.string.rpt_top_people))
+                Text(stringResource(R.string.phase2_top_payees_note), color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall)
+                current.merchantPayments.forEach { (name, amount) -> ReportAmount(name, amount) }
+            }
             if (current.pace != null) item { EmeraldReportPaceCard(current.pace) }
             else item { ReportsTrendCard(current.trend, period, current.spending,
                 hasReviewCandidates = broad.isNotEmpty(),
                 onReviewCategories = { reviewType = ReportReviewType.BROAD }) }
             item { ReportsTopMetrics(current, onReviewClick) }
-            item { EmeraldReportFeeCard(current.pdfContent.feesMinor) }
-            if (current.merchantPayments.isNotEmpty()) item {
-                PesaCard {
-                    Column(Modifier.padding(PesaDesignTokens.cardContentPadding),
-                        verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
-                        Text(stringResource(R.string.phase2_top_payees), style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.phase2_top_payees_note), style = MaterialTheme.typography.bodySmall)
-                        current.merchantPayments.forEach { (name, amount) ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text(name, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(activityKesLabel(amount))
-                            }
-                        }
-                    }
-                }
-            }
-
-            if (current.pdfContent.categoryDifferenceMinor != 0L) item {
-                Text(current.pdfContent.categoryNote, style = MaterialTheme.typography.bodySmall)
-            }
-            if (current.spending.any { it.second > 0L }) item {
-                SpendingRingCard(current.spending, current.currentSpent)
-            }
-            item {
-                CategoryEntry(current.topCategory) { expandedCategories = true }
-            }
             if (period == ReportPeriod.YEAR) {
                 item { SharedAccountingReportCard(current.annualAccounting) }
             }
@@ -197,43 +183,6 @@ fun ReportsInsightsScreen(
 }
 
 @Composable
-private fun EmeraldReportFeeCard(feesMinor: Long) {
-    val scheme = MaterialTheme.colorScheme
-    Surface(shape = MaterialTheme.shapes.medium, color = scheme.tertiaryContainer,
-        border = androidx.compose.foundation.BorderStroke(PesaDesignTokens.cardOutlineWidth, scheme.outlineVariant)) {
-        Column(Modifier.fillMaxWidth().padding(PesaDesignTokens.cardContentPadding),
-            verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
-            Text(stringResource(R.string.emerald_report_fees), style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold, color = scheme.onTertiaryContainer)
-            Text(formatKesAmount(feesMinor), style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.ExtraBold, color = scheme.onTertiaryContainer)
-            Text(stringResource(R.string.emerald_report_fees_note), style = MaterialTheme.typography.bodySmall,
-                color = scheme.onTertiaryContainer)
-        }
-    }
-}
-
-@Composable
-private fun ReportsPageTitle(categories: Boolean, export: @Composable () -> Unit = {}, onBack: () -> Unit) {
-    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
-    if (large) {
-        Column(Modifier.fillMaxWidth()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.Rounded.ChevronLeft, contentDescription = stringResource(R.string.rpt_back)) }
-                Text(if (categories) stringResource(R.string.rpt_categories) else stringResource(R.string.rpt_title),
-                    modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) { export() }
-        }
-    } else Row(Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) { Icon(Icons.Rounded.ChevronLeft, contentDescription = stringResource(R.string.rpt_back)) }
-        Text(if (categories) stringResource(R.string.rpt_categories) else stringResource(R.string.rpt_title),
-            modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        export()
-    }
-}
-
-@Composable
 private fun ReportsPeriodSelector(
     selected: ReportPeriod,
     label: String?,
@@ -242,7 +191,8 @@ private fun ReportsPeriodSelector(
     onDate: (Long) -> Unit
 ) {
     val context = LocalContext.current
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val ink = PesaDesignTokens.waveOnHeader
+    Column(Modifier.padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(bottom = 12.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable {
                 val cal = Calendar.getInstance().apply { timeInMillis = selectedEpochMs }
@@ -253,25 +203,26 @@ private fun ReportsPeriodSelector(
                     }.timeInMillis)
                 }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
                     .apply { datePicker.maxDate = System.currentTimeMillis() }.show()
-            }.padding(horizontal = 8.dp),
+            },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Icon(Icons.Rounded.CalendarMonth, contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = ink,
                 modifier = Modifier.size(24.dp))
             Text(label ?: stringResource(R.string.rpt_period),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurface)
+                color = ink)
             Icon(Icons.Rounded.ExpandMore, contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                tint = ink)
         }
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
             ReportPeriod.entries.forEach { candidate ->
                 FilterChip(selected = candidate == selected, onClick = { onPeriod(candidate) },
                     label = { Text(if (candidate == ReportPeriod.DAY) stringResource(R.string.phase2_day)
-                        else candidate.label) }, modifier = Modifier.heightIn(min = 48.dp))
+                        else candidate.label) }, modifier = Modifier.heightIn(min = 48.dp),
+                    colors = FilterChipDefaults.filterChipColors(labelColor = ink, selectedContainerColor = ink, selectedLabelColor = PesaDesignTokens.waveHeader))
             }
         }
     }
@@ -288,14 +239,6 @@ private fun ReportsTopMetrics(data: ReportsInsightData, openActivity: () -> Unit
     )[0] ?: Locale.ENGLISH
     val dates = SimpleDateFormat("d MMM yyyy, HH:mm", locale)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surface,
-            border = androidx.compose.foundation.BorderStroke(PesaDesignTokens.cardOutlineWidth, MaterialTheme.colorScheme.outlineVariant)) {
-            Column(Modifier.fillMaxWidth().padding(PesaDesignTokens.compactGap)) {
-                Text(stringResource(R.string.rpt_total), style = MaterialTheme.typography.labelMedium)
-                Text(data.totalWithFees?.let(::formatKesAmount) ?: stringResource(R.string.home_unavailable),
-                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-            }
-        }
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             val label = previous?.let { spendingChangeLabel(data.currentSpent, it) }
             val comparison = when {
@@ -338,47 +281,6 @@ private fun ReportAmount(label: String, minor: Long) {
         Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         Text(formatKesAmount(minor), style = MaterialTheme.typography.bodyMedium,
             fontWeight = FontWeight.SemiBold)
-    }
-}
-
-/** v2 ring: the top categories as arcs, with the period's recorded spending in the centre. */
-@Composable
-private fun SpendingRingCard(spending: List<Pair<String, Long>>, spentMinor: Long) {
-    val other = stringResource(R.string.rpt_ring_other)
-    val slices = remember(spending, other) { ringSlices(spending, other) }
-    if (slices.isEmpty()) return
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val colors = ringColors(slices.map { it.label }, other, muted)
-    PesaCard {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text(stringResource(R.string.rpt_ring_title), style = MaterialTheme.typography.titleMedium)
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                SpendingRing(slices, colors, 160.dp,
-                    description = slices.joinToString { "${it.label}, ${formatKesAmount(it.amountMinor)}" }
-                ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(stringResource(R.string.rpt_ring_spent),
-                            style = MaterialTheme.typography.labelSmall, color = muted)
-                        Text(formatKesAmount(spentMinor), style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.ExtraBold, maxLines = 1)
-                    }
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    slices.forEachIndexed { index, slice ->
-                        Row(verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.size(10.dp).background(colors[index], CircleShape))
-                            Text(slice.label, Modifier.weight(1f), maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                style = MaterialTheme.typography.bodySmall)
-                            Text("${(slice.fraction * 100f).roundToInt()}%",
-                                style = MaterialTheme.typography.labelMedium, color = muted)
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -588,19 +490,7 @@ private fun ReportsReviewTile(
 
 @Composable
 private fun ReportsPaycheckEntry(onClick: () -> Unit) {
-    PesaCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            IconBubble(Icons.Rounded.ReceiptLong)
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(stringResource(R.string.rpt_paycheck), style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.rpt_salary),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(Icons.Rounded.ChevronRight, contentDescription = null)
-        }
-    }
+    ProfileRows(ProfileItem(Icons.Rounded.ReceiptLong, stringResource(R.string.rpt_paycheck), stringResource(R.string.rpt_salary), onClick))
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

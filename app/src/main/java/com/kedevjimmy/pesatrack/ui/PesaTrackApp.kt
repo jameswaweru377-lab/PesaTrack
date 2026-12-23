@@ -41,7 +41,6 @@ import com.kedevjimmy.pesatrack.ui.screens.PutAwayScreen
 import com.kedevjimmy.pesatrack.ui.screens.ActivityScreen
 import com.kedevjimmy.pesatrack.ui.screens.ActivityScreenCache
 import com.kedevjimmy.pesatrack.ui.screens.BillsRemindersScreen
-import com.kedevjimmy.pesatrack.ui.screens.BackupRestoreSheet
 import com.kedevjimmy.pesatrack.ui.screens.BudgetScreen
 import com.kedevjimmy.pesatrack.ui.screens.DebtsScreen
 import com.kedevjimmy.pesatrack.ui.screens.DataHealthScreen
@@ -59,10 +58,9 @@ import com.kedevjimmy.pesatrack.ui.screens.MpesaConnectionScreen
 import com.kedevjimmy.pesatrack.ui.screens.PayCycleActivityScreen
 import com.kedevjimmy.pesatrack.ui.screens.PlanScreen
 import com.kedevjimmy.pesatrack.ui.screens.ProfileScreen
-import com.kedevjimmy.pesatrack.ui.screens.PrivacyPage
 import com.kedevjimmy.pesatrack.ui.screens.ReportsInsightsScreen
 import com.kedevjimmy.pesatrack.ui.screens.SavingGoalsScreen
-import com.kedevjimmy.pesatrack.ui.screens.SettingsScreen
+import com.kedevjimmy.pesatrack.ui.screens.BackupHomePage
 import com.kedevjimmy.pesatrack.ui.screens.SmartOnboardingSetupScreen
 import com.kedevjimmy.pesatrack.ui.screens.ReviewQuestionScreen
 import com.kedevjimmy.pesatrack.ui.screens.TransactionDetailScreen
@@ -632,6 +630,7 @@ fun PesaTrackApp(
         composable("reports") {
             AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, 
                 currentTab = MainTab.MORE,
+                showTopBar = false,
                 onTabSelected = ::navigateToTab
             ) { padding ->
                 ReportsInsightsScreen(
@@ -766,7 +765,6 @@ fun PesaTrackApp(
                     themeMode = themeMode,
                     onThemeModeChange = onThemeModeChange,
                     onBack = { navController.popBackStack() },
-                    onSettingsClick = { navController.navigate("settings") },
                     onAccountsClick = { navigateToTab(MainTab.ACCOUNTS) },
                     onDataHealthClick = { navController.navigate("data-health") },
                     onGoalsClick = { navController.navigate("saving-goals") },
@@ -778,6 +776,7 @@ fun PesaTrackApp(
                     onStatementsClick = { navController.navigate("statement-activity") { launchSingleTop = true } },
                     onStatementImportClick = { navController.navigate("statement-import") { launchSingleTop = true } },
                     onReportsClick = { navController.navigate("reports") { launchSingleTop = true } },
+                    onSmartRulesClick = { navController.navigate("smart-rules") },
                     onWellnessRoute = { target ->
                         when (target) {
                             "home" -> navigateToTab(MainTab.HOME)
@@ -797,16 +796,10 @@ fun PesaTrackApp(
                 onProfileClick = { navController.navigate("profile") { launchSingleTop = true } },
                 onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } },
                 currentTab = MainTab.MORE,
+                showTopBar = false,
                 onTabSelected = ::navigateToTab
             ) { padding ->
-                MoreMonochromeTheme {
-                PrivacyPage(
-                    padding, back = { navController.popBackStack() },
-                    access = { navController.navigate("settings") },
-                    manageStatements = { navController.navigate("historical-import") }
-                )
-                BackupRestoreSheet(onDismiss = { navController.popBackStack() })
-                }
+                BackupHomePage(padding, back = { navController.popBackStack() })
             }
         }
 
@@ -843,24 +836,13 @@ fun PesaTrackApp(
             }
         }
 
+        // Every setting now lives on Profile.
         composable("settings") {
-            AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, 
-                currentTab = null,
-                onTabSelected = ::navigateToTab
-            ) { padding ->
-                MoreMonochromeTheme { SettingsScreen(
-                    scaffoldPadding = padding,
-                    themeMode = themeMode,
-                    onThemeModeChange = onThemeModeChange,
-                    onBack = { navController.popBackStack() },
-                    onProfileClick = { navController.navigate("profile") },
-                    onMpesaConnectionClick = { navController.navigate("mpesa-connection") },
-                    onSmartRulesClick = { navController.navigate("smart-rules") },
-                    onHistoricalImportClick = { navController.navigate("historical-import") },
-                    onAdvancedClick = { navController.navigate("data-health") },
-                    onPayCycleClick = { navController.navigate("pay-cycle") },
-                    onReportsClick = { navController.navigate("reports") }
-                ) }
+            LaunchedEffect(Unit) {
+                navController.navigate("profile?section=settings") {
+                    popUpTo("settings") { inclusive = true }
+                    launchSingleTop = true
+                }
             }
         }
 

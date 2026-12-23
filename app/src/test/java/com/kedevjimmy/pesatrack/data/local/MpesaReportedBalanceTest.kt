@@ -22,12 +22,12 @@ class MpesaReportedBalanceTest {
 
     @Before fun setUp() {
         app = RuntimeEnvironment.getApplication()
-        PesaTrackDatabase.resetForTests()
+        com.kedevjimmy.pesatrack.ingestion.resetIngestionStores()
         app.deleteDatabase("pesatrack.db")
     }
 
     @After fun tearDown() {
-        PesaTrackDatabase.resetForTests()
+        com.kedevjimmy.pesatrack.ingestion.resetIngestionStores()
         app.deleteDatabase("pesatrack.db")
     }
 

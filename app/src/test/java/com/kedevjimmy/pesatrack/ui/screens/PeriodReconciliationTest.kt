@@ -168,12 +168,12 @@ class PeriodReconciliationTest {
 
     private fun withEmptyLedger(test: (Application) -> Unit) {
         val context = RuntimeEnvironment.getApplication()
-        PesaTrackDatabase.resetForTests()
+        com.kedevjimmy.pesatrack.ingestion.resetIngestionStores()
         context.deleteDatabase("pesatrack.db")
         try {
             test(context)
         } finally {
-            PesaTrackDatabase.resetForTests()
+            com.kedevjimmy.pesatrack.ingestion.resetIngestionStores()
             context.deleteDatabase("pesatrack.db")
         }
     }

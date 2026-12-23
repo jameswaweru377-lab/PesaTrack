@@ -68,10 +68,10 @@ class ConnectedConceptJourneyTest {
         compose.waitUntil(10000){RuleStore.get(context).listRules(true).none{it.name=="Emergency fund"}}
     }
     @Test fun profileNameIsEditableAndPersisted() {
-        compose.setContent {PesaTrackTheme(darkTheme=true) {ProfileScreen(PaddingValues(),{}, {})}}
-        compose.onNodeWithText("Personal details").performScrollTo().performClick()
-        compose.onNodeWithText("Your name").performTextInput("Test user")
-        compose.onNodeWithText("Save details").performClick()
+        compose.setContent {PesaTrackTheme(darkTheme=true) {ProfileScreen(PaddingValues(),{})}}
+        compose.onNodeWithContentDescription("Change my details").performClick()
+        compose.onNodeWithText("Full name").performTextInput("Test user")
+        compose.onNodeWithText("Save").performClick()
         compose.waitUntil(5000){context.getSharedPreferences("pesatrack_preferences",0).getString("profile_name","")=="Test user"}
     }
     @Test fun reportsSwitchBetweenPeriodsWithoutAStuckLoadingState() {
@@ -80,7 +80,7 @@ class ConnectedConceptJourneyTest {
         compose.onNodeWithText("Year").performClick()
         compose.onNodeWithText("Week").performClick()
         compose.onNodeWithText("Month").performClick()
-        compose.onNodeWithText("Reports & insights").assertIsDisplayed()
+        compose.onNodeWithText("Reports").assertIsDisplayed()
         compose.onNodeWithText("Couldn't load this page. Your saved data is unchanged.").assertDoesNotExist()
     }
     @Test fun manualPersonalLoanRepaymentAndRemovalNeverCreateCash() {

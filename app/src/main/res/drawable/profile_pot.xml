@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A clay pot, its ladle and a padlock. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="390dp" android:height="126dp"
+    android:viewportWidth="390" android:viewportHeight="126">
+    <path android:pathData="M58.5,20a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0z" android:fillColor="#FFFFFF"/>
+    <path android:pathData="M328.5,24a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0z" android:fillColor="#FFFFFF"/>
+    <group android:translateX="182" android:translateY="6">
+        <path android:pathData="M-22 22h44l-6 10q32 10 32 40 0 34-48 34t-48-34q0-30 32-40z" android:fillColor="#B95B2A"/>
+        <path android:pathData="M-22,14H22a5,5 0 0,1 5,5V19a5,5 0 0,1 -5,5H-22a5,5 0 0,1 -5,-5V19a5,5 0 0,1 5,-5z" android:fillColor="#D9782B"/>
+        <path android:pathData="M-46 62q46 14 92 0M-48 74q48 14 96 0" android:strokeColor="#FFC22E" android:strokeWidth="2.5"/>
+        <path android:pathData="M-40 68l8 6 8-4 8 6 8-4 8 4 8-4 8 4 8-6 8 4" android:strokeColor="#FFE9A8" android:strokeWidth="2"/>
+    </group>
+    <group android:translateX="262" android:translateY="34" android:rotation="18">
+        <path android:pathData="M0 0v52" android:strokeColor="#8A5535" android:strokeWidth="6" android:strokeLineCap="round"/>
+        <path android:pathData="M-16 50h32q0 20-16 20t-16-20z" android:fillColor="#8A5535"/>
+        <path android:pathData="M-16,50a16,5 0 1,0 32,0a16,5 0 1,0 -32,0z" android:fillColor="#C98A50"/>
+    </group>
+    <group android:translateX="70" android:translateY="30">
+        <path android:pathData="M8 26v-9a12 12 0 0 1 24 0v9" android:strokeColor="#FFFFFF" android:strokeWidth="4"/>
+        <path android:pathData="M8,25H32a8,8 0 0,1 8,8V49a8,8 0 0,1 -8,8H8a8,8 0 0,1 -8,-8V33a8,8 0 0,1 8,-8z" android:fillColor="#FFC22E"/>
+        <path android:pathData="M16,39a4,4 0 1,0 8,0a4,4 0 1,0 -8,0z" android:fillColor="#15133A"/>
+        <path android:pathData="M20 41v8" android:strokeColor="#15133A" android:strokeWidth="3" android:strokeLineCap="round"/>
+    </group>
+</vector>

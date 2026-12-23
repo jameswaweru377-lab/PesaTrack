@@ -1,15 +1,16 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import com.kedevjimmy.pesatrack.ui.theme.pesaSwitchColors
-import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
-import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.background
-import androidx.compose.foundation.selection.toggleable
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Message
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,366 +18,326 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.kedevjimmy.pesatrack.ui.components.PesaCard
-
-import android.Manifest
-import android.content.Intent
-import android.provider.Settings
-import android.net.Uri
-import android.os.Build
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.core.app.NotificationManagerCompat
-import com.kedevjimmy.pesatrack.ui.components.IconBubble
-import com.kedevjimmy.pesatrack.ui.components.SectionHeader
-import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
+import com.kedevjimmy.pesatrack.R
+import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
+import com.kedevjimmy.pesatrack.data.local.MessagePayments
 import com.kedevjimmy.pesatrack.data.local.SmsAccessConsentStore
-import com.kedevjimmy.pesatrack.data.local.EntityEnrichmentPreferences
+import com.kedevjimmy.pesatrack.data.local.readMessagePayments
+import com.kedevjimmy.pesatrack.domain.rules.PhoneAlertPolicy
+import com.kedevjimmy.pesatrack.domain.rules.PhoneAlertType
+import com.kedevjimmy.pesatrack.domain.rules.ReviewReminderPolicy
+import com.kedevjimmy.pesatrack.domain.rules.SmartNoticeKind
 import com.kedevjimmy.pesatrack.ingestion.NotificationSourceTrustStore
+import com.kedevjimmy.pesatrack.planning.BackupReminders
 import com.kedevjimmy.pesatrack.planning.BillSchedules
+import com.kedevjimmy.pesatrack.planning.HomeBalanceReviewNotification
+import com.kedevjimmy.pesatrack.planning.PhoneNotificationPreview
 import com.kedevjimmy.pesatrack.planning.PlanningReminders
 import com.kedevjimmy.pesatrack.planning.ReviewAttentionReminders
-import com.kedevjimmy.pesatrack.planning.BackupReminders
-import com.kedevjimmy.pesatrack.planning.PhoneNotificationPreview
+import com.kedevjimmy.pesatrack.planning.SmartNoticeCoordinator
+import com.kedevjimmy.pesatrack.planning.SmartNoticePreferences
 import com.kedevjimmy.pesatrack.salary.SalaryReminders
-import com.kedevjimmy.pesatrack.domain.rules.PhoneAlertType
-import com.kedevjimmy.pesatrack.domain.rules.PhoneAlertPolicy
-import com.kedevjimmy.pesatrack.ui.theme.ThemeMode
-import com.kedevjimmy.pesatrack.R
-import com.kedevjimmy.pesatrack.ui.theme.ProfileVisualColors as C
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
+/** A plain page inside Profile: a title and a list. */
 @Composable
-internal fun EverydayPage(title: String, padding: PaddingValues, onBack: () -> Unit, content: LazyListScope.() -> Unit) {
-    LazyColumn(Modifier.fillMaxSize().sageAppBackground(MaterialTheme.colorScheme.background).padding(padding), contentPadding = PaddingValues(horizontal = com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens.screenHorizontalPadding, vertical = com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens.screenVerticalPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item { Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-            Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-        } }
-        content()
-    }
+internal fun EverydayPage(title: String, padding: PaddingValues, onBack: () -> Unit, content: LazyListScope.() -> Unit) =
+    ProfilePage(title, padding, onBack, content = content)
+
+internal fun appInfoIntent(context: Context): Intent =
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))
+
+/** Some phones refuse a settings page; say so instead of closing the app. */
+internal fun openPhoneSetting(context: Context, intent: Intent): Boolean = try {
+    context.startActivity(intent)
+    true
+} catch (_: ActivityNotFoundException) {
+    false
+} catch (_: SecurityException) {
+    false
 }
+
+/** What stays on this phone. The app has no internet permission, so nothing can leave it. */
 @Composable
-internal fun EverydayRow(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, description: String,
-    tone: String = "violet", onClick: () -> Unit) {
-    PesaCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(Modifier.padding(PesaDesignTokens.cardContentPadding)
-            .heightIn(min = PesaDesignTokens.minimumTouchTarget),
-            verticalAlignment = Alignment.CenterVertically) {
-            IconBubble(icon, tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                background = MaterialTheme.colorScheme.surfaceVariant)
-            Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
-}
-@Composable
-internal fun ChoiceSwitch(title: String, description: String, checked: Boolean, enabled: Boolean = true, change: (Boolean) -> Unit) {
-    PesaCard { Row(
-        Modifier.fillMaxWidth().toggleable(value = checked, enabled = enabled, role = Role.Switch,
-            onValueChange = change).padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f).padding(end = 12.dp)) { Text(title, style = MaterialTheme.typography.titleMedium); Text(description, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        Switch(
-            checked = checked,
-            onCheckedChange = null,
-            enabled = enabled,
-            colors = pesaSwitchColors()
-        )
-    } }
-}
-@Composable
-internal fun AppearancePage(padding: PaddingValues, mode: ThemeMode, change: (ThemeMode) -> Unit, back: () -> Unit) {
-    EverydayPage("Appearance", padding, back) {
-        item { LightColorThemePicker() }
-    }
-}
-@Composable
-internal fun PrivacyPage(padding: PaddingValues, back: () -> Unit, access: () -> Unit,
-    manageStatements: () -> Unit, privacyPolicy: (() -> Unit)? = null) {
+internal fun PrivacyPage(padding: PaddingValues, back: () -> Unit, open: (String) -> Unit) {
     val context = LocalContext.current
-    val prefs = remember { EntityEnrichmentPreferences.get(context) }
-    var lookup by remember { mutableStateOf(prefs.isOnlineLookupEnabled()) }
     var details by rememberSaveable { mutableStateOf(false) }
-    var backup by rememberSaveable { mutableStateOf(false) }
-    if (backup) BackupRestoreSheet(onDismiss = { backup = false })
-    ProfilePremiumPage("Privacy & data", padding, back) {
+    var refused by remember { mutableStateOf(false) }
+    ProfilePage(stringResource(R.string.pro_privacy), padding, back,
+        PlanPageHead(stringResource(R.string.prv_leaves), stringResource(R.string.prv_nothing), stringResource(R.string.prv_line)),
+        scene = { WaveScene(R.drawable.profile_pot) }) {
         item {
-            ProfileBanner("Your data belongs to you",
-                "PesaTrack keeps your records on this phone.", Icons.Rounded.GppGood,
-                art = ProfileHeroArt.SHIELD)
+            ProfileRows(
+                ProfileItem(Icons.AutoMirrored.Rounded.Message, stringResource(R.string.prv_messages), stringResource(R.string.prv_messages_line), { open("access") }),
+                ProfileItem(Icons.Rounded.Description, stringResource(R.string.prv_statements), stringResource(R.string.prv_statements_line), { open("archive") }),
+                ProfileItem(Icons.Rounded.PhoneAndroid, stringResource(R.string.prv_permissions), stringResource(R.string.prv_permissions_line),
+                    { refused = !openPhoneSetting(context, appInfoIntent(context)) }),
+                ProfileItem(Icons.Rounded.SaveAlt, stringResource(R.string.prv_files), stringResource(R.string.prv_files_line), { open("backup") })
+            )
+            if (refused) Text(stringResource(R.string.pro_setting_refused), color = MaterialTheme.colorScheme.error)
         }
-        item { ProfileSection("What the app can read") }
-        item { ProfilePremiumGroup(listOf(
-            ProfilePremiumItem(Icons.Rounded.Sms, "Money messages",
-                "Only with your permission", ProfileTone.VIOLET, onClick = access),
-            ProfilePremiumItem(Icons.Rounded.Description, "Bank statements",
-                "Files you choose to import", ProfileTone.GREEN, onClick = manageStatements),
-            ProfilePremiumItem(Icons.Rounded.Smartphone, "Phone permissions",
-                "Review access", ProfileTone.PINK, onClick = {
-                    context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.parse("package:${context.packageName}")))
-                })
-        )) }
-        item { ProfileSection("Keep your records safe") }
-        item { ProfilePremiumGroup(listOfNotNull(
-            ProfilePremiumItem(Icons.Rounded.Lock, "Encrypted backup & restore",
-                "Save or restore a private copy", ProfileTone.VIOLET, onClick = { backup = true }),
-            privacyPolicy?.let { ProfilePremiumItem(Icons.Rounded.GppGood, "Privacy policy",
-                "See how your data is handled", ProfileTone.BLUE, onClick = it) }
-        )) }
-        item { ProfileHint("You're in control of what PesaTrack can access.", Icons.Rounded.VerifiedUser) }
-        item { ProfileHint("PesaTrack works offline. Business lookups do not contact a server.", Icons.Rounded.VerifiedUser) }
-        item { TextButton(onClick = { details = !details }) {
-            Text(if (details) "Show less" else "How my data is handled")
-        } }
-        if (details) {
-            item { PesaCard { Column(Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("You choose what we read", style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold)
-                Text("Turn off money message access any time. Your saved records stay here.")
-                Text("Voice entry only uses your phone's on-device speech recognition. If your phone has none, type instead.")
-                Text("Keep your backup passphrase somewhere safe. App lock is separate from backup protection.")
-            } } }
+        item { SwahiliSaying(R.string.saying_secret, R.string.saying_secret_meaning) }
+        item {
+            ProfileRows(
+                ProfileItem(null, stringResource(R.string.prv_policy), "", { open("policy") }),
+                ProfileItem(null, stringResource(R.string.prv_terms), "", { open("terms") }),
+                ProfileItem(null, stringResource(if (details) R.string.prv_less else R.string.prv_more), "", { details = !details })
+            )
+        }
+        if (details) item {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(R.string.prv_detail_choice, R.string.prv_detail_lookup, R.string.prv_detail_voice, R.string.prv_detail_backup).forEach {
+                    Text(stringResource(it), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
         }
     }
 }
+
+/** What PesaTrack reads, and how to stop it. */
 @Composable
 internal fun MoneyAccessPage(padding: PaddingValues, back: () -> Unit, history: () -> Unit) {
     val context = LocalContext.current
-    var refresh by remember { mutableIntStateOf(0) }
+    val revision by LedgerUpdateBus.state.collectAsState()
+    val returns = returnsToPage()
+    var changed by remember { mutableIntStateOf(0) }
     var sources by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<Int?>(null) }
     var details by rememberSaveable { mutableStateOf(false) }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { refresh++ }
-    val sms = remember(refresh) { SmsAccessConsentStore.canRead(context) }
-    val notifications = remember(refresh) { NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName) }
-    val approvedApps = remember(refresh) {
+    val sms = remember(changed, returns) { SmsAccessConsentStore.canRead(context) }
+    val alerts = remember(changed, returns) { bankAlertsAllowed(context) }
+    val approved = remember(changed, returns) {
         val trust = NotificationSourceTrustStore(context)
         trust.observedSources().count { trust.isApproved(it.packageName) }
     }
-    if (sources) NotificationSourceApprovalSheet { sources = false; refresh++ }
-    EverydayPage("Money message access", padding, back) {
-        item { Text("Choose the sources PesaTrack can read. Your saved records remain on this phone.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        item { EverydayRow(Icons.Rounded.Message, "Add past transactions", if (sms) "Historical SMS access is on" else "Choose whether to read older SMS", tone = "violet", onClick = history) }
-        item { EverydayRow(Icons.Rounded.Notifications, "Bank-app updates", if (notifications) "Live notification access is on; approved sources only" else "Allow future notification access separately", tone = "blue") {
-            launcher.launch(smartNotificationAccessIntent(context))
-        } }
-        item { EverydayRow(Icons.Rounded.Apps, "Money app access", if (approvedApps == 0) "Choose bank, wallet or SMS apps" else pluralStringResource(R.plurals.approved_money_apps, approvedApps, approvedApps), tone = "green") { sources = true } }
-        item { OutlinedButton(onClick = {
-            val smsSaved = SmsAccessConsentStore.setAccepted(context, false)
-            val appsSaved = NotificationSourceTrustStore(context).revokeAll()
-            refresh++
-            error = if (smsSaved && appsSaved) "Message reading is off. Your saved transactions remain." else "Couldn't save every choice. Please try again."
-        }, modifier = Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget)) { Text("Stop reading money messages") } }
-        item { TextButton(onClick = { launcher.launch(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + context.packageName))) },
-            modifier = Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)) { Text("Open Android app settings") } }
-        item { error?.let { Text(it) }; TextButton(onClick = { details = !details },
-            modifier = Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)) { Text(if (details) "Hide access details" else "More about message access") } }
-        if (details) item { Text("Android access alone does not approve an app: choose each source above. Stopping access keeps your saved transactions. If Android blocks access on a downloaded APK, open App info, then the menu, and choose Allow restricted settings.", style = MaterialTheme.typography.bodyMedium) }
+    var brought by remember { mutableStateOf<MessagePayments?>(null) }
+    LaunchedEffect(revision.revision) {
+        brought = try {
+            withContext(Dispatchers.IO) { readMessagePayments(context) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
+    if (sources) NotificationSourceApprovalSheet { sources = false; changed++ }
+    val count = brought?.count ?: 0
+    val head = if (count == 0) PlanPageHead("", "", stringResource(R.string.msg_none))
+        else PlanPageHead(stringResource(R.string.msg_brought), pluralStringResource(R.plurals.msg_payments, count, count),
+            brought?.latestMs?.let { stringResource(R.string.msg_last, planDate(it, "d MMMM, h:mm a")) }.orEmpty())
+    ProfilePage(stringResource(R.string.pro_messages), padding, back, head, scene = { WaveScene(R.drawable.profile_messenger) }) {
+        item {
+            PlanPageHeading(stringResource(R.string.msg_reads))
+            val on = stringResource(R.string.pro_on)
+            val off = stringResource(R.string.pro_off)
+            ProfileRows(
+                ProfileItem(Icons.AutoMirrored.Rounded.Message, stringResource(R.string.msg_older), stringResource(R.string.msg_older_line), history,
+                    if (sms) on else off, good = sms),
+                ProfileItem(Icons.Rounded.Notifications, stringResource(R.string.msg_alerts), stringResource(R.string.msg_alerts_line),
+                    { if (!openPhoneSetting(context, smartNotificationAccessIntent(context))) message = R.string.pro_setting_refused }, if (alerts) on else off, good = alerts),
+                ProfileItem(Icons.Rounded.Apps, stringResource(R.string.msg_senders), if (approved == 0) stringResource(R.string.msg_senders_none)
+                    else pluralStringResource(R.plurals.approved_money_apps, approved, approved), { sources = true })
+            )
+        }
+        item {
+            SoftCard {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf(R.string.msg_tick_money, R.string.msg_tick_chats, R.string.msg_tick_phone).forEach {
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.Check, null, Modifier.size(20.dp), tint = planGood())
+                            Text(stringResource(it), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+        }
+        item { SwahiliSaying(R.string.saying_messenger, R.string.saying_messenger_meaning) }
+        item {
+            message?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.onSurface) }
+            TextButton({
+                val smsSaved = SmsAccessConsentStore.setAccepted(context, false)
+                val appsSaved = NotificationSourceTrustStore(context).revokeAll()
+                changed++
+                message = if (smsSaved && appsSaved) R.string.msg_stopped else R.string.msg_not_stopped
+            }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.msg_stop), color = MaterialTheme.colorScheme.error, fontWeight = FontWeight.Bold) }
+        }
+        item {
+            ProfileRows(
+                ProfileItem(null, stringResource(R.string.msg_android), "", { if (!openPhoneSetting(context, appInfoIntent(context))) message = R.string.pro_setting_refused }),
+                ProfileItem(null, stringResource(if (details) R.string.prv_less else R.string.msg_blocked), "", { details = !details })
+            )
+            if (details) Text(stringResource(R.string.msg_blocked_help), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        }
     }
 }
+
+private data class NextBill(val name: String, val dueMs: Long)
+
+/** The jogoo crows for each reminder that is on. Every choice stays saved when phone alerts are off. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun RemindersPage(padding: PaddingValues, back: () -> Unit, title: String = "Reminders") {
+internal fun RemindersPage(padding: PaddingValues, back: () -> Unit) {
     val context = LocalContext.current
+    val returns = returnsToPage()
+    var changed by remember { mutableIntStateOf(0) }
     val bills = remember { BillSchedules(context) }
-    var lead by remember { mutableIntStateOf(bills.globalReminderLeadDays()) }
-    var billOn by remember { mutableStateOf(bills.remindersEnabled()) }
-    var budgetOn by remember { mutableStateOf(PlanningReminders.enabled(context, "budgets")) }
-    var goalOn by remember { mutableStateOf(PlanningReminders.enabled(context, "goals")) }
-    var salaryOn by remember { mutableStateOf(SalaryReminders.preferences(context).getBoolean("salary_reminders_enabled", false)) }
-    var backupOn by remember { mutableStateOf(BackupReminders.enabled(context)) }
-    var activityReviewOn by remember { mutableStateOf(ReviewAttentionReminders.enabled(context)) }
-    val smart = remember { com.kedevjimmy.pesatrack.planning.SmartNoticePreferences(context) }
-    var accountReviewOn by remember { mutableStateOf(smart.enabled(com.kedevjimmy.pesatrack.domain.rules.SmartNoticeKind.ACCOUNT)) }
-    var paymentOn by remember { mutableStateOf(smart.enabled(com.kedevjimmy.pesatrack.domain.rules.SmartNoticeKind.PAYMENT)) }
-    var discoveryOn by remember { mutableStateOf(smart.enabled(com.kedevjimmy.pesatrack.domain.rules.SmartNoticeKind.DISCOVERY)) }
-    var smartMode by remember { mutableStateOf(smart.mode()) }
-    var snoozed by remember { mutableStateOf(smart.snoozeUntil() > System.currentTimeMillis()) }
-    var moreOptions by rememberSaveable { mutableStateOf(false) }
-    var showTests by rememberSaveable { mutableStateOf(false) }
-    var testType by remember { mutableStateOf(PhoneAlertType.BILL) }
-    var testDelay by remember { mutableIntStateOf(PhoneAlertPolicy.defaultPreviewDelayMinutes) }
-    var testStatus by remember { mutableStateOf("") }
-    var allowed by remember { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed = it }
-    val settings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { allowed = NotificationManagerCompat.from(context).areNotificationsEnabled() }
-    fun ask() { if (Build.VERSION.SDK_INT >= 33 && !allowed) permission.launch(Manifest.permission.POST_NOTIFICATIONS) }
-    ProfilePremiumPage(title, padding, back) {
-        item {
-            ProfileBanner("Reminders that matter",
-                "Choose what PesaTrack reminds you about.", Icons.Rounded.NotificationsActive,
-                art = ProfileHeroArt.BELL)
+    val smart = remember { SmartNoticePreferences(context) }
+    val allowed = remember(changed, returns) { NotificationManagerCompat.from(context).areNotificationsEnabled() }
+    val ask = rememberAlertPermission { changed++ }
+    val lead = remember(changed) { bills.globalReminderLeadDays() }
+    val billOn = remember(changed) { bills.remindersEnabled() }
+    val mode = remember(changed) { smart.mode() }
+    val resting = remember(changed) { smart.snoozeUntil() > System.currentTimeMillis() }
+    val count = remember(changed) { remindersOn(context) }
+    var testing by rememberSaveable { mutableStateOf(false) }
+    var message by remember { mutableStateOf<Int?>(null) }
+    var next by remember { mutableStateOf<NextBill?>(null) }
+    LaunchedEffect(billOn) {
+        next = if (!billOn) null else try {
+            withContext(Dispatchers.IO) {
+                bills.upcomingThisMonth().filter { it.reminders && (it.nextDueEpochMs ?: 0L) >= System.currentTimeMillis() }
+                    .minByOrNull { it.nextDueEpochMs ?: Long.MAX_VALUE }?.let { NextBill(it.rule.name.ifBlank { it.rule.counterpartyContains }, it.nextDueEpochMs ?: 0L) }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
         }
+    }
+    val notificationSettings = {
+        openPhoneSetting(context, Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
+    }
+    fun item(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, line: String, on: Boolean, asks: Boolean = true, save: (Boolean) -> Unit) =
+        ProfileItem(icon, title, line, checked = on, onToggle = { save(it); changed++; if (it && asks) ask() })
+    val upcoming = next
+    val head = PlanPageHead(stringResource(R.string.rem_crows), if (count == 0) stringResource(R.string.rem_nothing) else pluralStringResource(R.plurals.rem_things, count, count),
+        when {
+            !allowed -> stringResource(R.string.rem_blocked_head)
+            upcoming != null -> stringResource(R.string.rem_next, upcoming.name, planDate(upcoming.dueMs, "EEE d MMMM"))
+            else -> stringResource(R.string.rem_line)
+        })
+    ProfilePage(stringResource(R.string.pro_reminders_title), padding, back, head,
+        scene = { WaveScene(R.drawable.profile_dawn, wide = true) { if (count > 0 && allowed) JogooSays() } }) {
         if (!allowed) item {
-            PesaCard {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Notifications are off on your phone", fontWeight = FontWeight.Bold)
-                    Text("Your choices below stay saved. Allow notifications to receive alerts.")
-                    Button(onClick = {
-                        settings.launch(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Open notification settings") }
-                }
+            SoftCard(onClick = { notificationSettings() }) {
+                Icon(Icons.Rounded.NotificationsOff, null, tint = MaterialTheme.colorScheme.primary)
+                CardWords(stringResource(R.string.rem_blocked), stringResource(R.string.rem_blocked_line))
+                Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         item {
-            ProfilePremiumGroup(listOf(
-                ProfilePremiumItem(Icons.Rounded.Event, "Upcoming bills", "Get reminded before due dates",
-                    ProfileTone.BLUE, checked = billOn, onToggle = {
-                        billOn = it; bills.setGlobalReminderLeadDays(lead, it); if (it) ask()
-                    }),
-                ProfilePremiumItem(Icons.Rounded.Payments, "Salary checks",
-                    "Check if your expected payday passes without a receipt", ProfileTone.GREEN,
-                    checked = salaryOn, onToggle = {
-                        salaryOn = it; SalaryReminders.setEnabled(context, it); if (it) ask()
-                    }),
-                ProfilePremiumItem(Icons.Rounded.WarningAmber, "Budget warnings",
-                    "Be alerted when you're close to your limit", ProfileTone.PINK,
-                    checked = budgetOn, onToggle = {
-                        budgetOn = it; PlanningReminders.setEnabled(context, "budgets", it); if (it) ask()
-                    }),
-                ProfilePremiumItem(Icons.Rounded.Savings, "Savings reminders",
-                    "Stay on track with your goals", ProfileTone.GREEN,
-                    checked = goalOn, onToggle = {
-                        goalOn = it; PlanningReminders.setEnabled(context, "goals", it); if (it) ask()
-                    }),
-                ProfilePremiumItem(Icons.Rounded.RateReview, "Needs review",
-                    "See items that need your attention", ProfileTone.VIOLET,
-                    checked = activityReviewOn, onToggle = {
-                        activityReviewOn = it; ReviewAttentionReminders.setEnabled(context, it); if (it) ask()
-                    }),
-                ProfilePremiumItem(Icons.Rounded.Groups, "They owe me",
-                    "Review possible repayments, never guessed due dates", ProfileTone.AMBER,
-                    checked = paymentOn, onToggle = {
-                        paymentOn = it
-                        com.kedevjimmy.pesatrack.planning.SmartNoticeCoordinator.setEnabled(
-                            context, com.kedevjimmy.pesatrack.domain.rules.SmartNoticeKind.PAYMENT, it)
-                        if (it) ask()
-                    }),
-                ProfilePremiumItem(Icons.Rounded.CloudDownload, "Import updates",
-                    "See the result after your local imports", ProfileTone.BLUE,
-                    onClick = { moreOptions = true })
-            ))
+            PlanPageHeading(stringResource(R.string.rem_wake))
+            ProfileRows(
+                item(Icons.Rounded.Description, stringResource(R.string.rem_bills), pluralStringResource(R.plurals.rem_bills_line, lead, lead), billOn) {
+                    bills.setGlobalReminderLeadDays(lead, it) },
+                item(Icons.Rounded.Payments, stringResource(R.string.rem_salary), stringResource(R.string.rem_salary_line), remember(changed) { salaryChecksOn(context) }) {
+                    SalaryReminders.setEnabled(context, it) },
+                item(Icons.Rounded.PieChart, stringResource(R.string.rem_budgets), stringResource(R.string.rem_budgets_line), remember(changed) { PlanningReminders.enabled(context, "budgets") }) {
+                    PlanningReminders.setEnabled(context, "budgets", it) },
+                item(Icons.Rounded.Savings, stringResource(R.string.rem_goals), stringResource(R.string.rem_goals_line), remember(changed) { PlanningReminders.enabled(context, "goals") }) {
+                    PlanningReminders.setEnabled(context, "goals", it) },
+                item(Icons.Rounded.CloudUpload, stringResource(R.string.pro_backup), stringResource(R.string.rem_backup_line), remember(changed) { BackupReminders.enabled(context) }) {
+                    BackupReminders.setEnabled(context, it) }
+            )
         }
-        item { ProfilePremiumGroup(listOf(
-            ProfilePremiumItem(Icons.Rounded.AccountCircle, "Account & data review",
-                "Missing balances and accounts to confirm", ProfileTone.BLUE,
-                checked = accountReviewOn, onToggle = {
-                    accountReviewOn = it
-                    com.kedevjimmy.pesatrack.planning.SmartNoticeCoordinator.setEnabled(
-                        context, com.kedevjimmy.pesatrack.domain.rules.SmartNoticeKind.ACCOUNT, it)
-                    if (it) ask()
-                }),
-            ProfilePremiumItem(Icons.Rounded.Backup, "Monthly backup reminder",
-                "An occasional nudge to save an encrypted backup", ProfileTone.VIOLET,
-                checked = backupOn, onToggle = {
-                    backupOn = it; BackupReminders.setEnabled(context, it); if (it) ask()
-                })
-        )) }
-        item { ProfilePremiumGroup(listOf(ProfilePremiumItem(
-            Icons.Rounded.NotificationsActive, "Send a test phone alert",
-            "Preview a real Android alert now or in 1, 10, 20 or 30 minutes",
-            ProfileTone.GREEN, onClick = { showTests = !showTests }
-        ))) }
-        if (showTests) item {
-            PesaCard {
-                Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Test a phone pop-up", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text("These are sample messages. They don't change your money records.")
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PhoneAlertType.entries.forEach { alert ->
-                            FilterChip(selected = testType == alert, onClick = { testType = alert },
-                                label = { Text(alert.label) })
-                        }
-                    }
-                    Text("When to send", fontWeight = FontWeight.Bold)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PhoneAlertPolicy.previewDelaysMinutes.sorted().forEach { minutes ->
-                            FilterChip(selected = testDelay == minutes, onClick = { testDelay = minutes },
-                                label = { Text(if (minutes == 0) "Now" else "$minutes min") })
-                        }
-                    }
-                    Button(onClick = {
-                        allowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
-                        if (!allowed) {
-                            ask()
-                            testStatus = "Allow PesaTrack notifications in your phone settings first."
-                        } else {
-                            val sent = PhoneNotificationPreview.send(context, testType, testDelay)
-                            testStatus = if (!sent) "Could not send. Check Android notification permissions."
-                                else if (testDelay == 0) "Test sent. Check your phone's notification shade."
-                                else "Test scheduled in about $testDelay minutes. Android may delay it slightly."
-                        }
-                    }, modifier = Modifier.fillMaxWidth()) { Text("Send test alert") }
-                    if (testStatus.isNotBlank()) Text(testStatus)
-                    Text("For top-of-screen banners on Redmi, allow PesaTrack notifications and floating notifications in phone settings. Do Not Disturb can hide banners.",
-                        style = MaterialTheme.typography.bodySmall)
-                    TextButton(onClick = {
-                        settings.launch(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
-                    }) { Text("Open phone notification settings") }
-                }
+        item {
+            PlanPageHeading(stringResource(R.string.rem_questions))
+            ProfileRows(
+                item(Icons.Rounded.RateReview, stringResource(R.string.rem_review), stringResource(R.string.rem_review_line), remember(changed) { ReviewAttentionReminders.enabled(context) }) {
+                    ReviewAttentionReminders.setEnabled(context, it) },
+                item(Icons.Rounded.Groups, stringResource(R.string.rem_owe), stringResource(R.string.rem_owe_line), remember(changed) { smart.enabled(SmartNoticeKind.PAYMENT) }) {
+                    SmartNoticeCoordinator.setEnabled(context, SmartNoticeKind.PAYMENT, it) },
+                item(Icons.Rounded.AccountBalanceWallet, stringResource(R.string.rem_accounts), stringResource(R.string.rem_accounts_line), remember(changed) { smart.enabled(SmartNoticeKind.ACCOUNT) }) {
+                    SmartNoticeCoordinator.setEnabled(context, SmartNoticeKind.ACCOUNT, it) },
+                item(Icons.Rounded.TipsAndUpdates, stringResource(R.string.rem_tips), stringResource(R.string.rem_tips_line), remember(changed) { smart.enabled(SmartNoticeKind.DISCOVERY) }, asks = false) {
+                    SmartNoticeCoordinator.setEnabled(context, SmartNoticeKind.DISCOVERY, it) }
+            )
+        }
+        item {
+            SoftCard {
+                Icon(Icons.Rounded.Bedtime, null, tint = MaterialTheme.colorScheme.primary)
+                CardWords(stringResource(R.string.rem_quiet), stringResource(R.string.rem_quiet_line))
             }
         }
-        item { ProfilePremiumGroup(listOf(ProfilePremiumItem(
-            Icons.Rounded.Schedule, "Reminder timing", "Choose when alerts arrive",
-            ProfileTone.VIOLET, onClick = { moreOptions = !moreOptions }
-        ))) }
-        item { ProfileHint("Money amounts stay hidden on your lock screen.") }
-        if (moreOptions) item {
-            ProfileSection("Reminder timing")
-            Text("Before a bill is due", color = C.ink, fontWeight = FontWeight.Bold)
+        item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(1,3,7).forEach { days ->
-                    FilterChip(selected = lead == days, enabled = billOn, onClick = {
-                        lead = days; bills.setGlobalReminderLeadDays(days, billOn)
-                    }, label = { Text(pluralStringResource(R.plurals.bill_reminder_days, days, days)) })
+                FilledTonalButton({ testing = !testing }) { Text(stringResource(R.string.rem_try)) }
+                FilledTonalButton({
+                    smart.snooze(if (resting) 0 else System.currentTimeMillis() + ReviewReminderPolicy.DAY_MS)
+                    SmartNoticeCoordinator.cancel(context)
+                    if (!resting) HomeBalanceReviewNotification.cancel(context)
+                    message = if (resting) R.string.rem_awake else R.string.rem_resting
+                    changed++
+                }) { Text(stringResource(if (resting) R.string.rem_wake_up else R.string.rem_rest)) }
+            }
+            message?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.onSurface) }
+        }
+        if (testing) item { TestAlert(allowed, ask, { notificationSettings() }) }
+        item {
+            val colors = MaterialTheme.colorScheme
+            PlanPageHeading(stringResource(R.string.rem_when))
+            Text(stringResource(R.string.rem_before_bill), Modifier.padding(bottom = 6.dp), color = colors.onSurface, style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(1, 3, 7).forEach { days ->
+                    FilterChip(lead == days, { bills.setGlobalReminderLeadDays(days, billOn); changed++ },
+                        { Text(pluralStringResource(R.plurals.bill_reminder_days, days, days)) }, Modifier.heightIn(min = 48.dp), enabled = billOn)
                 }
             }
-            Text("How reminders appear",style = MaterialTheme.typography.titleMedium)
+            Text(stringResource(R.string.rem_how), Modifier.padding(top = 12.dp, bottom = 6.dp), color = colors.onSurface, style = MaterialTheme.typography.titleSmall)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("banner" to "Banner if allowed","quiet" to "Quiet summary","off" to "Off").forEach { (value,label) ->
-                    FilterChip(selected = smartMode == value,onClick = {
-                        smartMode = value; smart.setMode(value)
-                        com.kedevjimmy.pesatrack.planning.SmartNoticeCoordinator.cancel(context)
-                        if (value == "off") com.kedevjimmy.pesatrack.planning.HomeBalanceReviewNotification.cancel(context)
+                listOf("banner" to R.string.rem_banner, "quiet" to R.string.rem_summary, "off" to R.string.pro_off).forEach { (value, label) ->
+                    FilterChip(mode == value, {
+                        smart.setMode(value)
+                        SmartNoticeCoordinator.cancel(context)
+                        if (value == "off") HomeBalanceReviewNotification.cancel(context)
                         ReviewAttentionReminders.schedule(context)
-                    },label = { Text(label) })
+                        changed++
+                    }, { Text(stringResource(label)) }, Modifier.heightIn(min = 48.dp))
                 }
             }
-            Text("These alerts have a daily limit. Quiet hours are 8 pm to 9 am. Your phone decides how banners look.")
-            TextButton(onClick = {
-                snoozed = !snoozed
-                smart.snooze(if (snoozed) System.currentTimeMillis() + com.kedevjimmy.pesatrack.domain.rules.ReviewReminderPolicy.DAY_MS else 0)
-                com.kedevjimmy.pesatrack.planning.SmartNoticeCoordinator.cancel(context)
-                if (snoozed) com.kedevjimmy.pesatrack.planning.HomeBalanceReviewNotification.cancel(context)
-            }) { Text(if (snoozed) "Resume smart alerts" else "Snooze smart alerts for a day") }
-            TextButton(onClick = { smart.resetDiscovery() }) { Text("Show the They Owe Me tip again") }
+            Text(stringResource(R.string.rem_how_line), color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            TextButton({ smart.resetDiscovery(); message = R.string.rem_tip_again_done }) { Text(stringResource(R.string.rem_tip_again)) }
         }
-        if (moreOptions) item {
-            ProfilePremiumGroup(listOf(
-                ProfilePremiumItem(Icons.Rounded.TipsAndUpdates, "Helpful tips",
-                    "Occasional app suggestions", ProfileTone.GREEN,
-                    checked = discoveryOn, onToggle = {
-                        discoveryOn = it
-                        com.kedevjimmy.pesatrack.planning.SmartNoticeCoordinator.setEnabled(
-                            context, com.kedevjimmy.pesatrack.domain.rules.SmartNoticeKind.DISCOVERY, it)
-                    })
-            ))
+    }
+}
+
+/** A sample alert, now or later. It never touches money records. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TestAlert(allowed: Boolean, ask: () -> Unit, openSettings: () -> Unit) {
+    val context = LocalContext.current
+    var type by remember { mutableStateOf(PhoneAlertType.BILL) }
+    var delay by remember { mutableIntStateOf(PhoneAlertPolicy.defaultPreviewDelayMinutes) }
+    var status by remember { mutableStateOf<Int?>(null) }
+    val scheme = MaterialTheme.colorScheme
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(stringResource(R.string.rem_test_line), color = scheme.onSurfaceVariant)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PhoneAlertType.entries.forEach { FilterChip(type == it, { type = it }, { Text(it.label) }, Modifier.heightIn(min = 48.dp)) }
         }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            PhoneAlertPolicy.previewDelaysMinutes.sorted().forEach { minutes ->
+                FilterChip(delay == minutes, { delay = minutes }, { Text(if (minutes == 0) stringResource(R.string.rem_now) else stringResource(R.string.rem_minutes, minutes)) },
+                    Modifier.heightIn(min = 48.dp))
+            }
+        }
+        Button({
+            status = if (!allowed) {
+                ask()
+                R.string.rem_test_allow
+            } else if (!PhoneNotificationPreview.send(context, type, delay)) R.string.rem_test_failed
+            else if (delay == 0) R.string.rem_test_sent else R.string.rem_test_later
+        }, Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text(stringResource(R.string.rem_test_send)) }
+        status?.let { Text(stringResource(it), color = scheme.onSurface) }
+        Text(stringResource(R.string.rem_test_redmi), color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        TextButton(openSettings) { Text(stringResource(R.string.rem_open_settings)) }
     }
 }

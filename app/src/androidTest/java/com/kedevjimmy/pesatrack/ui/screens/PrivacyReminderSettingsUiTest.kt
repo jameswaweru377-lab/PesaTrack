@@ -41,7 +41,7 @@ class PrivacyReminderSettingsUiTest {
         compose.setContent {
             MaterialTheme {
                 var checked by remember { mutableStateOf(false) }
-                ChoiceSwitch("Sample reminder", "Optional reminder", checked) { checked = it }
+                ProfileRows(ProfileItem(null, "Sample reminder", "Optional reminder", checked = checked, onToggle = { checked = it }))
             }
         }
         compose.onNode(isToggleable()).assertIsOff().performClick().assertIsOn()
@@ -66,12 +66,11 @@ class PrivacyReminderSettingsUiTest {
         }
     }
 
-    @Test fun privacyDisclosesSharingBeforeOptInAndExpandsDetails() {
-        compose.setContent { MaterialTheme { PrivacyPage(PaddingValues(), {}, {}, {}) } }
-        compose.onNodeWithText("Optional. A cleaned business name may be sent to look it up. Full messages, amounts, balances, transaction codes and phone or account numbers are not sent.").assertIsDisplayed()
-        compose.onNode(isToggleable()).assertIsOff()
-        compose.onNodeWithText("Voice entry").assertDoesNotExist()
-        compose.onNodeWithText("More privacy details").performScrollTo().performClick()
-        compose.onNodeWithText("Voice entry").performScrollTo().assertIsDisplayed()
+    @Test fun privacySaysNothingLeavesAndExpandsDetails() {
+        compose.setContent { MaterialTheme { PrivacyPage(PaddingValues(), {}) {} } }
+        compose.onNodeWithText("Nothing").assertIsDisplayed()
+        compose.onNodeWithText("Voice entry", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("How my data is handled").performScrollTo().performClick()
+        compose.onNode(hasScrollAction()).performScrollToNode(hasText("Voice entry", substring = true))
     }
 }

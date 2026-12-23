@@ -1,102 +1,71 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.provider.Settings
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.clickable
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Accessibility
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.List
-import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.Notifications
-import androidx.compose.material.icons.rounded.Palette
-import androidx.compose.material.icons.rounded.PieChart
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.MotionPhotosOff
+import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.TextFields
 import androidx.compose.material.icons.rounded.WbSunny
-import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kedevjimmy.pesatrack.ui.components.IconBubble
-import com.kedevjimmy.pesatrack.ui.components.PesaCard
-import com.kedevjimmy.pesatrack.ui.components.SectionHeader
-import com.kedevjimmy.pesatrack.ui.components.pesaToneContainer
-import com.kedevjimmy.pesatrack.ui.components.pesaToneContent
-import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
+import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.ui.theme.ThemeMode
-import com.kedevjimmy.pesatrack.ui.theme.ProfileVisualColors as C
 
+/** The same house, by day or by night. */
 @Composable
-internal fun ProfileAppearancePage(padding: PaddingValues, back: () -> Unit,
-    themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) {
+internal fun ProfileAppearancePage(padding: PaddingValues, back: () -> Unit, themeMode: ThemeMode, onThemeModeChange: (ThemeMode) -> Unit) {
     val context = LocalContext.current
-    var error by remember { mutableStateOf<String?>(null) }
-    fun openPhoneSettings(action: String) {
-        try {
-            context.startActivity(Intent(action))
-            error = null
-        } catch (failure: ActivityNotFoundException) {
-            error = "Your phone couldn't open that setting."
-        } catch (failure: SecurityException) {
-            error = "Your phone doesn't allow that setting to open here."
-        }
-    }
-    ProfilePremiumPage("Appearance", padding, back) {
+    var refused by remember { mutableStateOf(false) }
+    ProfilePage(stringResource(R.string.pro_look), padding, back, PlanPageHead("", "", stringResource(R.string.look_line)),
+        scene = { WaveScene(R.drawable.profile_day_night, wide = true) }) {
         item {
-            ProfileBanner("Make PesaTrack feel like yours",
-                "Choose how the app looks and feels on your device.", Icons.Rounded.Palette,
-                art = ProfileHeroArt.PALETTE)
-        }
-        item { ProfileSection("Display") }
-        item {
-            AppearanceSwitch("Dark mode", themeMode == ThemeMode.DARK) { enabled ->
-                onThemeModeChange(if (enabled) ThemeMode.DARK else ThemeMode.LIGHT)
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(Triple(ThemeMode.LIGHT, R.string.look_light, Icons.Rounded.WbSunny), Triple(ThemeMode.DARK, R.string.look_dark, Icons.Rounded.Bedtime),
+                    Triple(ThemeMode.SYSTEM, R.string.look_phone, Icons.Rounded.PhoneAndroid)).forEach { (mode, name, icon) ->
+                    val chosen = themeMode == mode
+                    val scheme = MaterialTheme.colorScheme
+                    Surface(Modifier.weight(1f).fillMaxHeight().selectable(chosen, role = Role.RadioButton) { onThemeModeChange(mode) },
+                        shape = MaterialTheme.shapes.large, color = if (chosen) scheme.surfaceVariant else scheme.background,
+                        border = BorderStroke(2.dp, if (chosen) scheme.primary else scheme.outlineVariant)) {
+                        Column(Modifier.heightIn(min = 84.dp).padding(8.dp), Arrangement.spacedBy(6.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+                            Icon(icon, null, Modifier.size(24.dp), tint = if (chosen) scheme.primary else scheme.onSurfaceVariant)
+                            Text(stringResource(name), color = scheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center)
+                        }
+                    }
+                }
             }
         }
+        item {
+            ProfileRows(
+                ProfileItem(Icons.Rounded.TextFields, stringResource(R.string.look_text), stringResource(R.string.look_text_line),
+                    { refused = !openPhoneSetting(context, Intent(Settings.ACTION_DISPLAY_SETTINGS)) }),
+                ProfileItem(Icons.Rounded.MotionPhotosOff, stringResource(R.string.look_still), stringResource(R.string.look_still_line),
+                    { refused = !openPhoneSetting(context, Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
+            )
+            if (refused) Text(stringResource(R.string.pro_setting_refused), color = MaterialTheme.colorScheme.error)
+        }
         item { LightColorThemePicker() }
-        item { ProfileSection("Home sections") }
-        item { HomeSectionPicker() }
-        item { ProfileSection("Reading") }
-        item { ProfilePremiumGroup(listOf(
-            ProfilePremiumItem(Icons.Rounded.TextFields, "Text size", "Follow my phone",
-                ProfileTone.BLUE, onClick = { openPhoneSettings(Settings.ACTION_DISPLAY_SETTINGS) }),
-            ProfilePremiumItem(Icons.Rounded.Waves, "Reduce movement", "Make screens feel calmer",
-                ProfileTone.GREEN, onClick = { openPhoneSettings(Settings.ACTION_ACCESSIBILITY_SETTINGS) })
-        )) }
-        if (error != null) item {
-            Text(error.orEmpty(), style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error)
+        item {
+            PlanPageHeading(stringResource(R.string.look_home))
+            HomeSectionPicker()
         }
     }
 }

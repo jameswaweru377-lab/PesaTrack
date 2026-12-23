@@ -85,7 +85,7 @@ import java.util.Locale
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BackupRestoreSheet(onDismiss: () -> Unit) {
+internal fun BackupRestoreSheet(onDismiss: () -> Unit, start: BackupPage = BackupPage.HOME) {
     val context = LocalContext.current
     val activity = context as? Activity
     val manager = remember(context) { PesaBackupManager(context) }
@@ -111,6 +111,9 @@ fun BackupRestoreSheet(onDismiss: () -> Unit) {
     var credentialFallbackLaunched by state.credentialFallbackLaunched
     var error by state.error
 
+    // Work already under way, such as after the phone turns, keeps its place.
+    LaunchedEffect(start) { if (page == BackupPage.HOME) page = start }
+
     LaunchedEffect(activity) {
         if (activity != null) state.observeActivity(activity)
     }
@@ -125,6 +128,7 @@ fun BackupRestoreSheet(onDismiss: () -> Unit) {
             clearSensitiveInputs()
             restoreStep = RestoreStep.SELECT
             page = BackupPage.HOME
+            if (start != BackupPage.HOME) onDismiss()
         }
     }
 
@@ -276,6 +280,7 @@ fun BackupRestoreSheet(onDismiss: () -> Unit) {
         }
     }
 
+    if (page == BackupPage.HOME && start != BackupPage.HOME) return
     if (page == BackupPage.HOME) {
         ModalBottomSheet(
             onDismissRequest = { if (!busy) onDismiss() },

@@ -70,6 +70,9 @@ open class EmeraldRenderEvidenceTest {
             com.kedevjimmy.pesatrack.ui.theme.AppColorTheme.WAVE)
     }
 
+    /** Stores kept for the whole run would otherwise hand this test's database to the next class. */
+    @org.junit.After fun leaveNothingBehind() = com.kedevjimmy.pesatrack.ingestion.resetIngestionStores()
+
     private fun fixture(): Long {
         val consent = AccountOwnershipConsentStore(context)
         val wallet = consent.createOwnedAccount("Example M-Pesa wallet", AccountType.MOBILE_WALLET)
@@ -515,22 +518,70 @@ open class EmeraldRenderEvidenceTest {
     }
     @Test fun reports() {
         fixture()
+        val store = EverydayMoneyStore(context)
+        val wallet = AccountStore.get(context).listAccounts().first().id
+        listOf(Triple("rent", TransactionCategory.RENT, 1100000L), Triple("water", TransactionCategory.WATER, 90000L)).forEachIndexed { i, (name, group, amount) ->
+            store.addEntry("visual-fixture-$name", wallet, amount, System.currentTimeMillis() - 3_600_000L * (i + 2), "Example $name", group.name, false)
+        }
         render { ReportsInsightsScreen(PaddingValues(), {}) }
-        ready(label(R.string.emerald_pace_title))
+        ready(label(R.string.rpt_chapati))
         captureModes("10-reports")
+        compose.runOnIdle { dark.value = false }
+        val receipt = hasText(label(R.string.rpt_receipt)) and hasClickAction()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(receipt)
+        capture("56-reports-lower-light")
+        compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
+        capture("56-reports-lowest-light")
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(receipt)
+        compose.onNode(receipt).performClick()
+        ready("PESATRACK")
+        captureModes("57-receipt")
     }
-    @Test fun profile() {
+    private fun profilePage(page: String, shows: Int, name: String) {
         fixture()
-        render { ProfileScreen(PaddingValues(), {}, {}, themeMode = if (dark.value) ThemeMode.DARK else ThemeMode.LIGHT) }
-        ready("Example Owner")
-        captureModes("06-profile")
+        render { ProfileScreen(PaddingValues(), {}, themeMode = if (dark.value) ThemeMode.DARK else ThemeMode.LIGHT, initialPage = page) }
+        ready(label(shows))
+        captureModes(name)
+        compose.runOnIdle { dark.value = false }
+        compose.onAllNodes(hasScrollAction()).onFirst().performTouchInput { swipeUp() }
+        capture("$name-lower-light")
     }
-    @Test fun settings() {
+    private fun lookedAfter() {
+        com.kedevjimmy.pesatrack.security.AppLockManager(context).setPin("258036")
+        com.kedevjimmy.pesatrack.planning.BackupReminders.recordVerifiedBackup(context)
+    }
+    @Test fun profile() = profilePage("home", R.string.pro_money, "06-profile")
+    @Test fun profileLookedAfter() { lookedAfter(); profilePage("home", R.string.pro_money, "58-profile-good") }
+    @Test fun settings() = profilePage("settings", R.string.pro_make_yours, "05-settings")
+    @Test fun profileDetails() = profilePage("personal", R.string.me_name, "59-details")
+    @Test fun profileLockOff() = profilePage("security", R.string.pro_askari_is, "60-lock-off")
+    @Test fun profileLockOn() { lookedAfter(); profilePage("security", R.string.pro_on_duty, "61-lock-on") }
+    @Test fun profileBackupEmpty() = profilePage("backup", R.string.pro_granary_is, "62-backup-empty")
+    @Test fun profileBackup() { lookedAfter(); profilePage("backup", R.string.pro_last_stored, "63-backup") }
+    @Test fun profileReminders() = profilePage("notifications", R.string.rem_crows, "64-reminders")
+    @Test fun profileMessages() = profilePage("access", R.string.msg_reads, "65-messages")
+    @Test fun profilePrivacy() = profilePage("privacy", R.string.prv_nothing, "66-privacy")
+    @Test fun profileHelp() = profilePage("support", R.string.help_missing, "67-help")
+    @Test fun profileLook() = profilePage("appearance", R.string.look_line, "68-look")
+    @Test fun profileAbout() = profilePage("about", R.string.abt_version, "69-about")
+    @Test fun profileWellness() = profilePage("habits", R.string.well_one, "70-wellness")
+    @Test fun profileWellnessWithRecords() {
+        if (narrowLargeText) return // profileWellness covers this page at the largest text size
         fixture()
-        render { ProfileScreen(PaddingValues(), {}, {}, initialPage = "settings") }
-        ready(label(R.string.emerald_settings_money))
-        captureModes("05-settings")
+        render { PesaTrackApp(themeMode = ThemeMode.LIGHT, onThemeModeChange = {}, setupComplete = true, onSetupComplete = {}) }
+        ready("Example supermarket")
+        val tab = label(R.string.nav_profile)
+        compose.onNode((hasText(tab) or hasContentDescription(tab)) and hasClickAction()).performClick()
+        ready(label(R.string.pro_money))
+        captureModes("72-profile-in-app")
+        compose.runOnIdle { dark.value = false }
+        val row = hasText(label(R.string.home_wellness)) and hasClickAction()
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(row)
+        compose.onNode(row).performClick()
+        ready(label(R.string.well_one))
+        captureModes("73-wellness-records")
     }
+    @Test fun profileRoutine() = profilePage("routine", R.string.w_routine, "71-routine")
     @Test fun transactionDetails() {
         val id = fixture()
         render { TransactionDetailScreen(PaddingValues(), id, {}) }

@@ -2,20 +2,17 @@ package com.kedevjimmy.pesatrack.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.PictureAsPdf
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.kedevjimmy.pesatrack.ui.components.IconBubble
-import com.kedevjimmy.pesatrack.ui.components.PesaCard
+import androidx.compose.ui.res.stringResource
+import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -25,7 +22,7 @@ import java.util.Date
 import java.util.Locale
 
 @Composable
-internal fun ReportExportButton(content: ReportPdfContent?, csvRows: List<StoredTransaction>, compact: Boolean = false) {
+internal fun ReportExportButton(content: ReportPdfContent?, csvRows: List<StoredTransaction>) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val primary = MaterialTheme.colorScheme.primary
@@ -83,32 +80,8 @@ internal fun ReportExportButton(content: ReportPdfContent?, csvRows: List<Stored
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (compact) FilledTonalButton(onClick = { showConfirm = true }, enabled = content != null && !saving,
-            modifier = Modifier.heightIn(min = com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens.minimumTouchTarget),
-            contentPadding = PaddingValues(horizontal = 8.dp)) {
-            Icon(Icons.Rounded.PictureAsPdf, null, Modifier.size(18.dp))
-            if (saving) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-            else Text("PDF / CSV", style = MaterialTheme.typography.labelMedium)
-        } else PesaCard(Modifier.fillMaxWidth().clickable(enabled = content != null && !saving) {
-            showConfirm = true
-        }) {
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(16.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconBubble(Icons.Rounded.PictureAsPdf)
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text("Export report", style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary)
-                    Text("Save a PesaTrack PDF for this period",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                if (saving) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                else Icon(Icons.Rounded.ChevronRight, contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary)
-            }
-        }
+        ProfileRows(ProfileItem(Icons.Rounded.Download, stringResource(R.string.rpt_save), stringResource(if (saving) R.string.rpt_saving else R.string.rpt_save_line),
+            { showConfirm = true }, enabled = content != null && !saving))
         message?.let {
             Text(it, style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
