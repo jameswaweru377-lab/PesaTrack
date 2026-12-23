@@ -3,7 +3,6 @@ package com.kedevjimmy.pesatrack.ui.theme
 import android.content.Context
 import com.kedevjimmy.pesatrack.ui.screens.BrownHomePalette
 import com.kedevjimmy.pesatrack.ui.screens.HomeReferencePalette
-import com.kedevjimmy.pesatrack.ui.screens.statementPalette
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -63,7 +62,6 @@ class AppColorThemesTest {
             assertEquals(theme.palette.canvas, HomeReferencePalette.canvas)
             assertEquals(theme.palette.primary, AuroraIndigo)
             assertEquals(theme.palette.soft, ProfileVisualColors.sand)
-            assertEquals(theme.palette.primary, statementPalette.first())
             assertEquals(theme.palette.highlight, PremiumVisualTokens.transactionDetailLight.sage)
             assertEquals(theme.palette.primary, PremiumVisualTokens.transactionDetailLight.action)
             assertEquals(income, PremiumVisualTokens.moneyIn)

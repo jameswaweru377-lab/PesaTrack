@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
@@ -56,9 +57,9 @@ internal fun ChapatiChart(spending: List<Pair<String, Long>>, onAll: () -> Unit)
 
 /** The chapati itself, cut into [fractions] that add up to one. Decoration: the amounts are written beside it. */
 @Composable
-internal fun Chapati(fractions: List<Float>, colors: List<Color>) =
-    Canvas(Modifier.size(204.dp).clearAndSetSemantics {}) {
-        val unit = size.width / 200f
+internal fun Chapati(fractions: List<Float>, colors: List<Color>, size: Dp = 204.dp) =
+    Canvas(Modifier.size(size).clearAndSetSemantics {}) {
+        val unit = this.size.width / 200f
         var start = -90f
         fractions.forEachIndexed { index, fraction ->
             val sweep = fraction * 360f

@@ -1,6 +1,6 @@
 # Transfer reconciliation
 
-The Statements match-review entry now opens a transfer workspace. It connects evidence of movements between explicitly owned bank and mobile-wallet accounts. The existing match and duplicate review remains available through **Other matches and duplicate review**.
+**Same payment twice?** on the Statements page asks about these matches one at a time. It connects evidence of movements between explicitly owned bank and mobile-wallet accounts. Statement matches and same-code conflicts are in the same queue, and a pair found by both reviews is asked once.
 
 This is a non-posting reconciliation layer: confirming a pair saves review metadata. It does not delete a transaction, change a category, create a missing movement, repair a balance, or change income, expense, budget or report totals. Integration with economic totals requires a separate accounting change and independent verification.
 

@@ -1,6 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import android.content.Context
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -26,7 +27,6 @@ import com.kedevjimmy.pesatrack.domain.statements.StatementTablePage
 import com.kedevjimmy.pesatrack.ui.theme.PesaTrackTheme
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -70,21 +70,11 @@ class StatementLimitedDashboardIntegrationTest {
         val source = store.limitedSourcesFor(bank.id).single()
         var backCount = 0
         compose.setContent { PesaTrackTheme {
-            StatementLimitedBankOverviewPage("Invented Equity", listOf(source),
-                onBack = { backCount++ }, onImport = {})
+            KeptApartPage(source, "Invented Equity", PaddingValues()) { backCount++ }
         } }
-        compose.waitUntil(10_000) {
-            compose.onAllNodesWithText("Monthly money movement").fetchSemanticsNodes().isNotEmpty()
-        }
-        compose.onNodeWithText("Not a fully verified bank report").assertExists()
-        compose.onNodeWithTag("limited-bank-dashboard")
-            .performScrollToNode(hasText("Monthly money movement"))
-        compose.onNodeWithText("Monthly money movement").assertExists()
-        compose.onNodeWithTag("limited-bank-dashboard")
-            .performScrollToNode(hasText("Largest money-out movements"))
-        assertTrue(compose.onAllNodesWithText("Invented payment").fetchSemanticsNodes().isNotEmpty())
-        compose.onNodeWithTag("limited-bank-dashboard")
-            .performScrollToNode(hasText("Statement insights · 2 locally reconciled rows"))
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Money out").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Kept out of every total").assertExists()
+        compose.onNodeWithTag("limited-bank-dashboard").performScrollToNode(hasText("Invented Payment", substring = true))
         compose.onNodeWithContentDescription("Back").performClick()
         assertEquals(1, backCount)
         assertEquals(0L, PesaTrackDatabase.get(app).readableDatabase

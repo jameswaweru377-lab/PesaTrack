@@ -5,7 +5,7 @@ root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 screens="$root_dir/app/src/main/java/com/kedevjimmy/pesatrack/ui/screens"
 
 # Editorial list sections use their surface colour, not decorative outer strokes.
-for screen in ProfileEditorialHome.kt InvestmentPortfolioContent.kt AccountsVisualComponents.kt StatementEmptyLanding.kt PlanVibrantComponents.kt; do
+for screen in ProfileEditorialHome.kt InvestmentPortfolioContent.kt AccountsVisualComponents.kt StatementPages.kt PlanVibrantComponents.kt; do
     if rg -q 'BorderStroke\(' "$screens/$screen"; then
         echo "Unexpected card outline in $screen" >&2
         exit 1

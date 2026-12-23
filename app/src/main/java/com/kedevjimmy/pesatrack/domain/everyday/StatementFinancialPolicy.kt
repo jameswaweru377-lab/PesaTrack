@@ -39,6 +39,11 @@ data class StatementCashFlowTotals(
 )
 
 object StatementFinancialPolicy {
+    /** What a line says when only its wording was read, so the person has not said what it was for. */
+    internal const val PURPOSE_UNKNOWN = "Financial purpose not established"
+    internal const val PERSON_PAYMENT = "Person-to-person transfer"
+    internal const val MERCHANT_PAYMENT = "Merchant payment"
+
     private val nairobi = TimeZone.getTimeZone("Africa/Nairobi")
     private val whitespace = Regex("\\s+")
     private val personPrefix = Regex(
@@ -188,7 +193,7 @@ object StatementFinancialPolicy {
             safaricomEvidence.containsMatchIn(description))
             return result(StatementFlow.EXPENSE, "PHONE_AND_DATA", "Safaricom bundle purchase")
         if (transferToPerson.containsMatchIn(description))
-            return result(StatementFlow.TRANSFER, "TRANSFER", "Person-to-person transfer")
+            return result(StatementFlow.TRANSFER, "TRANSFER", PERSON_PAYMENT)
         if (line.withdrawnMinor > 0L) {
             val category = when {
                 grocery.containsMatchIn(description) -> "GROCERIES"
@@ -200,9 +205,9 @@ object StatementFinancialPolicy {
             if (category != null)
                 return result(StatementFlow.EXPENSE, category, "Merchant suggestion")
             if (merchant.containsMatchIn(description))
-                return result(StatementFlow.EXPENSE, "OTHER", "Merchant payment")
+                return result(StatementFlow.EXPENSE, "OTHER", MERCHANT_PAYMENT)
         }
-        return result(StatementFlow.UNKNOWN, evidence = "Financial purpose not established")
+        return result(StatementFlow.UNKNOWN, evidence = PURPOSE_UNKNOWN)
     }
 
     /**

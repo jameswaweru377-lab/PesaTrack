@@ -22,6 +22,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
@@ -47,7 +48,8 @@ internal fun WavePage(
     title: String, head: PlanPageHead, padding: PaddingValues, onBack: (() -> Unit)?,
     action: String?, onAction: () -> Unit, listTag: String, actionEnabled: Boolean = true,
     barActions: @Composable RowScope.() -> Unit = {}, beside: (@Composable () -> Unit)? = null,
-    scene: (@Composable () -> Unit)? = null, state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit
+    scene: (@Composable () -> Unit)? = null, state: LazyListState = rememberLazyListState(), other: Pair<String, () -> Unit>? = null,
+    content: LazyListScope.() -> Unit
 ) {
     WaveStatusBar.LightIcons()
     val side = PesaDesignTokens.screenHorizontalPadding
@@ -79,9 +81,24 @@ internal fun WavePage(
             }
             content()
         }
-        if (action != null) Button(onAction, enabled = actionEnabled, modifier = Modifier.fillMaxWidth().padding(horizontal = side).padding(top = 8.dp, bottom = 16.dp)
-            .padding(bottom = padding.calculateBottomPadding()).heightIn(min = 54.dp), shape = MaterialTheme.shapes.medium) {
-            Text(action, fontWeight = FontWeight.Bold)
+        if (action != null) {
+            val space = Modifier.fillMaxWidth().padding(horizontal = side).padding(top = 8.dp, bottom = 16.dp).padding(bottom = padding.calculateBottomPadding())
+            val main = @Composable { modifier: Modifier ->
+                Button(onAction, enabled = actionEnabled, modifier = modifier.heightIn(min = 54.dp), shape = MaterialTheme.shapes.medium) {
+                    Text(action, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                }
+            }
+            when {
+                other == null -> main(space)
+                planLargeText() -> Column(space, Arrangement.spacedBy(8.dp)) {
+                    main(Modifier.fillMaxWidth())
+                    SoftButton(other.first, Modifier.fillMaxWidth(), onClick = other.second)
+                }
+                else -> Row(space, Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                    SoftButton(other.first, Modifier.weight(1f), onClick = other.second)
+                    main(Modifier.weight(1.4f))
+                }
+            }
         }
     }
 }

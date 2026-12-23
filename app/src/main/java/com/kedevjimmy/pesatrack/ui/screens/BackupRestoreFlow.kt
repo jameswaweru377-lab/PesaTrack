@@ -641,7 +641,7 @@ private fun formatBackupDate(createdAtEpochMs: Long): String =
         SimpleDateFormat("d MMM yyyy, HH:mm", Locale.getDefault()).format(Date(createdAtEpochMs))
     } else "Unknown"
 
-private fun backupDisplayName(context: Context, uri: android.net.Uri): String =
+internal fun backupDisplayName(context: Context, uri: android.net.Uri): String =
     runCatching {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
             ?.use { cursor ->

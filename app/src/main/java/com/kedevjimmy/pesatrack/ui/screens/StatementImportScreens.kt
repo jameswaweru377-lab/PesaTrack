@@ -1,6 +1,12 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import android.app.DatePickerDialog
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.semantics.Role
 import android.content.Context
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -71,16 +77,14 @@ private data class SuggestedBankPdf(val label: String, val staged: StagedBankPdf
 internal val LocalFinancialContentUnlocked = compositionLocalOf { true }
 
 private const val UNFAMILIAR_BANK_PDF = "UNFAMILIAR_BANK"
-private const val OTHER_BANK_SOURCE = "__PESATRACK_OTHER_BANK_SOURCE__"
 
 private fun readStatement(c:Context,uri:Uri):String {
  val bytes=c.contentResolver.openInputStream(uri)?.use {input->val out=ByteArrayOutputStream();val buffer=ByteArray(8192);while(true){val n=input.read(buffer);if(n<0)break;require(out.size()+n<=StatementCsv.MAX_BYTES){"Choose a CSV smaller than 2 MB."};out.write(buffer,0,n)};out.toByteArray()} ?: error("Could not open the file.")
  return Charsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT).onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString()
 }
-@Composable internal fun StatementImportSheet(onDismiss:()->Unit,onChanged:()->Unit,onPaycheckClick:()->Unit = {},statementOnly:Boolean = false,onOpenStatements:(()->Unit)? = null,onBankSaved:((String)->Unit)? = null) {
+@Composable internal fun StatementImportSheet(onDismiss:()->Unit,onChanged:()->Unit,onPaycheckClick:()->Unit = {},statementOnly:Boolean = false,onOpenStatements:(()->Unit)? = null) {
  val c=LocalContext.current;val store=remember {EverydayMoneyStore(c)};val scope=rememberCoroutineScope()
  var accounts by remember {mutableStateOf<List<MoneyAccount>>(emptyList())};var accountId by rememberSaveable {mutableStateOf("")}
- var otherBankSource by rememberSaveable {mutableStateOf(false)}
  var rows by remember {mutableStateOf<List<StatementRow>>(emptyList())};var preview by remember {mutableStateOf<List<EverydayMoneyStore.Preview>>(emptyList())}
  var sourcePdfUri by remember {mutableStateOf<Uri?>(null)}
  var sourcePdfProviderKey by remember {mutableStateOf("SAFARICOM_MPESA")}
@@ -115,6 +119,7 @@ private fun readStatement(c:Context,uri:Uri):String {
   BankStatementAccountIdentityUiPolicy.hasFullNumber(it.identifier)
  } ?: false
  val selected=remember {mutableStateMapOf<Int,Boolean>()};var error by remember {mutableStateOf<String?>(null)};var dateError by remember {mutableStateOf<String?>(null)};var done by remember {mutableStateOf<String?>(null)}
+ val notSaved=stringResource(R.string.stm_not_saved)
  fun invalidatePreview() {stagedPdf=null;stagedBankPdf=null;suggestedBankPdf=null;provisionalBankPdf=null;documentToken++;statementPdfApproved=false;previewSource=null;preview=emptyList();dateResult=null;selected.clear();error=null;dateError=null;done=null}
  LaunchedEffect(Unit){try{accounts=withContext(Dispatchers.IO){store.ownedAccounts()}.filter {it.type==AccountType.BANK||it.type==AccountType.MOBILE_WALLET}}catch(e:CancellationException){throw e}catch(e:Exception){error="Could not load accounts."}}
   LaunchedEffect(selection,activityRowsRequireAccountType){
@@ -138,7 +143,7 @@ private fun readStatement(c:Context,uri:Uri):String {
      selected[i]=!p.duplicate&&!p.possibleMatch
     }
    }
-  }catch(e:CancellationException){throw e}catch(e:Exception){dateError=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "Could not check entries.")}
+  }catch(e:CancellationException){throw e}catch(e:Exception){dateError=UserFacingError.message(e, "Could not check entries.")}
   finally {if(preparing==source)preparing=null}
  }
  suspend fun inspectUnfamiliarPdf(uri: Uri, password: String, target: String, token: Long) {
@@ -187,7 +192,6 @@ private fun readStatement(c:Context,uri:Uri):String {
      }
     } else if(providerKey=="SAFARICOM_MPESA") {
      stagedPdf=withContext(Dispatchers.IO){OfflineMpesaPdfReader.inspect(c,uri,password)}
-     done="The full PDF passed physical extraction, official summary and provisional balance checks. Review all rows before saving."
     } else {
      val prepared=try {
       withContext(Dispatchers.IO){OfflineBankTableReader.inspect(c,uri,password,providerKey)}
@@ -200,30 +204,24 @@ private fun readStatement(c:Context,uri:Uri):String {
       throw e
      }
      val staged=admitBank(prepared,providerKey,target)
-     val accepted=staged.admitted
      if(accountId!=target || documentToken!=token) return@launch
      stagedBankPdf=staged
-     done=if(accepted.assurance==StatementDocumentAssurance.GRAND_TOTAL_AND_CHAIN_ONLY)
-       "All rows, adjacent balances and the final printed totals reconcile. The opening balance and page totals are unavailable; review this limited-assurance statement before saving."
-     else if(accepted.assurance==StatementDocumentAssurance.VERIFIED_DERIVED_OPENING)
-       "The printed grand totals, closing balance and every source row reconcile. The opening balance was calculated and checked from both ends, not printed. Review this verified Equity statement before saving."
-     else "This bank statement passed full local extraction, account, balance and totals checks. Review its rows before saving."
     }
    }catch(e:CancellationException){throw e}
    catch(e:StatementPdfOpeningPasswordRequiredException){
     sourcePdfUri=uri;sourcePdfProviderKey=providerKey;pdfPasswordWrong=password.isNotEmpty()
    }
-   catch(e:Exception){error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "The PDF did not pass verification. No statement records were saved.")}
+   catch(e:Exception){error=UserFacingError.message(e, "The PDF did not pass verification. No statement records were saved.")}
    finally{reading=false}
   }
  }
  suggestedBankPdf?.let { candidate ->
   AlertDialog(
    onDismissRequest={suggestedBankPdf=null},
-   title={Text("Confirm statement bank")},
-   text={Text("This document matches a supported ${candidate.label} layout. The document's issuer cannot be authenticated from its appearance. Confirm the bank before reviewing and saving.")},
-   confirmButton={TextButton(onClick={stagedBankPdf=candidate.staged;suggestedBankPdf=null}){Text("Confirm ${candidate.label}")}},
-   dismissButton={TextButton(onClick={suggestedBankPdf=null}){Text("Cancel")}}
+   title={Text(stringResource(R.string.stm_is_it,candidate.label))},
+   text={Text(stringResource(R.string.stm_is_it_line,candidate.label))},
+   confirmButton={TextButton(onClick={stagedBankPdf=candidate.staged;suggestedBankPdf=null}){Text(stringResource(R.string.stm_is_it_yes))}},
+   dismissButton={TextButton(onClick={suggestedBankPdf=null}){Text(stringResource(R.string.stm_cancel))}}
   )
  }
  val picker=rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()){uri->
@@ -233,7 +231,7 @@ private fun readStatement(c:Context,uri:Uri):String {
    scope.launch {
     try{rows=withContext(Dispatchers.IO){StatementCsv.parse(readStatement(c,uri),TimeZone.getTimeZone(zoneId))}}
     catch(e:CancellationException){throw e}
-    catch(e:Exception){error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "Could not read this CSV. Check its format.")}
+    catch(e:Exception){error=UserFacingError.message(e, "Could not read this CSV. Check its format.")}
     finally{reading=false}
    }
   }
@@ -243,357 +241,245 @@ private fun readStatement(c:Context,uri:Uri):String {
    verifyPdfLocally(uri,"",sourcePdfProviderKey)
   }
  }
- StatementImportWorkspace(busy,onDismiss) {
-  item {
-   PesaCard {
-    Column(Modifier.padding(PesaDesignTokens.cardContentPadding),verticalArrangement=Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
-     StatementImportSectionHeading(Icons.Rounded.AccountBalanceWallet,
-      stringResource(R.string.statement_v2_source))
-     Text("Select the account that appears on your statement.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-     ChoiceField("Account",if(otherBankSource) "Other" else accounts.firstOrNull{it.id==accountId}?.name ?: "Choose account",
-      accounts.map {it.id to it.name} + (OTHER_BANK_SOURCE to "Other"),
-      !busy&&stagedPdf==null&&stagedBankPdf==null&&sourcePdfUri==null) { choice ->
-      val nextOther=choice==OTHER_BANK_SOURCE
-      if(otherBankSource!=nextOther || (!nextOther && accountId!=choice)) {
-       invalidatePreview();bankAccountNumberDraft="";bankAccountEditingId=null
-       otherBankSource=nextOther;accountId=if(nextOther) "" else choice
-      }
-     }
-     if(otherBankSource) {
-      ChoiceField("Your bank account",accounts.firstOrNull{it.id==accountId}?.name ?: "Choose bank account",
-       accounts.filter{it.type==AccountType.BANK}.map {it.id to it.name},
-       !busy&&stagedBankPdf==null&&sourcePdfUri==null) { choice ->
-       if(accountId!=choice){invalidatePreview();bankAccountNumberDraft="";bankAccountEditingId=null;accountId=choice}
-      }
-      if(accountId.isEmpty()) Text("Choose a confirmed bank account, or create one in Accounts first.",
-       style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-     } else if(accountId.isEmpty()) Text("Choose a confirmed account before reviewing transactions.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-     selectedBankAccount?.let { bank ->
-      if(!bankAccountNumberReady || bankAccountEditingId==bank.id) {
-       Text("Complete bank account number required for PDF import. Enter the full number printed on your bank statement; the last four digits are not enough.",
-        style=MaterialTheme.typography.bodySmall,color=if(bankAccountNumberReady)MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error)
-       OutlinedTextField(
-        value=bankAccountNumberDraft,onValueChange={bankAccountNumberDraft=it.take(64)},
-        label={Text("Full bank account number")},singleLine=true,
-        visualTransformation=PasswordVisualTransformation(),
-        keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.NumberPassword),
-        isError=bankAccountNumberDraft.isNotEmpty() && BankStatementAccountIdentityUiPolicy.normalizeFullNumber(bankAccountNumberDraft)==null,
-        supportingText={Text("8–20 digits. Saved only on this device; never uploaded for verification.")},
-        modifier=Modifier.fillMaxWidth()
-       )
-       Button(onClick={
-        val target=bank.id
-        val fullNumber=BankStatementAccountIdentityUiPolicy.normalizeFullNumber(bankAccountNumberDraft)
-         ?:return@Button
-        savingBankAccountNumber=true;error=null
-        scope.launch {
-         try {
-          val refreshed=withContext(Dispatchers.IO){
-           AccountStore.get(c).updateIdentifier(target,fullNumber)
-           store.ownedAccounts().filter{it.type==AccountType.BANK||it.type==AccountType.MOBILE_WALLET}
-          }
-          if(accountId==target) {
-           accounts=refreshed;bankAccountNumberDraft="";bankAccountEditingId=null
-           provisionalBankPdf=null;documentToken++
-           // Identity metadata does not change an already-reviewed CSV's rows or date selection.
-           done="Bank account number saved on this device. You can now choose the bank PDF."
-          }
-         }catch(e:CancellationException){throw e}
-         catch(e:Exception){error="Could not save the bank account number. Please try again."}
-         finally{savingBankAccountNumber=false}
-        }
-       },enabled=!busy&&stagedPdf==null&&stagedBankPdf==null&&sourcePdfUri==null&&
-        BankStatementAccountIdentityUiPolicy.normalizeFullNumber(bankAccountNumberDraft)!=null,
-        modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {Text("Save bank account number")}
-      } else {
-       Text("A complete bank account number is saved on this device for PDF verification.",
-        style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-       TextButton(onClick={bankAccountNumberDraft="";bankAccountEditingId=bank.id},
-        enabled=!busy&&stagedBankPdf==null&&sourcePdfUri==null){Text("Change account number")}
-      }
+ // Counted once the paper has been read, so the person knows what it brings again.
+ var repeats by remember {mutableStateOf(0)}
+ LaunchedEffect(stagedPdf,stagedBankPdf) {
+  val account=accountId
+  val fresh=stagedPdf?.lines?.map {StatementShelfReader.line(account,"",it)}
+   ?:stagedBankPdf?.admitted?.legs?.map {StatementShelfReader.line(account,"",it.occurredAt,it.description,it.reference.orEmpty(),it.movementMinor)}
+  repeats=0
+  if(fresh!=null) try {repeats=withContext(Dispatchers.IO){StatementShelfPolicy.alsoOn(fresh,StatementShelfReader(c).saved(account))}}
+  catch(e:CancellationException){throw e}catch(_:Exception){}
+ }
+ fun save(approvedPaper:Any) {
+  if(!statementPdfApproved||busy) return
+  importing=true;error=null
+  scope.launch {
+   try {
+    withContext(Dispatchers.IO) {
+     when(approvedPaper) {
+      is OfflineMpesaPdfReader.Prepared -> StatementActivityStore(c).save(accountId,approvedPaper.lines,approvedPaper.proof)
+      is StagedBankPdf -> StatementBankArchiveStore(c).save(approvedPaper.admitted,approvedPaper.parsed.tables)
      }
     }
-   }
-  }
-  if(accountId.isNotEmpty() && !statementOnly) item {
-   PesaCard {
-    Column(Modifier.padding(PesaDesignTokens.cardContentPadding),verticalArrangement=Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
-     StatementImportSectionHeading(Icons.Rounded.CalendarMonth,
-      stringResource(R.string.statement_v2_dates))
-     ChoiceField("Import dates",if(customDates)"Custom date range"else"All statement dates",listOf("all" to "All statement dates","custom" to "Custom date range"),!busy){val next=it=="custom";if(customDates!=next){invalidatePreview();customDates=next}}
-     if(customDates) {
-      StatementImportDateButton("From date",fromDay,!busy){if(fromDay!=it){invalidatePreview();fromDay=it}}
-      StatementImportDateButton("To date",toDay,!busy){if(toDay!=it){invalidatePreview();toDay=it}}
-     }
-     Text("Both chosen days are included. Your recorded transactions stay unchanged.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-   }
-  }
-  if(accountId.isNotEmpty()) item {
-   PesaCard {
-    Column(Modifier.padding(PesaDesignTokens.cardContentPadding),verticalArrangement=Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
-     StatementImportSectionHeading(Icons.Rounded.UploadFile,
-      stringResource(if(statementOnly) R.string.statement_v2_pdf else R.string.statement_v2_document))
-     if(!statementOnly) {
-      Text("Choose a supported CSV or verified PDF.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-      OutlinedButton(onClick={picker.launch(arrayOf("text/csv","text/comma-separated-values","application/csv","text/plain","application/octet-stream"))},enabled=!busy&&accountId.isNotEmpty(),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Icon(Icons.Rounded.TableChart,null);Spacer(Modifier.width(8.dp));Text("Select CSV file")}
-      if(onOpenStatements!=null) OutlinedButton(onClick={onDismiss();onOpenStatements()},enabled=!busy,
-       modifier=Modifier.fillMaxWidth().heightIn(48.dp)){Text("Open Statements")}
-     }
-     if(!otherBankSource) OutlinedButton(onClick={sourcePdfProviderKey="SAFARICOM_MPESA";statementPdfPicker.launch(arrayOf("application/pdf"))},
-      enabled=!busy&&accounts.any{it.id==accountId&&it.type==AccountType.MOBILE_WALLET},
-      modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
-      Icon(Icons.Rounded.PictureAsPdf,null);Spacer(Modifier.width(8.dp));Text("Choose M-Pesa PDF")
-     }
-     if(accounts.any{it.id==accountId&&it.type==AccountType.BANK}) {
-      if(!otherBankSource) StatementSourceProfileRegistry.importableBankProfiles().forEach { profile ->
-       OutlinedButton(onClick={sourcePdfProviderKey=profile.providerKey;statementPdfPicker.launch(arrayOf("application/pdf"))},
-        enabled=!busy&&bankAccountNumberReady,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
-        Icon(Icons.Rounded.AccountBalance,null);Spacer(Modifier.width(8.dp));Text("Choose ${profile.label} PDF")
-       }
-      }
-      if(android.os.Build.VERSION.SDK_INT>=35) {
-       OutlinedButton(onClick={sourcePdfProviderKey=UNFAMILIAR_BANK_PDF;statementPdfPicker.launch(arrayOf("application/pdf"))},
-        enabled=!busy&&bankAccountNumberReady,modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {
-        Icon(Icons.Rounded.FindInPage,null);Spacer(Modifier.width(8.dp));Text("Identify or preview bank PDF")
-       }
-      } else Text("Native unfamiliar-PDF preview needs Android 15 or newer. No statement will be imported from an unverified format.",
-       style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-     }
-     Text("Your PDF is checked privately on this device. Verified and limited-assurance history stay separate; Activity balances do not change.",
-      style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-   }
-  }
-  if(error!=null || dateError!=null || done!=null || busy) item {
-   PesaCard {
-    Column(Modifier.padding(14.dp),verticalArrangement=Arrangement.spacedBy(8.dp)) {
-     ToolError(error ?: dateError)
-     done?.let {
-      Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-       Icon(Icons.Rounded.CheckCircle,null,tint=MaterialTheme.colorScheme.primary)
-       Text(it,style=MaterialTheme.typography.bodyMedium)
-      }
-     }
-     if(busy) {
-      LinearProgressIndicator(Modifier.fillMaxWidth())
-      Text("Checking your document and transactions…",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-     }
-    }
-   }
-  }
-  stagedPdf?.let{ready->item{
-   PesaCard {
-    Column(Modifier.padding(PesaDesignTokens.cardContentPadding),verticalArrangement=Arrangement.spacedBy(PesaDesignTokens.compactGap)){
-     StatementImportSectionHeading(Icons.Rounded.Security, stringResource(R.string.statement_v2_verification))
-     Text("${ready.pages} pages · ${ready.lines.size} source rows · ${ready.proof.cashRows} cash movements · ${ready.informationalRows} M-Shwari informational events.")
-     Text("Official Paid In: ${toolMoney(ready.paidInMinor)} · Paid Out: ${toolMoney(ready.paidOutMinor)}.")
-     Text("${ready.sourceCharacters} source characters checked for ownership by physical cells.",style=MaterialTheme.typography.bodySmall)
-     if(ready.categoryPaidInGapMinor!=0L||ready.categoryPaidOutGapMinor!=0L)
-      Text("Source PDF category subtotals disagree with the printed total: Paid In difference ${toolMoney(ready.categoryPaidInGapMinor)}; Paid Out difference ${toolMoney(ready.categoryPaidOutGapMinor)}. Detailed rows match the official TOTAL.",
-       color=MaterialTheme.colorScheme.tertiary,style=MaterialTheme.typography.bodySmall)
-     Text("Exact balance sequence under ${ready.fulizaCycles} provisional Fuliza exception(s), ${ready.sharedBalanceGroups} shared ending-balance groups. No independent opening/closing balance or external receipt count.",
-      style=MaterialTheme.typography.bodySmall)
-     Text("Every original source row appears below, including zero-value events. These are not SMS Activity postings.",
-      style=MaterialTheme.typography.bodySmall)
-     Row(verticalAlignment=Alignment.CenterVertically) {
-      Checkbox(checked=statementPdfApproved,onCheckedChange={statementPdfApproved=it},enabled=!busy)
-      Text("I reviewed the PDF and amounts. Save only in Statement Activity and leave my SMS ledger unchanged.",
-       Modifier.weight(1f),style=MaterialTheme.typography.bodySmall)
-     }
-     Button(enabled=!busy&&statementPdfApproved&&accounts.any{it.id==accountId&&it.type==AccountType.MOBILE_WALLET},
-      onClick={
-       val data=ready
-       val target=accountId
-       importing=true;error=null
-       scope.launch {
-        try {
-         val saved=withContext(Dispatchers.IO){
-          StatementActivityStore(c).save(target,data.lines,data.proof)
-         }
-         done=if(saved.added)"Saved ${data.lines.size} original rows in Statement Activity. SMS Activity remains unchanged."
-          else "This statement is already saved. No duplicate was created."
-         stagedPdf=null;statementPdfApproved=false
-         // A Statements-only launch returns to the existing dashboard after saving.
-         onChanged();onDismiss()
-         if(!statementOnly) onOpenStatements?.invoke()
-        }catch(e:CancellationException){throw e}
-        catch(e:Exception){error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "Statement Activity save failed. No ledger entries changed.")}
-        finally{importing=false}
-       }
-      },modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){
-      Text("Save complete PDF to Statement Activity")
-     }
-     OutlinedButton(
-       enabled=!busy&&ready.proof.totalsVerified&&ready.proof.cashRows>0&&accounts.any{it.id==accountId&&it.type==AccountType.MOBILE_WALLET},
-      onClick={
-       try {
-         val accountType=accounts.firstOrNull{it.id==accountId}?.type
-          ?:error("Choose a confirmed mobile wallet account first.")
-         val activityRows=StatementPdfActivityPolicy.toActivityRows(ready.lines,ready.proof,accountType)
-         activityRowsRequireAccountType=AccountType.MOBILE_WALLET
-        previewSource=null;preview=emptyList();dateResult=null;selected.clear()
-        dateError=null;error=null
-        customDates=false
-        rows=activityRows
-        done="Review verified cash movements below. They will remain unclassified until you confirm them in Activity."
-       } catch(e:Exception) {
-        error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "These PDF rows could not be prepared for Activity review.")
-       }
-      },
-      modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)
-     ) { Text("Review cash movements in Activity") }
-     Text(
-      "Only selected cash movements go to Activity. They remain unclassified for review; informational rows stay in the statement archive.",
-      style=MaterialTheme.typography.bodySmall,
-      color=MaterialTheme.colorScheme.onSurfaceVariant
-     )
-    }
-   }
-  }}
-  stagedPdf?.let { ready ->
-   items(ready.lines.size,key={it}){i->
-    val record=ready.lines[i]
-    StatementImportEvidenceRow(
-     title = record.description,
-     metadata = "Page ${record.page}, row ${record.row} · ${record.reference}",
-     movement = if(record.informational)"Informational only — no M-Pesa movement"
-       else if(record.movementMinor>0)"Paid In ${toolMoney(record.movementMinor)}"
-       else "Withdrawn ${toolMoney(-record.movementMinor)}",
-     balance = "Printed balance ${toolMoney(record.balanceMinor)}"
-    )
-   }
-  }
-  stagedBankPdf?.let { ready ->
-   val limited = ready.admitted.assurance==StatementDocumentAssurance.GRAND_TOTAL_AND_CHAIN_ONLY
-   val derived = ready.admitted.assurance==StatementDocumentAssurance.VERIFIED_DERIVED_OPENING
-   item { PesaCard {
-    Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(9.dp)) {
-     Text(if(limited)"Grand-total reconciled bank statement"
-       else if(derived)"Verified Equity statement · calculated opening"
-       else "Verified bank statement",
-      style=MaterialTheme.typography.titleMedium,fontWeight=FontWeight.SemiBold)
-     Text("${ready.parsed.document.pages} PDF pages · ${ready.admitted.sourceRows} locally reconciled cash movements")
-     Text("Money in ${toolMoney(ready.admitted.moneyInMinor)} · Money out ${toolMoney(ready.admitted.moneyOutMinor)}")
-     Text("${statementDate(ready.admitted.legs.minOf{it.occurredAt})} – ${statementDate(ready.admitted.legs.maxOf{it.occurredAt})}",
-      style=MaterialTheme.typography.bodySmall)
-     Text(if(limited)
-       "Account identity, every adjacent running balance and the final printed Money In/Out totals match. No independently printed opening balance or page totals are available. You can review this PDF's cash movements separately in Statements, but they remain outside fully verified reports, combined totals, Activity and automatic matching."
-      else if(derived)
-       "Every cash row, adjacent running balance, printed Money In/Out grand total and final printed balance match. The opening balance was calculated from both ends of this complete statement, not independently printed. These verified cash movements can appear in Statements reports; they do not create Activity entries or automatically classify income, spending or transfers."
-      else "The account identity, opening balance, every running balance and printed totals were checked locally. Money out is not automatically spending; unknown categories remain unknown.",
-      style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-     Row(verticalAlignment=Alignment.CenterVertically) {
-      Checkbox(checked=statementPdfApproved,onCheckedChange={statementPdfApproved=it},enabled=!busy)
-      Text(if(limited)"I understand the grand totals reconciled, but the opening balance was not independently printed. Save to Statements only, outside fully verified totals and Activity."
-        else if(derived)"I reviewed the source. Its opening balance was calculated from checked bank figures. Save to verified Statements only, never to Activity."
-        else "I reviewed the source rows. Save only to Statements, never to Activity.",
-       Modifier.weight(1f),style=MaterialTheme.typography.bodySmall)
-     }
-     Button(enabled=!busy&&statementPdfApproved,onClick={
-      importing=true;error=null
-      scope.launch {
-       try {
-        val saved=withContext(Dispatchers.IO) {
-         StatementBankArchiveStore(c).save(ready.admitted,ready.parsed.tables)
-        }
-        done=if(saved.added) when {
-          limited -> "Saved grand-total reconciled bank evidence separately. Fully verified totals and Activity were not changed."
-          derived -> "Saved verified Equity cash movements with a checked calculated opening. Activity was not changed."
-          else -> "Saved this verified bank statement. Activity was not changed."
-        } else "This statement is already saved; no duplicate was created."
-        stagedBankPdf=null;statementPdfApproved=false
-        onBankSaved?.invoke(ready.admitted.accountId)
-        onChanged();onDismiss()
-        if(!statementOnly) onOpenStatements?.invoke()
-       }catch(e:CancellationException){throw e}
-       catch(e:Exception){error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "Could not save this bank statement.")}
-       finally{importing=false}
-      }
-     },modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)) {Text("Save to Statements")}
-    }
-   }}
-   items(ready.admitted.legs.size,key={it}){i->
-    val row=ready.admitted.legs[i]
-    StatementImportEvidenceRow(
-     title = row.description,
-     metadata = "${statementDate(row.occurredAt)} · Page ${row.pageNumber}, row ${row.rowNumber}",
-     movement = if(row.movementMinor>=0)"Money in ${toolMoney(row.movementMinor)}"
-      else "Money out ${toolMoney(-row.movementMinor)}",
-     balance = "Printed balance ${toolMoney(row.runningBalanceMinor)}"
-    )
-   }
-  }
-  StatementProvisionalSelectionPolicy.visible(provisionalBankPdf,accountId,documentToken)?.let { result ->
-   item { StatementUniversalProbePreview(result,onDismiss={provisionalBankPdf=null;done=null}) }
-  }
-  if(previewSource==selection)dateResult?.let {dates ->item {
-   Text("${dates.rows.size} of ${rows.size} entries in selected dates · ${dates.excludedCount} outside",style=MaterialTheme.typography.titleSmall)
-   Text("Entries in this file: ${dates.availableFromDay} to ${dates.availableToDay}.",style=MaterialTheme.typography.bodySmall)
-   if(dates.rows.isEmpty()) Text("No transactions in the selected date range. Choose different dates or another statement.",color=MaterialTheme.colorScheme.error)
-   selection.range?.let {range->if(dates.availableFromDay!=null && dates.availableToDay!=null && (range.fromDay<dates.availableFromDay || range.toDay>dates.availableToDay))
-    Text("Some selected dates fall outside the dates of entries in this file. Only available entries can be imported.",style=MaterialTheme.typography.bodySmall)}
-  }}
-  if(previewSource==selection && preview.isNotEmpty()){
-   item {PesaCard {Column(Modifier.padding(16.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {StatementImportSectionHeading(Icons.Rounded.CheckCircle, stringResource(R.string.statement_v2_review));Text("${preview.count{!it.duplicate&&!it.possibleMatch}} new · ${preview.count{!it.duplicate&&it.possibleMatch}} possible matches · ${preview.count{it.duplicate}} already recorded",style=MaterialTheme.typography.bodyMedium);Text("Only selected, validated transactions will be added.",style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)}}}
-   item {Button(onClick={
-    val source=selection;val reviewed=previewSource
-    val chosen=preview.mapIndexedNotNull {i,p->if(selected[i]==true&&!p.duplicate)p.row else null}
-    importing=true;error=null
-    scope.launch{try{
-      val expectedAccountType=activityRowsRequireAccountType
-        ?:accounts.firstOrNull{it.id==source.accountId}?.type
-       ?:error("Choose a confirmed account and review the statement again.")
-     val count=withContext(Dispatchers.IO){
-      store.importRows(source.accountId,StatementImportDates.requireReviewed(source,reviewed,chosen),expectedAccountType)
-     }
-      onChanged();done="Added $count entries. Confirm them in Activity.";rows=emptyList();activityRowsRequireAccountType=null;previewSource=null;dateResult=null;preview=emptyList();selected.clear()
-    }catch(e:CancellationException){throw e}catch(e:Exception){error=com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(e, "Could not finish import. Check Activity before retrying.")}finally{importing=false}}
-     },enabled=!busy&&dateError==null&&previewSource==selection&&selected.values.any{it}&&
-      (activityRowsRequireAccountType==null||accounts.any{it.id==selection.accountId&&it.type==activityRowsRequireAccountType}),modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("Import ${selected.values.count{it}} entries")}}
-   items(preview.size,key={it}){i->
-    val p=preview[i]
-    PesaCard {
-     Row(Modifier.fillMaxWidth().padding(PesaDesignTokens.compactGap),verticalAlignment=Alignment.CenterVertically){
-      Checkbox(checked=selected[i]==true,onCheckedChange={selected[i]=it},enabled=!busy&&!p.duplicate)
-      Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(PesaDesignTokens.compactGap)){
-       Text(p.row.description,style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.SemiBold)
-       Text(StatementImportDates.day(p.row.date,zoneId)+(if(p.duplicate)" · Already recorded"else if(p.possibleMatch)" · Possible match"else""),style=MaterialTheme.typography.bodyMedium,color=MaterialTheme.colorScheme.onSurfaceVariant)
-       Text(toolMoney(p.row.signedMinor),style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Bold)
-      }
-     }
-    }
-   }
+    invalidatePreview()
+    onChanged();onDismiss()
+    if(!statementOnly) onOpenStatements?.invoke()
+   }catch(e:CancellationException){throw e}
+   catch(e:Exception){error=UserFacingError.message(e,notSaved)}
+   finally{importing=false}
   }
  }
- if (LocalFinancialContentUnlocked.current) sourcePdfUri?.let { uri ->
-  AlertDialog(
-   onDismissRequest={sourcePdfUri=null;sourcePdfPassword="";pdfPasswordWrong=false},
-   properties=DialogProperties(securePolicy=SecureFlagPolicy.SecureOn),
-   title={Text("Password required to open PDF")},
-   text={Column(verticalArrangement=Arrangement.spacedBy(8.dp)){
-    Text("This PDF requires an opening password. Enter it to continue verifying the statement on your phone.")
-    if(pdfPasswordWrong) Text("That password did not unlock this PDF. Please try again.",color=MaterialTheme.colorScheme.error)
-    OutlinedTextField(value=sourcePdfPassword,onValueChange={sourcePdfPassword=it.take(256)},
-     label={Text("PDF opening password")},
-     visualTransformation=PasswordVisualTransformation(),singleLine=true,
-     keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.Password,autoCorrectEnabled=false),
-     modifier=Modifier.fillMaxWidth())
-   }},
-   dismissButton={TextButton(onClick={sourcePdfUri=null;sourcePdfPassword="";pdfPasswordWrong=false}){Text("Cancel")}},
-   confirmButton={TextButton(enabled=sourcePdfPassword.isNotEmpty(),onClick={
-    val secret=sourcePdfPassword
-    verifyPdfLocally(uri,secret,sourcePdfProviderKey)
-   }){Text(if(sourcePdfProviderKey==UNFAMILIAR_BANK_PDF)"Unlock for preview"else"Unlock and verify")}}
-  )
+ fun leaveRows() {rows=emptyList();activityRowsRequireAccountType=null;previewSource=null;dateResult=null;preview=emptyList();selected.clear();dateError=null}
+ val lockedUri=sourcePdfUri.takeIf {LocalFinancialContentUnlocked.current}
+ fun forgetPassword() {sourcePdfUri=null;sourcePdfPassword="";pdfPasswordWrong=false}
+ StatementImportWorkspace(busy,onDismiss,typingPassword=lockedUri!=null) {padding ->
+  val pdf=stagedPdf;val bank=stagedBankPdf
+  BackHandler(lockedUri!=null||rows.isNotEmpty()||pdf!=null||bank!=null) {
+   if(!busy) when {lockedUri!=null->forgetPassword();rows.isNotEmpty()->leaveRows();else->invalidatePreview()}
+  }
+  when {
+   lockedUri!=null -> {
+    val file=remember(lockedUri){backupDisplayName(c,lockedUri)}
+    LockedPaperPage(file,sourcePdfPassword,pdfPasswordWrong,{sourcePdfPassword=it},padding,::forgetPassword) {
+     verifyPdfLocally(lockedUri,sourcePdfPassword,sourcePdfProviderKey)
+    }
+   }
+   rows.isNotEmpty() -> {
+    val ready=previewSource==selection
+    val count=selected.values.count {it}
+    val mayAdd=!busy&&dateError==null&&ready&&count>0&&
+     (activityRowsRequireAccountType==null||accounts.any{it.id==selection.accountId&&it.type==activityRowsRequireAccountType})
+    WavePage(stringResource(R.string.stm_rows_title),PlanPageHead(accounts.firstOrNull{it.id==accountId}?.name.orEmpty(),
+     pluralStringResource(R.plurals.stm_payments,preview.size,preview.size),stringResource(R.string.stm_rows_head,preview.count{!it.duplicate&&!it.possibleMatch},
+      preview.count{!it.duplicate&&it.possibleMatch},preview.count{it.duplicate})),padding,{if(!busy)leaveRows()},pluralStringResource(R.plurals.stm_rows_add,count,count),{
+      val source=selection;val reviewed=previewSource
+      val chosen=preview.mapIndexedNotNull {i,p->if(selected[i]==true&&!p.duplicate)p.row else null}
+      importing=true;error=null
+      scope.launch{try{
+       val expectedAccountType=activityRowsRequireAccountType
+        ?:accounts.firstOrNull{it.id==source.accountId}?.type
+        ?:error("Choose a confirmed account and review the statement again.")
+       val added=withContext(Dispatchers.IO){
+        store.importRows(source.accountId,StatementImportDates.requireReviewed(source,reviewed,chosen),expectedAccountType)
+       }
+       onChanged();done=c.resources.getQuantityString(R.plurals.stm_rows_added,added,added);leaveRows()
+      }catch(e:CancellationException){throw e}catch(e:Exception){error=UserFacingError.message(e,notSaved)}finally{importing=false}}
+     },"statement-rows",actionEnabled=mayAdd) {
+     (error?:dateError)?.let {item(key="message"){ProfileHint(it,Icons.Rounded.PriorityHigh)}}
+     if(busy) item(key="busy"){ReadingPaper()}
+     item(key="dates") {
+      Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+       WaveChoices(listOf(false to stringResource(R.string.stm_all_dates),true to stringResource(R.string.stm_some_dates)),customDates){if(!busy)customDates=it}
+       if(customDates) {
+        StatementImportDateButton(stringResource(R.string.stm_from),fromDay,!busy){fromDay=it}
+        StatementImportDateButton(stringResource(R.string.stm_to),toDay,!busy){toDay=it}
+       }
+       dateResult?.takeIf{ready}?.let {dates->QuietText(if(dates.rows.isEmpty())stringResource(R.string.stm_no_dates)
+        else stringResource(R.string.stm_dates_in_file,dates.rows.size,rows.size,dates.availableFromDay.orEmpty(),dates.availableToDay.orEmpty()))}
+      }
+     }
+     if(ready) items(preview.size,key={"row:$it"}){i->
+      val p=preview[i]
+      Row(Modifier.fillMaxWidth().heightIn(min=PesaDesignTokens.bottomBarHeight).toggleable(selected[i]==true,!busy&&!p.duplicate,Role.Checkbox){selected[i]=it},
+       verticalAlignment=Alignment.CenterVertically){
+       Checkbox(checked=selected[i]==true,onCheckedChange=null,enabled=!busy&&!p.duplicate,modifier=Modifier.padding(end=12.dp))
+       Column(Modifier.weight(1f)){
+        Text(p.row.description,style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Bold)
+        Text(StatementImportDates.day(p.row.date,zoneId)+(if(p.duplicate)", "+stringResource(R.string.stm_row_there) else if(p.possibleMatch)", "+stringResource(R.string.stm_row_maybe) else ""),
+         style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
+       }
+       Text(KesMoneyFormat.signed(p.row.signedMinor),style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Bold)
+      }
+     }
+     item(key="note"){QuietText(stringResource(R.string.stm_rows_note))}
+    }
+   }
+   pdf!=null -> {
+    val gapIn=pdf.categoryPaidInGapMinor;val gapOut=pdf.categoryPaidOutGapMinor
+    val wallet=accounts.any{it.id==accountId&&it.type==AccountType.MOBILE_WALLET}
+    val check=PaperCheck(paperTitle(accounts,accountId,pdf.lines.minOf{it.occurredAt},pdf.lines.maxOf{it.occurredAt}),KesMoneyFormat.amount(pdf.paidInMinor),KesMoneyFormat.amount(pdf.paidOutMinor),
+     pdf.proof.totalsVerified,listOfNotNull(pluralStringResource(R.plurals.stm_pages_read,pdf.pages,pdf.pages),stringResource(R.string.stm_lines_add),
+      stringResource(R.string.stm_same_totals).takeIf{pdf.proof.totalsVerified}),
+     listOfNotNull(stringResource(R.string.stm_whose_mpesa),stringResource(R.string.stm_group_gap,KesMoneyFormat.amount(gapIn),KesMoneyFormat.amount(gapOut)).takeIf{gapIn!=0L||gapOut!=0L}),
+     listOfNotNull(stringResource(R.string.stm_no_opening),pluralStringResource(R.plurals.stm_notes_only,pdf.informationalRows,pdf.informationalRows).takeIf{pdf.informationalRows>0}))
+    CheckPaperPage(check,repeats,statementPdfApproved,{statementPdfApproved=it},stringResource(R.string.stm_looked_line),busy,error?:done,pdf.lines.size,padding,{invalidatePreview()},
+     {if(wallet)save(pdf)},{
+      try {
+       val accountType=accounts.firstOrNull{it.id==accountId}?.type?:error("Choose a confirmed mobile wallet account first.")
+       val activityRows=StatementPdfActivityPolicy.toActivityRows(pdf.lines,pdf.proof,accountType)
+       activityRowsRequireAccountType=AccountType.MOBILE_WALLET
+       previewSource=null;preview=emptyList();dateResult=null;selected.clear();dateError=null;error=null;done=null;customDates=false
+       rows=activityRows
+      }catch(e:Exception){error=UserFacingError.message(e,notSaved)}
+     }.takeIf{pdf.proof.totalsVerified&&pdf.proof.cashRows>0&&wallet}) {i->
+     val record=pdf.lines[i]
+     StatementImportEvidenceRow(record.description,stringResource(R.string.stm_page_line,record.page,record.row),
+      if(record.informational)stringResource(R.string.stm_note_only) else KesMoneyFormat.signed(record.movementMinor),
+      stringResource(R.string.stm_printed_balance,KesMoneyFormat.amount(record.balanceMinor)))
+    }
+   }
+   bank!=null -> {
+    val paper=bank.admitted;val limited=paper.assurance==StatementDocumentAssurance.GRAND_TOTAL_AND_CHAIN_ONLY
+    val pages=bank.parsed.document.pages
+    val check=PaperCheck(paperTitle(accounts,accountId,paper.legs.minOf{it.occurredAt},paper.legs.maxOf{it.occurredAt}),KesMoneyFormat.amount(paper.moneyInMinor),KesMoneyFormat.amount(paper.moneyOutMinor),
+     !limited,listOf(pluralStringResource(R.plurals.stm_pages_read,pages,pages),stringResource(R.string.stm_lines_add),stringResource(R.string.stm_same_totals),stringResource(R.string.stm_your_account)),
+     listOfNotNull(stringResource(R.string.stm_limited).takeIf{limited}),
+     listOfNotNull(stringResource(R.string.stm_derived).takeIf{paper.assurance==StatementDocumentAssurance.VERIFIED_DERIVED_OPENING}))
+    CheckPaperPage(check,if(limited)0 else repeats,statementPdfApproved,{statementPdfApproved=it},stringResource(if(limited)R.string.stm_looked_limited else R.string.stm_looked_line),busy,error,paper.legs.size,padding,
+     {invalidatePreview()},{save(bank)},null) {i->
+     val row=paper.legs[i]
+     StatementImportEvidenceRow(row.description,stringResource(R.string.stm_page_line,row.pageNumber,row.rowNumber),KesMoneyFormat.signed(row.movementMinor),
+      stringResource(R.string.stm_printed_balance,KesMoneyFormat.amount(row.runningBalanceMinor)))
+    }
+   }
+   else -> {
+    val chosen=accounts.firstOrNull{it.id==accountId}
+    val probe=android.os.Build.VERSION.SDK_INT>=35
+    val profiles=StatementSourceProfileRegistry.importableBankProfiles()
+    val editingNumber=selectedBankAccount!=null&&(!bankAccountNumberReady||bankAccountEditingId==selectedBankAccount.id)
+    WavePage(stringResource(R.string.stm_add),PlanPageHead(stringResource(R.string.stm_lete),stringResource(R.string.stm_bring),stringResource(R.string.stm_bring_line)),padding,{if(!busy)onDismiss()},
+     stringResource(R.string.stm_choose_pdf),{statementPdfPicker.launch(arrayOf("application/pdf"))},"statement-add",
+     actionEnabled=!busy&&chosen!=null&&(chosen.type==AccountType.MOBILE_WALLET||bankAccountNumberReady&&bankAccountEditingId==null&&(sourcePdfProviderKey!=UNFAMILIAR_BANK_PDF||probe)),
+     scene={WaveScene(R.drawable.statements_bring)}) {
+     error?.let {item(key="error"){ProfileHint(it,Icons.Rounded.PriorityHigh)}}
+     done?.let {item(key="done"){SoftCard{TickLine(it)}}}
+     if(busy) item(key="busy"){ReadingPaper()}
+     StatementProvisionalSelectionPolicy.visible(provisionalBankPdf,accountId,documentToken)?.let {result->
+      item(key="probe"){StatementUniversalProbePreview(result,onDismiss={provisionalBankPdf=null})}
+     }
+     item(key="whose") {
+      Column(Modifier.selectableGroup()) {
+       PlanPageHeading(stringResource(R.string.stm_whose))
+       if(accounts.isEmpty()&&!busy) QuietText(stringResource(R.string.stm_no_accounts))
+       accounts.forEach {account->
+        val wallet=account.type==AccountType.MOBILE_WALLET
+        ChoiceRow(shortAccountName(account.name),stringResource(if(wallet)R.string.stm_from_safaricom else R.string.stm_from_your_bank),account.id==accountId,!busy,{AccountProviderMark(account.name)}) {
+         if(accountId!=account.id) {
+          invalidatePreview();bankAccountNumberDraft="";bankAccountEditingId=null;accountId=account.id
+          sourcePdfProviderKey=if(wallet)"SAFARICOM_MPESA" else profiles.firstOrNull{account.name.contains(it.label.substringBefore(' '),true)}?.providerKey?:UNFAMILIAR_BANK_PDF
+         }
+        }
+       }
+      }
+     }
+     if(selectedBankAccount!=null) item(key="bank") {
+      Column(Modifier.selectableGroup()) {
+       PlanPageHeading(stringResource(R.string.stm_which_bank))
+       profiles.forEach {profile->ChoiceRow(profile.label,stringResource(R.string.stm_we_know),sourcePdfProviderKey==profile.providerKey,!busy){sourcePdfProviderKey=profile.providerKey}}
+       ChoiceRow(stringResource(R.string.stm_another_bank),stringResource(if(probe)R.string.stm_another_line else R.string.stm_another_old),sourcePdfProviderKey==UNFAMILIAR_BANK_PDF,!busy&&probe){sourcePdfProviderKey=UNFAMILIAR_BANK_PDF}
+      }
+     }
+     if(selectedBankAccount!=null) item(key="number") {
+      if(!editingNumber) ProfileRows(ProfileItem(Icons.Rounded.Check,stringResource(R.string.stm_number_there),stringResource(R.string.stm_number_there_line),
+       {bankAccountNumberDraft="";bankAccountEditingId=selectedBankAccount.id},stringResource(R.string.det_change),enabled=!busy))
+      else Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+       val full=BankStatementAccountIdentityUiPolicy.normalizeFullNumber(bankAccountNumberDraft)
+       QuietText(stringResource(R.string.stm_number_why))
+       OutlinedTextField(value=bankAccountNumberDraft,onValueChange={bankAccountNumberDraft=it.take(64)},label={Text(stringResource(R.string.stm_number))},singleLine=true,
+        visualTransformation=PasswordVisualTransformation(),keyboardOptions=KeyboardOptions(keyboardType=KeyboardType.NumberPassword),shape=MaterialTheme.shapes.medium,
+        isError=bankAccountNumberDraft.isNotEmpty()&&full==null,supportingText={Text(stringResource(R.string.stm_number_hint))},modifier=Modifier.fillMaxWidth())
+       SoftButton(stringResource(R.string.stm_number_save),Modifier.fillMaxWidth(),enabled=!busy&&full!=null) {
+        val target=selectedBankAccount.id
+        if(full!=null) {
+         savingBankAccountNumber=true;error=null
+         scope.launch {
+          try {
+           val refreshed=withContext(Dispatchers.IO){
+            AccountStore.get(c).updateIdentifier(target,full)
+            store.ownedAccounts().filter{it.type==AccountType.BANK||it.type==AccountType.MOBILE_WALLET}
+           }
+           if(accountId==target){accounts=refreshed;bankAccountNumberDraft="";bankAccountEditingId=null;provisionalBankPdf=null;documentToken++}
+          }catch(e:CancellationException){throw e}
+          catch(_:Exception){error=notSaved}
+          finally{savingBankAccountNumber=false}
+         }
+        }
+       }
+      }
+     }
+     item(key="other-ways") {
+      ProfileRows(*listOfNotNull(
+       ProfileItem(Icons.Rounded.TableChart,stringResource(R.string.stm_csv),stringResource(R.string.stm_csv_line),
+        {picker.launch(arrayOf("text/csv","text/comma-separated-values","application/csv","text/plain","application/octet-stream"))},enabled=!busy&&accountId.isNotEmpty()).takeIf{!statementOnly},
+       onOpenStatements?.let{ProfileItem(Icons.Rounded.FolderOpen,stringResource(R.string.stm_open_shelf),stringResource(R.string.stm_open_shelf_line),{onDismiss();it()},enabled=!busy)}.takeIf{!statementOnly}).toTypedArray())
+     }
+     item(key="help") {
+      var how by remember {mutableStateOf(false)}
+      SoftCard(onClick={how=!how}) {
+       Column(Modifier.weight(1f),verticalArrangement=Arrangement.spacedBy(4.dp)) {
+        Text(stringResource(R.string.stm_no_pdf),style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Bold)
+        QuietText(stringResource(R.string.stm_no_pdf_line))
+        if(how) QuietText(stringResource(R.string.stm_how_line))
+        Text(stringResource(if(how)R.string.stm_hide_how else R.string.stm_show_how),color=MaterialTheme.colorScheme.primary,style=MaterialTheme.typography.labelLarge,fontWeight=FontWeight.Bold)
+       }
+      }
+     }
+     item(key="private"){PrivateNote()}
+    }
+   }
+  }
  }
 }
 
+@Composable private fun paperTitle(accounts:List<MoneyAccount>,accountId:String,first:Long,last:Long):String {
+ val name=shortAccountName(accounts.firstOrNull{it.id==accountId}?.name.orEmpty())
+ return stringResource(R.string.stm_paper_line,name,rangeName(listOf(planDate(first,"yyyy-MM"),planDate(last,"yyyy-MM"))))
+}
+
+@Composable private fun ChoiceRow(title:String,line:String,chosen:Boolean,enabled:Boolean,mark:@Composable ()->Unit = {},onClick:()->Unit) =
+ Row(Modifier.fillMaxWidth().selectable(chosen,enabled=enabled,role=Role.RadioButton,onClick=onClick).heightIn(min=PesaDesignTokens.bottomBarHeight).padding(vertical=8.dp),
+  verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
+  mark()
+  CardWords(title,line)
+  RadioButton(chosen,onClick=null,enabled=enabled)
+ }
+
 @Composable private fun StatementImportDateButton(label:String,day:String,enabled:Boolean,onChanged:(String)->Unit) {
  val context=LocalContext.current
- OutlinedButton(enabled=enabled,onClick={
+ SoftButton("$label $day",Modifier.fillMaxWidth(),enabled) {
   val parts=day.split('-').map {it.toInt()}
   DatePickerDialog(context,{_,year,month,date->onChanged(String.format(Locale.ROOT,"%04d-%02d-%02d",year,month+1,date))},parts[0],parts[1]-1,parts[2])
    .apply {datePicker.maxDate=System.currentTimeMillis()}.show()
- },modifier=Modifier.fillMaxWidth().heightIn(min=48.dp)){Text("$label: $day")}
+ }
 }

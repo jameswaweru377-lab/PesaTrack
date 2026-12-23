@@ -5,10 +5,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.kedevjimmy.pesatrack.ui.components.AppScaffold
 import com.kedevjimmy.pesatrack.ui.components.MainTab
@@ -33,13 +33,11 @@ class StatementWorkspaceNavigationUiTest {
         compose.onNodeWithText("Accounts").assertDoesNotExist()
     }
 
-    @Test fun otherSourceRequestsAnExistingBankAccount() {
+    @Test fun aPaperNeedsAnAccountBeforeAPdfCanBeChosen() {
         compose.setContent { PesaTrackTheme {
             StatementImportSheet(onDismiss = {}, onChanged = {}, statementOnly = true)
         } }
-        compose.onNodeWithText("Choose account").performClick()
-        compose.onNodeWithText("Other").performClick()
-        compose.onNodeWithText("Your bank account").assertExists()
-        compose.onNodeWithText("Choose bank account").assertExists()
+        compose.onNodeWithText("Whose statement is it?").assertExists()
+        compose.onNodeWithText("Choose the PDF").assertIsNotEnabled()
     }
 }
