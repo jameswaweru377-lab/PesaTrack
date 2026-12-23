@@ -23,6 +23,18 @@
     }
   },
   {
+    "id": "mpesa_receive_from_savings_product",
+    "title": "MPESA",
+    "body": "TST12ZDA01 Confirmed.You have received Ksh1,500.00 from ZIIDI on 3/9/26 at 8:15 AM. New M-PESA balance is Ksh1,720.00.  See all your balances now https://example.com/sample.",
+    "templateId": "ke.mpesa.wallet.receive-money",
+    "expectedFields": {
+      "TRANSACTION_CODE": "TST12ZDA01",
+      "AMOUNT": "1,500.00",
+      "COUNTERPARTY": "ZIIDI",
+      "BALANCE": "1,720.00"
+    }
+  },
+  {
     "id": "mpesa_paybill",
     "title": "MPESA",
     "body": "TST12ABC12 Confirmed. Ksh 1,200.00 paid to SAMPLE UTILITY for account 123456 on 28/9/26 at 7:28 PM. New M-PESA balance is Ksh 7,600.00. Transaction cost, Ksh 20.00.",
