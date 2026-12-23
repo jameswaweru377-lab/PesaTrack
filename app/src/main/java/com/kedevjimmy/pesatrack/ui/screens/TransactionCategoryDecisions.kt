@@ -9,10 +9,12 @@ import com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore
 import com.kedevjimmy.pesatrack.data.local.PesaTrackDatabase
 import com.kedevjimmy.pesatrack.data.local.ReceivablePerson
 import com.kedevjimmy.pesatrack.data.local.RememberCategoryRepository
+import com.kedevjimmy.pesatrack.data.local.SortUndo
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.domain.learning.PersonalLearningCorrectionAction
 import com.kedevjimmy.pesatrack.domain.learning.PersonalLearningPolicy
+import com.kedevjimmy.pesatrack.domain.learning.RememberedCategoryMatchPolicy
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.domain.model.ReviewState
 import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
@@ -42,6 +44,12 @@ internal fun canMarkOwnTransfer(item: StoredTransaction): Boolean =
     item.relationType == null &&
         item.direction != MoneyDirection.TRANSFER.name &&
         item.reviewState != ReviewState.EXCLUDED.name
+
+/** Ordinary spending that sliding may sort. Money in, own transfers, loans, savings and refunds are asked about on their own page. */
+internal fun canSlideToSort(item: StoredTransaction): Boolean =
+    item.direction == MoneyDirection.EXPENSE.name && item.relationType == null && item.ruleId == null &&
+        item.type != "REVERSAL" && item.reversalOfCode == null && item.reviewState != ReviewState.EXCLUDED.name &&
+        item.category !in setOf("DEBT_LOAN", "SAVINGS", "INVESTMENT", "TRANSFER", "INCOME", "CASH")
 
 /** Whether "My own money" can also say which account it came from. */
 internal val StoredTransaction.canNameSource: Boolean
@@ -118,6 +126,36 @@ internal class TransactionCategoryDecisions(private val context: Context) {
         } finally { db.endTransaction() }
         LedgerUpdateBus.notifyChanged()
         remembered
+    }
+
+    class SortedOne(val undo: SortUndo, val onlyThis: Boolean)
+
+    /**
+     * One tap after sliding. With [remember] the other unsorted payments to that name get the same group.
+     * Null when this payment cannot be sorted this way any more; then nothing was changed.
+     */
+    fun sortOne(id: Long, categoryId: String, remember: Boolean): SortedOne? = synchronized(CanonicalStoreLock.monitor) {
+        val item = store.getById(id)?.takeIf(::canSlideToSort) ?: return@synchronized null
+        val db = PesaTrackDatabase.get(context).writableDatabase
+        val repays = db.rawQuery("SELECT 1 FROM debt_events WHERE linked_transaction_id = ? LIMIT 1", arrayOf(id.toString())).use { it.moveToFirst() }
+        if (repays) return@synchronized null
+        val canonicalId = categoryStore.canonicalId(categoryId)
+        val direction = categoryStore.directionFor(canonicalId, MoneyDirection.EXPENSE)
+        val teach = remember && offersCategoryMemory(item, canonicalId, direction)
+        val same = if (!teach) emptyList() else store.categoryLearningCandidates().filter {
+            RememberedCategoryMatchPolicy.matches(item.counterparty, item.counterpartyPhone, it.counterparty, it.counterpartyPhone)
+        }.map { it.id }
+        var remembered = false
+        val undo = SortUndo.around(context, same + id) {
+            // Before the transaction below: a refusal here must not undo the answer itself.
+            if (teach) try { RememberCategoryRepository(context).remember(id, canonicalId); remembered = true } catch (_: IllegalArgumentException) {}
+            if (!remembered) {
+                db.beginTransaction()
+                try { classifyOnly(item, canonicalId); db.setTransactionSuccessful() } finally { db.endTransaction() }
+            }
+        }
+        LedgerUpdateBus.notifyChanged()
+        SortedOne(undo, onlyThis = remember && !remembered)
     }
 
     /**

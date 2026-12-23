@@ -1068,6 +1068,47 @@ open class EmeraldRenderEvidenceTest {
         compose.onNodeWithText("Money in").assertIsDisplayed().performClick()
         ready("Example income")
     }
+    @Test fun slideToSort() {
+        fixture()
+        val wallet = AccountStore.get(context).listAccounts().first().id
+        val ids = List(3) { payment("Example Duka", "EXPENSE", "UNCATEGORIZED", wallet) { put("fingerprint", "slide-$it"); put("transaction_code", "SLIDE$it") } }
+        val opened = mutableListOf<Long>()
+        val group = { id: Long -> TransactionStore.get(context).getById(id)!!.category }
+        render { ActivityScreen(PaddingValues(), onTransactionClick = { opened += it }) }
+        ready("Example supermarket")
+        val list = compose.onAllNodes(hasScrollToNodeAction()).onFirst()
+        list.performScrollToNode(hasText(label(R.string.slide_hint)))
+        captureModes("119-slide-hint")
+        compose.runOnIdle { dark.value = false }
+        compose.onNodeWithContentDescription(label(R.string.slide_hint_close)).performClick()
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(label(R.string.slide_hint)).fetchSemanticsNodes().isEmpty() }
+        val row = { compose.onAllNodes(hasText("Example Duka", substring = true) and hasClickAction()).onFirst() }
+        list.performScrollToNode(hasText("Example Duka", substring = true))
+        // Let go early: it slides back and asks nothing.
+        row().performTouchInput { down(center); moveBy(Offset(60 * density, 0f)); moveBy(Offset(10 * density, 0f)) }
+        capture("119-slide-early-light")
+        row().performTouchInput { up() }
+        compose.waitForIdle()
+        assertTrue(compose.onAllNodesWithText(label(R.string.slide_guesses)).fetchSemanticsNodes().isEmpty())
+        // Far enough, to the left this time.
+        row().performTouchInput { down(center); repeat(8) { moveBy(Offset(-20 * density, 0f)) }; up() }
+        ready(label(R.string.slide_guesses))
+        captureModes("120-slide-ask", overlay = true)
+        compose.runOnIdle { dark.value = false }
+        assertEquals("Nothing is saved until a group is tapped", listOf("UNCATEGORIZED", "UNCATEGORIZED", "UNCATEGORIZED"), ids.map(group))
+        compose.onNode(hasText("Shopping") and hasClickAction()).performScrollTo().performClick()
+        ready(label(R.string.slide_done))
+        assertEquals(listOf("SHOPPING", "SHOPPING", "SHOPPING"), ids.map(group))
+        captureModes("121-slide-done")
+        compose.runOnIdle { dark.value = false }
+        compose.onNodeWithText(label(R.string.slide_undo)).performClick()
+        compose.waitUntil(20_000) { ids.map(group) == listOf("UNCATEGORIZED", "UNCATEGORIZED", "UNCATEGORIZED") }
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(label(R.string.slide_done)).fetchSemanticsNodes().isEmpty() }
+        assertTrue("Sliding never opens the payment", opened.isEmpty())
+        list.performScrollToNode(hasText("Example Duka", substring = true))
+        row().performClick()
+        compose.runOnIdle { assertEquals("Tapping still does", 1, opened.size) }
+    }
     @Test fun mainDestinationScreens() {
         fixture()
         render { PesaTrackApp(themeMode = if (dark.value) ThemeMode.DARK else ThemeMode.LIGHT,

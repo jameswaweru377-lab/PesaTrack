@@ -95,9 +95,9 @@ internal fun RowScope.SlimTitle(
 }
 
 @Composable
-private fun ShoshoHead(face: ShoshoFace) =
-    Box(Modifier.size(40.dp).clip(CircleShape).background(PesaDesignTokens.waveTrack)) {
-        Shosho(face, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).offset((-16).dp, (-2).dp), 70.dp)
+internal fun ShoshoHead(face: ShoshoFace, scale: Float = 1f) =
+    Box(Modifier.size(40.dp * scale).clip(CircleShape).background(PesaDesignTokens.waveTrack)) {
+        Shosho(face, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).offset((-16).dp * scale, (-2).dp * scale), 70.dp * scale)
     }
 
 /** The bar's ribbons and shadow, which arrive with the figure. */
