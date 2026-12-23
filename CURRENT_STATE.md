@@ -8,6 +8,10 @@ _23 December 2026: the amount stays while Home and Activity scroll (review branc
 
 On Home, money left moves into the top bar as the big amount scrolls away, with Shosho's face beside it. On Activity the bar shows what was spent, and the filters stay under it while the week, month and year buttons scroll away. A tap on the small amount goes back to the top. Hidden amounts stay hidden there. Phone acceptance pending.
 
+_23 December 2026: the unlock ends in the logo (review branch)_
+
+After an unlock the PIN page's sheet falls away, its ribbons bend round a green ring and wind into it, and the circle they make unwinds into the logo and the name. Then a wave lifts it off the page (owner approved the moving preview, 23 December 2026). It lasts 2.9 seconds instead of 0.75. A tap skips to the page, and no longer reaches the page while it is hidden. It stops if the app locks again and is skipped when animations are turned off. PIN and fingerprint checking are unchanged. Phone acceptance pending, including how smoothly it runs.
+
 _23 December 2026: a budget in three steps (review branch)_
 
 Budgets can share out a whole month: what comes in, a slider for each group, then a last look. The limits are saved together or not at all, and only at the end. They repeat every month like the limits before them. What comes in is not saved, and limits that follow a week or a pay period are left alone. Phone acceptance pending.
