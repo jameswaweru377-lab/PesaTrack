@@ -27,6 +27,8 @@ object PesaDesignTokens {
     /** Each ribbon runs from the first colour to the second, left to right. */
     /** The opening starts on this blue; res/values/themes.xml repeats it for the moment before the app draws. */
     val waveOpening = androidx.compose.ui.graphics.Color(0xFF4B3FE4)
+    /** The ring and tick right after an unlock. */
+    val unlockRing = androidx.compose.ui.graphics.Color(0xFF6BE584)
     internal val openingLogo = listOf(waveOnHeader, waveHeaderBarNow, androidx.compose.ui.graphics.Color(0xFFF2A6F5))
     internal val waveRibbons = listOf(
         androidx.compose.ui.graphics.Color(0xFF2A22A8) to androidx.compose.ui.graphics.Color(0xFF4F6BFF),
