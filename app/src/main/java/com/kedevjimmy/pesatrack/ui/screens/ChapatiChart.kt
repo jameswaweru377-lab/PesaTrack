@@ -11,6 +11,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.stringResource
@@ -39,30 +40,7 @@ internal fun ChapatiChart(spending: List<Pair<String, Long>>, onAll: () -> Unit)
     val colors = slices.mapIndexed { index, slice -> if (slice.label == other) scheme.onSurfaceVariant else named[index % named.size] }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         PlanPageHeading(stringResource(R.string.rpt_chapati)) { androidx.compose.material3.TextButton(onAll) { Text(stringResource(R.string.rpt_see_all)) } }
-        Canvas(Modifier.size(204.dp).clearAndSetSemantics {}) {
-            val unit = size.width / 200f
-            var start = -90f
-            slices.forEachIndexed { index, slice ->
-                val sweep = slice.fraction * 360f
-                val middle = Math.toRadians(start + sweep / 2.0)
-                val away = if (slices.size > 1) Offset(cos(middle).toFloat(), sin(middle).toFloat()) * (4f * unit) else Offset.Zero
-                val gap = if (slices.size > 1) minOf(4f, sweep / 3f) else 0f
-                fun box(radius: Float) = Offset((100f - radius) * unit, (100f - radius) * unit) + away to Size(2 * radius * unit, 2 * radius * unit)
-                box(91f).let { (at, area) -> drawArc(PesaDesignTokens.chapatiEdge, start, sweep, true, at, area) }
-                box(88f).let { (at, area) -> drawArc(PesaDesignTokens.chapatiDough, start, sweep, true, at, area) }
-                box(81f).let { (at, area) ->
-                    drawArc(colors[index], start + gap / 2, sweep - gap, false, at, area, style = Stroke(13f * unit))
-                }
-                start += sweep
-            }
-            SPOTS.forEach { (far, angle, wide) ->
-                val turn = Math.toRadians(angle.toDouble())
-                val at = Offset((100f + far * cos(turn).toFloat()) * unit, (100f + far * sin(turn).toFloat()) * unit)
-                rotate(angle, at) {
-                    drawOval(PesaDesignTokens.chapatiSpot, at - Offset(wide * unit, wide * .65f * unit), Size(2 * wide * unit, 1.3f * wide * unit), alpha = .55f)
-                }
-            }
-        }
+        Chapati(slices.map { it.fraction }, colors)
         Column(Modifier.padding(top = 8.dp)) {
             slices.forEachIndexed { index, slice ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically,
@@ -75,3 +53,31 @@ internal fun ChapatiChart(spending: List<Pair<String, Long>>, onAll: () -> Unit)
         }
     }
 }
+
+/** The chapati itself, cut into [fractions] that add up to one. Decoration: the amounts are written beside it. */
+@Composable
+internal fun Chapati(fractions: List<Float>, colors: List<Color>) =
+    Canvas(Modifier.size(204.dp).clearAndSetSemantics {}) {
+        val unit = size.width / 200f
+        var start = -90f
+        fractions.forEachIndexed { index, fraction ->
+            val sweep = fraction * 360f
+            val middle = Math.toRadians(start + sweep / 2.0)
+            val away = if (fractions.size > 1) Offset(cos(middle).toFloat(), sin(middle).toFloat()) * (4f * unit) else Offset.Zero
+            val gap = if (fractions.size > 1) minOf(4f, sweep / 3f) else 0f
+            fun box(radius: Float) = Offset((100f - radius) * unit, (100f - radius) * unit) + away to Size(2 * radius * unit, 2 * radius * unit)
+            box(91f).let { (at, area) -> drawArc(PesaDesignTokens.chapatiEdge, start, sweep, true, at, area) }
+            box(88f).let { (at, area) -> drawArc(PesaDesignTokens.chapatiDough, start, sweep, true, at, area) }
+            box(81f).let { (at, area) ->
+                drawArc(colors[index], start + gap / 2, sweep - gap, false, at, area, style = Stroke(13f * unit))
+            }
+            start += sweep
+        }
+        SPOTS.forEach { (far, angle, wide) ->
+            val turn = Math.toRadians(angle.toDouble())
+            val at = Offset((100f + far * cos(turn).toFloat()) * unit, (100f + far * sin(turn).toFloat()) * unit)
+            rotate(angle, at) {
+                drawOval(PesaDesignTokens.chapatiSpot, at - Offset(wide * unit, wide * .65f * unit), Size(2 * wide * unit, 1.3f * wide * unit), alpha = .55f)
+            }
+        }
+    }

@@ -38,13 +38,20 @@ internal fun transactionFactsAmountTitle(direction: String, incomingAdjustment: 
 
 internal fun transactionFactsChannel(accountLabel: String, sourceKind: String): String =
     accountLabel.takeUnless { it.isBlank() || it == "Not identified" }
-        ?: when (sourceKind.uppercase(Locale.ROOT)) {
-            "SMS" -> "SMS record"
-            "NOTIFICATION" -> "Notification"
-            "STATEMENT", "PDF_STATEMENT", "CSV_STATEMENT" -> "Statement"
-            "MANUAL" -> "Manual entry"
-            else -> "Not identified"
-        }
+        ?: transactionSourceLabel(sourceKind)
+
+/** Where a record was read. Covers every name the app saves, such as "historical_sms" and "statement_import". */
+internal fun transactionSourceLabel(sourceKind: String): String {
+    val kind = sourceKind.trim().lowercase(Locale.ROOT)
+    return when {
+        kind == "sms" || kind.endsWith("_sms") || kind == "historical_financial_message" -> "SMS record"
+        kind == "notification" || kind.endsWith("_notification") -> "Notification"
+        kind == "statement" || kind.endsWith("_statement") || kind == "statement_import" -> "Statement"
+        kind == "manual" || kind.startsWith("manual_") -> "Manual entry"
+        kind == "unseen_money" -> "Worked out from your balance"
+        else -> "Not identified"
+    }
+}
 
 internal fun transactionFactsDate(epochMs: Long, locale: Locale): String =
     if (epochMs <= 0L) "Not provided"

@@ -66,18 +66,14 @@ class PremiumUiContractTest(unittest.TestCase):
         for fg, bg in (("202121", "F8F8F3"), ("62615D", "FFFFFF"), ("FFFFFF", "123D2B"), ("195B27", "E7F1D6")):
             self.assertGreaterEqual(contrast_ratio(fg, bg), 4.5)
 
-    def test_transaction_detail_has_single_evidence_group_and_local_images(self):
+    def test_payment_page_uses_the_wave_frame_and_its_own_words(self):
         screen = source(SCREENS / "TransactionDetailScreen.kt")
-        self.assertNotIn('item(key = "transaction-evidence-group")', screen)
-        self.assertIn("details = {", screen)
-        for label in ("Original message", "Linked evidence", "Merchant history"):
-            self.assertIn(f'title = "{label}"', screen)
-        components = source(SCREENS / "BrownTransactionDetailsComponents.kt")
-        self.assertIn("transactionHeroResource(item.category, category)", components)
-        self.assertNotIn('"Receipt", if (hasReceipt)', components)
-        arts = ROOT / "app/src/main/res/drawable-nodpi"
-        self.assertEqual(len(list(arts.glob("transaction_hero_*.webp"))), 23)
-        self.assertTrue((arts / "transaction_grocery_hero.webp").exists())
+        self.assertIn("PaymentScene(", screen)
+        for key in ("sources", "message", "facts", "fixes"):
+            self.assertIn(f'item(key = "{key}")', screen)
+        self.assertNotIn("Color(0x", screen + source(SCREENS / "PaymentPage.kt") + source(SCREENS / "TransactionSagePreview.kt"))
+        for art in ("street", "shilling", "shop", "person", "unknown"):
+            self.assertTrue((ROOT / f"app/src/main/res/drawable/payment_{art}.xml").exists())
 
     def test_material_light_theme_uses_shared_neutral_palette(self):
         theme = source(THEME / "Theme.kt")

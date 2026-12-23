@@ -1,90 +1,36 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import com.kedevjimmy.pesatrack.ui.theme.pesaSwitchColors
-import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
-
-import androidx.compose.ui.res.stringResource
-import com.kedevjimmy.pesatrack.R
 import android.content.Intent
-import com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidenceReader
-import com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidenceResult
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.rounded.AttachFile
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.Bolt
-import androidx.compose.material.icons.rounded.DirectionsBus
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Home
-import androidx.compose.material.icons.rounded.MoreHoriz
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.Sms
-import androidx.compose.material.icons.rounded.Restaurant
-import androidx.compose.material.icons.rounded.Savings
-import androidx.compose.material.icons.rounded.School
-import androidx.compose.material.icons.rounded.Send
-import androidx.compose.material.icons.rounded.ShoppingBag
-import androidx.compose.material.icons.rounded.ShoppingCart
-import androidx.compose.material.icons.rounded.TrendingUp
-import androidx.compose.material.icons.rounded.WaterDrop
-import androidx.compose.material.icons.rounded.Wifi
-import androidx.compose.material3.Switch
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.text.font.FontWeight
-import com.kedevjimmy.pesatrack.data.local.AccountStore
-import com.kedevjimmy.pesatrack.data.local.EvidenceJournalStore
-import com.kedevjimmy.pesatrack.data.local.TransactionAnnotation
-import com.kedevjimmy.pesatrack.data.local.TransactionAnnotationStore
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountCircle
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Block
-import androidx.compose.material.icons.rounded.CalendarMonth
-import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Paid
-import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Surface
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -92,46 +38,38 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.kedevjimmy.pesatrack.R
+import com.kedevjimmy.pesatrack.data.local.CategoryStore
+import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
+import com.kedevjimmy.pesatrack.data.local.RememberCategoryRepository
+import com.kedevjimmy.pesatrack.data.local.RuleStore
+import com.kedevjimmy.pesatrack.data.local.StoredTransaction
+import com.kedevjimmy.pesatrack.data.local.TransactionAnnotation
+import com.kedevjimmy.pesatrack.data.local.TransactionAnnotationStore
+import com.kedevjimmy.pesatrack.data.local.TransactionStore
+import com.kedevjimmy.pesatrack.domain.learning.PersonalLearningAction
+import com.kedevjimmy.pesatrack.domain.learning.PersonalLearningCorrectionAction
+import com.kedevjimmy.pesatrack.domain.learning.PersonalLearningPolicy
+import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
+import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
+import com.kedevjimmy.pesatrack.domain.model.ReviewState
+import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
+import com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidenceReader
+import com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidenceResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import com.kedevjimmy.pesatrack.data.local.RememberCategoryRepository
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kedevjimmy.pesatrack.data.local.CategoryStore
-import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
-import com.kedevjimmy.pesatrack.data.local.PersonalLearningStore
-import com.kedevjimmy.pesatrack.data.local.RuleStore
-import com.kedevjimmy.pesatrack.data.local.StoredTransaction
-import com.kedevjimmy.pesatrack.data.local.TransactionStore
-import com.kedevjimmy.pesatrack.domain.identity.IdentityAliasType
-import com.kedevjimmy.pesatrack.domain.identity.IdentityEvidenceSource
-import com.kedevjimmy.pesatrack.domain.learning.PersonalLearningAction
-import com.kedevjimmy.pesatrack.domain.learning.PersonalLearningCorrectionAction
-import com.kedevjimmy.pesatrack.domain.learning.PersonalLearningPolicy
-import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
-import com.kedevjimmy.pesatrack.domain.model.MpesaTransactionType
-import com.kedevjimmy.pesatrack.domain.model.SmartRule
-import com.kedevjimmy.pesatrack.domain.model.ReviewState
-import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
-import com.kedevjimmy.pesatrack.domain.rules.SmartRuleDecisionExplanation
-import com.kedevjimmy.pesatrack.ui.components.IconBubble
-import com.kedevjimmy.pesatrack.ui.components.LandscapeBackdrop
-import com.kedevjimmy.pesatrack.ui.components.PesaCard
-import com.kedevjimmy.pesatrack.ui.components.SectionHeader
-import com.kedevjimmy.pesatrack.ui.components.SmallStatusPill
-import com.kedevjimmy.pesatrack.ui.components.pesaToneContainer
-import com.kedevjimmy.pesatrack.ui.components.pesaToneContent
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 @Composable
 fun TransactionDetailScreen(
@@ -143,9 +81,9 @@ fun TransactionDetailScreen(
 ) {
     val mask = balanceMaskState()
     if (mask.value) {
-        EverydayPage("Transaction Details", scaffoldPadding, onBack) {
-            item { Text("Transaction amounts and source messages are hidden.") }
-            item { Button(onClick = { mask.value = false }) { Text("Show details and amounts") } }
+        WavePage(stringResource(R.string.det_payment), PlanPageHead(stringResource(R.string.det_hidden_label), PLAN_MASK, ""), scaffoldPadding,
+            onBack, null, {}, "transaction-details-list", barActions = { HideAmountsButton() }) {
+            item { ProfileHint(stringResource(R.string.det_hidden)) }
         }
         return
     }
@@ -169,7 +107,8 @@ fun TransactionDetailScreen(
         mutableStateOf<DetailRead<TransactionDetailSnapshot>>(DetailRead.Loading)
     }
     LaunchedEffect(transactionId, ledgerUpdateState.revision, reload) {
-        detailRead = DetailRead.Loading
+        // Keep showing what is there while it is read again, so a saved answer does not throw the page away.
+        if (detailRead !is DetailRead.Ready) detailRead = DetailRead.Loading
         detailRead = readDetail { transactionDetailSnapshot(context, transactionId) }
     }
     val detail = (detailRead as? DetailRead.Ready)?.value
@@ -177,9 +116,6 @@ fun TransactionDetailScreen(
     val transaction = detail?.row
     val confirmedTransfer = detail?.confirmedTransfer == true
     var showAnnotationDialog by remember(transactionId) {
-        mutableStateOf(false)
-    }
-    var merchantExpanded by remember(transactionId) {
         mutableStateOf(false)
     }
     val receiptPicker =
@@ -269,22 +205,19 @@ fun TransactionDetailScreen(
     var correctionBusy by remember(transactionId) { mutableStateOf(false) }
     var correctionError by remember(transactionId) { mutableStateOf<String?>(null) }
     var correctionResult by remember(transactionId) { mutableStateOf<String?>(null) }
-    var messageExpanded by remember(transactionId) { mutableStateOf(false) }
-    var factsExpanded by remember(transactionId) { mutableStateOf(false) }
-    var evidenceExpanded by remember(transactionId) { mutableStateOf(false) }
     var sharedBillCategory by remember(transactionId) { mutableStateOf(false) }
     var messageEvidence by remember(transactionId) { mutableStateOf<TransactionMessageEvidenceResult?>(null) }
     var evidenceRefresh by remember(transactionId) { mutableStateOf(0) }
     val current = transaction
-    LaunchedEffect(current?.id, current?.transactionCode, current?.amountMinor, messageExpanded, evidenceRefresh) {
-        if (current != null && messageExpanded) {
+    LaunchedEffect(current?.id, current?.transactionCode, current?.amountMinor, evidenceRefresh) {
+        if (current != null) {
             messageEvidence = null
             messageEvidence = try {
                 withContext(Dispatchers.IO) {
                     TransactionMessageEvidenceReader(context.applicationContext).read(current)
                 }
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (_: Exception) { TransactionMessageEvidenceResult(unavailableReason = "Original message is temporarily unavailable.") }
+            catch (_: Exception) { TransactionMessageEvidenceResult(unavailableReason = null) }
         }
     }
     if (current != null && pendingCorrection != null) {
@@ -399,26 +332,25 @@ fun TransactionDetailScreen(
             }
         }
     }
+    fun saveGroup(id: String, rememberSimilar: Boolean) {
+        val selected = transaction ?: return
+        showCategoryPicker = false
+        if (rememberSimilar) { applyCategory(id); return }
+        learningBusy = true
+        scope.launch {
+            try { classifyOnly(selected, id) }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { learningError = "Could not save this category." }
+            finally { learningBusy = false }
+        }
+    }
     if (showCategoryPicker && current != null) {
         TransactionCategoryChooser(
             item = current,
             initialCategoryId = categoryStore.canonicalId(current.category),
             busy = learningBusy,
             onDismiss = { showCategoryPicker = false },
-            onSave = { id, rememberSimilar ->
-                showCategoryPicker = false
-                if (rememberSimilar) applyCategory(id)
-                else {
-                    learningBusy = true
-                    scope.launch {
-                        try {
-                            classifyOnly(current, id)
-                        } catch (cancelled: CancellationException) { throw cancelled }
-                        catch (_: Exception) { learningError = "Could not save this category." }
-                        finally { learningBusy = false }
-                    }
-                }
-            },
+            onSave = ::saveGroup,
             onMoneyLent = { openPersonalLedger(shared = false) },
             onSharedBill = { openPersonalLedger(shared = true) },
             onCorrection = { action ->
@@ -524,19 +456,17 @@ fun TransactionDetailScreen(
     }
 
     val availableSources = detail?.sources.orEmpty()
-    val accountLabel = detail?.accountLabel ?: "Not identified"
     val categoryLabel = current?.let { receivableLinks[it.id]?.description
-        ?: detail?.categoryLabel(it.category) } ?: "Needs review"
+        ?: detail?.categoryLabel(it.category) }.orEmpty()
     var merchantRead by remember(current?.id, ledgerUpdateState.revision, reload) {
         mutableStateOf<DetailRead<List<StoredTransaction>>>(DetailRead.Loading)
     }
     var merchantRetry by remember(current?.id) { mutableStateOf(0) }
-    LaunchedEffect(current?.id, merchantExpanded, ledgerUpdateState.revision, reload, merchantRetry) {
+    var allMerchant by remember(transactionId) { mutableStateOf(false) }
+    LaunchedEffect(current?.id, ledgerUpdateState.revision, reload, merchantRetry) {
         val row = current ?: return@LaunchedEffect
-        if (merchantExpanded) {
-            merchantRead = DetailRead.Loading
-            merchantRead = readDetail { store.recent(250).filter { it.id != row.id && sameMerchant(row, it) }.take(12) }
-        }
+        merchantRead = readDetail { store.recent(250).filter {
+            it.id != row.id && it.occurredAtEpochMs <= row.occurredAtEpochMs && sameMerchant(row, it) }.take(12) }
     }
     val canSplit = current?.let { !confirmedTransfer && canMakePersonalDebtLink(it) } == true
     var splitAvailable by remember(current?.id, ledgerUpdateState.revision, canSplit) {
@@ -558,1111 +488,287 @@ fun TransactionDetailScreen(
             false
         }
     }
-    val previewColors = approvedDetailColors()
-
-    var spendingInsight by remember(current?.id, current?.category) {
-        mutableStateOf("Loading category spending…")
-    }
+    var spending by remember(current?.id, current?.category) { mutableStateOf<GroupSpending?>(null) }
     LaunchedEffect(current?.id, current?.category, ledgerUpdateState.revision) {
         val row = current ?: return@LaunchedEffect
-        spendingInsight = try {
-            withContext(Dispatchers.IO) {
-                approvedCategorySpendingInsight(context, row)
-            }
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) {
-            android.util.Log.w("PesaTrackDetails", "Category insight unavailable")
-            "Category spending is unavailable right now."
-        }
+        spending = try { withContext(Dispatchers.IO) { groupSpending(context, row) } }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { null }
     }
-    LazyColumn(
-        modifier = Modifier.testTag("transaction-details-list")
-            .padding(scaffoldPadding)
-            .approvedDetailBackground(previewColors),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        if (current == null) {
+    val listState = rememberLazyListState()
+    // Answers can be saved far down the page; the result is said at the top.
+    LaunchedEffect(correctionResult, learnedMessage, learningError) {
+        if (correctionResult != null || learnedMessage != null || learningError != null) listState.scrollToItem(0)
+    }
+    if (current == null || detail == null) {
+        WavePage(stringResource(R.string.det_payment), PlanPageHead("", "", ""), scaffoldPadding, onBack, null, {}, "transaction-details-list") {
             item {
-                TextButton(onClick = onBack) { Text("Back") }
                 when (detailRead) {
-                    DetailRead.Loading -> Text("Loading transaction details.", style = MaterialTheme.typography.bodyLarge)
-                    DetailRead.Missing -> Text("This transaction is no longer available.", style = MaterialTheme.typography.bodyLarge)
-                    DetailRead.Failure -> {
-                        Text("Could not read this transaction. Your saved data is unchanged.", color = MaterialTheme.colorScheme.error)
-                        TextButton(onClick = { refresh() }) { Text("Retry") }
+                    DetailRead.Missing -> ProfileHint(stringResource(R.string.det_missing), Icons.Rounded.Close)
+                    DetailRead.Failure -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        ProfileHint(stringResource(R.string.det_failed), Icons.Rounded.Close)
+                        SoftButton(stringResource(R.string.det_retry), Modifier.fillMaxWidth()) { refresh() }
                     }
-                    is DetailRead.Ready -> Unit
+                    else -> Text(stringResource(R.string.det_loading), style = MaterialTheme.typography.bodyLarge)
                 }
             }
-            return@LazyColumn
         }
-        item(key = "transaction-header") {
-            BrownTransactionHeader(
-                item = current,
-                category = categoryLabel,
-                account = accountLabel,
-                onBack = onBack,
-                onChooseCategory = { showCategoryPicker = true },
-                onSplit = { openPersonalLedger(shared = true) },
-                splitEnabled = canSplit && splitAvailable && receivableLinks[current.id] == null,
-                insight = spendingInsight,
-                details = {
-                    RedesignDetailAccordion(
-                        title = "Original message",
-                        icon = Icons.Rounded.Sms,
-                        expanded = messageExpanded,
-                        onToggle = { messageExpanded = !messageExpanded },
-                        supporting = "View source SMS",
-                        grouped = true
-                    ) {
-                        if (messageEvidence == null) Text("Loading original message.", style = MaterialTheme.typography.bodySmall)
-                        else {
-                            TransactionOriginalMessage(messageEvidence, current.sourceKind)
-                            if (messageEvidence?.message == null) TextButton(onClick = { evidenceRefresh++ }) { Text("Retry message") }
-                        }
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    RedesignDetailAccordion(
-                        title = "Linked evidence",
-                        icon = Icons.Rounded.AttachFile,
-                        expanded = evidenceExpanded,
-                        onToggle = { evidenceExpanded = !evidenceExpanded },
-                        supporting = if (availableSources.isEmpty()) "No attachment added"
-                            else availableSources.size.toString() + " connected source(s)",
-                        grouped = true
-                    ) {
-                        if (availableSources.isEmpty()) {
-                            Text("No additional transaction source has been matched.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        } else availableSources.forEach { source ->
-                            val name = when(source.sourceKind) {
-                                "STATEMENT" -> "Statement record"
-                                "NOTIFICATION" -> "Notification"
-                                "MANUAL" -> "Manual entry"
-                                else -> "SMS record"
-                            }
-                            Row(Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Rounded.Link, null, Modifier.size(18.dp),
-                                    tint = MaterialTheme.colorScheme.primary)
-                                Column {
-                                    Text(name, style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onSurface)
-                                    Text(if (source.needsReview) "Needs recheck after correction"
-                                        else if (source.reason == "REFERENCE") "Matched by reference"
-                                        else "Source evidence recorded",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                            }
-                        }
-                        TextButton(onClick = { showAnnotationDialog = true }) {
-                            Text(if (annotation.receiptUri == null) "Manage notes and attachments" else "View notes and attachments")
-                        }
-                    }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    Box(Modifier.testTag("transaction-merchant-history-card")) {
-                        RedesignDetailAccordion(
-                            title = "Merchant history",
-                            icon = Icons.Rounded.BarChart,
-                            expanded = merchantExpanded,
-                            onToggle = { merchantExpanded = !merchantExpanded },
-                            supporting = "View earlier payments",
-                            grouped = true
-                        ) {
-                            when (val history = merchantRead) {
-                                DetailRead.Loading -> Text("Loading recent payments.")
-                                DetailRead.Failure -> {
-                                    Text("Merchant history unavailable.")
-                                    TextButton(onClick = { merchantRetry++ }) { Text("Retry history") }
-                                }
-                                DetailRead.Missing -> Text("No recent payments found.")
-                                is DetailRead.Ready -> PhaseFiveMerchantHistory(
-                                    history.value, categoryLabel = { detail?.categoryLabel(it) ?: pretty(it) },
-                                    onTransactionClick = onTransactionClick
-                                )
-                            }
-                        }
-                    }
+        return
+    }
 
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                    RedesignDetailAccordion(
-                        title = "More transaction facts",
-                        icon = Icons.AutoMirrored.Rounded.ReceiptLong,
-                        expanded = factsExpanded,
-                        onToggle = { factsExpanded = !factsExpanded },
-                        grouped = true
-                    ) {
-                        TransactionDetailFacts(
-                            item = current, accountLabel = accountLabel, categoryLabel = detail?.categoryLabel(current.category) ?: pretty(current.category),
-                            onAccount = current.accountId?.let { id -> { onAccountClick(id) } },
-                            onCategory = { showCategoryPicker = true }
-                        )
-                    }
-                }
-            )
+    val kind = paymentKind(current, confirmedTransfer)
+    val money = { minor: Long -> KesMoneyFormat.number(minor) }
+    val name = current.paymentDisplayName()?.takeIf(String::isNotBlank) ?: current.evidenceLabel?.takeIf(String::isNotBlank)
+    val day = when (planDate(current.occurredAtEpochMs, "yyyyMMdd")) {
+        planDate(System.currentTimeMillis(), "yyyyMMdd") -> stringResource(R.string.pro_today)
+        planDate(System.currentTimeMillis() - 86_400_000L, "yyyyMMdd") -> stringResource(R.string.det_yesterday)
+        else -> planDate(current.occurredAtEpochMs, "d MMMM yyyy")
+    }
+    val time = planDate(current.occurredAtEpochMs, "h:mm a")
+    val asking = needsGroup(current, kind, confirmedTransfer || receivableLinks[current.id] != null)
+    var unsureAccount by remember(transactionId) { mutableStateOf(false) }
+    val askAccount = detail.canChooseAccount && detail.ownAccounts.isNotEmpty() && kind != PaymentKind.OTHER && !unsureAccount
+    // Of a matched pair, the record of the money arriving is saved under the account it reached.
+    val arrival = kind == PaymentKind.MOVED && current.direction == MoneyDirection.INCOME.name && detail.linkedAccount == null
+    val incoming = kind == PaymentKind.IN || arrival
+    val accountStop = PaymentStop(accountPlace(detail.account), detail.account?.let { shortAccountName(it.name) }
+        ?: stringResource(if (askAccount) R.string.det_which_stop else R.string.det_other_account),
+        when {
+            askAccount -> stringResource(R.string.det_tap_below)
+            kind == PaymentKind.MOVED -> stringResource(if (arrival) R.string.det_got else R.string.det_sent, money(current.amountMinor))
+            detail.account == null -> ""
+            else -> current.balanceMinor?.let { stringResource(if (kind == PaymentKind.IN) R.string.det_now else R.string.det_left, money(it)) }.orEmpty()
+        })
+    val otherLine = stringResource(if (incoming) R.string.det_sent else R.string.det_got, money(current.amountMinor))
+    val otherStop = detail.linkedAccount?.let { PaymentStop(accountPlace(it), shortAccountName(it.name), otherLine) }
+        ?: if (kind == PaymentKind.MOVED) PaymentStop(PaymentPlace.BANK, name ?: stringResource(R.string.det_other_account), otherLine)
+        else otherPlace(current.type).let { PaymentStop(it, name ?: stringResource(if (it == PaymentPlace.PERSON) R.string.det_someone else R.string.det_the_shop), otherLine) }
+    val from = if (incoming) otherStop else accountStop
+    val to = if (incoming) accountStop else otherStop
+    val head = PlanPageHead(when (kind) {
+        PaymentKind.OUT -> if (asking) stringResource(R.string.det_where) else name?.let { stringResource(R.string.det_you_paid, it) } ?: stringResource(R.string.det_you_paid_unknown)
+        PaymentKind.IN -> name?.let { stringResource(R.string.det_sent_you, it) } ?: stringResource(R.string.det_sent_you_unknown)
+        PaymentKind.MOVED -> if (detail.account != null && detail.linkedAccount != null) stringResource(R.string.det_from_to, from.name, to.name)
+            else stringResource(R.string.det_moved_label)
+        PaymentKind.OTHER -> name ?: transactionFactsKind(current.type, current.relationType)
+    }, KesMoneyFormat.amount(current.amountMinor),
+        if (asking && name != null) stringResource(R.string.det_to_when, name, day, time) else stringResource(R.string.det_when, day, time))
+
+    val suggestedId = learningSuggestion?.takeIf { it.action == PersonalLearningAction.SUGGEST }?.categoryId
+    var chosenGroup by remember(transactionId, suggestedId) { mutableStateOf(suggestedId) }
+    var rememberGroup by remember(transactionId) { mutableStateOf(true) }
+    val groups = spendingTileIds(suggestedId, detail.spendingGroups).map { it to detail.categoryLabel(it) }
+    val canSplitNow = canSplit && splitAvailable && receivableLinks[current.id] == null
+    var codeShown by remember(transactionId) { mutableStateOf(false) }
+    val clipboard = LocalClipboardManager.current
+    val portions = transactionDetailFulizaPortions(current.amountMinor, current.fulizaFinancedMinor)
+
+    fun work(failed: String, done: String? = null, action: suspend () -> Unit) {
+        if (learningBusy) return
+        learningBusy = true
+        learningError = null
+        scope.launch {
+            try { action(); if (done != null) correctionResult = done }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { learningError = failed }
+            finally { learningBusy = false }
         }
+    }
+    val accountFailed = stringResource(R.string.det_account_failed)
+    val accountSaved = stringResource(R.string.det_account_saved)
+    fun saveAccount(id: String?) = work(accountFailed, accountSaved.takeIf { id != null }) {
+        check(withContext(Dispatchers.IO) { store.chooseAccount(current.id, id) })
+        refresh()
+    }
+    fun correct(action: TransactionCorrectionAction) { correctionError = null; pendingCorrection = action }
+
+    WavePage(stringResource(when (kind) {
+        PaymentKind.IN -> R.string.det_money_in
+        PaymentKind.MOVED -> R.string.det_moved
+        else -> R.string.det_payment
+    }), head, scaffoldPadding, onBack,
+        action = if (asking) chosenGroup?.let { stringResource(R.string.det_save_as, detail.categoryLabel(it)) } ?: stringResource(R.string.det_pick_one) else null,
+        onAction = { chosenGroup?.let { saveGroup(it, rememberGroup && canLearnIdentity(current)) } },
+        listTag = "transaction-details-list", actionEnabled = chosenGroup != null && !learningBusy,
+        barActions = { HideAmountsButton() },
+        scene = if (kind == PaymentKind.OTHER) null else ({
+            PaymentScene(from, to, when {
+                asking || askAccount -> ShillingMood.UNSURE
+                kind == PaymentKind.OUT -> ShillingMood.GOING
+                else -> ShillingMood.HAPPY
+            }, borrowed = portions != null, asking = asking)
+        }), state = listState) {
+        listOfNotNull(correctionResult, learnedMessage).forEach { item { ProfileHint(it, Icons.Rounded.Check) } }
+        if (pendingCategoryId == null) learningError?.let { item { ProfileHint(it, Icons.Rounded.Close) } }
+
+        if (kind == PaymentKind.MOVED) item(key = "still-yours") {
+            SoftCard {
+                Icon(Icons.Rounded.Check, null, tint = planGood())
+                CardWords(stringResource(R.string.det_still_yours), stringResource(R.string.det_still_yours_line))
+            }
+        }
+        if (asking) item(key = "group-question") {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                GroupQuestion(groups, suggestedId?.let(detail::categoryLabel), chosenGroup, !learningBusy, { chosenGroup = it }) { showCategoryPicker = true }
+                if (canLearnIdentity(current)) ProfileRows(ProfileItem(null, stringResource(R.string.det_remember, name ?: current.counterpartyPhone.orEmpty()),
+                    stringResource(R.string.det_remember_line), checked = rememberGroup, onToggle = { rememberGroup = it }))
+            }
+        } else if (kind != PaymentKind.MOVED) item(key = "group") {
+            val unsorted = current.category == TransactionCategory.UNCATEGORIZED.name && receivableLinks[current.id] == null
+            PaymentGroupRow(if (unsorted) stringResource(R.string.det_not_sorted) else categoryLabel, when {
+                current.reviewState == ReviewState.EXCLUDED.name -> stringResource(R.string.det_not_counted)
+                current.relationType == TransactionStore.RELATION_REFUND -> stringResource(R.string.det_not_income)
+                kind == PaymentKind.OUT -> groupSpendingLine(spending)
+                current.category == TransactionCategory.INCOME.name && receivableLinks[current.id] == null -> stringResource(R.string.det_counted_in)
+                else -> ""
+            }, !learningBusy, Modifier.testTag("payment-group")) { showCategoryPicker = true }
+        }
+        if (askAccount) item(key = "account-question") {
+            AccountQuestion(detail.ownAccounts, incoming, current.balanceMinor != null, learningBusy, ::saveAccount) { unsureAccount = true }
+        }
+        if (current.fulizaFinancedMinor > 0L) item(key = "fuliza") { FulizaPockets(portions) }
+        item(key = "facts") {
+            Column {
+                if (kind != PaymentKind.OTHER && (detail.account != null || !askAccount)) PlanFactRow(stringResource(when {
+                    kind == PaymentKind.MOVED -> if (arrival) R.string.det_reached else R.string.det_left_account
+                    kind == PaymentKind.IN -> R.string.det_came_into
+                    else -> R.string.det_paid_from
+                }), detail.account?.let { shortAccountName(it.name) } ?: stringResource(R.string.det_not_known),
+                    onClick = detail.account?.let { { onAccountClick(it.id) } })
+                detail.linkedAccount?.let { PlanFactRow(stringResource(R.string.det_reached), shortAccountName(it.name), onClick = { onAccountClick(it.id) }) }
+                if (current.type != "OTHER" || current.relationType != null) PlanFactRow(stringResource(R.string.det_how), transactionFactsKind(current.type, current.relationType))
+                if (!incoming) PlanFactRow(stringResource(if (kind == PaymentKind.MOVED) R.string.det_fee_moved else R.string.det_fee), KesMoneyFormat.amount(current.feeMinor))
+                if (current.fulizaFinancedMinor > 0L) {
+                    PlanFactRow(stringResource(R.string.det_fuliza_fee), KesMoneyFormat.amount(current.fulizaAccessFeeMinor))
+                    current.fulizaOutstandingMinor?.let { PlanFactRow(stringResource(R.string.det_fuliza_left), KesMoneyFormat.amount(it)) }
+                }
+                current.balanceMinor?.let { PlanFactRow(stringResource(R.string.det_balance), KesMoneyFormat.amount(it)) }
+                current.transactionCode?.takeIf(String::isNotBlank)?.let { code ->
+                    if (codeShown) {
+                        PlanFactRow(stringResource(R.string.det_code), code, last = true)
+                        TextButton({ clipboard.setText(AnnotatedString(code)) }) { Text(stringResource(R.string.det_copy)) }
+                    } else PlanFactRow(stringResource(R.string.det_code), stringResource(R.string.det_show), last = true) { codeShown = true }
+                }
+                if (current.fulizaFinancedMinor > 0L) Text(stringResource(R.string.det_fuliza_note), Modifier.padding(top = 12.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        // Something typed in or worked out never had a message, so nothing is missing.
+        if (messageEvidence?.message != null || transactionSourceLabel(current.sourceKind) in setOf("SMS record", "Notification")) item(key = "message") { MessageBubble(messageEvidence, stringResource(R.string.det_message_from, time)) { evidenceRefresh++ } }
+
         if (!confirmedTransfer) {
-            item(key = "transaction-existing-split") {
-                SplitPaymentAction(current, onChanged = { refresh() })
-            }
-            item(key = "transaction-existing-debt") {
-                PersonalReceivableTransactionAction(current, onChanged = { refresh() },
-                    showCreateActions = false, showSplitBill = false)
-            }
+            item(key = "transaction-existing-debt") { PersonalReceivableTransactionAction(current, onChanged = { refresh() }, showCreateActions = false) }
+            item(key = "transaction-existing-split") { SplitPaymentAction(current, onChanged = { refresh() }) }
         }
-        if (current.relationType == TransactionStore.RELATION_REFUND) {
-            item { RefundLinkCard(current, linkedRefundOriginal, detail?.categoryLabel(current.category) ?: pretty(current.category)) }
+        if (current.relationType == TransactionStore.RELATION_REFUND) item(key = "refund") { RefundLinkCard(detail.linkedRefund, detail.categoryLabel(current.category)) }
+        if (confirmedTransfer) item(key = "transaction-transfer-undo") { OwnedTransferUndoAction(current.id, onChanged = { refresh() }) }
+        else item(key = "actions") {
+            val note = stringResource(if (kind == PaymentKind.OUT) R.string.det_add_note else R.string.det_note_only) to { showAnnotationDialog = true }
+            when {
+                kind == PaymentKind.OUT && canSplitNow -> SoftButtons(stringResource(R.string.det_split) to { openPersonalLedger(shared = true) }, note)
+                kind == PaymentKind.IN && current.reviewState != ReviewState.EXCLUDED.name ->
+                    SoftButtons(note, stringResource(R.string.det_not_mine) to { correct(TransactionCorrectionAction.EXCLUDE_ENTRY) })
+                else -> SoftButtons(note)
+            }
         }
 
-        if (current.reviewState == ReviewState.USER_CLASSIFIED.name &&
-                current.direction == MoneyDirection.EXPENSE.name &&
-                current.ruleId == null && current.relationType == null &&
-                !confirmedTransfer && canLearnIdentity(current) &&
-                PersonalLearningPolicy.isLearnableCategory(
-                    categoryStore.canonicalId(current.category), MoneyDirection.EXPENSE
-                ) && detail?.hasLearningPreference == false) {
-                item(key = "transaction-remember-category") {
-                    Surface(
-                        modifier = Modifier.fillMaxWidth()
-                            .testTag("remember-category-action"),
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = RoundedCornerShape(20.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth()
-                                .background(Brush.horizontalGradient(listOf(
-                                    BrownHomePalette.coffee, BrownHomePalette.coffee
-                                )))
-                                .clickable(enabled = !learningBusy, onClick = {
-                        val original = current
-                        learningBusy = true
-                        scope.launch {
-                            try {
-                                val preview = withContext(Dispatchers.IO) {
-                                    learningRepository.matchingPreview(
-                                        original, categoryStore.canonicalId(original.category))
-                                }
-                                matches = preview
-                                pendingCategoryId = categoryStore.canonicalId(original.category)
-                            } catch (cancelled: CancellationException) { throw cancelled }
-                            catch (_: Exception) { learningError = "Could not check category matches." }
-                            finally { learningBusy = false }
-                        }
-                                })
-                                .heightIn(min = 54.dp)
-                                .padding(horizontal = 17.dp, vertical = 13.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(11.dp)
-                        ) {
-                            Surface(shape = RoundedCornerShape(12.dp),
-                                color = Color.White.copy(alpha = .18f),
-                                modifier = Modifier.size(35.dp)) {
-                                Box(contentAlignment = Alignment.Center) {
-                                    Icon(Icons.Rounded.CheckCircle, null,
-                                        Modifier.size(19.dp), tint = Color.White)
-                                }
-                            }
-                            Text("Remember category in Activity and Statements",
-                                modifier = Modifier.weight(1f),
-                                fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
-                                color = Color.White)
-                            Icon(Icons.Rounded.ChevronRight, null, tint = Color.White)
-                        }
+        if (annotation.receiptUri != null || annotation.note.isNotBlank()) item(key = "notes") {
+            Column {
+                PlanPageHeading(stringResource(R.string.det_notes))
+                ProfileRows(*listOfNotNull(
+                    annotation.receiptUri?.let { ProfileItem(Icons.Rounded.PhotoCamera, stringResource(R.string.det_receipt), stringResource(R.string.det_receipt_added),
+                        { showAnnotationDialog = true }, stringResource(R.string.det_open)) },
+                    annotation.note.takeIf(String::isNotBlank)?.let { ProfileItem(Icons.Rounded.Edit, stringResource(R.string.det_note), it, { showAnnotationDialog = true }) }
+                ).toTypedArray())
+            }
+        }
+        val earlier = (merchantRead as? DetailRead.Ready)?.value.orEmpty()
+        if (name != null && earlier.isNotEmpty()) item(key = "before") {
+            Column(Modifier.testTag("transaction-merchant-history-card")) {
+                PlanPageHeading(stringResource(R.string.det_before, name)) {
+                    if (earlier.size > 3 && !allMerchant) TextButton({ allMerchant = true }) { Text(stringResource(R.string.det_see_all), fontWeight = FontWeight.Bold) }
+                }
+                val shown = if (allMerchant) earlier else earlier.take(3)
+                shown.forEachIndexed { index, row -> PlanFactRow(planDate(row.occurredAtEpochMs, "d MMMM"), KesMoneyFormat.amount(row.amountMinor),
+                    last = index == shown.lastIndex) { onTransactionClick(row.id) } }
+            }
+        }
+        if (merchantRead == DetailRead.Failure) item {
+            Column {
+                Text(stringResource(R.string.det_before_failed), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton({ merchantRetry++ }) { Text(stringResource(R.string.det_retry)) }
+            }
+        }
+        item(key = "sources") {
+            Column {
+                PlanPageHeading(stringResource(R.string.det_how_we_know))
+                ProfileRows(*(listOf(ProfileItem(sourceIcon(current.sourceKind), transactionSourceLabel(current.sourceKind), stringResource(R.string.det_first_source))) +
+                    availableSources.map { source -> ProfileItem(sourceIcon(source.sourceKind), transactionSourceLabel(source.sourceKind), stringResource(when {
+                        source.needsReview -> R.string.det_source_check
+                        source.reason == "REFERENCE" -> R.string.det_source_code
+                        else -> R.string.det_source_match
+                    })) }).toTypedArray())
+            }
+        }
+        val fixes = buildList {
+            if (!confirmedTransfer && canMarkOwnTransfer(current) && kind != PaymentKind.OTHER)
+                add(Triple(Icons.Rounded.SwapHoriz, if (kind == PaymentKind.IN) R.string.det_own_in else R.string.det_own_out) { correct(TransactionCorrectionAction.MARK_OWN_TRANSFER) })
+            if (canSplitNow) add(Triple(Icons.Rounded.Person, R.string.det_lent) { openPersonalLedger(shared = false) })
+            if (detail.hasChosenAccount) add(Triple(Icons.Rounded.Undo, R.string.det_undo_account) { saveAccount(null) })
+            if (!confirmedTransfer && current.counterparty.isNullOrBlank() && !current.evidenceLabel.isNullOrBlank())
+                add(Triple(Icons.Rounded.Check, R.string.det_use_name) { correct(TransactionCorrectionAction.ACCEPT_IDENTITY) })
+            if (current.relationType == TransactionStore.RELATION_REFUND) add(Triple(Icons.Rounded.Undo, R.string.det_not_refund) { correct(TransactionCorrectionAction.REMOVE_REFUND_LINK) })
+            if (detail.appliedRule != null) add(Triple(Icons.Rounded.Block, R.string.det_stop_rule) { work("Could not disable the rule.") {
+                withContext(Dispatchers.IO) { ruleStore.setEnabled(detail.appliedRule.id, false) }
+                refresh()
+            } })
+            if (!confirmedTransfer && kind == PaymentKind.OUT && current.reviewState != ReviewState.EXCLUDED.name)
+                add(Triple(Icons.Rounded.Close, R.string.det_not_spending) { correct(TransactionCorrectionAction.EXCLUDE_ENTRY) })
+        }
+        val canRemember = current.reviewState == ReviewState.USER_CLASSIFIED.name && current.direction == MoneyDirection.EXPENSE.name &&
+            current.ruleId == null && current.relationType == null && !confirmedTransfer && canLearnIdentity(current) &&
+            PersonalLearningPolicy.isLearnableCategory(categoryStore.canonicalId(current.category), MoneyDirection.EXPENSE) && !detail.hasLearningPreference
+        if (canRemember) item(key = "transaction-remember-category") {
+            ProfileRows(ProfileItem(Icons.Rounded.Check, stringResource(R.string.det_always, detail.categoryLabel(current.category), name ?: current.counterpartyPhone.orEmpty()),
+                stringResource(R.string.det_remember_line), {
+                    val id = categoryStore.canonicalId(current.category)
+                    work("Could not check category matches.") {
+                        matches = withContext(Dispatchers.IO) { learningRepository.matchingPreview(current, id) }
+                        pendingCategoryId = id
                     }
-                }
-            }
-        // Existing situational actions remain accessible without an extra toggle.
-        if (confirmedTransfer) {
-            item(key = "transaction-transfer-undo") {
-                OwnedTransferUndoAction(current.id, onChanged = { refresh() })
-            }
+                }, enabled = !learningBusy))
         }
-            if (appliedRule != null) {
-                item {
-                    TextButton(enabled = !learningBusy, onClick = {
-                        learningBusy = true
-                        scope.launch {
-                            try {
-                                withContext(Dispatchers.IO) { ruleStore.setEnabled(appliedRule.id, false) }
-                                refresh()
-                            } catch (cancelled: CancellationException) { throw cancelled }
-                            catch (_: Exception) { learningError = "Could not disable the rule." } finally { learningBusy = false }
-                        }
-                    }) { Text("Disable applied smart rule") }
-                }
-            }
-            learningSuggestion?.takeIf { it.action == PersonalLearningAction.SUGGEST }?.let { suggestion ->
-                item {
-                    TextButton(enabled = !learningBusy, onClick = {
-                        learningBusy = true
-                        scope.launch {
-                            try { classifyOnly(current, suggestion.categoryId) }
-                            catch (cancelled: CancellationException) { throw cancelled }
-                            catch (_: Exception) { learningError = "Could not apply the suggestion." } finally { learningBusy = false }
-                        }
-                    }) { Text("Use suggested " + (detail?.categoryLabel(suggestion.categoryId) ?: pretty(suggestion.categoryId))) }
-                }
-            }
-        correctionResult?.let { message ->
-            item { Text(message, color = MaterialTheme.colorScheme.primary) }
+        if (!asking && suggestedId != null && suggestedId != current.category) item(key = "suggested") {
+            ProfileRows(ProfileItem(Icons.Rounded.Check, stringResource(R.string.det_use_group, detail.categoryLabel(suggestedId)), stringResource(R.string.det_use_group_line),
+                { work("Could not apply the suggestion.") { classifyOnly(current, suggestedId) } }, enabled = !learningBusy))
         }
-        learnedMessage?.let { message ->
-            item { Text(message, color = MaterialTheme.colorScheme.primary) }
-        }
-        if (pendingCategoryId == null) learningError?.let { message ->
-            item { Text(message, color = MaterialTheme.colorScheme.error) }
-        }
-    }}
-
-@Composable
-private fun TransactionCounterpartyBadge(
-    name: String?,
-    size: androidx.compose.ui.unit.Dp
-) {
-    val initials =
-        bankInitials(name)
-
-    Surface(
-        modifier =
-            Modifier.size(size),
-        shape = CircleShape,
-        color =
-            PremiumVisualTokens.coffee
-    ) {
-        Box(
-            contentAlignment =
-                Alignment.Center
-        ) {
-            if (initials != null) {
-                Text(
-                    initials,
-                    style =
-                        MaterialTheme
-                            .typography
-                            .headlineSmall,
-                    fontWeight =
-                        FontWeight.ExtraBold,
-                    color =
-                        PremiumVisualTokens.card
-                )
-            } else {
-                Icon(
-                    Icons.Rounded.AccountCircle,
-                    contentDescription =
-                        null,
-                    modifier =
-                        Modifier.size(
-                            size * .62f
-                        ),
-                    tint =
-                        PremiumVisualTokens.card
-                )
+        if (fixes.isNotEmpty()) item(key = "fixes") {
+            Column {
+                PlanPageHeading(stringResource(R.string.det_wrong))
+                ProfileRows(*fixes.map { (icon, words, action) -> ProfileItem(icon, stringResource(words),
+                    if (words == R.string.det_not_spending) stringResource(R.string.det_not_spending_line) else "", action, enabled = !learningBusy) }.toTypedArray())
             }
         }
     }
 }
 
-internal fun bankInitials(
-    rawName: String?
-): String? {
-    val name =
-        rawName?.trim()
-            ?.takeIf(String::isNotBlank)
-            ?: return null
-    val words =
-        name.replace(
-            Regex("""[^A-Za-z0-9&]+"""),
-            " "
-        )
-            .trim()
-            .split(Regex("""\s+"""))
-            .filter(String::isNotBlank)
-    val bankIndex =
-        words.indexOfFirst {
-            it.equals(
-                "bank",
-                ignoreCase = true
-            )
-        }
-    if (bankIndex < 0) {
-        return null
-    }
-
-    val beforeBank =
-        words.take(bankIndex)
-            .filterNot {
-                it.equals(
-                    "the",
-                    ignoreCase = true
-                ) ||
-                    it.equals(
-                        "of",
-                        ignoreCase = true
-                    )
-            }
-
-    val first =
-        beforeBank.firstOrNull()
-            ?: return "BK"
-    val isAcronym =
-        first.length in 2..4 &&
-            first.all {
-                !it.isLetter() ||
-                    it.isUpperCase()
-            }
-    if (isAcronym) {
-        return first.take(4)
-    }
-
-    return if (beforeBank.size >= 2) {
-        buildString {
-            append(
-                beforeBank[0]
-                    .first()
-                    .uppercaseChar()
-            )
-            append(
-                beforeBank[1]
-                    .first()
-                    .uppercaseChar()
-            )
-        }
-    } else {
-        buildString {
-            append(
-                first.first()
-                    .uppercaseChar()
-            )
-            append('B')
-        }
-    }
+private fun sourceIcon(sourceKind: String): ImageVector = when (transactionSourceLabel(sourceKind)) {
+    "Statement" -> Icons.Rounded.Description
+    "Manual entry" -> Icons.Rounded.Keyboard
+    else -> Icons.Rounded.Sms
 }
 
+/** The purchase a refund belongs to, and what that does to the totals. */
 @Composable
-private fun CompactHeroMetric(
-    label: String,
-    value: String,
-    icon: ImageVector,
-    modifier: Modifier
-) {
-    Row(
-        modifier =
-            modifier.padding(
-                horizontal = 1.dp,
-                vertical = 1.dp
-            ),
-        verticalAlignment =
-            Alignment.CenterVertically
-    ) {
-        Surface(
-            shape = CircleShape,
-            color =
-                MaterialTheme
-                    .colorScheme
-                    .surfaceVariant
-                    .copy(alpha = .72f)
-        ) {
-            Icon(
-                icon,
-                contentDescription = null,
-                modifier =
-                    Modifier.padding(
-                        6.dp
-                    )
-                        .size(16.dp),
-                tint =
-                    MaterialTheme
-                        .colorScheme
-                        .onSurfaceVariant
-            )
-        }
-        Column(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .padding(start = 7.dp)
-        ) {
-            Text(
-                label,
-                style =
-                    MaterialTheme
-                        .typography
-                        .labelSmall,
-                color =
-                    MaterialTheme
-                        .colorScheme
-                        .onSurfaceVariant,
-                maxLines = 1,
-                softWrap = false
-            )
-            Text(
-                value,
-                modifier =
-                    Modifier.padding(top = 1.dp),
-                style =
-                    MaterialTheme
-                        .typography
-                        .titleSmall,
-                fontWeight =
-                    FontWeight.SemiBold,
-                maxLines = 1,
-                softWrap = false
-            )
-        }
-    }
-}
-
-@Composable
-private fun HeroMetric(
-    label: String,
-    value: String,
-    icon: ImageVector,
-    modifier: Modifier
-) {
-    Column(
-        modifier =
-            modifier.padding(
-                horizontal = 2.dp
-            )
-    ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint =
-                MaterialTheme
-                    .colorScheme
-                    .onSurfaceVariant,
-            modifier =
-                Modifier.size(
-                    19.dp
-                )
-        )
-        Text(
-            label,
-            modifier =
-                Modifier.padding(
-                    top = 4.dp
-                ),
-            style =
-                MaterialTheme
-                    .typography
-                    .labelSmall,
-            color =
-                MaterialTheme
-                    .colorScheme
-                    .onSurfaceVariant,
-            maxLines = 2
-        )
-        Text(
-            value,
-            style =
-                MaterialTheme
-                    .typography
-                    .titleSmall,
-            fontWeight =
-                FontWeight.SemiBold,
-            maxLines = 2
-        )
-    }
-}
-
-@Composable
-private fun FulizaFundingCard(item: StoredTransaction) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = pesaToneContainer("amber")
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconBubble(
-                    Icons.Rounded.Paid,
-                    size = 44.dp,
-                    background = MaterialTheme.colorScheme.surface.copy(alpha = .7f),
-                    tint = pesaToneContent("amber")
-                )
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .padding(start = 11.dp)
-                ) {
-                    Text(
-                        "Paid partly with Fuliza",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                    Text(
-                        "The payment is counted once. Fuliza is financing, not another purchase.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                HeroMetric(
-                    "Financed",
-                    formatMoney(item.fulizaFinancedMinor),
-                    Icons.Rounded.Paid,
-                    Modifier.weight(1f)
-                )
-                HeroMetric(
-                    "Access fee",
-                    formatMoney(item.fulizaAccessFeeMinor),
-                    Icons.AutoMirrored.Rounded.ReceiptLong,
-                    Modifier.weight(1f)
-                )
-                HeroMetric(
-                    "Outstanding",
-                    item.fulizaOutstandingMinor?.let(::formatMoney) ?: "—",
-                    Icons.Rounded.AccountCircle,
-                    Modifier.weight(1f)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun RefundLinkCard(
-    item: StoredTransaction,
-    original: StoredTransaction?,
-    categoryLabel: String
-) {
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = pesaToneContainer("green")
-    ) {
-        Column(Modifier.padding(16.dp)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                IconBubble(
-                    Icons.Rounded.SwapHoriz,
-                    size = 44.dp,
-                    background =
-                        MaterialTheme.colorScheme.surface
-                            .copy(alpha = .7f),
-                    tint = pesaToneContent("green")
-                )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = 12.dp)
-                ) {
-                    Text(
-                        "Refund linked to purchase",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text(
-                        if (
-                            original != null &&
-                            original.reviewState !=
-                                ReviewState.NEEDS_REVIEW.name &&
-                            original.reviewState !=
-                                ReviewState.EXCLUDED.name
-                        ) {
-                            "Not counted as income. It reduces " +
-                                categoryLabel +
-                                " spending."
-                        } else {
-                            "Not counted as income. Review the original purchase before this refund changes trusted spending totals."
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color =
-                            MaterialTheme.colorScheme
-                                .onSurfaceVariant
-                    )
-                }
-            }
-
-            original?.let {
-                Text(
-                    buildString {
-                        append("Original: ")
-                        append(
-                            it.counterparty
-                                ?: "transaction"
-                        )
-                        append(" • ")
-                        append(formatMoney(it.amountMinor))
-                        append(" • ")
-                        append(formatDateTime(it.occurredAtEpochMs))
-                    },
-                    modifier = Modifier.padding(top = 10.dp),
-                    style = MaterialTheme.typography.bodySmall,
-                    color =
-                        MaterialTheme.colorScheme
-                            .onSurfaceVariant
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ClassificationCard(
-    item: StoredTransaction,
-    appliedRule: SmartRule?,
-    learningPreferenceActive: Boolean,
-    canRemember: Boolean,
-    confidenceLabel: String,
-    onRememberChanged: (Boolean) -> Unit,
-    onDisableRule: (SmartRule) -> Unit
-) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("Remember in Activity + Statements", style = MaterialTheme.typography.bodyMedium)
-                    Text("One saved preference for eligible SMS and statement history.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(confidenceLabel, style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                Switch(colors = pesaSwitchColors(), checked = learningPreferenceActive, onCheckedChange = onRememberChanged, enabled = canRemember)
-            }
-            if (!canRemember) Text("Category memory is unavailable for this transaction.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            appliedRule?.let { rule ->
-                TextButton(onClick = { onDisableRule(rule) }) { Text("Disable applied smart rule") }
-            }
-        }
-}
-
-@Composable
-private fun CategoryGridRows(
-    categories:
-        List<
-            com.kedevjimmy
-                .pesatrack
-                .data
-                .local
-                .PesaCategory
-            >,
-    columns: Int,
-    currentCategoryId: String,
-    onSelected: (String) -> Unit
-) {
-    categories.chunked(columns)
-        .forEach {
-                rowItems ->
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth(),
-                horizontalArrangement =
-                    Arrangement.spacedBy(
-                        8.dp
-                    )
-            ) {
-                rowItems.forEach {
-                        category ->
-                    val selected =
-                        currentCategoryId ==
-                            category.id
-                    val visual =
-                        categoryVisual(
-                            category.id
-                        )
-
-                    Surface(
-                        modifier =
-                            Modifier
-                                .weight(1f)
-                                .clickable {
-                                    onSelected(
-                                        category.id
-                                    )
-                                },
-                        shape =
-                            RoundedCornerShape(
-                                16.dp
-                            ),
-                        color =
-                            if (selected) {
-                                MaterialTheme
-                                    .colorScheme
-                                    .primaryContainer
-                            } else {
-                                MaterialTheme
-                                    .colorScheme
-                                    .surfaceVariant
-                                    .copy(
-                                        alpha = .62f
-                                    )
-                            },
-                        border =
-                            BorderStroke(
-                                if (selected) {
-                                    2.dp
-                                } else {
-                                    1.dp
-                                },
-                                if (selected) {
-                                    MaterialTheme
-                                        .colorScheme
-                                        .primary
-                                } else {
-                                    MaterialTheme
-                                        .colorScheme
-                                        .outlineVariant
-                                        .copy(
-                                            alpha = .34f
-                                        )
-                                }
-                            )
-                    ) {
-                        Row(
-                            modifier =
-                                Modifier.padding(
-                                    horizontal =
-                                        if (
-                                            columns ==
-                                            3
-                                        ) {
-                                            9.dp
-                                        } else {
-                                            12.dp
-                                        },
-                                    vertical = 7.dp
-                                ),
-                            verticalAlignment =
-                                Alignment.CenterVertically
-                        ) {
-                            Surface(
-                                shape =
-                                    RoundedCornerShape(
-                                        12.dp
-                                    ),
-                                color =
-                                    visual.color
-                                        .copy(
-                                            alpha = .17f
-                                        )
-                            ) {
-                                Icon(
-                                    visual.icon,
-                                    contentDescription =
-                                        null,
-                                    modifier =
-                                        Modifier
-                                            .padding(
-                                                6.dp
-                                            )
-                                            .size(
-                                                20.dp
-                                            ),
-                                    tint =
-                                        visual.color
-                                )
-                            }
-                            Text(
-                                category.label,
-                                modifier =
-                                    Modifier
-                                        .weight(1f)
-                                        .padding(
-                                            start = 8.dp
-                                        ),
-                                style =
-                                    MaterialTheme
-                                        .typography
-                                        .labelLarge,
-                                fontWeight =
-                                    FontWeight.SemiBold,
-                                maxLines = 1,
-                                color =
-                                    MaterialTheme
-                                        .colorScheme
-                                        .onSurface
-                            )
-                            if (selected) {
-                                Icon(
-                                    Icons.Rounded
-                                        .CheckCircle,
-                                    contentDescription =
-                                        "Selected",
-                                    modifier =
-                                        Modifier.size(
-                                            18.dp
-                                        ),
-                                    tint =
-                                        MaterialTheme
-                                            .colorScheme
-                                            .primary
-                                )
-                            }
-                        }
-                    }
-                }
-
-                repeat(
-                    columns -
-                        rowItems.size
-                ) {
-                    Spacer(
-                        Modifier.weight(1f)
-                    )
-                }
-            }
-
-        }
-}
-
-private data class CategoryVisual(
-    val icon: ImageVector,
-    val color: Color
-)
-
-@Composable
-private fun categoryVisual(
-    categoryId: String
-): CategoryVisual =
-    when (categoryId) {
-        TransactionCategory
-            .GROCERIES.name ->
-            CategoryVisual(
-                Icons.Rounded
-                    .ShoppingCart,
-                com.kedevjimmy.pesatrack.ui.components.pesaToneContent("violet")
-            )
-
-        TransactionCategory
-            .EATING_OUT.name ->
-            CategoryVisual(
-                Icons.Rounded
-                    .Restaurant,
-                com.kedevjimmy.pesatrack.ui.components.pesaToneContent("amber")
-            )
-
-        TransactionCategory
-            .TRANSPORT.name ->
-            CategoryVisual(
-                Icons.Rounded
-                    .DirectionsBus,
-                com.kedevjimmy.pesatrack.ui.components.pesaToneContent("blue")
-            )
-
-        TransactionCategory
-            .RENT.name ->
-            CategoryVisual(
-                Icons.Rounded.Home,
-                com.kedevjimmy.pesatrack.ui.components.pesaToneContent("red")
-            )
-
-        TransactionCategory
-            .ELECTRICITY.name ->
-            CategoryVisual(
-                Icons.Rounded.Bolt,
-                com.kedevjimmy.pesatrack.ui.components.pesaToneContent("amber")
-            )
-
-        TransactionCategory
-            .WATER.name ->
-            CategoryVisual(
-                Icons.Rounded.WaterDrop,
-                com.kedevjimmy.pesatrack.ui.components.pesaToneContent("blue")
-            )
-
-        TransactionCategory
-            .INTERNET.name,
-        TransactionCategory
-            .PHONE_AND_DATA.name ->
-            CategoryVisual(
-                Icons.Rounded.Wifi,
-                com.kedevjimmy.pesatrack.ui.components.pesaToneContent("violet")
-            )
-
-        TransactionCategory
-            .SHOPPING.name ->
-            CategoryVisual(
-                Icons.Rounded.ShoppingBag,
-                com.kedevjimmy.pesatrack.ui.components.pesaToneContent("red")
-            )
-
-        TransactionCategory
-            .HEALTH.name,
-        TransactionCategory
-            .PERSONAL_CARE.name,
-        TransactionCategory
-            .FAMILY.name ->
-            CategoryVisual(
-                Icons.Rounded.Favorite,
-                com.kedevjimmy.pesatrack.ui.components.pesaToneContent("red")
-            )
-
-        TransactionCategory
-            .EDUCATION.name ->
-            CategoryVisual(
-                Icons.Rounded.School,
-                com.kedevjimmy.pesatrack.ui.components.pesaToneContent("violet")
-            )
-
-        TransactionCategory
-            .FEES.name,
-        TransactionCategory
-            .DEBT_LOAN.name ->
-            CategoryVisual(
-                Icons.AutoMirrored
-                    .Rounded
-                    .ReceiptLong,
-                com.kedevjimmy.pesatrack.ui.components.pesaToneContent("amber")
-            )
-
-        TransactionCategory
-            .SAVINGS.name ->
-            CategoryVisual(
-                Icons.Rounded.Savings,
-                Color(0xFFFFD78A)
-            )
-
-        TransactionCategory
-            .INVESTMENT.name ->
-            CategoryVisual(
-                Icons.Rounded.TrendingUp,
-                com.kedevjimmy.pesatrack.ui.components.pesaToneContent("green")
-            )
-
-        TransactionCategory
-            .INCOME.name ->
-            CategoryVisual(
-                Icons.Rounded.Paid,
-                com.kedevjimmy.pesatrack.ui.components.pesaToneContent("violet")
-            )
-
-        TransactionCategory
-            .HOME_HOUSEHOLD.name ->
-            CategoryVisual(
-                Icons.Rounded.Home,
-                com.kedevjimmy.pesatrack.ui.components.pesaToneContent("green")
-            )
-
-        else ->
-            CategoryVisual(
-                Icons.Rounded.MoreHoriz,
-                Color(0xFFB3C7C2)
-            )
-    }
-
-@Composable
-private fun TransactionActionCard(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    modifier: Modifier,
-    enabled: Boolean = true,
-    onClick: () -> Unit
-) {
-    Surface(
-        modifier =
-            modifier.clickable(
-                enabled = enabled,
-                onClick = onClick
-            ),
-        shape =
-            RoundedCornerShape(
-                18.dp
-            ),
-        color =
-            MaterialTheme
-                .colorScheme
-                .surfaceVariant
-                .copy(alpha = .64f),
-        border =
-            BorderStroke(
-                1.dp,
-                MaterialTheme
-                    .colorScheme
-                    .outlineVariant
-                    .copy(alpha = .35f)
-            )
-    ) {
-        Row(
-            modifier =
-                Modifier.padding(
-                    14.dp
-                ),
-            verticalAlignment =
-                Alignment.CenterVertically
-        ) {
-            Surface(
-                shape =
-                    CircleShape,
-                color =
-                    com.kedevjimmy.pesatrack.ui.components.pesaToneContent("green")
-                        .copy(
-                            alpha = .2f
-                        )
-            ) {
-                Icon(
-                    icon,
-                    contentDescription =
-                        null,
-                    modifier =
-                        Modifier.padding(
-                            9.dp
-                        ),
-                    tint =
-                        Color(
-                            0xFF8ADFC0
-                        )
-                )
-            }
-            Column(
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .padding(
-                            start = 10.dp
-                        )
-            ) {
-                Text(
-                    title,
-                    style =
-                        MaterialTheme
-                            .typography
-                            .titleSmall,
-                    fontWeight =
-                        FontWeight.SemiBold
-                )
-                Text(
-                    subtitle,
-                    style =
-                        MaterialTheme
-                            .typography
-                            .bodySmall,
-                    color =
-                        MaterialTheme
-                            .colorScheme
-                            .onSurfaceVariant,
-                    maxLines = 2
-                )
-            }
-            Icon(
-                Icons.Rounded
-                    .ChevronRight,
-                contentDescription =
-                    null,
-                tint =
-                    if (enabled) {
-                        MaterialTheme
-                            .colorScheme
-                            .onSurfaceVariant
-                    } else {
-                        MaterialTheme
-                            .colorScheme
-                            .outline
-                    }
-            )
-        }
+private fun RefundLinkCard(original: StoredTransaction?, group: String) = SoftCard {
+    Icon(Icons.Rounded.SwapHoriz, null, tint = MaterialTheme.colorScheme.primary)
+    Column(Modifier.weight(1f)) {
+        val trusted = original != null && original.reviewState != ReviewState.NEEDS_REVIEW.name && original.reviewState != ReviewState.EXCLUDED.name
+        Text(stringResource(R.string.det_refund), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text(if (trusted) stringResource(R.string.det_refund_line, group) else stringResource(R.string.det_refund_check),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        original?.let { Text(stringResource(R.string.det_refund_first, it.counterparty ?: stringResource(R.string.det_the_shop), KesMoneyFormat.amount(it.amountMinor)),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
     }
 }
 
@@ -1701,236 +807,7 @@ private fun sameMerchant(
         firstName == secondName
 }
 
-private fun classificationConfidenceLabel(
-    item: StoredTransaction,
-    learningExplanation:
-        com.kedevjimmy.pesatrack
-            .domain.learning
-            .PersonalLearningExplanation?,
-    appliedRule: SmartRule?
-): String {
-    if (
-        item.reviewState ==
-        ReviewState.USER_CLASSIFIED.name
-    ) {
-        return "100% match"
-    }
-
-    learningExplanation
-        ?.application
-        ?.confidence
-        ?.let {
-            return when (it) {
-                com.kedevjimmy.pesatrack
-                    .domain.learning
-                    .PersonalLearningConfidence
-                    .HIGH ->
-                    "95% match"
-                com.kedevjimmy.pesatrack
-                    .domain.learning
-                    .PersonalLearningConfidence
-                    .MEDIUM ->
-                    "75% match"
-                com.kedevjimmy.pesatrack
-                    .domain.learning
-                    .PersonalLearningConfidence
-                    .LOW ->
-                    "55% match"
-            }
-        }
-
-    item.evidenceConfidence
-        ?.uppercase()
-        ?.let {
-            return when (it) {
-                "HIGH" ->
-                    "90% match"
-                "MEDIUM" ->
-                    "70% match"
-                "LOW" ->
-                    "50% match"
-                else ->
-                    "Auto match"
-            }
-        }
-
-    if (appliedRule != null) {
-        return "Rule match"
-    }
-
-    return if (
-        item.reviewState ==
-        ReviewState.NEEDS_REVIEW.name
-    ) {
-        "Needs review"
-    } else {
-        "Auto match"
-    }
-}
-
-@Composable
-private fun DetailRow(
-    icon: ImageVector,
-    label: String,
-    value: String
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            label,
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 12.dp),
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Text(value, style = MaterialTheme.typography.bodyMedium)
-    }
-}
-
-@Composable
-private fun ActionRow(
-    icon: ImageVector,
-    label: String,
-    tintError: Boolean = false,
-    onClick: () -> Unit
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            icon,
-            contentDescription = null,
-            tint = if (tintError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-        )
-        Text(
-            label,
-            modifier = Modifier
-                .weight(1f)
-                .padding(start = 12.dp),
-            color = if (tintError) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-        )
-        Icon(
-            Icons.Rounded.ChevronRight,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-private fun directionForCategory(
-    category: TransactionCategory,
-    existingDirection: MoneyDirection
-): MoneyDirection =
-    when {
-        category == TransactionCategory.INCOME -> MoneyDirection.INCOME
-        category == TransactionCategory.TRANSFER ||
-            category == TransactionCategory.CASH ||
-            category == TransactionCategory.SAVINGS ||
-            category == TransactionCategory.INVESTMENT ->
-            MoneyDirection.TRANSFER
-        existingDirection == MoneyDirection.INCOME -> MoneyDirection.INCOME
-        else -> MoneyDirection.EXPENSE
-    }
-
-private fun signedMoney(
-    minor: Long,
-    direction: MoneyDirection,
-    type: String
-): String {
-    val sign = when {
-        direction == MoneyDirection.INCOME -> "+"
-        type == "REVERSAL" -> "+"
-        direction == MoneyDirection.EXPENSE -> "-"
-        else -> ""
-    }
-    return (sign + " " + formatMoney(minor)).trim()
-}
-
-private fun formatMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
-
-private fun formatDateTime(epochMs: Long): String =
-    SimpleDateFormat("d MMM yyyy, h:mm a", Locale.getDefault()).format(Date(epochMs))
-
 private fun pretty(value: String): String =
     value.lowercase()
         .replace('_', ' ')
         .replaceFirstChar { it.uppercase() }
-
-private fun TransactionCategory.prettyName(): String =
-    name.lowercase()
-        .replace('_', ' ')
-        .replaceFirstChar { it.uppercase() }
-
-private fun learningMatchReason(
-    aliasType: IdentityAliasType?,
-    source: IdentityEvidenceSource?
-): String {
-    val match =
-        when (aliasType) {
-            IdentityAliasType.PHONE ->
-                "A matching phone number"
-
-            IdentityAliasType.NAME ->
-                "A matching name"
-
-            IdentityAliasType.ACCOUNT_ID,
-            IdentityAliasType.ACCOUNT_IDENTIFIER ->
-                "A matching account identifier"
-
-            IdentityAliasType.PROVIDER_KEY ->
-                "A matching provider identity"
-
-            IdentityAliasType.SMS_SENDER ->
-                "A matching message sender"
-
-            null ->
-                "The stable identity"
-        }
-
-    val evidence =
-        when (source) {
-            IdentityEvidenceSource
-                .USER_CONFIRMATION ->
-                "you confirmed"
-
-            IdentityEvidenceSource
-                .LOCAL_ENTITY_CATALOG ->
-                "PesaTrack already recognizes"
-
-            IdentityEvidenceSource
-                .REMOTE_ENRICHMENT ->
-                "entity enrichment recognized"
-
-            IdentityEvidenceSource
-                .ACCOUNT_STORE ->
-                "your account setup confirms"
-
-            IdentityEvidenceSource
-                .FINANCIAL_ENTITY ->
-                "financial account evidence confirms"
-
-            IdentityEvidenceSource
-                .TRANSACTION_COUNTERPARTY ->
-                "transaction history matched"
-
-            IdentityEvidenceSource
-                .MESSAGE_SOURCE ->
-                "message-source evidence matched"
-
-            null ->
-                "PesaTrack matched"
-        }
-
-    return "$match that $evidence"
-}
-
-

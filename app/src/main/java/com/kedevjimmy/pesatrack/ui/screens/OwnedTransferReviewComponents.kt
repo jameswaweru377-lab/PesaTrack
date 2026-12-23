@@ -29,13 +29,7 @@ internal fun OwnedTransferUndoAction(transactionId: Long, onChanged: () -> Unit)
     var open by remember(transactionId) { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    PesaCard {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Confirmed transfer match", style = MaterialTheme.typography.titleMedium)
-            Text("These two entries are linked. Undo the match before editing either entry.")
-            OutlinedButton(onClick = { open = true; error = null }, enabled = !busy) { Text("Undo transfer match") }
-        }
-    }
+    SoftButton(stringResource(R.string.det_undo_pair), Modifier.fillMaxWidth(), enabled = !busy) { open = true; error = null }
     if (open) AlertDialog(onDismissRequest = { if (!busy) open = false },
         title = { Text("Undo this transfer match?") },
         text = { Column {

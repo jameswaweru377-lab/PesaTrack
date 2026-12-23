@@ -26,7 +26,6 @@ class SageThemeRefinementContract(unittest.TestCase):
                 self.assertTrue(ET.parse(DRAWABLE / f"ivory_{artwork}.xml").getroot().findall("path"))
         activity = (UI / "screens/BrownActivityPresentation.kt").read_text()
         self.assertIn("RecordedOutflowPolicy.available", activity)
-        self.assertTrue((MAIN / "res/drawable-nodpi/transaction_hero_investment.webp").is_file())
         helper = (UI / "theme/SageHeroArtwork.kt").read_text()
         self.assertIn("Box(Modifier.matchParentSize())", helper)
         self.assertIn("contentDescription = null", helper)

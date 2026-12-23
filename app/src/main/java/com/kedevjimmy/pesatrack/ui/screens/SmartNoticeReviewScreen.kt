@@ -1,5 +1,9 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import androidx.compose.ui.text.font.FontWeight
+import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
+import com.kedevjimmy.pesatrack.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -157,15 +161,18 @@ internal fun SmartPaymentReviewHint(row: StoredTransaction) {
     LaunchedEffect(current.candidate.revision) {
         SmartNoticePreferences(context).hintSeen(current.candidate.key,current.candidate.revision)
     }
-    Card(Modifier.fillMaxWidth().testTag("they-owe-me-payment-hint")) {
-        Column(Modifier.padding(14.dp),verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("Review this They Owe Me payment",style = MaterialTheme.typography.titleMedium)
-            Text("Matching phone number and recorded lending history. A match does not prove a loan or repayment.")
-            TextButton(onClick = { open = true }) { Text("Review options") }
-            TextButton(onClick = {
-                SmartNoticePreferences(context).dismissed(current.candidate.key,current.candidate.revision)
-                SmartNoticeCoordinator.cancelIfPosted(context,current.candidate.key); notice = null
-            }) { Text("Don't ask about this payment again") }
+    val name = row.paymentDisplayName()?.takeIf(String::isNotBlank) ?: stringResource(R.string.det_someone)
+    SoftCard(Modifier.testTag("they-owe-me-payment-hint")) {
+        Column(Modifier.weight(1f)) {
+            Row { CardWords(stringResource(if (row.direction == MoneyDirection.INCOME.name) R.string.det_paying_back else R.string.det_did_lend, name),
+                stringResource(R.string.det_paying_back_line)) }
+            Row {
+                TextButton(onClick = { open = true }) { Text(stringResource(R.string.det_yes_look), fontWeight = FontWeight.Bold) }
+                TextButton(onClick = {
+                    SmartNoticePreferences(context).dismissed(current.candidate.key,current.candidate.revision)
+                    SmartNoticeCoordinator.cancelIfPosted(context,current.candidate.key); notice = null
+                }) { Text(stringResource(R.string.det_no)) }
+            }
         }
     }
     val securePolicy = rememberCaptureAwareDialogPolicy()

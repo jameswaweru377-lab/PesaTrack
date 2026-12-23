@@ -27,6 +27,17 @@ class TransactionFactsPresentationTest {
         assertEquals("Not identified", transactionFactsChannel("", "UNKNOWN"))
     }
 
+    @Test fun everySavedSourceNameIsRecognised() {
+        listOf("sms", "live_sms", "historical_sms", "historical_financial_message")
+            .forEach { assertEquals(it, "SMS record", transactionSourceLabel(it)) }
+        listOf("mpesa_notification", "financial_notification", "configured_notification")
+            .forEach { assertEquals(it, "Notification", transactionSourceLabel(it)) }
+        assertEquals("Statement", transactionSourceLabel("statement_import"))
+        listOf("manual_entry", "manual_setup").forEach { assertEquals(it, "Manual entry", transactionSourceLabel(it)) }
+        assertEquals("Worked out from your balance", transactionSourceLabel("unseen_money"))
+        listOf("", "test", "something_new").forEach { assertEquals(it, "Not identified", transactionSourceLabel(it)) }
+    }
+
     @Test fun balanceIsHistoricalAndMayBeMissing() {
         assertEquals("Balance unknown", formatTransactionDetailBalance(null))
         assertTrue(transactionFactsBalanceHelp(null).contains("No balance"))

@@ -18,7 +18,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.AccountOwnershipConsentStore
 import com.kedevjimmy.pesatrack.data.local.BudgetStore
@@ -587,6 +587,124 @@ open class EmeraldRenderEvidenceTest {
         render { TransactionDetailScreen(PaddingValues(), id, {}) }
         ready("Example supermarket")
         captureModes("12-transaction")
+    }
+
+    private val sampleMpesa = AccountStore.DEFAULT_MPESA_ID
+    /** One invented payment, saved the way the message reader saves it. */
+    private fun payment(name: String, direction: String, category: String, account: String?, values: android.content.ContentValues.() -> Unit = {}): Long {
+        val at = System.currentTimeMillis() - 60_000
+        return PesaTrackDatabase.get(context).writableDatabase.insertOrThrow("transactions", null, android.content.ContentValues().apply {
+            put("fingerprint", "picture-$name-$direction"); put("transaction_code", "SAMPLE" + name.length + direction.take(2)); put("type", "BUY_GOODS")
+            put("amount_minor", 124_000L); put("fee_minor", 0L); put("counterparty", name)
+            put("occurred_at_epoch_ms", at); put("received_at_epoch_ms", at); put("created_at_epoch_ms", at)
+            put("source_kind", "live_sms"); put("direction", direction); put("category", category); put("review_state", "AUTO_CLASSIFIED")
+            put("account_id", account); values()
+        })
+    }
+    private fun paymentPage(id: Long, picture: String, wait: String) {
+        render { TransactionDetailScreen(PaddingValues(), id, {}) }
+        ready(wait)
+        captureModes(picture)
+    }
+    private fun ownBank(): String = AccountOwnershipConsentStore(context).createOwnedAccount("Example bank", AccountType.BANK).id
+    private fun end(text: Int) = compose.onNodeWithTag("transaction-details-list").performScrollToNode(hasText(label(text)))
+
+    @Test fun paymentScrolledDown() {
+        val earlier = System.currentTimeMillis() - 9 * 86_400_000L
+        repeat(4) { index -> payment("Sample Mart", "EXPENSE", "SHOPPING", sampleMpesa) {
+            put("fingerprint", "picture-before-$index"); put("transaction_code", "BEFORE$index"); put("occurred_at_epoch_ms", earlier - index * 86_400_000L) } }
+        val id = payment("Sample Mart", "EXPENSE", "SHOPPING", sampleMpesa) { put("balance_minor", 815_000L); put("review_state", "USER_CLASSIFIED") }
+        com.kedevjimmy.pesatrack.data.local.TransactionAnnotationStore.get(context).saveNote(id, "Snacks for the office")
+        paymentPage(id, "80-payment", "Sample Mart")
+        compose.runOnIdle { dark.value = false }
+        end(R.string.det_not_spending)
+        captureModes("81-payment-end")
+        com.kedevjimmy.pesatrack.data.local.TransactionAnnotationStore.get(context).saveNote(id, "")
+    }
+    @Test fun paymentNeedsAnswer() = paymentPage(payment("Sample Mart", "EXPENSE", "UNCATEGORIZED", sampleMpesa) {
+        put("review_state", "NEEDS_REVIEW"); put("balance_minor", 815_000L) }, "82-payment-question", label(R.string.det_what_for))
+    @Test fun paymentAnswerIsSavedWithoutChangingMoney() {
+        val id = payment("Sample Mart", "EXPENSE", "UNCATEGORIZED", sampleMpesa) { put("review_state", "NEEDS_REVIEW") }
+        render { TransactionDetailScreen(PaddingValues(), id, {}) }
+        ready(label(R.string.det_what_for))
+        compose.onNodeWithText(label(R.string.det_pick_one)).assertIsNotEnabled()
+        val list = compose.onNodeWithTag("transaction-details-list")
+        list.performScrollToNode(hasText("Transport"))
+        compose.onNodeWithText("Transport").performClick()
+        list.performScrollToNode(hasText(context.getString(R.string.det_remember, "Sample Mart")))
+        compose.onNode(isToggleable()).performClick()
+        compose.onNodeWithText(context.getString(R.string.det_save_as, "Transport")).performClick()
+        compose.waitUntil(20_000) { TransactionStore.get(context).getById(id)?.category == "TRANSPORT" }
+        assertTrue(TransactionStore.get(context).getById(id)?.amountMinor == 124_000L)
+    }
+    @Test fun paymentSplitCountsOnlyTheirShareAsOwed() {
+        val id = payment("Sample Mart", "EXPENSE", "SHOPPING", sampleMpesa) { put("review_state", "USER_CLASSIFIED") }
+        var saved = false
+        render { ReceivableEntryDialog(emptyList(), null, "LENT", TransactionStore.get(context).getById(id)!!, true, {}, { saved = true }) }
+        val page = compose.onNodeWithTag("split-bill-page")
+        page.performScrollToNode(hasTestTag("shared-person-name"))
+        compose.onNodeWithTag("shared-person-name").performTextInput("Asha Sample")
+        page.performScrollToNode(hasTestTag("receivable-entry-amount"))
+        compose.onNodeWithTag("receivable-entry-amount").performTextInput("1240")
+        compose.onNodeWithText(label(R.string.det_split_save)).assertIsNotEnabled()
+        compose.onNodeWithTag("receivable-entry-amount").performTextReplacement("410")
+        compose.onNodeWithText(label(R.string.det_split_save)).performClick()
+        compose.waitUntil(20_000) { saved }
+        val event = com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore(context).eventForTransaction(id)!!
+        assertTrue(event.sharedBill && event.amountMinor == 41_000L)
+        assertTrue(TransactionStore.get(context).getById(id)?.amountMinor == 124_000L)
+    }
+    @Test fun paymentAccountMissingIsAskedAndSaved() {
+        ownBank()
+        val id = payment("Sample Mart", "EXPENSE", "SHOPPING", null)
+        paymentPage(id, "83-payment-account", label(R.string.det_which_out))
+        val list = compose.onNodeWithTag("transaction-details-list")
+        list.performScrollToNode(hasText(label(R.string.det_save_account)))
+        compose.onNodeWithText(label(R.string.det_save_account)).assertIsNotEnabled()
+        compose.onNodeWithText("Example").performClick()
+        compose.onNodeWithText(label(R.string.det_save_account)).performClick()
+        compose.waitUntil(20_000) { TransactionStore.get(context).getById(id)?.accountId != null }
+        assertTrue(TransactionStore.get(context).getById(id)?.amountMinor == 124_000L)
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(label(R.string.det_which_out)).fetchSemanticsNodes().isEmpty() }
+    }
+    @Test fun paymentMoneyIn() = paymentPage(payment("Asha Sample", "INCOME", "INCOME", sampleMpesa) {
+        put("type", "RECEIVED"); put("amount_minor", 250_000L); put("balance_minor", 1_065_000L) }, "84-money-in", "Asha Sample")
+    @Test fun paymentMoved() = paymentPage(payment("M-PESA", "TRANSFER", "TRANSFER", ownBank()) {
+        put("type", "OTHER"); put("amount_minor", 500_000L); put("fee_minor", 3_500L); put("linked_account_id", sampleMpesa); put("review_state", "USER_CLASSIFIED") },
+        "85-moved-money", label(R.string.det_still_yours))
+    @Test fun paymentWithFuliza() = paymentPage(payment("Sample Mart", "EXPENSE", "SHOPPING", sampleMpesa) {
+        put("amount_minor", 150_000L); put("fuliza_financed_minor", 60_000L); put("fuliza_access_fee_minor", 600L); put("fuliza_outstanding_minor", 60_600L) },
+        "86-fuliza", label(R.string.det_two_pockets))
+    @Test fun paymentHidden() {
+        val id = payment("Sample Mart", "EXPENSE", "SHOPPING", sampleMpesa)
+        val mask = mutableStateOf(true)
+        render { CompositionLocalProvider(LocalBalanceMask provides mask) { TransactionDetailScreen(PaddingValues(), id, {}) } }
+        ready(label(R.string.det_hidden))
+        assertTrue(compose.onAllNodesWithText("Sample Mart", substring = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText("1,240", substring = true).fetchSemanticsNodes().isEmpty())
+        captureModes("87-payment-hidden")
+    }
+    @Test fun paymentInnerPages() {
+        val id = payment("Sample Mart", "EXPENSE", "SHOPPING", sampleMpesa) { put("review_state", "USER_CLASSIFIED") }
+        val row = TransactionStore.get(context).getById(id)!!
+        val page = mutableIntStateOf(0)
+        render { when (page.intValue) {
+            0 -> ReceivableEntryDialog(emptyList(), null, "LENT", row, true, {}, {})
+            1 -> TransactionReceiptPreview(row, com.kedevjimmy.pesatrack.data.local.TransactionAnnotation(), {}, {}, {}, {})
+            else -> TransactionCategoryChooser(row, "SHOPPING", false, {}, { _, _ -> }, {}, {}, allowCorrections = true)
+        } }
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("shared-person-name").fetchSemanticsNodes().isNotEmpty() || narrowLargeText }
+        if (!narrowLargeText) {
+            compose.onNodeWithTag("split-bill-page").performScrollToNode(hasTestTag("receivable-entry-amount"))
+            compose.onNodeWithTag("receivable-entry-amount").performTextInput("410")
+            compose.onNodeWithTag("split-bill-page").performScrollToIndex(0)
+        }
+        captureModes("88-split-bill", overlay = true)
+        compose.runOnIdle { page.intValue = 1; dark.value = false }
+        captureModes("89-receipt-note", overlay = true)
+        compose.runOnIdle { page.intValue = 2; dark.value = false }
+        compose.waitUntil(20_000) { compose.onAllNodesWithTag("category-selection-list").fetchSemanticsNodes().isNotEmpty() }
+        captureModes("90-choose-group", overlay = true)
     }
     @Test fun mainDestinationScreens() {
         fixture()
