@@ -34,12 +34,10 @@ class EstimatedDebtSettlementUiTest {
     @Test fun accountsRetainsZeroEstimateAsAnActiveDebtAwaitingConfirmation() {
         seedEstimatedZero()
         compose.setContent { PesaTrackTheme { AccountsScreen(PaddingValues(), onDebtsClick = {}) } }
-        waitFor("Last known account balances")
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Synthetic repayment lender"))
-        compose.onNodeWithText("Synthetic repayment lender").assertExists()
-        compose.onNodeWithText("Settlement confirmation pending").assertExists()
-        compose.onNodeWithText("No active tracked debt").assertDoesNotExist()
-        compose.onNodeWithText("None").assertDoesNotExist()
+        waitFor("How this adds up")
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("You owe"))
+        compose.onNodeWithText("Not sure yet").assertExists()
+        compose.onNodeWithText("KES 0").assertDoesNotExist()
     }
 
     @Test fun homeRetainsZeroEstimateAsAnActiveDebtAwaitingConfirmation() {

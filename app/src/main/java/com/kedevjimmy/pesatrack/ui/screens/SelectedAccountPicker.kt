@@ -18,6 +18,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.domain.model.AccountType
+import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
+
+/** The chosen account style uses black controls, with mint only as a quiet background. */
+internal val AccountBlack = PremiumVisualTokens.ink
+private val AccountMint = Color(0xFFE7EFD9)
 
 private data class KnownProvider(val name: String, val kind: AccountType)
 private val popularProviders = listOf(

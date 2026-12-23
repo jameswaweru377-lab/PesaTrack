@@ -317,13 +317,11 @@ class PremiumUiContractTest(unittest.TestCase):
         palette = source(SCREENS / "MoneyMovementColors.kt")
         home = source(SCREENS / "BrownHomeComponents.kt")
         ledger = source(SCREENS / "BrownActivityLedger.kt")
-        accounts = source(SCREENS / "ApprovedAccountsSurface.kt")
         for key in ("moneyIn", "moneyOut", "transfer"):
             self.assertIn("val " + key, tokens)
             self.assertIn("PremiumVisualTokens." + key, palette)
         self.assertIn("moneyMovementColor(", home)
         self.assertIn("themeMoneyMovementColor(direction, refund)", ledger)
-        self.assertIn("PremiumVisualTokens.transfer", accounts)
 
     def test_core_text_colours_reach_wcag_aa_contrast(self):
         palette = source(THEME / "PremiumVisualTokens.kt")
@@ -418,7 +416,6 @@ class PremiumUiContractTest(unittest.TestCase):
 
     def test_v2_plan_and_wallet_cards_use_tokens_and_keep_every_action(self):
         plan = source(SCREENS / "PlanScreen.kt")
-        accounts = source(SCREENS / "ApprovedAccountsSurface.kt")
         rings = source(SCREENS / "V2Rings.kt")
         self.assertNotIn("Color(0x", rings)
         # Everything Plan opens must stay reachable after the Wave redesign.
@@ -427,10 +424,8 @@ class PremiumUiContractTest(unittest.TestCase):
                      "SuggestedBillSheet(", "recurringStore.dismiss("):
             with self.subTest(call=call):
                 self.assertIn(call, plan)
-        for name in ("PlanWave", "PlanWaveArt"):
+        for name in ("PlanWave", "PlanWaveArt", "AccountsWave", "AccountsAndDebtsScreens", "PutAwayPage"):
             self.assertNotIn("Color(0x", source(SCREENS / f"{name}.kt"))
-        self.assertNotIn("RoundedCornerShape(22.dp)", accounts)
-        self.assertIn("private fun AccountCard(", accounts)
 
     def test_v2_lock_keypad_keeps_pin_behaviour_and_touch_targets(self):
         keypad = source(SCREENS / "AppLockKeypadSurface.kt")
@@ -487,15 +482,14 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertIn("fun HomeQuickActions(", v2)
         self.assertIn("fun HomeUpcoming(", v2)
 
-    def test_emerald_wallets_use_separate_cards_that_keep_every_action(self):
-        accounts = source(SCREENS / "ApprovedAccountsSurface.kt")
-        for needle in ("fun WalletCard(", "lines.forEachIndexed", "line.accountId?.let", "savings.forEachIndexed",
-                       "onBalanceClick", "R.string.emerald_accounts_protected", "onAccountClick?.invoke(it)"):
+    def test_accounts_keep_every_action(self):
+        accounts = source(SCREENS / "AccountsAndDebtsScreens.kt")
+        for needle in ("MpesaWallet(mpesa", "line.accountId?.let(onAccountClick)", "balanceDialogAccountId = line.accountId",
+                       "onDebtsClick, onOwedClick)", "onInvestments)", "onPutAway)", "onAddAccount", "onTransactionClick(move.id)",
+                       "breakdown = true"):
             self.assertIn(needle, accounts)
         # Unknown balances stay unknown: no guessed amount is drawn on a card.
-        unknown_label = "stringResource(R.string.phase3_balance_unknown)"
-        self.assertIn(f"evidence == WalletEvidence.UNKNOWN -> {unknown_label}", accounts)
-        self.assertIn(f"line.balanceMinor?.let(::formatKesAmount) ?: {unknown_label}", accounts)
+        self.assertIn("line.balanceMinor?.let { shownMoney(it, amountsHidden) } ?: noBalance", accounts)
 
     def test_v2_statement_import_preserves_review_and_protected_workspace(self):
         workspace = source(SCREENS / "StatementImportWorkspace.kt")

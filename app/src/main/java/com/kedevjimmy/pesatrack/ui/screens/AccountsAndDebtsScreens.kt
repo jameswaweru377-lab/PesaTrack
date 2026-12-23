@@ -1,36 +1,36 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import kotlinx.coroutines.launch
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
+import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
+import com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore
+import com.kedevjimmy.pesatrack.data.local.PaydaySpendability
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.RowScope
+import androidx.activity.compose.BackHandler
+import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.res.stringResource
 import com.kedevjimmy.pesatrack.R
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountBalance
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,9 +48,7 @@ import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.data.local.AccountStore
 import com.kedevjimmy.pesatrack.data.local.BalanceAccountVisibility
 import com.kedevjimmy.pesatrack.data.local.InvestmentStore
-import com.kedevjimmy.pesatrack.data.local.ObservedInvestmentEvent
 import com.kedevjimmy.pesatrack.data.local.ObservedInvestmentPosition
-import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.data.local.DebtAccountSnapshot
 import com.kedevjimmy.pesatrack.data.local.DebtBalanceQuality
@@ -65,13 +63,7 @@ import com.kedevjimmy.pesatrack.domain.model.MoneyAccount
 import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
 import com.kedevjimmy.pesatrack.domain.model.checkedMoneySumOf
 import com.kedevjimmy.pesatrack.domain.rules.AccountDisplayPolicy
-import com.kedevjimmy.pesatrack.domain.rules.AccountIdentityPresentation
 import com.kedevjimmy.pesatrack.domain.rules.TrackedAccountGroup
-import com.kedevjimmy.pesatrack.ui.components.IconBubble
-import com.kedevjimmy.pesatrack.ui.components.PesaCard
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CancellationException
@@ -80,7 +72,6 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.width
-import androidx.compose.ui.graphics.Color
 
 internal data class AccountComponentPresentation(
     val label: String,
@@ -104,6 +95,7 @@ class AccountsScreenCache {
     internal var evidence = emptyList<com.kedevjimmy.pesatrack.data.local.PaydayAccountSnapshot>()
     internal var balanceSummary = VerifiedAccountBalanceSummary(null, 0, 0)
     internal var debts: List<DebtAccountSnapshot> = emptyList()
+    internal var extras: AccountsExtras? = null
     internal var revision: Long = -1L
 }
 
@@ -115,73 +107,51 @@ class DebtsScreenCache {
     internal val receivables = PersonalReceivablesScreenCache()
 }
 
+/** What Accounts shows beside the balances. A null part could not be read. */
+internal data class AccountsExtras(val positions: List<ObservedInvestmentPosition> = emptyList(), val moves: List<AccountMove> = emptyList(),
+    val owe: DebtTotals? = null, val owed: OwedTotals? = null,
+    val lastMoved: Map<String, Long> = emptyMap(), val stillUsed: Map<String, Long> = emptyMap())
+
+private fun readAccountsExtras(context: Context): AccountsExtras {
+    fun <T> part(read: () -> T): T? = try { read() } catch (cancelled: CancellationException) { throw cancelled } catch (failure: Exception) {
+        android.util.Log.e("PesaTrackAccounts", "Part of Accounts could not load"); null
+    }
+    val lastMoved = part { TransactionStore.get(context).lastMovedAt() }.orEmpty()
+    return AccountsExtras(part { InvestmentStore.get(context).observedPositions() }.orEmpty(),
+        part { accountMoves(TransactionStore.get(context).recent(250), FinancialUnderstandingStore.get(context).confirmedAccountIds()).take(3) }.orEmpty(),
+        part { debtTotals(DebtStore.get(context).accounts().filter { it.isActive }) },
+        part { owedTotals(PersonalReceivableStore(context).people()) }, lastMoved,
+        BalanceAccountVisibility(context).stillUsed(lastMoved.keys))
+}
+
 @Composable
 fun AccountsScreen(
     scaffoldPadding: PaddingValues,
-    onBack: (() -> Unit)? = null,
-    onDebtsClick: (() -> Unit)? = null,
-    onAccountClick: ((String) -> Unit)? = null,
-    onManageInstitutions: (() -> Unit)? = null,
-    stateCache: AccountsScreenCache? = null,
-    debtStateCache: DebtsScreenCache? = null,
-    onDiscoverReceivables: (() -> Unit)? = null
+    onDebtsClick: () -> Unit = {},
+    onOwedClick: () -> Unit = {},
+    onAccountClick: (String) -> Unit = {},
+    onAddAccount: () -> Unit = {},
+    onInvestments: () -> Unit = {},
+    onPutAway: () -> Unit = {},
+    onActivity: () -> Unit = {},
+    onTransactionClick: (Long) -> Unit = {},
+    stateCache: AccountsScreenCache? = null
 ) {
     var amountsHidden by balanceMaskState()
     var breakdown by remember { mutableStateOf(false) }
     var balanceDialogAccountId by rememberSaveable { mutableStateOf<String?>(null) }
-    var showInvestmentPositions by remember { mutableStateOf(false) }
+    var putAwayId by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
-    val accountStore =
-        remember {
-            AccountStore.get(context)
-        }
-    val understandingStore =
-        remember {
-            FinancialUnderstandingStore
-                .get(context)
-        }
-    val balanceStore =
-        remember {
-            PaydaySnapshotStore.get(context)
-        }
-    val investmentStore = remember { InvestmentStore.get(context) }
-    val transactionStore = remember { TransactionStore.get(context) }
-    var observedInvestments by remember { mutableStateOf<List<ObservedInvestmentPosition>>(emptyList()) }
-    var investmentEvents by remember { mutableStateOf<List<ObservedInvestmentEvent>>(emptyList()) }
-    var submittedInvestmentOrders by remember { mutableStateOf(0) }
-    var recentAccountActivity by remember { mutableStateOf<List<StoredTransaction>>(emptyList()) }
-    val ledgerUpdateState by
-        LedgerUpdateBus.state.collectAsState()
-
-    val revision =
-        ledgerUpdateState.revision
+    val scope = rememberCoroutineScope()
+    val accountStore = remember { AccountStore.get(context) }
+    val understandingStore = remember { FinancialUnderstandingStore.get(context) }
+    val balanceStore = remember { PaydaySnapshotStore.get(context) }
+    val ledgerUpdateState by LedgerUpdateBus.state.collectAsState()
+    val revision = ledgerUpdateState.revision
+    var extras by remember { mutableStateOf(stateCache?.extras ?: AccountsExtras()) }
     LaunchedEffect(revision) {
-        // This section is read-only; never infer transfer ownership from a payee name.
-        try {
-            val fresh = withContext(Dispatchers.IO) {
-                val owned = understandingStore.confirmedAccountIds()
-                val positions = investmentStore.observedPositions()
-                val events = investmentStore.recentEvents()
-                val orderCount = investmentStore.submittedOrderCount()
-                val movements = transactionStore.recent(250).filter { tx ->
-                    tx.reviewState !in setOf("EXCLUDED", "NEEDS_REVIEW") && (
-                        (tx.direction == "TRANSFER" && tx.accountId != null && owned.contains(tx.accountId) &&
-                            tx.linkedAccountId != null && owned.contains(tx.linkedAccountId)) ||
-                        (tx.direction == "INCOME" && tx.accountId != null && owned.contains(tx.accountId) &&
-                            (tx.category.equals("Salary", true) || tx.type.contains("SALARY", true)))
-                    )
-                }.take(3)
-                Triple(positions, movements, events to orderCount)
-            }
-            observedInvestments = fresh.first
-            recentAccountActivity = fresh.second
-            investmentEvents = fresh.third.first
-            submittedInvestmentOrders = fresh.third.second
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            android.util.Log.e("PesaTrackAccounts", "Recent accounts evidence unavailable")
-        }
+        extras = withContext(Dispatchers.IO) { readAccountsExtras(context) }
+        stateCache?.extras = extras
     }
     val initialCache = remember { stateCache?.takeIf { it.revision == revision } }
 
@@ -278,147 +248,139 @@ fun AccountsScreen(
             accountsError = true
         } finally { accountsLoading = false }
     }
-    if (!accountsLoaded) {
-        if (accountsLoading && !accountsError) Box(Modifier.padding(scaffoldPadding)) { OverviewPlaceholder("Loading accounts") }
-        else FinancialReadStatus(scaffoldPadding, "Accounts", accountsLoading, accountsError) { accountsRetry++ }
-        return
-    }
-    if (showInvestmentPositions) {
-        ApprovedInvestmentsPage(scaffoldPadding, observedInvestments, investmentEvents, submittedInvestmentOrders) {
-            showInvestmentPositions = false
+    val title = stringResource(R.string.nav_accounts)
+    val actions: @Composable RowScope.() -> Unit = {
+        IconButton(onClick = { amountsHidden = !amountsHidden }) {
+            Icon(if (amountsHidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                stringResource(if (amountsHidden) R.string.plan_show_amounts else R.string.plan_hide_amounts), tint = PesaDesignTokens.waveOnHeader)
         }
-        return
+        IconButton(onClick = onAddAccount) { Icon(Icons.Rounded.Add, stringResource(R.string.acc_add), tint = PesaDesignTokens.waveOnHeader) }
     }
-
-    val visible = presentations
-    val everyday = visible.filterNot {
-        it.group.type == AccountType.SAVINGS || it.group.displayName.contains("M-Shwari", true)
+    val lines = accountDisplayLines(presentations)
+    val sleepers = remember(presentations, evidence, extras) {
+        sleepingAccounts(presentations.flatMap { it.group.accounts }.distinctBy { it.id }, extras.lastMoved,
+            evidence.filter { it.quality == PaydayBalanceQuality.OBSERVED || it.quality == PaydayBalanceQuality.USER_ENTERED }
+                .mapNotNull { row -> row.referenceEpochMs?.let { row.accountId to it } }.toMap(), extras.stillUsed, System.currentTimeMillis())
     }
-    val savings = visible.filter {
-        it.group.type == AccountType.SAVINGS || it.group.displayName.contains("M-Shwari", true)
-    }
-    val accountNames = remember(presentations, archivedAccounts) {
-        (presentations.flatMap { it.group.accounts } + archivedAccounts).associate { it.id to it.name }
-    }
-    LazyColumn(modifier = Modifier.padding(scaffoldPadding).sageAppBackground(phaseTwoCanvasColor()),
-        contentPadding = PaddingValues(vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // An already-visible balance list must not jump down for an
-        // intermittent loading banner on every background refresh.
+    val savings = stringResource(R.string.acc_savings)
+    val stops = accountStreet(lines, sleepers.map { it.account.id }.toSet(), savings)
+    WavePage(title, accountsHead(balanceSummary, evidence, accountsLoaded, amountsHidden), scaffoldPadding, null, null, {}, "accounts-page",
+        barActions = actions, scene = if (stops.isEmpty()) null else { -> AccountStreet(stops, amountsHidden, onAccountClick) }) {
         if (accountsError) item {
-            Box(Modifier.padding(horizontal = 16.dp)) {
-                FinancialReadBanner("Accounts", false, true) { accountsRetry++ }
+            Column {
+                Text(stringResource(R.string.acc_failed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.acc_failed_line), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { accountsRetry++ }) { Text(stringResource(R.string.planning_again)) }
             }
         }
-        item {
-            Box(Modifier.padding(horizontal = 16.dp)) {
-                ApprovedBalanceHero(balanceSummary, amountsHidden, { breakdown = true }) {
-                    amountsHidden = !amountsHidden
-                }
-            }
+        if (!accountsLoaded) {
+            if (!accountsError) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            return@WavePage
         }
-        if (visible.isEmpty()) item {
-            Box(Modifier.padding(horizontal = 16.dp)) { PesaCard { Column(Modifier.padding(16.dp)) {
-                Text("No confirmed accounts here yet", style = MaterialTheme.typography.titleMedium)
-                Text("Accounts appear after their ownership is confirmed. Missing balances are never guessed.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            } } }
-        }
-        item {
-            Box(Modifier.padding(horizontal = 16.dp)) {
-                ApprovedAccountsList(accountDisplayLines(everyday), accountDisplayLines(savings),
-                    amountsHidden, onAccountClick, onManageInstitutions,
-                    onBalanceClick = { balanceDialogAccountId = it })
-            }
-        }
-        if (visible.isNotEmpty() || archivedAccounts.isNotEmpty()) item(key = "balance-visibility-controls") {
-            Box(Modifier.padding(horizontal = 16.dp)) {
-                BalanceVisibilityManager(visible.flatMap { it.group.accounts }, archivedAccounts)
-            }
-        }
-        item { Box(Modifier.padding(horizontal = 16.dp)) {
+        if (lines.isEmpty()) item {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                ApprovedInvestmentEntry(observedInvestments) { showInvestmentPositions = true }
-                AccountsDebtLink(onDebtsClick)
-            }
-        } }
-        item { Box(Modifier.padding(horizontal = 16.dp)) {
-            ApprovedAccountActivity(recentAccountActivity, accountNames, amountsHidden)
-        } }
-    }
-    if (breakdown) BalanceOverview(balanceSummary, evidence, archivedAccounts.map { it.name }, amountsHidden) { breakdown = false }
-    balanceDialogAccountId?.let { accountId ->
-        AccountBalanceCheckSheet(accountId) { balanceDialogAccountId = null }
-    }
-}
-
-@Composable
-private fun AccountsNavigation(selected: Int, onSelected: (Int) -> Unit,
-    onBack: (() -> Unit)?, onManage: (() -> Unit)?,
-    amountsHidden: Boolean = false, onToggleAmounts: (() -> Unit)? = null) {
-    Column {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (onBack != null) IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-            }
-            if (selected == 3) Text("My debts", Modifier.weight(1f),
-                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-            else Spacer(Modifier.weight(1f))
-            if (onToggleAmounts != null && selected != 3) {
-                IconButton(onClick = onToggleAmounts) {
-                    Icon(if (amountsHidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
-                        contentDescription = if (amountsHidden) "Show balances" else "Hide balances")
-                }
-            }
-            if (onManage != null && selected != 3) {
-                OutlinedButton(onClick = onManage, contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, AccountBlack)) {
-                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Add", color = AccountBlack)
-                }
+                Text(stringResource(R.string.acc_none), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.acc_none_line), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Button(onAddAccount) { Text(stringResource(R.string.acc_add)) }
             }
         }
-        if (selected == 3) Text("Your recorded borrowing and repayments",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = 10.dp))
-        Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
-            Row(Modifier.fillMaxWidth().padding(4.dp)) {
-                listOf(0 to "Accounts", 3 to "Debts").forEach { (index, label) ->
-                    val selectedPage = if (selected == 3) 3 else 0
-                    Surface(onClick = { onSelected(index) }, modifier = Modifier.weight(1f),
-                        shape = RoundedCornerShape(12.dp),
-                        color = when {
-                            selectedPage == index && index == 3 -> AccountBlack
-                            selectedPage == index -> MaterialTheme.colorScheme.surface
-                            else -> MaterialTheme.colorScheme.surfaceVariant
-                        },
-                        shadowElevation = if (selectedPage == index) 1.dp else 0.dp) {
-                        Text(label, Modifier.padding(vertical = 10.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = when {
-                                selectedPage == index && index == 3 -> Color.White
-                                selectedPage == index -> MaterialTheme.colorScheme.onSurface
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
-                            })
+        val mpesa = lines.firstOrNull { isMpesaWallet(it.name, it.type) }
+        val inside = if (mpesa == null) emptyList() else lines.filter { isInsideMpesa(it.name) }
+        val addBalance = { line: AccountDisplayLine -> balanceDialogAccountId = line.accountId }
+        val open = { line: AccountDisplayLine -> line.accountId?.let(onAccountClick); Unit }
+        if (mpesa != null) item(key = "accounts-wallet") {
+            val invested = stringResource(R.string.acc_invested)
+            val noBalance = stringResource(R.string.acc_no_balance)
+            val fund = extras.positions.filter { investmentTicker(it.label) == "ZIIDI" }.map { WalletCard("Ziidi", invested, onInvestments) }
+            MpesaWallet(mpesa, fund + inside.reversed().map { line ->
+                WalletCard(shortAccountName(line.name), line.balanceMinor?.let { shownMoney(it, amountsHidden) } ?: noBalance) { open(line) }
+            }, amountsHidden, { open(mpesa) }) { addBalance(mpesa) }
+        }
+        val rest = lines - inside.toSet() - setOfNotNull(mpesa)
+        val (banks, others) = rest.partition { it.type == AccountType.BANK }
+        val repeated = rest.groupingBy { shortAccountName(it.name) }.eachCount().filterValues { it > 1 }.keys
+        listOf(R.string.acc_banks to banks, R.string.acc_others to others).forEach { (heading, rows) ->
+            if (rows.isNotEmpty() || (heading == R.string.acc_banks && lines.isNotEmpty())) item(key = "accounts-$heading") {
+                Column {
+                    PlanPageHeading(stringResource(heading)) {
+                        if (heading == R.string.acc_banks) TextButton(onAddAccount) { Text(stringResource(R.string.acc_add_bank), fontWeight = FontWeight.Bold) }
+                    }
+                    rows.forEachIndexed { index, line ->
+                        val quiet = sleepers.firstOrNull { it.account.id == line.accountId }
+                        AccountRow(shortAccountName(line.name).takeIf { it !in repeated } ?: compactAccountLabel(line.name),
+                            if (quiet != null) stringResource(R.string.acc_quiet_since, planDate(quiet.sinceMs, "MMMM"))
+                            else balanceSource(line.balanceMinor, line.quality, line.observedAt),
+                            line.balanceMinor?.let { shownMoney(it, amountsHidden) }.orEmpty(), line.name, index == rows.lastIndex,
+                            action = if (line.balanceMinor == null) stringResource(R.string.acc_add_balance) to { addBalance(line) } else null) { open(line) }
                     }
                 }
             }
         }
+        item(key = "accounts-scale") { DebtScale(extras.owe, extras.owed, amountsHidden, onDebtsClick, onOwedClick) }
+        item(key = "accounts-links") {
+            Column {
+                PlanLinkRow(stringResource(R.string.acc_investments),
+                    extras.positions.map { investmentCompanyName(it.label).removeSuffix(" Money Market Fund").removeSuffix(" Group") }.distinct()
+                        .take(3).joinToString(", ").ifEmpty { stringResource(R.string.acc_investments_none) }, onInvestments)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                PlanLinkRow(stringResource(R.string.acc_put_away), if (archivedAccounts.isEmpty()) stringResource(R.string.acc_put_away_none)
+                    else pluralStringResource(R.plurals.acc_put_away_count, archivedAccounts.size, archivedAccounts.size), onPutAway)
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                PlanLinkRow(stringResource(R.string.acc_adds_up), stringResource(R.string.acc_adds_up_line)) { breakdown = true }
+            }
+        }
+        item(key = "accounts-moves") {
+            val names = (presentations.flatMap { it.group.accounts } + archivedAccounts).associate { it.id to shortAccountName(it.name) }
+            Column {
+                PlanPageHeading(stringResource(R.string.acc_moved)) {
+                    TextButton(onActivity) { Text(stringResource(R.string.acc_see_all), fontWeight = FontWeight.Bold) }
+                }
+                if (extras.moves.isEmpty()) Text(stringResource(R.string.acc_activity_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                extras.moves.forEachIndexed { index, move ->
+                    AccountMoveRow(move, names, planDate(move.atMs, "EEE d MMMM"), amountsHidden, index == extras.moves.lastIndex) { onTransactionClick(move.id) }
+                }
+            }
+        }
+        items(sleepers, key = { "asleep-${it.account.id}" }) { sleeper ->
+            SleepingAccountCard(sleeper, lines.firstOrNull { it.accountId == sleeper.account.id }?.balanceMinor, amountsHidden,
+                onStillUse = { scope.launch { withContext(Dispatchers.IO) {
+                    runCatching { BalanceAccountVisibility(context).markStillUsed(sleeper.account.id, System.currentTimeMillis()) } } } },
+                onPutAway = { putAwayId = sleeper.account.id })
+        }
     }
+    if (breakdown) BalanceOverview(balanceSummary, evidence, archivedAccounts.map { it.name }, amountsHidden) { breakdown = false }
+    balanceDialogAccountId?.let { accountId -> AccountBalanceCheckSheet(accountId) { balanceDialogAccountId = null } }
+    sleepers.firstOrNull { it.account.id == putAwayId }?.let { PutAwayDialog(it.account, putAway = true) { putAwayId = null } }
+}
+
+@Composable
+private fun accountsHead(summary: VerifiedAccountBalanceSummary, evidence: List<PaydayAccountSnapshot>, loaded: Boolean, hidden: Boolean): PlanPageHead {
+    val label = stringResource(R.string.acc_all)
+    if (!loaded) return PlanPageHead(label, stringResource(R.string.debts_not_read), "")
+    val total = summary.totalMinor ?: return PlanPageHead(label, stringResource(R.string.acc_unknown), stringResource(R.string.acc_none_line))
+    val saved = CheckedMoney.orNull { CheckedMoney.sum(evidence.asSequence().filter { it.spendability == PaydaySpendability.PROTECTED }
+        .mapNotNull(VerifiedAccountBalancePolicy::trustedAmount)) }
+    val use = saved?.let { CheckedMoney.orNull { CheckedMoney.subtract(total, it) } }
+    return PlanPageHead(label, if (hidden) PLAN_MASK else KesMoneyFormat.amount(total), when {
+        !summary.complete -> stringResource(R.string.acc_some_balances, summary.recordedCount, summary.accountCount)
+        hidden || use == null || saved == 0L -> stringResource(R.string.acc_every_balance)
+        else -> stringResource(R.string.acc_to_use, KesMoneyFormat.number(use), KesMoneyFormat.number(saved))
+    })
 }
 
 @Composable
 fun DebtsScreen(
     scaffoldPadding: PaddingValues,
     onBack: () -> Unit,
-    stateCache: DebtsScreenCache? = null
+    stateCache: DebtsScreenCache? = null,
+    startOwedToMe: Boolean = false
 ) {
-    var showOwedToMe by rememberSaveable { mutableStateOf(false) }
+    var showOwedToMe by rememberSaveable { mutableStateOf(startOwedToMe) }
     if (showOwedToMe) {
         PersonalReceivablesScreen(
             scaffoldPadding,
             onLiabilities = { showOwedToMe = false },
+            onBack = onBack,
             stateCache = stateCache?.receivables
         )
         return
@@ -487,6 +449,7 @@ fun DebtsScreen(
     }
 
     activeDebts.plus(settledDebts).firstOrNull { it.id == detailDebtId }?.let { selectedDebt ->
+        BackHandler { detailDebtId = null }
         SelectedDebtDetailScreen(scaffoldPadding, selectedDebt, debtStore,
             onBack = { detailDebtId = null }, onConfirmBalance = { confirmBalanceOpen = true })
         if (confirmBalanceOpen) DebtBalanceConfirmationDialog(activeDebts) {
@@ -537,255 +500,6 @@ fun DebtsScreen(
     }
     if (confirmBalanceOpen) DebtBalanceConfirmationDialog(activeDebts) {
         confirmBalanceOpen = false
-    }
-}
-
-@Composable
-internal fun DetailPageHeader(
-    title: String,
-    subtitle: String,
-    onBack: (() -> Unit)?
-) {
-    Row(
-        modifier =
-            Modifier.fillMaxWidth(),
-        verticalAlignment =
-            Alignment.CenterVertically
-    ) {
-        if (onBack != null) {
-            IconButton(
-                onClick = onBack
-            ) {
-                Icon(
-                    Icons.AutoMirrored.Rounded.ArrowBack,
-                    contentDescription = "Back"
-                )
-            }
-        }
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .padding(
-                    start =
-                        if (onBack != null) {
-                            4.dp
-                        } else {
-                            0.dp
-                        }
-                )
-        ) {
-            Text(
-                title,
-                style =
-                    MaterialTheme.typography
-                        .headlineSmall,
-                fontWeight =
-                    FontWeight.Bold
-            )
-            Text(
-                subtitle,
-                modifier =
-                    Modifier.padding(top = 2.dp),
-                style =
-                    MaterialTheme.typography
-                        .bodySmall,
-                color =
-                    MaterialTheme.colorScheme
-                        .onSurfaceVariant
-            )
-        }
-    }
-}
-
-@Composable
-private fun AccountBalanceCard(
-    presentation:
-        AccountBalancePresentation,
-    onClick: (() -> Unit)? = null
-) {
-    val group =
-        presentation.group
-    val accent = MaterialTheme.colorScheme.primary
-
-    Surface(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .then(
-                    if (onClick != null) {
-                        Modifier.clickable(onClick = onClick)
-                    } else {
-                        Modifier
-                    }
-                ),
-        shape = RoundedCornerShape(18.dp),
-        color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-    ) {
-        Row(
-            modifier =
-                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment =
-                Alignment.CenterVertically
-        ) {
-            IconBubble(
-                icon =
-                    when (group.type) {
-                        AccountType.MOBILE_WALLET ->
-                            Icons.Rounded
-                                .AccountBalanceWallet
-                        AccountType.BANK ->
-                            Icons.Rounded
-                                .AccountBalance
-                        else ->
-                            Icons.Rounded.Savings
-                    },
-                size = 38.dp,
-                background = MaterialTheme.colorScheme.primaryContainer,
-                tint = accent
-            )
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .padding(start = 12.dp)
-            ) {
-                Text(
-                    AccountIdentityPresentation
-                        .title(group),
-                    style =
-                        MaterialTheme.typography
-                            .titleSmall,
-                    fontWeight =
-                        FontWeight.SemiBold
-                )
-                Text(
-                    buildString {
-                        append(
-                            when (group.type) {
-                                AccountType.MOBILE_WALLET ->
-                                    "Wallet"
-                                AccountType.BANK ->
-                                    "Bank"
-                                AccountType.SAVINGS ->
-                                    "Savings"
-                                else ->
-                                    "Account"
-                            }
-                        )
-                        if (
-                            group.displayName ==
-                                "M-Shwari" &&
-                            presentation
-                                .components
-                                .size > 1
-                        ) {
-                            append(
-                                " • regular + lock savings"
-                            )
-                        }
-                    },
-                    modifier =
-                        Modifier.padding(top = 2.dp),
-                    style =
-                        MaterialTheme.typography
-                            .bodySmall,
-                    color =
-                        MaterialTheme.colorScheme
-                            .onSurfaceVariant
-                )
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(presentation.balanceMinor?.let(::formatDetailMoney) ?: "—",
-                    style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(when (presentation.quality) {
-                    PaydayBalanceQuality.OBSERVED -> "Updated"
-                    PaydayBalanceQuality.RECONSTRUCTED -> "Estimated"
-                    PaydayBalanceQuality.USER_ENTERED -> "Entered"
-                    else -> "Unavailable"
-                }, modifier = Modifier.padding(top = 3.dp),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(presentation.observedAtEpochMs?.let(::formatDetailDateTime) ?: "No balance record",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (onClick != null) {
-                Icon(Icons.Rounded.ChevronRight, contentDescription = "Account details",
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 5.dp).size(18.dp))
-            }
-        }
-
-        if (
-            group.displayName ==
-                "M-Shwari" &&
-            presentation.components.size > 1
-        ) {
-            Column(
-                modifier =
-                    Modifier.padding(
-                        start = 71.dp,
-                        end = 15.dp,
-                        bottom = 14.dp
-                    ),
-                verticalArrangement =
-                    Arrangement.spacedBy(6.dp)
-            ) {
-                presentation.components
-                    .forEach { component ->
-                        Row(
-                            modifier =
-                                Modifier.fillMaxWidth(),
-                            verticalAlignment =
-                                Alignment.CenterVertically
-                        ) {
-                            Text(
-                                component.label,
-                                modifier =
-                                    Modifier.weight(1f),
-                                style =
-                                    MaterialTheme.typography
-                                        .bodySmall,
-                                color =
-                                    MaterialTheme.colorScheme
-                                        .onSurfaceVariant
-                            )
-                            Column(
-                                horizontalAlignment =
-                                    Alignment.End
-                            ) {
-                                Text(
-                                    component.balanceMinor
-                                        ?.let(
-                                            ::formatDetailMoney
-                                        )
-                                        ?: "—",
-                                    style =
-                                        MaterialTheme.typography
-                                            .bodySmall,
-                                    fontWeight =
-                                        FontWeight.SemiBold
-                                )
-                                if (
-                                    component.quality ==
-                                        PaydayBalanceQuality
-                                            .RECONSTRUCTED
-                                ) {
-                                    Text(
-                                        "from activity",
-                                        style =
-                                            MaterialTheme.typography
-                                                .labelSmall,
-                                        color =
-                                            MaterialTheme.colorScheme
-                                                .onSurfaceVariant
-                                    )
-                                }
-                            }
-                        }
-                    }
-            }
-        }
     }
 }
 
@@ -938,37 +652,3 @@ private fun mshwariComponentLabel(
         else -> raw
     }
 }
-
-private fun formatDetailMoney(minor: Long?): String =
-    minor?.let(::formatKesAmount) ?: "Balance unavailable"
-
-@Composable
-private fun FinancialReadStatus(padding: PaddingValues, label: String, loading: Boolean,
-    error: Boolean, retry: () -> Unit) {
-    Column(Modifier.padding(padding).padding(16.dp)) {
-        FinancialReadBanner(label, loading, error, retry)
-    }
-}
-
-@Composable
-private fun FinancialReadBanner(label: String, loading: Boolean, error: Boolean, retry: () -> Unit) {
-    if (loading) {
-        Text("Loading ${label.lowercase()}…")
-        LinearProgressIndicator(Modifier.fillMaxWidth())
-    }
-    if (error) {
-        Text("$label could not load")
-        Text("Your saved data is unchanged. Any amounts below are from the last successful load.")
-        TextButton(onClick = retry) { Text("Try again") }
-    }
-}
-
-private fun formatDetailDateTime(
-    epochMs: Long
-): String =
-    SimpleDateFormat(
-        "d MMM, h:mm a",
-        Locale.getDefault()
-    ).format(
-        Date(epochMs)
-    )

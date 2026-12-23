@@ -1121,6 +1121,16 @@ class TransactionStore private constructor(context: Context) {
         }
     }
 
+    /** When money last went in or out of each account, including payments still waiting for review. */
+    fun lastMovedAt(): Map<String, Long> = synchronized(CanonicalStoreLock.monitor) {
+        database.readableDatabase.rawQuery("""SELECT id, MAX(at) FROM (
+            SELECT account_id AS id, occurred_at_epoch_ms AS at FROM transactions
+            UNION ALL SELECT linked_account_id, occurred_at_epoch_ms FROM transactions
+            ) WHERE id IS NOT NULL GROUP BY id""", null).use { cursor ->
+            buildMap { while (cursor.moveToNext()) put(cursor.getString(0), cursor.getLong(1)) }
+        }
+    }
+
     /** Import order, not message date: old SMS arriving now must receive saved categories. */
     fun recentlyInsertedForLearning(limit: Int = 100): List<StoredTransaction> = synchronized(CanonicalStoreLock.monitor) {
         database.readableDatabase.rawQuery(BASE_SELECT + " ORDER BY id DESC LIMIT ?",

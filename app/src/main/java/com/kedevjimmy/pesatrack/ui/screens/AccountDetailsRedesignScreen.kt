@@ -1,70 +1,60 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
-import androidx.compose.foundation.background
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Build
+import android.os.PersistableBundle
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.NorthEast
-import androidx.compose.material.icons.rounded.SouthWest
-import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
-import com.kedevjimmy.pesatrack.R
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.Color
-import com.kedevjimmy.pesatrack.data.local.AccountStore
-import com.kedevjimmy.pesatrack.data.local.FinancialUnderstandingStore
-import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
-import com.kedevjimmy.pesatrack.data.local.PaydayAccountSnapshot
-import com.kedevjimmy.pesatrack.data.local.PaydayBalanceQuality
-import com.kedevjimmy.pesatrack.data.local.PaydaySnapshotStore
-import com.kedevjimmy.pesatrack.data.local.StoredTransaction
-import com.kedevjimmy.pesatrack.data.local.TransactionStore
+import com.kedevjimmy.pesatrack.R
+import com.kedevjimmy.pesatrack.data.local.*
 import com.kedevjimmy.pesatrack.domain.model.AccountType
+import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
 import com.kedevjimmy.pesatrack.domain.model.MoneyAccount
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.domain.rules.AccountDisplayPolicy
 import com.kedevjimmy.pesatrack.domain.rules.BalancePresentationPolicy
-import com.kedevjimmy.pesatrack.ui.components.IconBubble
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Date
+
+private data class AccountPageData(
+    val account: MoneyAccount?, val balance: PaydayAccountSnapshot?, val rows: List<StoredTransaction>,
+    val inside: List<Pair<MoneyAccount, PaydayAccountSnapshot?>>, val hasZiidi: Boolean, val fuliza: DebtAccountSnapshot?, val putAway: Boolean
+)
+
+internal enum class AccountFilter(val label: Int) {
+    ALL(R.string.acc_filter_all), IN(R.string.acc_money_in), OUT(R.string.acc_filter_out), MOVED(R.string.acc_filter_moved);
+
+    fun keeps(row: StoredTransaction, accountId: String): Boolean = when (this) {
+        ALL -> true
+        IN -> row.direction == MoneyDirection.INCOME.name || cameIn(row, accountId)
+        OUT -> row.direction == MoneyDirection.EXPENSE.name
+        MOVED -> row.direction == MoneyDirection.TRANSFER.name
+    }
+}
+
+/** A move arriving here from another account. */
+internal fun cameIn(row: StoredTransaction, accountId: String): Boolean =
+    row.direction == MoneyDirection.TRANSFER.name && row.linkedAccountId == accountId && row.accountId != accountId
 
 @Composable
 fun AccountDetailsRedesignScreen(
@@ -73,221 +63,190 @@ fun AccountDetailsRedesignScreen(
     onBack: () -> Unit,
     onTransactionClick: (Long) -> Unit,
     onAccountClick: (String) -> Unit,
-    onImportStatement: () -> Unit
+    onImportStatement: () -> Unit,
+    onAddAccount: () -> Unit = {},
+    onInvestments: () -> Unit = {},
+    onDebts: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val revision by LedgerUpdateBus.state.collectAsState()
-    var account by remember { mutableStateOf<MoneyAccount?>(null) }
-    var balance by remember { mutableStateOf<PaydayAccountSnapshot?>(null) }
-    var rows by remember { mutableStateOf(emptyList<StoredTransaction>()) }
-    var linked by remember { mutableStateOf(emptyList<Pair<MoneyAccount, PaydayAccountSnapshot?>>()) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var data by remember(accountId) { mutableStateOf<AccountPageData?>(null) }
+    var error by remember { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
+    var filter by rememberSaveable { mutableStateOf(AccountFilter.ALL) }
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    var correcting by rememberSaveable { mutableStateOf(false) }
+    var movingAway by rememberSaveable { mutableStateOf(false) }
+    var hidden by balanceMaskState()
 
     LaunchedEffect(accountId, revision.revision, retry) {
-        error = null
+        error = false
         try {
-            val loaded = withContext(Dispatchers.IO) {
-                val store = AccountStore.get(context)
-                val a = store.listAccounts(false).firstOrNull { it.id == accountId }
-                val b = a?.let { PaydaySnapshotStore.get(context).currentAccountSnapshot(it) }
-                val t = TransactionStore.get(context).activitySnapshot().trustedTransactions.filter {
-                    it.accountId == accountId || it.linkedAccountId == accountId
-                }
-                Triple(a, b, t)
-            }
-            linked = withContext(Dispatchers.IO) {
-                if (accountId != AccountStore.DEFAULT_MPESA_ID) emptyList() else {
-                    val ids = FinancialUnderstandingStore.get(context).confirmedAccountIds()
-                    AccountStore.get(context).listAccounts(true).filter {
-                        (it.name.contains("M-Shwari", true) || it.name.contains("KCB M-Pesa", true)) &&
-                            AccountDisplayPolicy.isConfirmedOwned(it, ids)
-                    }.map { it to PaydaySnapshotStore.get(context).currentAccountSnapshot(it) }
-                }
-            }
-            account = loaded.first
-            balance = loaded.second
-            rows = loaded.third
+            data = withContext(Dispatchers.IO) { readAccountPage(context, accountId) }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (failure: Exception) {
-            error = "Couldn't load the latest account details. Your saved data is unchanged."
+        } catch (_: Exception) {
+            error = true
         }
     }
-    AccountDetailsContent(scaffoldPadding, account, balance, rows, linked, error,
-        onBack, onTransactionClick, onAccountClick, onImportStatement,
-        onRetry = { retry++ })
-}
-
-@Composable
-private fun AccountDetailsContent(
-    padding: PaddingValues, account: MoneyAccount?, balance: PaydayAccountSnapshot?,
-    transactions: List<StoredTransaction>, linked: List<Pair<MoneyAccount, PaydayAccountSnapshot?>>,
-    error: String?, onBack: () -> Unit, onTransactionClick: (Long) -> Unit,
-    onAccountClick: (String) -> Unit, onImportStatement: () -> Unit, onRetry: () -> Unit
-) {
-    var filter by remember { mutableStateOf("All") }
-    val visible = transactions.filter { transaction ->
-        when (filter) {
-            "Money In" -> transaction.direction == MoneyDirection.INCOME.name
-            "Expenses" -> transaction.direction == MoneyDirection.EXPENSE.name
-            "Transfers" -> transaction.direction == MoneyDirection.TRANSFER.name
-            else -> true
+    val account = data?.account
+    val balance = data?.balance
+    val saving = account?.type == AccountType.SAVINGS
+    val amount = BalancePresentationPolicy.savingsBalance(balance?.balanceMinor, saving, balance?.quality == PaydayBalanceQuality.RECONSTRUCTED)
+    val name = account?.name?.let(::shortAccountName) ?: stringResource(R.string.acc_other_kind)
+    WavePage(name, PlanPageHead(stringResource(if (saving) R.string.acc_saved else R.string.acc_have), when {
+        data == null -> stringResource(R.string.debts_not_read)
+        amount == null -> stringResource(R.string.acc_unknown)
+        hidden -> PLAN_MASK
+        else -> KesMoneyFormat.amount(amount)
+    }, if (data == null) "" else balanceSource(amount, balance?.quality, balance?.referenceEpochMs)), scaffoldPadding, onBack, null, {}, "account-page",
+        barActions = { IconButton({ hidden = !hidden }) {
+            Icon(if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+                stringResource(if (hidden) R.string.plan_show_amounts else R.string.plan_hide_amounts), tint = PesaDesignTokens.waveOnHeader)
+        } }, beside = if (account == null) null else { -> AccountProviderMark(account.name) }) {
+        if (error) item {
+            Column {
+                Text(stringResource(R.string.acc_details_failed), color = MaterialTheme.colorScheme.error)
+                TextButton({ retry++ }) { Text(stringResource(R.string.planning_again)) }
+            }
         }
-    }.sortedByDescending { it.occurredAtEpochMs }
-    LazyColumn(modifier = Modifier.padding(padding).sageAppBackground(phaseTwoCanvasColor()),
-        contentPadding = PaddingValues(horizontal = PesaDesignTokens.screenHorizontalPadding,
-            vertical = PesaDesignTokens.screenVerticalPadding),
-        verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
-        item { AccountDetailTitle(account, onBack) }
-        if (error != null) item {
-            Text(error, color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = onRetry) { Text("Retry") }
+        val page = data
+        if (page == null) {
+            if (!error) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            return@WavePage
         }
-        item { AccountRecordedBalance(account, balance) }
-        if (account != null) item {
-            AccountBalanceCheckAction(account.id)
+        if (account == null) return@WavePage
+        item(key = "facts") {
+            Column {
+                if (account.type != AccountType.CASH) AccountNumberRow(account, hidden, onAddAccount)
+                PlanFactRow(stringResource(R.string.acc_kind), accountKind(account.type), last = true)
+            }
         }
-        item {
-            Surface(shape = RoundedCornerShape(PesaDesignTokens.innerRadius),
-                color = MaterialTheme.colorScheme.surface) {
-                Row(Modifier.fillMaxWidth().clickable(onClick = onImportStatement).padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text("Import a statement", Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                    Icon(Icons.Rounded.ChevronRight, contentDescription = null)
+        if (page.inside.isNotEmpty() || page.hasZiidi || page.fuliza != null || accountId == AccountStore.DEFAULT_MPESA_ID) item(key = "inside") {
+            Column {
+                PlanPageHeading(stringResource(R.string.acc_inside)) {
+                    TextButton(onAddAccount) { Text(stringResource(R.string.acc_add_one), fontWeight = FontWeight.Bold) }
+                }
+                val lastSaving = !page.hasZiidi && page.fuliza == null
+                page.inside.forEachIndexed { index, (child, snapshot) ->
+                    val saved = BalancePresentationPolicy.savingsBalance(snapshot?.balanceMinor, true, snapshot?.quality == PaydayBalanceQuality.RECONSTRUCTED)
+                    AccountRow(shortAccountName(child.name), balanceSource(saved, snapshot?.quality, snapshot?.referenceEpochMs),
+                        saved?.let { shownMoney(it, hidden) } ?: stringResource(R.string.acc_no_balance), child.name,
+                        lastSaving && index == page.inside.lastIndex) { onAccountClick(child.id) }
+                }
+                if (page.hasZiidi) AccountRow("Ziidi", stringResource(R.string.acc_fund), stringResource(R.string.acc_invested),
+                    last = page.fuliza == null, onOpen = onInvestments)
+                page.fuliza?.let { debt ->
+                    val unsure = hasUnknownDebtBalance(debt) || debt.outstandingMinor <= 0L
+                    AccountRow("Fuliza", stringResource(R.string.acc_to_pay_back),
+                        if (unsure) stringResource(R.string.debts_check) else shownMoney(debt.outstandingMinor, hidden), "loan", true,
+                        MaterialTheme.colorScheme.error, onOpen = onDebts)
                 }
             }
         }
-        if (linked.isNotEmpty()) {
-            item { AccountsSectionTitle("Linked savings") }
-            items(linked, key = { it.first.id }) { (child, snapshot) ->
-                LinkedSavingsAccount(child, snapshot, onAccountClick)
+        item(key = "month") {
+            val now = System.currentTimeMillis()
+            val monthStart = nairobiMonthStart(now)
+            val flow = remember(page.rows, monthStart) { accountFlow(page.rows, accountId, monthStart, now + 1) }
+            Column {
+                PlanPageHeading(planDate(now, "MMMM"))
+                PlanFactRow(stringResource(R.string.acc_money_in), flow?.let { shownMoney(it.inMinor, hidden) } ?: stringResource(R.string.acc_unknown))
+                PlanFactRow(stringResource(R.string.acc_money_out), flow?.let { shownMoney(it.outMinor, hidden) } ?: stringResource(R.string.acc_unknown), last = true)
             }
         }
-        item { AccountsSectionTitle("Recent activity") }
-        item {
-            androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(4) { index ->
-                    val label = listOf("All", "Money In", "Expenses", "Transfers")[index]
-                    FilterChip(selected = filter == label, onClick = { filter = label },
-                        label = { Text(label) })
+        val kept = page.rows.filter { filter.keeps(it, accountId) }
+        item(key = "latest") {
+            Column {
+                PlanPageHeading(stringResource(R.string.acc_latest)) {
+                    if (kept.size > LATEST_ROWS) TextButton({ showAll = !showAll }) {
+                        Text(stringResource(if (showAll) R.string.acc_see_less else R.string.acc_see_all), fontWeight = FontWeight.Bold)
+                    }
+                }
+                WaveChips(AccountFilter.entries.map { it to stringResource(it.label) }, filter) { filter = it }
+                if (kept.isEmpty()) Text(stringResource(R.string.acc_latest_none), Modifier.padding(top = 12.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        items(if (showAll) kept else kept.take(LATEST_ROWS), key = { "row-${it.id}" }) { row -> AccountMoneyRow(row, accountId, hidden) { onTransactionClick(row.id) } }
+        item(key = "links") {
+            Column {
+                PlanLinkRow(stringResource(R.string.acc_correct), stringResource(R.string.acc_correct_line)) { correcting = true }
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                PlanLinkRow(stringResource(R.string.acc_statement), stringResource(R.string.acc_statement_line), onImportStatement)
+                if (account.type != AccountType.CASH) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    PlanLinkRow(stringResource(if (page.putAway) R.string.acc_bring_back else R.string.acc_put_this_away),
+                        stringResource(if (page.putAway) R.string.acc_bring_back_body else R.string.acc_put_this_away_line)) { movingAway = true }
                 }
             }
         }
-        if (visible.isEmpty()) item {
-            Text("No ${filter.lowercase()} entries linked to this account yet.",
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else {
-            items(visible.take(30), key = { it.id }) { transaction ->
-                AccountActivityRow(transaction, onTransactionClick)
+        item { Text(stringResource(R.string.acc_not_live), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
+    }
+    if (correcting) AccountBalanceCheckSheet(accountId) { correcting = false }
+    if (movingAway && account != null) PutAwayDialog(account, putAway = data?.putAway == false) { movingAway = false }
+}
+
+private const val LATEST_ROWS = 5
+
+private fun readAccountPage(context: Context, accountId: String): AccountPageData {
+    val store = AccountStore.get(context)
+    val balances = PaydaySnapshotStore.get(context)
+    val account = store.listAccounts(false).firstOrNull { it.id == accountId }
+    val main = accountId == AccountStore.DEFAULT_MPESA_ID
+    val ids = if (main) FinancialUnderstandingStore.get(context).confirmedAccountIds() else emptySet()
+    val archived = BalanceAccountVisibility(context).archivedAccountIds()
+    return AccountPageData(account, account?.let { balances.currentAccountSnapshot(it) },
+        TransactionStore.get(context).activitySnapshot().trustedTransactions
+            .filter { it.accountId == accountId || it.linkedAccountId == accountId }.sortedByDescending { it.occurredAtEpochMs },
+        if (!main) emptyList() else store.listAccounts(true).filter {
+            isInsideMpesa(it.name) && it.id !in archived && AccountDisplayPolicy.isConfirmedOwned(it, ids)
+        }.map { it to balances.currentAccountSnapshot(it) },
+        main && InvestmentStore.get(context).observedPositions().any { investmentTicker(it.label) == "ZIIDI" },
+        if (!main) null else DebtStore.get(context).accounts().firstOrNull { it.isActive && it.name.contains("Fuliza", true) },
+        accountId in archived)
+}
+
+@Composable
+private fun AccountNumberRow(account: MoneyAccount, hidden: Boolean, onAdd: () -> Unit) {
+    val context = LocalContext.current
+    val number = account.identifier?.takeIf { it.isNotBlank() }
+    val label = stringResource(if (isMpesaWallet(account.name, account.type)) R.string.acc_phone else R.string.acc_number)
+    if (number == null) return PlanFactRow(label, stringResource(R.string.acc_number_missing), onClick = onAdd)
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        PlanFactRow(label, if (hidden) PLAN_MASK else number, Modifier.weight(1f))
+        IconButton({
+            // Marked sensitive so the phone does not show it in the copied-text preview.
+            val clip = ClipData.newPlainText(label, number).apply {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
+                    description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
             }
-        }
-        item {
-            Text("Balances come from observed or reconstructed local evidence. Transfers are not new income.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+            context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(clip)
+        }) { Icon(Icons.Rounded.ContentCopy, stringResource(R.string.acc_copy), Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary) }
     }
 }
 
+/** One payment as this account saw it: a move that arrived here is money in. */
 @Composable
-private fun AccountDetailTitle(account: MoneyAccount?, onBack: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
+private fun AccountMoneyRow(row: StoredTransaction, accountId: String, hidden: Boolean, onOpen: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    val into = row.direction == MoneyDirection.INCOME.name || cameIn(row, accountId)
+    val category = row.category.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }
+    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onOpen).heightIn(min = PesaDesignTokens.bottomBarHeight),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
+        CategoryMark(categoryIconVisual(row.category))
+        Column(Modifier.weight(1f)) {
+            Text(row.counterparty?.takeIf { it.isNotBlank() } ?: category, color = scheme.onSurface, style = type.titleSmall, fontWeight = FontWeight.Bold)
+            Text(accountWhen(row.occurredAtEpochMs).replaceFirstChar { it.uppercase() }, color = scheme.onSurfaceVariant, style = type.bodySmall)
         }
-        AccountProviderMark(account?.name ?: "Account")
-        Column(Modifier.weight(1f).padding(start = 10.dp)) {
-            Text(compactAccountLabel(account?.name ?: "Account details"),
-                style = MaterialTheme.typography.headlineSmall,
-                color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-            Text(account?.identifier?.takeLast(3)?.let { "··· $it" } ?: "Your financial account",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+        Text(if (hidden) PLAN_MASK else (if (into) "+" else "−") + KesMoneyFormat.number(row.amountMinor),
+            color = if (into) planGood() else scheme.onSurface, style = type.titleSmall, fontWeight = FontWeight.Bold)
     }
 }
 
+/** A wrapping row of choices. */
 @Composable
-private fun AccountRecordedBalance(account: MoneyAccount?, balance: PaydayAccountSnapshot?) {
-    val locale = LocalConfiguration.current.locales[0]
-    val amount = BalancePresentationPolicy.savingsBalance(balance?.balanceMinor,
-        account?.type == AccountType.SAVINGS, balance?.quality == PaydayBalanceQuality.RECONSTRUCTED)
-    val hidden = balanceMaskState().value
-    val evidence = walletEvidence(amount, balance?.quality, balance?.referenceEpochMs, System.currentTimeMillis())
-    val quality = stringResource(evidence.label)
-    val displayAmount = if (hidden) stringResource(R.string.phase2_amounts_hidden)
-        else if (evidence == WalletEvidence.UNKNOWN) stringResource(R.string.phase3_balance_unknown)
-        else amount?.let(::formatKesAmount) ?: stringResource(R.string.phase3_balance_unknown)
-    Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
-        color = MaterialTheme.colorScheme.surfaceVariant) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            AccountProviderMark(account?.name ?: "Account")
-            Text(stringResource(if (account?.type == AccountType.SAVINGS) R.string.phase3_protected_savings
-                else R.string.phase3_recorded_balance), style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.primary)
-            Text(displayAmount,
-                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.primary)
-            if (!hidden) Text(quality + (balance?.referenceEpochMs?.let { " · " +
-                SimpleDateFormat("d MMM yyyy, h:mm a", locale).format(Date(it)) } ?: ""),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary)
-            Text("Not live synced", style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
+internal fun <T> WaveChips(choices: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit) =
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+        choices.forEach { (choice, label) -> FilterChip(choice == chosen, { onChoose(choice) }, { Text(label) }) }
     }
-}
-
-@Composable
-private fun LinkedSavingsAccount(
-    account: MoneyAccount, snapshot: PaydayAccountSnapshot?, onAccountClick: (String) -> Unit
-) {
-    val amount = BalancePresentationPolicy.savingsBalance(snapshot?.balanceMinor, true,
-        snapshot?.quality == PaydayBalanceQuality.RECONSTRUCTED)
-    Surface(onClick = { onAccountClick(account.id) },
-        shape = RoundedCornerShape(PesaDesignTokens.innerRadius),
-        color = MaterialTheme.colorScheme.surface) {
-        Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            AccountProviderMark(account.name)
-            Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                Text(account.name, fontWeight = FontWeight.SemiBold)
-                Text(if (balanceMaskState().value) stringResource(R.string.phase2_amounts_hidden)
-                    else amount?.let(::formatKesAmount) ?: stringResource(R.string.phase3_balance_unknown),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(Icons.Rounded.ChevronRight, contentDescription = "View savings")
-        }
-    }
-}
-
-@Composable
-private fun AccountActivityRow(transaction: StoredTransaction, onClick: (Long) -> Unit) {
-    val locale = LocalConfiguration.current.locales[0]
-    val income = transaction.direction == MoneyDirection.INCOME.name
-    val transfer = transaction.direction == MoneyDirection.TRANSFER.name
-    Surface(onClick = { onClick(transaction.id) },
-        shape = RoundedCornerShape(PesaDesignTokens.innerRadius),
-        color = MaterialTheme.colorScheme.surface) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBubble(when {
-                income -> Icons.Rounded.SouthWest
-                transfer -> Icons.Rounded.SwapHoriz
-                else -> Icons.Rounded.NorthEast
-            }, size = PesaDesignTokens.iconBubble)
-            Column(Modifier.weight(1f).padding(start = 10.dp)) {
-                Text(transaction.counterparty?.takeIf { it.isNotBlank() }
-                    ?: transaction.category.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() },
-                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text(SimpleDateFormat("d MMM yyyy", locale)
-                    .format(Date(transaction.occurredAtEpochMs)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Text(if (balanceMaskState().value) stringResource(R.string.phase2_amounts_hidden)
-                else (if (income) "+" else if (transfer) "" else "−") + formatKesAmount(transaction.amountMinor),
-                style = MaterialTheme.typography.titleSmall)
-        }
-    }
-}

@@ -1,12 +1,8 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material.icons.outlined.*
@@ -17,14 +13,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.ui.components.MainTab
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
@@ -82,29 +74,6 @@ internal fun BrownHomeHeader(onNotifications: () -> Unit) {
     }
     Box(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 4.dp)) {
         HomeGreetingHeader(name, unread, onNotifications)
-    }
-}
-
-/** A title row shared by the pinned Plan/Accounts header and Activity's sticky tools. */
-@Composable
-internal fun BrownCompactTabTitle(
-    title: String,
-    modifier: Modifier = Modifier,
-    actions: @Composable RowScope.() -> Unit = {}
-) {
-    val palette = homeColors()
-    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
-    if (large) Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
-            com.kedevjimmy.pesatrack.ui.components.PesaLogoMark(size = PesaDesignTokens.compactWordmarkLogoSize)
-            Text(title, Modifier.weight(1f), color = palette.ink, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically, content = actions)
-    } else Row(modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
-        com.kedevjimmy.pesatrack.ui.components.PesaLogoMark(size = PesaDesignTokens.compactWordmarkLogoSize)
-        Text(title, Modifier.weight(1f), color = palette.ink, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
-        actions()
     }
 }
 
@@ -167,21 +136,5 @@ private fun BrownNavTab(
         if (!large) Text(text, color = if (selected) p.primary else p.onSurfaceVariant,
             style = MaterialTheme.typography.labelSmall, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2)
-    }
-}
-
-/** Plan and Accounts keep this button until they get the Wave header. */
-@Composable
-internal fun ProfileAvatarButton(onClick: () -> Unit) {
-    val p = MaterialTheme.colorScheme
-    val label = androidx.compose.ui.res.stringResource(R.string.nav_profile)
-    Box(
-        Modifier.size(PesaDesignTokens.minimumTouchTarget).clip(CircleShape)
-            .clickable(onClickLabel = label, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(p.secondaryContainer), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.Person, label, Modifier.size(22.dp), tint = p.onSecondaryContainer)
-        }
     }
 }

@@ -30,8 +30,18 @@ internal class BalanceAccountVisibility(context: Context) {
         }
     }
 
+    /** When the person last said a quiet account is still in use. */
+    fun stillUsed(accountIds: Collection<String>): Map<String, Long> = accountIds
+        .filter { preferences.contains(STILL_USED + it) }.associateWith { preferences.getLong(STILL_USED + it, 0L) }
+
+    fun markStillUsed(accountId: String, atEpochMs: Long) {
+        check(preferences.edit().putLong(STILL_USED + accountId, atEpochMs).commit()) { "Could not save that this account is still used." }
+        LedgerUpdateBus.requestPresentationRefresh()
+    }
+
     private companion object {
         const val ARCHIVED_ACCOUNTS = "archived_accounts"
+        const val STILL_USED = "still_used:"
         val lock = Any()
     }
 }

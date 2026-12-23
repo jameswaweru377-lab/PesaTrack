@@ -2,7 +2,6 @@ package com.kedevjimmy.pesatrack.ui.screens
 
 import com.kedevjimmy.pesatrack.data.local.PaydayBalanceQuality
 import com.kedevjimmy.pesatrack.data.local.InvestmentEventType
-import com.kedevjimmy.pesatrack.data.local.ObservedInvestmentEvent
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.domain.model.AccountType
 import com.kedevjimmy.pesatrack.domain.model.MoneyAccount
@@ -91,9 +90,6 @@ class AccountsDisplayLinesTest {
 
     @Test
     fun submittedInvestmentIsLabelledAsOrderNotConfirmedHolding() {
-        val submitted = ObservedInvestmentEvent(
-            InvestmentEventType.ORDER_SUBMITTED, "SCOM", 55_000_000L, 191_675L, 1L
-        )
-        assertEquals("Order submitted", investmentEventTitle(submitted))
+        assertEquals(R.string.inv_order, investmentEventLabel(InvestmentEventType.ORDER_SUBMITTED))
     }
 }

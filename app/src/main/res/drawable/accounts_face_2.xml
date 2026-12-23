@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A made-up face for a person who owes you. It never comes from a contact photo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="44dp" android:height="44dp"
+    android:viewportWidth="44" android:viewportHeight="44">
+    <path android:pathData="M0,0h44v44h-44z" android:fillColor="#F7C8F8" />
+    <path android:pathData="M6 46q2-14 16-14t16 14z" android:fillColor="#FFFFFF" android:fillAlpha=".9" />
+    <path android:pathData="M12,21a10,10 0,1 1,20 0a10,10 0,1 1,-20 0z" android:fillColor="#8A5535" />
+    <path android:pathData="M10 17q1-11 12-11t12 11z" android:fillColor="#FFC22E" />
+    <path android:pathData="M11,14h22a2,2 0,0 1,2 2v1a2,2 0,0 1,-2 2h-22a2,2 0,0 1,-2 -2v-1a2,2 0,0 1,2 -2z" android:fillColor="#F2A33A" />
+    <path android:pathData="M19,5a3,3 0,1 1,6 0a3,3 0,1 1,-6 0z" android:fillColor="#F2A33A" />
+    <path android:pathData="M17.3,21a1.2,1.2 0,1 1,2.4 0a1.2,1.2 0,1 1,-2.4 0z" android:fillColor="#15133A" />
+    <path android:pathData="M24.3,21a1.2,1.2 0,1 1,2.4 0a1.2,1.2 0,1 1,-2.4 0z" android:fillColor="#15133A" />
+    <path android:pathData="M18.5 25.5q3.5 3 7 0" android:strokeColor="#FFFFFF" android:strokeWidth="1.5" android:strokeLineCap="round" />
+</vector>
