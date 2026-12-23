@@ -1106,6 +1106,9 @@ open class EmeraldRenderEvidenceTest {
         compose.waitUntil(20_000) { ids.map(group) == listOf("UNCATEGORIZED", "UNCATEGORIZED", "UNCATEGORIZED") }
         compose.waitUntil(20_000) { compose.onAllNodesWithText(label(R.string.slide_done)).fetchSemanticsNodes().isEmpty() }
         assertTrue("Sliding never opens the payment", opened.isEmpty())
+        // The list draws the three payments again without a group.
+        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Example Duka", substring = true) and hasText("Shopping") and hasClickAction()).fetchSemanticsNodes().isEmpty() &&
+            compose.onAllNodes(hasText("Example Duka", substring = true) and hasText("Uncategorized") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         list.performScrollToNode(hasText("Example Duka", substring = true))
         row().performClick()
         compose.runOnIdle { assertEquals("Tapping still does", 1, opened.size) }
