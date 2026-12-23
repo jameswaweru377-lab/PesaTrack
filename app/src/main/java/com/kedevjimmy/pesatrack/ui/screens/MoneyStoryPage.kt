@@ -193,8 +193,8 @@ private fun wordsOf(story: MoneyStory, page: StoryPage, count: Int, hidden: Bool
         }
         StoryPage.FEES -> StoryWords(stringResource(R.string.story_fees), money(story.feesMinor), story.feeCount?.let { times ->
             // Whole shillings, rounded: "about" is on the page.
-            val each = (story.feesMinor / times + 50L) / 100L
-            if (hidden || each < 1L) pluralStringResource(R.plurals.story_charges, times, times) else pluralStringResource(R.plurals.story_charges_each, times, times, KesMoneyFormat.number(each * 100L))
+            val each = (story.feesMinor / times + 50L).let { it - it % 100L }
+            if (hidden || each <= 0L) pluralStringResource(R.plurals.story_charges, times, times) else pluralStringResource(R.plurals.story_charges_each, times, times, KesMoneyFormat.number(each))
         }, stringResource(R.string.story_fees_joke), stringResource(R.string.story_fees_mean))
         StoryPage.SLIP -> {
             val after = java.util.Calendar.getInstance(com.kedevjimmy.pesatrack.domain.rules.LedgerClock.zone).apply { timeInMillis = story.startMs; add(java.util.Calendar.YEAR, 1) }.timeInMillis
