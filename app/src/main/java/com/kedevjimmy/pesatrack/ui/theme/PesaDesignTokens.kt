@@ -39,6 +39,11 @@ object PesaDesignTokens {
     val waveTrunk = androidx.compose.ui.graphics.Color(0xFF4A43A8)
     val waveSun = androidx.compose.ui.graphics.Color(0xFFFFC22E)
     val waveCoinEdge = androidx.compose.ui.graphics.Color(0xFFC98A00)
+    /** The jars on Home, and the fifth part of the month's bar. */
+    val homeWater = androidx.compose.ui.graphics.Color(0xFF3E9BE8)
+    val homeSplash = androidx.compose.ui.graphics.Color(0xFF7CC8FF)
+    val homeFifthPart = androidx.compose.ui.graphics.Color(0xFF1FA37A)
+    val homeRibbonHeight = 250.dp
     /** The street, wallet and scale on Accounts. */
     val streetKerb = androidx.compose.ui.graphics.Color(0xFF4A43A8)
     val streetGround = androidx.compose.ui.graphics.Color(0xFF211B78)

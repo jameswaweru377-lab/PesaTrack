@@ -8,6 +8,18 @@ _23 December 2026: a month or a year told page by page (review branch)_
 
 Reports has a card that opens a month in up to five full-colour pages and a year in up to eight, with a slip at the end. The totals are the ones Reports shows, a page with nothing to say is left out, and months without records are named. The slip can be shared; its amounts are covered unless the person turns them on. Sharing uses Android's file provider, not exported, for one picture in the app's cache. Phone acceptance pending.
 
+_23 December 2026: Home with Shosho and the seven jars (review branch)_
+
+Home keeps the wave and the navy top, and everything under them is new (owner approved the drawing, 23 December 2026):
+
+- **Shosho:** a grandmother whose one line matches the real figures. She never praises a day when money is short, asks for the payday when it is missing, and closes her eyes while amounts are hidden.
+- **Seven jars:** one jerrican for each of the last seven days. With a confirmed payday, half a jar is one day's money, the dotted line marks it, and a day over twice that spills. Without one the days are compared with each other. Tapping a jar opens that day's payments. Home showed fourteen days before.
+- **Money left:** tapping it shows how it was worked out, including changing the money set aside.
+- **Where the month went:** one bar and one row for each group, "Not sorted" and fees. The rows always add up to the total; a refund bigger than its group gets its own row. The title still changes the month.
+- **Coming up and Latest:** the next two bills with their dates, payday, and the last three payments.
+
+Accounts, debts and money wellness left Home. They stay in Accounts and Profile, and the form for savings and monthly costs moved to Money wellness. Their Home switches in Appearance are gone. Money calculations, the database and permissions are unchanged. Phone acceptance pending.
+
 _23 December 2026: M-Pesa services (review branch)_
 
 The M-Pesa page has "Add services" (owner approved the drawings, 23 December 2026). Ziidi, Ziidi Shariah, M-Shwari, KCB M-Pesa, Pochi la Biashara and Mali are saved as savings accounts, so they are never offered as money to spend. Fuliza and Faraja go to Debts and Ziidi Trader to Investments. Ratiba, Shiriki Pay, M-Pesa Go and Tunza Mapato are only listed and never add to a total. When payments name Ziidi the page asks whether it is theirs; nothing is added without a yes. Money received from, or paid to, a savings product the person confirmed as theirs is a move, not income or spending. One rule covers every savings product in the provider list by its whole name; a phone number, an account number, a longer name such as Ziidi Trader, or a product not confirmed stays as it was. Saying yes reads past messages again, and a choice the person made is kept. Only the wording for money coming back from Ziidi has been seen; the wording for money going in has not. No database change; the choices are settings that a backup keeps. Phone acceptance pending.

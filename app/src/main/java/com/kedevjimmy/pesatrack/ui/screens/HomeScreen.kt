@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -43,6 +45,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.kedevjimmy.pesatrack.R
 import androidx.compose.runtime.Composable
@@ -73,7 +76,6 @@ import com.kedevjimmy.pesatrack.domain.rules.MoneyLeftCommitments
 import com.kedevjimmy.pesatrack.domain.rules.MoneyLeftPolicy
 import com.kedevjimmy.pesatrack.data.local.DebtAccountSnapshot
 import com.kedevjimmy.pesatrack.data.local.DebtStore
-import com.kedevjimmy.pesatrack.data.local.FinancialHealthEvidenceStore
 import com.kedevjimmy.pesatrack.data.local.FinancialUnderstandingStore
 import com.kedevjimmy.pesatrack.data.local.IdentityGraphStore
 import com.kedevjimmy.pesatrack.data.local.LedgerSnapshot
@@ -91,6 +93,7 @@ import com.kedevjimmy.pesatrack.data.local.SalaryCycleCandidate
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.domain.model.MoneyAccount
 import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
+import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
 import com.kedevjimmy.pesatrack.domain.model.checkedMoneySumOf
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.domain.model.ReviewState
@@ -247,18 +250,15 @@ fun HomeScreen(
     onTransactionClick: (Long) -> Unit = {},
     onPlanClick: () -> Unit = {},
     onAccountsClick: () -> Unit = {},
-    onDebtsClick: () -> Unit = {},
     onSalaryClick: () -> Unit = {},
     onBillsClick: () -> Unit = {},
     onGoalsClick: () -> Unit = {},
     onBudgetClick: () -> Unit = {},
     onReportsClick: () -> Unit = {},
-    stateCache: HomeScreenCache? = null,
-    onWellness: () -> Unit = onPlanClick
+    stateCache: HomeScreenCache? = null
 ) {
     var addingEntry by remember { mutableStateOf(false) }
     var balancesHidden by balanceMaskState()
-    var addBalanceId by remember { mutableStateOf<String?>(null) }
     val context = androidx.compose.ui.platform.LocalContext.current
     val cycleStore = remember { PayCycleStore.get(context) }
     val transactionStore = remember { TransactionStore.get(context) }
@@ -744,40 +744,12 @@ fun HomeScreen(
         BalanceAccountVisibility(context).archivedAccountIds()
     }
     val balanceAccounts = trackedAccounts.filterNot { it.id in archivedBalanceAccounts }
-    val visibleAccountGroups = AccountDisplayPolicy.groups(
-        balanceAccounts.filter {
-            AccountDisplayPolicy.isConfirmedOwned(it, confirmedAccountIds, includeCash = true)
-        },
-        includeCash = true
-    )
-    val activeDebtAccounts =
-        debtAccounts
-            .filter {
-                it.isActive
-            }
-            .sortedWith(
-                compareByDescending<
-                    DebtAccountSnapshot
-                > {
-                    it.outstandingMinor
-                }.thenBy {
-                    it.name.lowercase()
-                }
-            )
     // Design B uses the confirmed local ledger; no remote score provider.
     val investmentStore = remember { com.kedevjimmy.pesatrack.data.local.InvestmentStore.get(context) }
     var observedPositions by remember {
         mutableStateOf(stateCache?.investmentsFor(ledgerUpdateState.revision))
     }
     var showInvestments by remember { mutableStateOf(false) }
-    var showHomeHealthInfo by remember { mutableStateOf(false) }
-    var showHealthEvidenceEditor by remember { mutableStateOf(false) }
-    var healthEvidenceRevision by remember { mutableStateOf(0) }
-    val healthEvidenceStore = remember(context) { FinancialHealthEvidenceStore(context) }
-    val healthEvidence = remember(healthEvidenceRevision,ledgerUpdateState.revision) {
-        healthEvidenceStore.snapshot()
-    }
-    var showNetFlowExplanation by remember { mutableStateOf(false) }
     var showHomeMonthPicker by remember { mutableStateOf(false) }
     var selectedHomeMonthOffset by remember { mutableStateOf(0) }
     val historyDayKey = remember {
@@ -790,9 +762,6 @@ fun HomeScreen(
     }
     var pastMonthSnapshot by remember {
         mutableStateOf<ActivityLedgerSnapshot?>(cachedHistory?.selected)
-    }
-    var priorAlignedSnapshot by remember {
-        mutableStateOf<ActivityLedgerSnapshot?>(cachedHistory?.previousAligned)
     }
     var finishedMonthOffset by remember {
         mutableStateOf<Int?>(if (cachedHistory != null) 0 else null)
@@ -820,7 +789,6 @@ fun HomeScreen(
         val cached = stateCache?.historyFor(requestedRevision, requestedOffset, historyDayKey)
         if (cached != null) {
             pastMonthSnapshot = cached.selected
-            priorAlignedSnapshot = cached.previousAligned
             finishedMonthOffset = requestedOffset
             historicalLoadFailed = false
             return@LaunchedEffect
@@ -869,14 +837,12 @@ fun HomeScreen(
             if (LedgerUpdateBus.state.value.revision != requestedRevision ||
                 selectedHomeMonthOffset != requestedOffset) return@LaunchedEffect
             pastMonthSnapshot = historical.first
-            priorAlignedSnapshot = historical.second
             finishedMonthOffset = requestedOffset
             stateCache?.saveHistory(requestedRevision, requestedOffset, historyDayKey,
                 HomeHistorySnapshots(historical.first, historical.second))
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) {
             pastMonthSnapshot = null
-            priorAlignedSnapshot = null
             historicalLoadFailed = true
         }
     }
@@ -938,18 +904,6 @@ fun HomeScreen(
             }
             .take(5)
             .toList()
-    val healthBudgetTotals = remember(monthlyBudgets, budgetSpendingByCategory) {
-        financialHealthBudgetTotals(
-            budgets = monthlyBudgets,
-            spendingByCategory = budgetSpendingByCategory,
-            canonicalCategoryId = categoryStore::canonicalId
-        )
-    }
-    val monthlyBudgetTotalMinor = healthBudgetTotals.limitMinor
-    val monthlyBudgetSpentMinor = healthBudgetTotals.spentMinor
-    val activeDebtOutstandingMinor =
-        if (activeDebtAccounts.any { it.balanceQuality == com.kedevjimmy.pesatrack.data.local.DebtBalanceQuality.UNKNOWN }) null
-        else CheckedMoney.orNull { activeDebtAccounts.checkedMoneySumOf { it.outstandingMinor } }
     val activeSalaryRule =
         salaryRule
     if (
@@ -1051,100 +1005,22 @@ fun HomeScreen(
     val chosenActivity = if(selectedHomeMonthOffset == 0) activitySnapshot
         else if(finishedMonthOffset == selectedHomeMonthOffset) pastMonthSnapshot
         else null
-    val priorActivity = if(finishedMonthOffset == selectedHomeMonthOffset)
-        priorAlignedSnapshot else null
-    addBalanceId?.let { id -> AccountBalanceCheckSheet(id) { addBalanceId = null } }
     if (addingEntry) ManualEntrySheet(onDismiss = { addingEntry = false }, onChanged = { refresh() })
-    var visibleCategorySpending by remember(chosenActivity, balancesHidden, ledgerUpdateState.revision) {
-        mutableStateOf(emptyList<Pair<String, Long>>())
-    }
-    LaunchedEffect(chosenActivity, balancesHidden, ledgerUpdateState.revision) {
+    // The last month stays on screen while a new one is read; it is only drawn when its total still matches.
+    var homeMonth by remember { mutableStateOf<HomeMonth?>(null) }
+    LaunchedEffect(chosenActivity, receivableShares) {
         val snapshot = chosenActivity ?: return@LaunchedEffect
-        if (balancesHidden || snapshot.trustedTransactions.isEmpty()) return@LaunchedEffect
         try {
-            visibleCategorySpending = withContext(Dispatchers.IO) {
-                readHomeCategorySpending(context.applicationContext, snapshot)
-            }
+            homeMonth = withContext(Dispatchers.IO) { readHomeMonth(context.applicationContext, snapshot) }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            visibleCategorySpending = emptyList()
+            homeMonth = null
         }
     }
-
-    val selectedMoneyIn = chosenActivity?.summary?.incomeMinor
     val selectedSpending = chosenActivity?.summary?.let { summary ->
         RecordedOutflowPolicy.available(summary.spentMinor, summary.feesMinor)
     }
-    val selectedNetFlow = chosenActivity?.summary?.netMinor
-    val comparablePriorSpending = priorActivity?.summary?.let { summary ->
-        RecordedOutflowPolicy.available(summary.spentMinor, summary.feesMinor)
-    }
-    val daysRemaining = if(selectedHomeMonthOffset == 0)
-        monthDaysRemaining(selectedCalendar.timeInMillis, System.currentTimeMillis())
-        else null
-    val selectedTrusted = chosenActivity?.trustedTransactions.orEmpty()
-        .filter { it.reviewState != ReviewState.EXCLUDED.name }
-    val uncategorizedFraction = chosenActivity?.let {
-        val all = CheckedMoney.orNull {
-            selectedTrusted.filter { row ->
-                row.isLivingExpense() &&
-                    row.reviewState != ReviewState.NEEDS_REVIEW.name
-            }.checkedMoneySumOf { row -> row.amountMinor }
-        }
-        val unknown = CheckedMoney.orNull {
-            selectedTrusted.filter { row ->
-                row.isLivingExpense() &&
-                    row.reviewState != ReviewState.NEEDS_REVIEW.name &&
-                    categoryStore.canonicalId(row.category) in setOf("OTHER","UNCATEGORIZED")
-            }.checkedMoneySumOf { row -> row.amountMinor }
-        }
-        if(all != null && all > 0L && unknown != null) unknown.toDouble()/all.toDouble()
-        else null
-    }
-    val trustedRows = chosenActivity?.trustedTransactions?.count {
-        it.reviewState != ReviewState.EXCLUDED.name &&
-            it.reviewState != ReviewState.NEEDS_REVIEW.name
-    } ?: 0
-    val financialHealth = evaluateHomeFinancialSignals(
-        HomeFinancialSignalsInput(
-            budgetLimitMinor = if(selectedHomeMonthOffset==0) monthlyBudgetTotalMinor else null,
-            budgetSpentMinor = if(selectedHomeMonthOffset==0) monthlyBudgetSpentMinor else null,
-            uncategorizedShare = uncategorizedFraction,
-            currentSpentMinor = selectedSpending,
-            previousAlignedSpentMinor = comparablePriorSpending,
-            incomeMinor = selectedMoneyIn,
-            debtOutstandingMinor = if(selectedHomeMonthOffset==0)
-                activeDebtOutstandingMinor else null,
-            unknownDebtBalances = activeDebtAccounts.any {
-                it.balanceQuality == com.kedevjimmy.pesatrack.data.local.DebtBalanceQuality.UNKNOWN
-            },
-            feesMinor = chosenActivity?.summary?.feesMinor,
-            currentTrustedRows = trustedRows,
-            previousTrustedRows = priorActivity?.trustedTransactions?.size ?: 0,
-            // Only actual financial transaction reviews restrict score trust.
-            // Optional identity or relationship prompts remain actionable, but
-            // they are not proof that every trusted cash flow is inaccurate.
-            pendingReviews = chosenActivity?.summary?.needsReviewCount ?: 0,
-            confirmedAccountCount = visibleAccountGroups.size,
-            hasConfirmedSalaryCycle = selectedHomeMonthOffset==0 &&
-                cycleSnapshot.cycle != null,
-            debtAccountCount = activeDebtAccounts.size,
-            remainingCommitmentsMinor = if(selectedHomeMonthOffset==0 &&
-                cycleSnapshot.cycle!=null) cycleSnapshot.remainingCommitmentsMinor else null,
-            // Emergency reserves and required debt repayment schedules are not
-            // proven by account balances, transfer labels or last repayments.
-            confirmedEmergencyReserveMinor = healthEvidence.emergencyReserveMinor,
-            confirmedEssentialCostsMinor = healthEvidence.essentialMonthlyMinor,
-            confirmedMonthlyDebtPaymentsMinor = healthEvidence.requiredDebtPaymentsMinor,
-            elapsedMonthFraction = if(selectedHomeMonthOffset==0) {
-                val today=Calendar.getInstance()
-                today.get(Calendar.DAY_OF_MONTH).toDouble() /
-                    today.getActualMaximum(Calendar.DAY_OF_MONTH).toDouble()
-            } else null,
-            isCurrentMonth = selectedHomeMonthOffset==0
-        )
-    )
     var homeDays by remember { mutableStateOf<List<HomeDay>?>(null) }
     var homeDaysFailed by remember { mutableStateOf(false) }
     var pickedDayMs by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -1159,15 +1035,13 @@ fun HomeScreen(
             homeDaysFailed = true
         }
     }
+    var showMoneyLeft by remember { mutableStateOf(false) }
     val pickedDay = homeDays?.firstOrNull { it.startMs == pickedDayMs }
-    val monthTransactions = if (selectedHomeMonthOffset == 0)
-        recentCanonicalTransactions.take(4)
-    else selectedTrusted.sortedByDescending { it.occurredAtEpochMs }.take(4)
     if(showHomeMonthPicker) AlertDialog(
         onDismissRequest={showHomeMonthPicker=false},
         title={Text("Choose month")},
         text={
-            Column(verticalArrangement=Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement=Arrangement.spacedBy(4.dp)) {
                 (0..8).forEach { offset ->
                     val c=Calendar.getInstance().apply {
                         set(Calendar.DAY_OF_MONTH,1)
@@ -1180,97 +1054,11 @@ fun HomeScreen(
                         Text(monthLabel(c.timeInMillis))
                     }
                 }
+                Text(stringResource(R.string.home_month_meaning), style=MaterialTheme.typography.bodySmall,
+                    color=MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
         confirmButton={TextButton(onClick={showHomeMonthPicker=false}){Text("Close")}}
-    )
-    if(showHomeHealthInfo) AlertDialog(
-        onDismissRequest={showHomeHealthInfo=false},
-        title={Text("Your financial guidance")},
-        text={
-            LazyColumn(modifier=Modifier.heightIn(max=510.dp),
-                verticalArrangement=Arrangement.spacedBy(10.dp)) {
-                item {
-                    Text("Based only on saved, reviewed local financial records. This is not a credit score, a licensed financial assessment, or a live balance.",
-                        style=MaterialTheme.typography.bodySmall)
-                    Text(financialHealth.explanation,
-                        style=MaterialTheme.typography.bodyMedium)
-                }
-                items(financialHealth.indicators.size) { index ->
-                    val indicator=financialHealth.indicators[index]
-                    Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
-                        Text(indicator.title+" • "+(indicator.score?.let { it.toString()+"/100" }
-                            ?:"Evidence needed"),fontWeight=FontWeight.SemiBold)
-                        Text(indicator.reason,style=MaterialTheme.typography.bodySmall,
-                            color=MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                item {
-                    Text("Data confidence • "+(financialHealth.confidence.score?.let {
-                        it.toString()+"/100" }?:"Unknown"),
-                        fontWeight=FontWeight.SemiBold)
-                    Text(financialHealth.confidence.reason,
-                        style=MaterialTheme.typography.bodySmall)
-                }
-                if(financialHealth.actions.isNotEmpty()) {
-                    item {
-                        Text("Useful next steps",
-                            style=MaterialTheme.typography.titleSmall,
-                            fontWeight=FontWeight.Bold)
-                    }
-                    items(financialHealth.actions.size) { index ->
-                        val action=financialHealth.actions[index]
-                        Column(verticalArrangement=Arrangement.spacedBy(3.dp)) {
-                            Text(action.title,fontWeight=FontWeight.SemiBold)
-                            Text(action.detail,style=MaterialTheme.typography.bodySmall,
-                                color=MaterialTheme.colorScheme.onSurfaceVariant)
-                            TextButton(onClick={
-                                showHomeHealthInfo=false
-                                when(action.destination) {
-                                    "activity" -> onActivityClick()
-                                    "debts" -> onDebtsClick()
-                                    "accounts" -> onAccountsClick()
-                                    "salary" -> onSalaryClick()
-                                    else -> onPlanClick()
-                                }
-                            }) {
-                                Text("Open "+when(action.destination) {
-                                    "activity" -> "Activity"
-                                    "debts" -> "Debts"
-                                    "accounts" -> "Accounts"
-                                    "salary" -> "Salary"
-                                    else -> "Plan"
-                                })
-                            }
-                        }
-                    }
-                }
-                item {
-                    Text("Why no overall rating? PesaTrack does not assume missing emergency savings or loan repayments are zero. Confirmed balances and repayment schedules are required for a complete assessment.",
-                        style=MaterialTheme.typography.labelSmall)
-                }
-            }
-        },
-        dismissButton={TextButton(onClick={showHomeHealthInfo=false}){Text("Close")}},
-        confirmButton={TextButton(onClick={
-            showHomeHealthInfo=false
-            showHealthEvidenceEditor=true
-        }){Text("Update amounts")}}
-    )
-    if(showHealthEvidenceEditor) FinancialHealthEvidenceDialog(
-        store=healthEvidenceStore,
-        onDismiss={showHealthEvidenceEditor=false},
-        onSaved={
-            showHealthEvidenceEditor=false
-            healthEvidenceRevision++
-            showHomeHealthInfo=true
-        }
-    )
-    if(showNetFlowExplanation) AlertDialog(
-        onDismissRequest={showNetFlowExplanation=false},
-        title={Text(stringResource(R.string.home_cash_flow_title))},
-        text={Text(stringResource(R.string.home_cash_flow_explanation))},
-        confirmButton={TextButton(onClick={showNetFlowExplanation=false}){Text("Close")}}
     )
     if(showInvestments) HomeInvestmentsDialog(
         positions=observedPositions.orEmpty(),
@@ -1278,10 +1066,6 @@ fun HomeScreen(
     )
 
 
-    // Coffee-reference Home presentation. Every figure comes from actual records;
-    // the attractive KES amounts in the reference artwork are never hardcoded.
-    val monthName = SimpleDateFormat("MMMM yyyy", homeConfigurationLocale)
-        .format(selectedCalendar.time)
     val missingBalanceIds = currentAccountMoney.filter { !it.isProtected && it.provisional }
         .mapNotNull { balance -> balanceAccounts.firstOrNull { it.id == balance.id }?.id }
         .distinct().sorted()
@@ -1292,74 +1076,55 @@ fun HomeScreen(
             HomeBalanceReviewNotification.update(context, missingBalanceIds)
         }
     }
-    val homeSummary = homeSummaryScope(
-        currentAvailableMinor = moneyLeft.leftMinor,
-        selectedNetFlowMinor = selectedNetFlow,
-        monthLabel = monthName
-    )
-    val pendingSalaryRule = salaryRule
-    val upcomingReferenceItems = buildList {
-        upcomingBills.sortedBy { it.nextDueEpochMs ?: Long.MAX_VALUE }
-            .take(if (pendingSalaryRule != null) 1 else 2).forEach { bill ->
-            val days = bill.nextDueEpochMs?.let {
-                java.util.concurrent.TimeUnit.MILLISECONDS.toDays(
-                    (it - System.currentTimeMillis()).coerceAtLeast(0L)
-                )
-            }
-            add(ReferenceUpcomingEntry(
-                title = bill.rule.displayLabel?.takeIf(String::isNotBlank)
-                    ?: bill.rule.name.ifBlank { "Upcoming bill" },
-                whenText = days?.let { "Due in $it " + if (it == 1L) "day" else "days" }
-                    ?: "Upcoming",
-                amount = formatMoney(bill.remainingMinor),
-                isSalary = false
-            ))
-        }
-        if (pendingSalaryRule != null) {
-            val salaryDay = pendingSalaryRule.payWindowStartDay
-            val nextPay = salaryDay?.let { target ->
-                Calendar.getInstance().apply {
-                    set(Calendar.DAY_OF_MONTH, target.coerceIn(1, getActualMaximum(Calendar.DAY_OF_MONTH)))
-                    set(Calendar.HOUR_OF_DAY, 0)
-                    set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0)
-                    if (timeInMillis < System.currentTimeMillis()) {
-                        add(Calendar.MONTH, 1)
-                        set(Calendar.DAY_OF_MONTH, target.coerceIn(1, getActualMaximum(Calendar.DAY_OF_MONTH)))
-                    }
-                }
-            }
-            val salaryDays = nextPay?.let {
-                java.util.concurrent.TimeUnit.MILLISECONDS.toDays(
-                    (it.timeInMillis - System.currentTimeMillis()).coerceAtLeast(0L)
-                )
-            }
-            add(ReferenceUpcomingEntry(
-                title = "Salary",
-                whenText = salaryDays?.let { "In $it " + if (it == 1L) "day" else "days" }
-                    ?: "Expected pay",
-                amount = pendingSalaryRule.plannedAmountMinor?.let(::formatMoney)
-                    ?: "Not set",
-                isSalary = true
-            ))
-        }
-    }.sortedWith(compareBy<ReferenceUpcomingEntry> { !it.isSalary })
+    val dayStart = homeDayStarts(balanceNow).let { it[it.lastIndex - 1] }
+    val upcomingReferenceItems = upcomingBills.sortedBy { it.nextDueEpochMs ?: Long.MAX_VALUE }.take(2).map { bill ->
+        val due = bill.nextDueEpochMs
+        ReferenceUpcomingEntry(
+            title = bill.rule.displayLabel?.takeIf(String::isNotBlank)
+                ?: bill.rule.name.ifBlank { stringResource(R.string.home_bill) },
+            whenText = when {
+                due == null -> stringResource(R.string.home_no_date)
+                due < dayStart -> stringResource(R.string.home_was_due, planDate(due, "EEE d MMMM"))
+                else -> planDate(due, "EEE d MMMM")
+            },
+            amount = KesMoneyFormat.amount(bill.remainingMinor),
+            isSalary = false
+        )
+    } + listOfNotNull(homePayday(moneyLeftCommitments.confirmedPaydayEpochMs, moneyLeft.daysToPayday,
+        salaryRule?.payWindowStartDay, balanceNow)?.let { (payday, days) ->
+        val date = planDate(payday, "EEE d MMMM")
+        ReferenceUpcomingEntry(
+            title = stringResource(R.string.home_payday),
+            whenText = when (days) {
+                null -> stringResource(R.string.home_payday_expected, date)
+                0 -> stringResource(R.string.money_left_payday_today)
+                else -> date + ", " + pluralStringResource(R.plurals.home_days_to_go, days, days)
+            },
+            amount = salaryRule?.plannedAmountMinor?.let(KesMoneyFormat::amount) ?: stringResource(R.string.home_not_set),
+            isSalary = true
+        )
+    })
     val hiddenSections = hiddenHomeSections()
     val moneyData = HomeSafeHeroData(
-        moneyLeft = homeSummary.currentAvailableMinor?.let(::formatMoney),
+        moneyLeftMinor = moneyLeft.leftMinor,
         daysToPayday = moneyLeft.daysToPayday,
-        perDay = moneyLeft.perDayMinor?.let(::formatMoney),
-        bills = moneyLeft.billsMinor?.let(::formatMoney),
-        setAside = formatMoney(moneyLeft.setAsideMinor),
-        shortfall = moneyLeft.statedShortfallMinor?.let(::formatMoney),
+        perDayMinor = moneyLeft.perDayMinor,
+        shortfallMinor = moneyLeft.statedShortfallMinor,
         partial = moneyLeft.partial || moneyLeft.everydayMinor == null,
         partialShort = moneyLeft.partialShort
     )
+    if (showMoneyLeft) HomeMoneyLeftSheet(moneyLeft, balancesHidden,
+        onSetAside = if (cycleSnapshot.cycle != null) ({ showMoneyLeft = false; showProtectionDialog = true }) else null,
+        onAccounts = { showMoneyLeft = false; onAccountsClick() }, onDismiss = { showMoneyLeft = false })
+    pickedDay?.let { day ->
+        HomeDaySheet(day, balancesHidden, onOpen = { pickedDayMs = null; onTransactionClick(it) }, onDismiss = { pickedDayMs = null })
+    }
     LazyColumn(
         modifier = Modifier.padding(scaffoldPadding)
             .sageAppBackground(phaseTwoCanvasColor()),
         contentPadding = PaddingValues(start = PesaDesignTokens.screenHorizontalPadding,
             end = PesaDesignTokens.screenHorizontalPadding, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         if (homeError) item(key = "reference-error") {
             Text("Showing the most recently saved money data.",
@@ -1368,78 +1133,32 @@ fun HomeScreen(
         }
         item(key = "brown-money-hero") {
             Box(Modifier.edgeToEdge(PesaDesignTokens.screenHorizontalPadding)) {
-                HomeMoneyHero(moneyData, balancesHidden, onAccountsClick)
+                HomeMoneyHero(moneyData, homeDays, homeDaysFailed, balancesHidden, onOpen = { showMoneyLeft = true },
+                    onPayday = onPlanClick, onDay = { pickedDayMs = it.startMs })
             }
         }
         item(key = "home-actions") {
-            val uncategorized = chosenActivity?.trustedTransactions?.count {
+            val unsorted = activitySnapshot.trustedTransactions.count {
                 it.reviewState != ReviewState.EXCLUDED.name &&
                     it.reviewState != ReviewState.NEEDS_REVIEW.name &&
-                    categoryStore.canonicalId(it.category) in setOf("UNCATEGORIZED", "OTHER")
+                    categoryStore.canonicalId(it.category) in UNSORTED_GROUPS
             }
             HomeQuickActions(
-                pendingReview = uncategorized?.let { it + (chosenActivity?.summary?.needsReviewCount ?: 0) },
+                pendingReview = unsorted + activitySnapshot.summary.needsReviewCount,
                 onAdd = LocalAppAddDestination.current ?: { addingEntry = true }, onReview = onAttentionClick,
                 onBudgets = onBudgetClick, onInsights = onReportsClick
             )
         }
-        item(key = "home-spending") {
-            HomeSpending(moneyData, homeDays, homeDaysFailed, pickedDay ?: homeDays?.lastOrNull(), balancesHidden,
-                onDay = { day -> pickedDayMs = day.startMs.takeIf { it != homeDays?.lastOrNull()?.startMs } },
-                onSetAside = if (cycleSnapshot.cycle != null) ({ showProtectionDialog = true }) else null)
-        }
-        if (pickedDay != null || HomeSection.RECENT.name !in hiddenSections) item(key = "brown-recent") {
-            if (pickedDay != null) Column {
-                BrownHomeRecent(pickedDay.rows, ::formatMoney, onTransactionClick, onActivityClick, balancesHidden,
-                    day = homeDayName(pickedDay.startMs, homeConfigurationLocale))
-                if (pickedDay.rows.isNotEmpty() && !pickedDay.allCounted) Text(
-                    stringResource(R.string.home_day_uncounted), color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall)
-            } else {
-                val walletRows = monthTransactions.filter { it.accountId == AccountStore.DEFAULT_MPESA_ID }
-                BrownHomeRecent(walletRows.ifEmpty { monthTransactions }, ::formatMoney,
-                    onTransactionClick, onActivityClick, balancesHidden, walletRows.isNotEmpty())
-            }
-        }
-        val showMonth = HomeSection.MONTH.name !in hiddenSections
-        val showTip = HomeSection.INSIGHTS.name !in hiddenSections && chosenActivity != null &&
-            financialHealth.actions.isNotEmpty()
-        if (showMonth) {
-            item(key = "home-trusted-money-flow") {
-                HomeMonthLedgerTiles(selectedMoneyIn?.let(::formatMoney), selectedSpending?.let(::formatMoney), balancesHidden)
-            }
-            if (!balancesHidden && visibleCategorySpending.isNotEmpty()) item(key = "home-category-spending") {
-                HomeCategoryDonut(homeCategorySlices(visibleCategorySpending,
-                    stringResource(R.string.phase2_other_categories)), balancesHidden)
-            }
+        if (HomeSection.MONTH.name !in hiddenSections) item(key = "home-month") {
+            val sameYear = selectedCalendar.get(Calendar.YEAR) == Calendar.getInstance().get(Calendar.YEAR)
+            HomeMonthSection(planDate(selectedCalendar.timeInMillis, if (sameYear) "MMMM" else "MMMM yyyy"),
+                selectedSpending, homeMonth, balancesHidden) { showHomeMonthPicker = true }
         }
         if (HomeSection.UPCOMING.name !in hiddenSections) item(key = "home-upcoming") {
             HomeUpcoming(balancesHidden, upcomingReferenceItems, onPlanClick, onBillsClick, onSalaryClick)
         }
-        if (HomeSection.ACCOUNTS.name !in hiddenSections) item(key = "brown-accounts") {
-            BrownHomeAccounts(visibleAccountGroups, accountBalanceSnapshots,
-                ::formatMoney, onAccountsClick, balancesHidden) { addBalanceId = it }
-        }
-        item(key = "home-debts") {
-            TextButton(onClick = onDebtsClick) { Text("Debts and repayments  ›") }
-        }
-        if (showMonth || showTip) item(key = "brown-monthly-snapshot") {
-            HomeMonthCard(
-                homeSummary.monthLabel, if (balancesHidden) stringResource(R.string.phase2_amounts_hidden)
-                    else selectedSpending?.let(::formatMoney),
-                showMonth, if (showTip) financialHealth.actions.firstOrNull() else null,
-                onMonth = { showHomeMonthPicker = true },
-                onGuidance = { showHomeHealthInfo = true },
-                onTotalsInfo = { showNetFlowExplanation = true }
-            )
-        }
-        if (HomeSection.WELLNESS.name !in hiddenSections && selectedHomeMonthOffset == 0 &&
-            chosenActivity != null) item(key = "money-wellness") {
-            ProfileNairobiWellnessFeature(presentProfileMoneyHabits(financialHealth), onWellness)
-        }
-        item(key = "annual-accounting-evidence") {
-            SharedAccountingEvidenceNotice(selectedCalendar.get(Calendar.YEAR),
-                ledgerUpdateState.revision, onReportsClick)
+        if (HomeSection.RECENT.name !in hiddenSections) item(key = "brown-recent") {
+            BrownHomeRecent(recentCanonicalTransactions, onTransactionClick, onActivityClick, balancesHidden)
         }
     }
 }

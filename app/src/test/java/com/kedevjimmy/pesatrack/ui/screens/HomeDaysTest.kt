@@ -38,7 +38,7 @@ class HomeDaysTest {
             val starts = homeDayStarts(at("2026-12-31T21:00:00Z"))
             assertEquals(HOME_DAYS + 1, starts.size)
             assertEquals(at("2026-12-31T21:00:00Z"), starts[HOME_DAYS - 1])
-            assertEquals(at("2026-12-18T21:00:00Z"), starts.first())
+            assertEquals(at("2026-12-25T21:00:00Z"), starts.first())
             // One millisecond earlier is still 31 December.
             assertEquals(at("2026-12-30T21:00:00Z"), homeDayStarts(at("2026-12-31T20:59:59.999Z"))[HOME_DAYS - 1])
         } finally {
@@ -94,21 +94,45 @@ class HomeDaysTest {
         assertNull(tooBig.single().spentMinor)
     }
 
-    @Test fun oneHugeDayIsCutShortSoOrdinaryDaysStayReadable() {
-        val bars = homeDayBars(listOf(1_000L, 2_000L, 3_000L, 0L, null, 60_000L), hidden = false)
-        // The middle spending day is 2,000, so the strip holds up to 6,000.
-        assertEquals(1f / 6f, bars[0].share, 0.001f)
-        assertEquals(0.5f, bars[2].share, 0.001f)
-        assertEquals(0f, bars[3].share, 0f)
-        assertEquals(0f, bars[4].share, 0f)
-        assertEquals(1f, bars[5].share, 0f)
-        assertEquals(listOf(false, false, false, false, false, true), bars.map { it.torn })
+    @Test fun withoutADailyAmountOneHugeDayDoesNotFlattenTheRest() {
+        val jars = homeJars(listOf(1_000L, 2_000L, 3_000L, 0L, null, 60_000L), dailyMinor = null, hidden = false)
+        // The middle spending day is 2,000, so a jar holds 6,000.
+        assertEquals(1f / 6f, jars[0].fill, 0.001f)
+        assertEquals(0.5f, jars[2].fill, 0.001f)
+        assertEquals(0f, jars[3].fill, 0f)
+        assertEquals(0f, jars[4].fill, 0f)
+        assertEquals(1f, jars[5].fill, 0f)
+        assertEquals(listOf(false, false, false, false, false, true), jars.map { it.spills })
     }
 
-    @Test fun hiddenBarsRevealNothing() {
-        val quiet = homeDayBars(listOf(0L, null, 5L), hidden = true)
-        val busy = homeDayBars(listOf(900_000L, 1L, 60L), hidden = true)
+    @Test fun theDailyAmountIsHalfAJarAndTwiceItSpills() {
+        val jars = homeJars(listOf(108_500L, 217_000L, 217_001L, 0L, null), dailyMinor = 108_500L, hidden = false)
+        assertEquals(listOf(0.5f, 1f, 1f, 0f, 0f), jars.map { it.fill })
+        assertEquals(listOf(false, false, true, false, false), jars.map { it.spills })
+        // A daily amount too big to double must not wrap round to a tiny jar.
+        assertFalse(homeJars(listOf(5_000L), dailyMinor = Long.MAX_VALUE, hidden = false).single().spills)
+    }
+
+    @Test fun hiddenJarsRevealNothing() {
+        val quiet = homeJars(listOf(0L, null, 5L), dailyMinor = 100L, hidden = true)
+        val busy = homeJars(listOf(900_000L, 1L, 60L), dailyMinor = null, hidden = true)
         assertEquals(quiet, busy)
         assertEquals(1, quiet.toSet().size)
+    }
+
+    @Test fun aConfirmedPaydayWinsAndAnUsualOneHasNoCount() {
+        val now = at("2027-01-30T09:00:00Z")
+        val confirmed = at("2027-02-09T00:00:00Z")
+        assertEquals(confirmed to 10, homePayday(confirmed, 10, 28, now))
+        fun usual(salaryDay: Int, nowMs: Long) = homePayday(confirmed, null, salaryDay, nowMs)?.let { (date, days) ->
+            assertNull(days)
+            homeDayName(date, java.util.Locale.ENGLISH, "yyyy-MM-dd")
+        }
+        // The 31st is the last day of a short month, and a day already gone moves to the next month.
+        assertEquals("2027-01-31", usual(31, now))
+        assertEquals("2027-02-28", usual(31, at("2027-02-01T09:00:00Z")))
+        assertEquals("2027-02-28", usual(28, now))
+        assertEquals("2027-01-30", usual(30, now))
+        assertNull(homePayday(null, null, null, now))
     }
 }

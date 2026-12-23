@@ -12,6 +12,8 @@ import android.view.inspector.WindowInspector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.PaddingValues
@@ -244,6 +246,46 @@ open class EmeraldRenderEvidenceTest {
                     cycleStartEpochMs = if (planned) now - 13 * day else null))
         }
         render { PlanScreen(PaddingValues(), stateCache = cache) }
+    }
+    /** Home in one moment. Every name, amount and date is made up. */
+    private fun showHome(data: HomeSafeHeroData, spent: List<Long?>, hidden: Boolean = false) {
+        val starts = homeDayStarts(System.currentTimeMillis())
+        val week = spent.mapIndexed { index, amount -> HomeDay(starts[index], amount, 0L, emptyList(), true) }
+        val month = homeMonth(mapOf("Home" to 1_750_000L, "Shopping" to 1_270_000L, "Transport" to 460_000L, "Eating out" to 390_000L,
+            "OTHER" to 150_000L), { it }, 4_055_000L, 35_000L)
+        render {
+            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
+                HomeMoneyHero(data, week, false, hidden, {}, {}, {})
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 16.dp)) {
+                    HomeQuickActions(3, {}, {}, {}, {})
+                    HomeMonthSection("December", 4_055_000L, month, hidden) {}
+                    HomeUpcoming(hidden, listOf(ReferenceUpcomingEntry("Home Wi-Fi", "Mon 28 December", "KES 2,500", false),
+                        ReferenceUpcomingEntry("Water", "Wed 30 December", "KES 1,200", false),
+                        ReferenceUpcomingEntry("Payday", "Sat 9 January, 17 days to go", "KES 65,000", true)), {}, {}, {})
+                }
+            }
+        }
+        compose.waitForIdle()
+    }
+    private val homeWeek = listOf<Long?>(90_000, 140_000, 230_000, 310_000, 50_000, 176_000, 64_000)
+    private val homeKnown = HomeSafeHeroData(1_845_000, 17, 108_500, null, false, false)
+    @Test fun homeJars() {
+        showHome(homeKnown, homeWeek)
+        captureModes("98-home")
+        compose.runOnIdle { dark.value = false }
+        compose.onNodeWithText("Payday").performScrollTo()
+        captureModes("98-home-lower")
+    }
+    @Test fun homeWithoutPayday() { showHome(homeKnown.copy(daysToPayday = null, perDayMinor = null), homeWeek); captureModes("98-home-no-payday") }
+    @Test fun homeShort() { showHome(homeKnown.copy(moneyLeftMinor = 0, perDayMinor = 0, shortfallMinor = 320_000), homeWeek); captureModes("98-home-short") }
+    @Test fun homeHidden() { showHome(homeKnown, homeWeek, hidden = true); captureModes("98-home-hidden") }
+    @Test fun homeLongAmounts() { showHome(homeKnown.copy(moneyLeftMinor = 124_845_050), listOf(0, null, 23_045_050, 1_231_000, 0, 1_045_075, 11_250_025)); captureModes("98-home-long") }
+    @Test fun homeSheets() {
+        val left = com.kedevjimmy.pesatrack.domain.rules.MoneyLeftPolicy.calculate(
+            listOf(com.kedevjimmy.pesatrack.domain.rules.PlanSpendableAccount("wallet", 2_665_000, false)),
+            com.kedevjimmy.pesatrack.domain.rules.MoneyLeftCommitments(undatedMinor = listOf(620_000), setAsideMinor = 200_000), System.currentTimeMillis())
+        render { HomeMoneyLeftSheet(left, false, {}, {}, {}) }
+        captureModes("98-home-sheet", overlay = true)
     }
     @Test fun planRoadToPayday() {
         showPlan(2_665_000, planned = true)
@@ -672,7 +714,7 @@ open class EmeraldRenderEvidenceTest {
         if (narrowLargeText) return // profileWellness covers this page at the largest text size
         fixture()
         render { PesaTrackApp(themeMode = ThemeMode.LIGHT, onThemeModeChange = {}, setupComplete = true, onSetupComplete = {}) }
-        ready("Example supermarket")
+        ready("Groceries")
         val tab = label(R.string.nav_profile)
         compose.onNode((hasText(tab) or hasContentDescription(tab)) and hasClickAction()).performClick()
         ready(label(R.string.pro_money))
@@ -997,7 +1039,7 @@ open class EmeraldRenderEvidenceTest {
         for ((name,id) in screens) {
             compose.onNode((hasText(label(id)) or hasContentDescription(label(id))) and hasClickAction()).performClick()
             when (id) {
-                R.string.nav_home -> ready("Example supermarket")
+                R.string.nav_home -> ready("Groceries")
                 R.string.nav_activity -> ready(label(R.string.activity_v2_spent))
                 R.string.nav_plan -> ready(label(R.string.plan_how))
                 R.string.nav_accounts -> ready(label(R.string.acc_banks))
@@ -1008,6 +1050,19 @@ open class EmeraldRenderEvidenceTest {
             compose.waitForIdle()
             captureModes(name)
             compose.runOnIdle { dark.value = false }
+            if (id == R.string.nav_home) {
+                val list = compose.onAllNodes(hasScrollToNodeAction()).onFirst()
+                list.performScrollToNode(hasText("Example supermarket"))
+                captureModes("01-home-lower")
+                compose.runOnIdle { dark.value = false }
+                list.performScrollToIndex(0)
+                compose.onNode(hasContentDescription(homeDayName(System.currentTimeMillis() - 60_000, java.util.Locale.getDefault()), substring = true)).performScrollTo().performClick()
+                ready("Example supermarket")
+                captureModes("01-home-day", overlay = true)
+                compose.onNodeWithText("Example supermarket").performClick()
+                compose.waitUntil(20_000) { compose.onAllNodesWithText(label(R.string.home_spent)).fetchSemanticsNodes().isEmpty() }
+                compose.runOnIdle { dark.value = false; compose.activity.onBackPressedDispatcher.onBackPressed() }
+            }
         }
         compose.onNode((hasText(label(R.string.nav_home)) or hasContentDescription(label(R.string.nav_home))) and hasClickAction()).performClick()
         ready(label(R.string.home_action_add))
