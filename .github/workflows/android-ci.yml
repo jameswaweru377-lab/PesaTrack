@@ -111,11 +111,13 @@ jobs:
         env:
           PESATRACK_SYNTHETIC_CORPUS_REQUIRED: "1"
           PESATRACK_ENTITY_ENRICHMENT_URL: https://pesatrack.jameswaweru399.workers.dev/v1/entity/resolve
+          # Lint already passed on the pull request; the repeat run after merging skips it to publish sooner.
+          LINT_TASK: ${{ github.event_name == 'push' && ' ' || ':app:lintDebug' }}
         shell: bash
         run: |
           set -o pipefail
           export PESATRACK_LAB_SOURCE_SHA="$(git rev-parse HEAD)"
-          ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:compileDebugAndroidTestKotlin --stacktrace 2>&1 | tee /tmp/pesatrack-build.log
+          ./gradlew :app:testDebugUnitTest $LINT_TASK :app:assembleDebug :app:compileDebugAndroidTestKotlin --stacktrace --profile 2>&1 | tee /tmp/pesatrack-build.log
 
       - name: Verify debug APK integrity and Android package metadata
         shell: bash
@@ -188,7 +190,7 @@ jobs:
           export PESATRACK_LAB_SOURCE_SHA="$(git rev-parse HEAD)"
           export PESATRACK_PYTHON_LAB_EXPORT=1
           rm -f app/build/python-lab/kotlin-output.json
-          ./gradlew :app:testDebugUnitTest --tests '*PythonFinancialLabExportTest' --tests '*FinancialContractLabTest' --rerun-tasks --stacktrace
+          ./gradlew :app:testDebugUnitTest --tests '*PythonFinancialLabExportTest' --tests '*FinancialContractLabTest' --rerun --stacktrace
           python3 -m tools.python_lab.kotlin_evaluation > app/build/python-lab/evaluation.json
           cat app/build/python-lab/evaluation.json
 
@@ -212,6 +214,14 @@ jobs:
           path: app/build/python-lab/*.json
           if-no-files-found: error
           retention-days: 3
+
+      - name: TEMP upload Gradle profile
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: gradle-profile
+          path: build/reports/profile/
+          retention-days: 1
 
       - name: Upload debug APK for gated publication
         if: success()
