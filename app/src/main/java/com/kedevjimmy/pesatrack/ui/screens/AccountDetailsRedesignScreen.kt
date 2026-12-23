@@ -29,16 +29,19 @@ import com.kedevjimmy.pesatrack.domain.model.AccountType
 import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
 import com.kedevjimmy.pesatrack.domain.model.MoneyAccount
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
+import com.kedevjimmy.pesatrack.domain.model.MpesaService
+import com.kedevjimmy.pesatrack.domain.model.MpesaServiceKind
 import com.kedevjimmy.pesatrack.domain.rules.AccountDisplayPolicy
 import com.kedevjimmy.pesatrack.domain.rules.BalancePresentationPolicy
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private data class AccountPageData(
     val account: MoneyAccount?, val balance: PaydayAccountSnapshot?, val rows: List<StoredTransaction>,
-    val inside: List<Pair<MoneyAccount, PaydayAccountSnapshot?>>, val hasZiidi: Boolean, val fuliza: DebtAccountSnapshot?, val putAway: Boolean
+    val inside: List<Pair<MoneyAccount, PaydayAccountSnapshot?>>, val hasZiidi: Boolean, val services: MpesaServicesState, val putAway: Boolean
 )
 
 internal enum class AccountFilter(val label: Int) {
@@ -65,6 +68,7 @@ fun AccountDetailsRedesignScreen(
     onAccountClick: (String) -> Unit,
     onImportStatement: () -> Unit,
     onAddAccount: () -> Unit = {},
+    onServices: (MpesaService?) -> Unit = {},
     onInvestments: () -> Unit = {},
     onDebts: () -> Unit = {}
 ) {
@@ -77,7 +81,9 @@ fun AccountDetailsRedesignScreen(
     var showAll by rememberSaveable { mutableStateOf(false) }
     var correcting by rememberSaveable { mutableStateOf(false) }
     var movingAway by rememberSaveable { mutableStateOf(false) }
+    var removing by rememberSaveable { mutableStateOf(false) }
     var hidden by balanceMaskState()
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(accountId, revision.revision, retry) {
         error = false
@@ -93,6 +99,7 @@ fun AccountDetailsRedesignScreen(
     val balance = data?.balance
     val saving = account?.type == AccountType.SAVINGS
     val amount = BalancePresentationPolicy.savingsBalance(balance?.balanceMinor, saving, balance?.quality == PaydayBalanceQuality.RECONSTRUCTED)
+    val service = account?.takeIf { saving }?.name?.let(MpesaService::holding)
     val name = account?.name?.let(::shortAccountName) ?: stringResource(R.string.acc_other_kind)
     WavePage(name, PlanPageHead(stringResource(if (saving) R.string.acc_saved else R.string.acc_have), when {
         data == null -> stringResource(R.string.debts_not_read)
@@ -103,7 +110,8 @@ fun AccountDetailsRedesignScreen(
         barActions = { IconButton({ hidden = !hidden }) {
             Icon(if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                 stringResource(if (hidden) R.string.plan_show_amounts else R.string.plan_hide_amounts), tint = PesaDesignTokens.waveOnHeader)
-        } }, beside = if (account == null) null else { -> AccountProviderMark(account.name) }) {
+        } }, beside = if (account == null) null else { -> AccountProviderMark(account.name) },
+        scene = if (service == null) null else { -> WaveScene(R.drawable.services_jar) }) {
         if (error) item {
             Column {
                 Text(stringResource(R.string.acc_details_failed), color = MaterialTheme.colorScheme.error)
@@ -118,31 +126,21 @@ fun AccountDetailsRedesignScreen(
         if (account == null) return@WavePage
         item(key = "facts") {
             Column {
-                if (account.type != AccountType.CASH) AccountNumberRow(account, hidden, onAddAccount)
-                PlanFactRow(stringResource(R.string.acc_kind), accountKind(account.type), last = true)
+                if (account.type != AccountType.CASH && service == null) AccountNumberRow(account, hidden, onAddAccount)
+                PlanFactRow(stringResource(R.string.acc_kind), service?.let { stringResource(mpesaServiceLine(it)) } ?: accountKind(account.type), last = true)
             }
         }
-        if (page.inside.isNotEmpty() || page.hasZiidi || page.fuliza != null || accountId == AccountStore.DEFAULT_MPESA_ID) item(key = "inside") {
-            Column {
-                PlanPageHeading(stringResource(R.string.acc_inside)) {
-                    TextButton(onAddAccount) { Text(stringResource(R.string.acc_add_one), fontWeight = FontWeight.Bold) }
-                }
-                val lastSaving = !page.hasZiidi && page.fuliza == null
-                page.inside.forEachIndexed { index, (child, snapshot) ->
-                    val saved = BalancePresentationPolicy.savingsBalance(snapshot?.balanceMinor, true, snapshot?.quality == PaydayBalanceQuality.RECONSTRUCTED)
-                    AccountRow(shortAccountName(child.name), balanceSource(saved, snapshot?.quality, snapshot?.referenceEpochMs),
-                        saved?.let { shownMoney(it, hidden) } ?: stringResource(R.string.acc_no_balance), child.name,
-                        lastSaving && index == page.inside.lastIndex) { onAccountClick(child.id) }
-                }
-                if (page.hasZiidi) AccountRow("Ziidi", stringResource(R.string.acc_fund), stringResource(R.string.acc_invested),
-                    last = page.fuliza == null, onOpen = onInvestments)
-                page.fuliza?.let { debt ->
-                    val unsure = hasUnknownDebtBalance(debt) || debt.outstandingMinor <= 0L
-                    AccountRow("Fuliza", stringResource(R.string.acc_to_pay_back),
-                        if (unsure) stringResource(R.string.debts_check) else shownMoney(debt.outstandingMinor, hidden), "loan", true,
-                        MaterialTheme.colorScheme.error, onOpen = onDebts)
+        if (accountId == AccountStore.DEFAULT_MPESA_ID) {
+            item(key = "inside") {
+                Column {
+                    PlanPageHeading(stringResource(R.string.acc_inside))
+                    InsideMpesa(page, hidden, onAccountClick, onInvestments, onDebts, onServices)
+                    AddServicesButton { onServices(null) }
                 }
             }
+            mpesaServiceToAsk(page.rows, page.services)?.let { (found, count) -> item(key = "ask") {
+                ServiceQuestion(found, count, { scope.launch { withContext(Dispatchers.IO) { runCatching { MpesaServiceChoices(context).set(found, false) } } } }) { onServices(found) }
+            } }
         }
         item(key = "month") {
             val now = System.currentTimeMillis()
@@ -150,6 +148,7 @@ fun AccountDetailsRedesignScreen(
             val flow = remember(page.rows, monthStart) { accountFlow(page.rows, accountId, monthStart, now + 1) }
             Column {
                 PlanPageHeading(planDate(now, "MMMM"))
+                if (service != null) return@Column PutInTookOut(accountFlow(page.rows.filter { it.direction == MoneyDirection.TRANSFER.name }, accountId, monthStart, now + 1), hidden)
                 PlanFactRow(stringResource(R.string.acc_money_in), flow?.let { shownMoney(it.inMinor, hidden) } ?: stringResource(R.string.acc_unknown))
                 PlanFactRow(stringResource(R.string.acc_money_out), flow?.let { shownMoney(it.outMinor, hidden) } ?: stringResource(R.string.acc_unknown), last = true)
             }
@@ -171,19 +170,63 @@ fun AccountDetailsRedesignScreen(
         item(key = "links") {
             Column {
                 PlanLinkRow(stringResource(R.string.acc_correct), stringResource(R.string.acc_correct_line)) { correcting = true }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                PlanLinkRow(stringResource(R.string.acc_statement), stringResource(R.string.acc_statement_line), onImportStatement)
+                if (service == null) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    PlanLinkRow(stringResource(R.string.acc_statement), stringResource(R.string.acc_statement_line), onImportStatement)
+                }
                 if (account.type != AccountType.CASH) {
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     PlanLinkRow(stringResource(if (page.putAway) R.string.acc_bring_back else R.string.acc_put_this_away),
                         stringResource(if (page.putAway) R.string.acc_bring_back_body else R.string.acc_put_this_away_line)) { movingAway = true }
                 }
+                if (service != null) {
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    PlanLinkRow(stringResource(R.string.svc_not_mine, service.title), stringResource(R.string.svc_not_mine_line)) { removing = true }
+                }
             }
         }
+        if (service != null) item { SwahiliSaying(R.string.saying_little, R.string.saying_little_meaning) }
         item { Text(stringResource(R.string.acc_not_live), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
     }
     if (correcting) AccountBalanceCheckSheet(accountId) { correcting = false }
     if (movingAway && account != null) PutAwayDialog(account, putAway = data?.putAway == false) { movingAway = false }
+    if (removing && service != null) AlertDialog({ removing = false }, title = { Text(stringResource(R.string.acc_not_mine_title, service.title)) },
+        text = { Text(stringResource(R.string.acc_not_mine_body)) },
+        confirmButton = { TextButton({
+            removing = false
+            scope.launch {
+                try { withContext(Dispatchers.IO) { saveMpesaService(context, service, false, null) }; onBack() }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { error = true }
+            }
+        }) { Text(stringResource(R.string.acc_remove)) } },
+        dismissButton = { TextButton({ removing = false }) { Text(stringResource(R.string.acc_cancel)) } })
+}
+
+/** Savings, then shares, then what is owed, then the helpers. Only an account or a debt shows an amount. */
+@Composable
+private fun InsideMpesa(page: AccountPageData, hidden: Boolean, onAccount: (String) -> Unit, onInvestments: () -> Unit, onDebts: () -> Unit, onService: (MpesaService) -> Unit) {
+    val rows = mutableListOf<@Composable (Boolean) -> Unit>()
+    page.inside.forEach { (child, snapshot) -> rows += { last ->
+        val saved = BalancePresentationPolicy.savingsBalance(snapshot?.balanceMinor, true, snapshot?.quality == PaydayBalanceQuality.RECONSTRUCTED)
+        AccountRow(shortAccountName(child.name), balanceSource(saved, snapshot?.quality, snapshot?.referenceEpochMs),
+            saved?.let { shownMoney(it, hidden) } ?: stringResource(R.string.acc_no_balance), child.name, last) { onAccount(child.id) }
+    } }
+    if (page.hasZiidi && MpesaService.ZIIDI !in page.services.accounts) rows += { last ->
+        AccountRow("Ziidi", stringResource(R.string.acc_fund), stringResource(R.string.acc_invested), last = last, onOpen = onInvestments)
+    }
+    MpesaService.entries.filter { it.kind != MpesaServiceKind.MONEY }.forEach { service ->
+        val debt = page.services.debts[service]
+        if (debt != null) rows += { last ->
+            val unsure = hasUnknownDebtBalance(debt) || debt.outstandingMinor <= 0L
+            AccountRow(service.title, stringResource(R.string.acc_to_pay_back), if (unsure) stringResource(R.string.debts_check) else shownMoney(debt.outstandingMinor, hidden),
+                last = last, valueColor = MaterialTheme.colorScheme.error, onOpen = onDebts)
+        } else if (service in page.services.chosen) rows += { last ->
+            AccountRow(service.title, stringResource(mpesaServiceLine(service)), "", last = last,
+                onOpen = { if (service.kind == MpesaServiceKind.SHARES) onInvestments() else onService(service) })
+        }
+    }
+    rows.forEachIndexed { index, row -> row(index == rows.lastIndex) }
 }
 
 private const val LATEST_ROWS = 5
@@ -202,7 +245,7 @@ private fun readAccountPage(context: Context, accountId: String): AccountPageDat
             isInsideMpesa(it.name) && it.id !in archived && AccountDisplayPolicy.isConfirmedOwned(it, ids)
         }.map { it to balances.currentAccountSnapshot(it) },
         main && InvestmentStore.get(context).observedPositions().any { investmentTicker(it.label) == "ZIIDI" },
-        if (!main) null else DebtStore.get(context).accounts().firstOrNull { it.isActive && it.name.contains("Fuliza", true) },
+        if (main) readMpesaServices(context) else MpesaServicesState(),
         accountId in archived)
 }
 
@@ -236,7 +279,10 @@ private fun AccountMoneyRow(row: StoredTransaction, accountId: String, hidden: B
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
         CategoryMark(categoryIconVisual(row.category))
         Column(Modifier.weight(1f)) {
-            Text(row.counterparty?.takeIf { it.isNotBlank() } ?: category, color = scheme.onSurface, style = type.titleSmall, fontWeight = FontWeight.Bold)
+            val other = if (row.linkedAccountId == accountId) row.accountId else row.linkedAccountId
+            // A saving's own page names the wallet. On the wallet's page the payment keeps the name it came with.
+            Text(if (row.direction == MoneyDirection.TRANSFER.name && other == AccountStore.DEFAULT_MPESA_ID)
+                stringResource(if (into) R.string.svc_from_mpesa else R.string.svc_to_mpesa) else row.counterparty?.takeIf { it.isNotBlank() } ?: category, color = scheme.onSurface, style = type.titleSmall, fontWeight = FontWeight.Bold)
             Text(accountWhen(row.occurredAtEpochMs).replaceFirstChar { it.uppercase() }, color = scheme.onSurfaceVariant, style = type.bodySmall)
         }
         Text(if (hidden) PLAN_MASK else (if (into) "+" else "−") + KesMoneyFormat.number(row.amountMinor),

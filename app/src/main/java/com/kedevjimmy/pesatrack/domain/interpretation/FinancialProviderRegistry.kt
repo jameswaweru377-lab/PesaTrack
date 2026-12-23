@@ -246,6 +246,48 @@ object FinancialProviderRegistry {
                 "M SHWARI",
                 "MSHWARI"
             )
+        ),
+        // Added by the person under M-Pesa. No aliases until real messages show how each one is named,
+        // so none of these changes how a message is read.
+        FinancialProviderAccountKnowledge(
+            providerKey = "SAFARICOM_ZIIDI",
+            canonicalName = "Ziidi",
+            accountType = AccountType.SAVINGS,
+            ownershipHint = AccountOwnershipHint.UNKNOWN,
+            nature = FinancialAccountNature.ASSET,
+            aliases = emptySet()
+        ),
+        FinancialProviderAccountKnowledge(
+            providerKey = "SAFARICOM_ZIIDI_SHARIAH",
+            canonicalName = "Ziidi Shariah",
+            accountType = AccountType.SAVINGS,
+            ownershipHint = AccountOwnershipHint.UNKNOWN,
+            nature = FinancialAccountNature.ASSET,
+            aliases = emptySet()
+        ),
+        FinancialProviderAccountKnowledge(
+            providerKey = "SAFARICOM_MALI",
+            canonicalName = "Mali",
+            accountType = AccountType.SAVINGS,
+            ownershipHint = AccountOwnershipHint.UNKNOWN,
+            nature = FinancialAccountNature.ASSET,
+            aliases = emptySet()
+        ),
+        FinancialProviderAccountKnowledge(
+            providerKey = "SAFARICOM_POCHI",
+            canonicalName = "Pochi la Biashara",
+            accountType = AccountType.SAVINGS,
+            ownershipHint = AccountOwnershipHint.UNKNOWN,
+            nature = FinancialAccountNature.ASSET,
+            aliases = emptySet()
+        ),
+        FinancialProviderAccountKnowledge(
+            providerKey = "SAFARICOM_FARAJA",
+            canonicalName = "Faraja",
+            accountType = AccountType.OTHER,
+            ownershipHint = AccountOwnershipHint.UNKNOWN,
+            nature = FinancialAccountNature.LIABILITY,
+            aliases = emptySet()
         )
     )
 

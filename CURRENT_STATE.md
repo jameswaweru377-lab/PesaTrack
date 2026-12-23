@@ -4,6 +4,10 @@ _23 December 2026: a month or a year told page by page (review branch)_
 
 Reports has a card that opens a month in up to five full-colour pages and a year in up to eight, with a slip at the end. The totals are the ones Reports shows, a page with nothing to say is left out, and months without records are named. The slip can be shared; its amounts are covered unless the person turns them on. Sharing uses Android's file provider, not exported, for one picture in the app's cache. Phone acceptance pending.
 
+_23 December 2026: M-Pesa services (review branch)_
+
+The M-Pesa page has "Add services" (owner approved the drawings, 23 December 2026). Ziidi, Ziidi Shariah, M-Shwari, KCB M-Pesa, Pochi la Biashara and Mali are saved as savings accounts, so they are never offered as money to spend. Fuliza and Faraja go to Debts and Ziidi Trader to Investments. Ratiba, Shiriki Pay, M-Pesa Go and Tunza Mapato are only listed and never add to a total. When payments name Ziidi the page asks whether it is theirs; nothing is added without a yes. How messages are read has not changed: moves to and from the new services are not recognised until real wordings are added, and the pages say so. No database change; the choices are settings that a backup keeps. Phone acceptance pending.
+
 _23 December 2026: a slip for one payment (review branch)_
 
 A payment's page can print one payment on a slip: the amount, to or from whom, when, what for, the account and the fee, then a stamp for paid, received, moved or returned. A record still waiting for a check has no slip, and the message code is never on it. The slip and the month receipt share one printer. Nothing about the payment changes. Phone acceptance pending.

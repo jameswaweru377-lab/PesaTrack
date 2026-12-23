@@ -9,6 +9,7 @@ import com.kedevjimmy.pesatrack.domain.model.AccountType
 import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
 import com.kedevjimmy.pesatrack.domain.model.MoneyAccount
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
+import com.kedevjimmy.pesatrack.domain.model.MpesaService
 import com.kedevjimmy.pesatrack.domain.model.MpesaTransactionType
 
 /** The name people use: "Equity", not "Equity Bank Kenya (•••• 5689)". */
@@ -21,8 +22,8 @@ internal fun shortAccountName(raw: String): String = compactAccountLabel(raw)
 internal fun isMpesaWallet(name: String, type: AccountType): Boolean =
     type == AccountType.MOBILE_WALLET && (name.contains("M-Pesa", true) || name.contains("Mpesa", true)) && !name.contains("KCB", true)
 
-/** Savings that are opened from the M-Pesa menu. */
-internal fun isInsideMpesa(name: String): Boolean = name.contains("M-Shwari", true) || name.contains("KCB M-Pesa", true)
+/** Accounts that are opened from the M-Pesa menu. */
+internal fun isInsideMpesa(name: String): Boolean = MpesaService.holding(name) != null
 
 internal enum class StreetKind { KIOSK, TOWER, HOUSE, JAR }
 internal data class StreetStop(val kind: StreetKind, val name: String, val balanceMinor: Long?, val accountId: String?, val asleep: Boolean)
