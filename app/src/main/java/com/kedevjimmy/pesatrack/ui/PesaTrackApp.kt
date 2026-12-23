@@ -783,7 +783,6 @@ fun PesaTrackApp(
                     onPayCycleClick = { navController.navigate("pay-cycle") },
                     onActivityClick = { navigateToTab(MainTab.ACTIVITY) },
                     onStatementsClick = { navController.navigate("statement-activity") { launchSingleTop = true } },
-                    onStatementImportClick = { navController.navigate("statement-import") { launchSingleTop = true } },
                     onReportsClick = { navController.navigate("reports") { launchSingleTop = true } },
                     onSmartRulesClick = { navController.navigate("smart-rules") },
                     onWellnessRoute = { target ->

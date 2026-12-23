@@ -1,6 +1,5 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.ActivitySummary
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
@@ -24,14 +23,6 @@ class ProfileWaveTest {
         assertEquals(CareNeed.MESSAGES, nextCare(good.copy(smsOn = false), now))
         assertEquals(CareNeed.BACKUP, nextCare(good.copy(backupMs = null), now))
         assertEquals(CareNeed.OLD_BACKUP, nextCare(good.copy(backupMs = now - 32 * day), now))
-    }
-
-    @Test fun theGreetingFollowsTheClock() {
-        assertEquals(R.string.pro_morning, swahiliGreeting(5))
-        assertEquals(R.string.pro_afternoon, swahiliGreeting(12))
-        assertEquals(R.string.pro_evening, swahiliGreeting(18))
-        assertEquals(R.string.pro_night, swahiliGreeting(19))
-        assertEquals(R.string.pro_night, swahiliGreeting(4))
     }
 
     @Test fun missingDetailsAreMistNeverSunshine() {

@@ -271,8 +271,11 @@ class PremiumUiContractTest(unittest.TestCase):
         # Every page and setting stays reachable from the one Profile list.
         for page in ("personal", "habits", "security", "backup", "notifications", "access", "appearance", "support", "privacy", "about"):
             self.assertIn('open("' + page + '")', profile)
-        for action in ("onReports", "onStatements", "onImport", "onPayCycle", "onSorting"):
+        for action in ("onReports", "onStatements", "onPayCycle", "onSorting"):
             self.assertIn(", " + action + ")", profile)
+        # Files are added from Statements, and the top is plain (owner decision, 23 December 2026).
+        self.assertIn("R.string.stm_add), onAdd", source(SCREENS / "StatementPages.kt"))
+        self.assertNotIn("painterResource(", profile)
         self.assertNotIn("ModalNavigationDrawer(", scaffold)
         self.assertNotIn("BrownHomeDrawerContent(", navigation)
         self.assertIn('navController.navigate("profile")', app)

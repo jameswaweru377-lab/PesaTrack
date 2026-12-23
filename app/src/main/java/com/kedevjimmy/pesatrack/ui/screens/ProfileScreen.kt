@@ -36,7 +36,6 @@ fun ProfileScreen(
     onPayCycleClick: () -> Unit = {},
     onActivityClick: () -> Unit = {},
     onStatementsClick: () -> Unit = {},
-    onStatementImportClick: () -> Unit = {},
     onReportsClick: () -> Unit = {},
     onSmartRulesClick: () -> Unit = {},
     initialPage: String = "home",
@@ -89,7 +88,7 @@ fun ProfileScreen(
                 }
             }
             ProfileHome(scaffoldPadding, remember(returns) { readProfileCare(context) }, habits, startAtSettings = initialPage == "settings", open = open,
-                onReports = onReportsClick, onStatements = onStatementsClick, onImport = onStatementImportClick,
+                onReports = onReportsClick, onStatements = onStatementsClick,
                 onPayCycle = onPayCycleClick, onSorting = onSmartRulesClick)
         }
     }
