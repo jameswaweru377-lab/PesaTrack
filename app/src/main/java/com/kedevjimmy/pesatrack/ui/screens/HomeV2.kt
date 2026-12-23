@@ -40,20 +40,22 @@ import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 
 /** "Habari, name" with the amount switch and the bell, on the navy header. */
 @Composable
-internal fun HomeGreetingHeader(name: String, unread: Int, onNotifications: () -> Unit) {
+internal fun HomeGreetingHeader(name: String, unread: Int, home: SlimHome, onNotifications: () -> Unit) {
     val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
     val ink = PesaDesignTokens.waveOnHeader
     val mask = balanceMaskState()
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(if (name.isBlank()) stringResource(R.string.home_greeting_plain) else stringResource(R.string.home_greeting, name.trim()),
-            Modifier.weight(1f), color = ink, style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold, maxLines = if (large) 3 else 1, overflow = TextOverflow.Ellipsis)
-        IconButton(onClick = { mask.value = !mask.value }, modifier = Modifier.size(PesaDesignTokens.minimumTouchTarget)) {
+        SlimTitle(home.progress, stringResource(R.string.home_safe_title), home.figure, home.toTop, home.face) {
+            Text(if (name.isBlank()) stringResource(R.string.home_greeting_plain) else stringResource(R.string.home_greeting, name.trim()),
+                color = ink, style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold, maxLines = if (large) 3 else 1, overflow = TextOverflow.Ellipsis)
+        }
+        IconButton(onClick = { mask.value = !mask.value }, modifier = Modifier.size(PesaDesignTokens.minimumTouchTarget).slimButton(home.progress)) {
             Icon(if (mask.value) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                 stringResource(if (mask.value) R.string.hero_show_balances else R.string.hero_hide_balances), tint = ink)
         }
         val bell = if (unread > 0) "Notifications, $unread unread" else "Notifications"
-        Box(Modifier.size(PesaDesignTokens.minimumTouchTarget).clip(CircleShape)
+        Box(Modifier.size(PesaDesignTokens.minimumTouchTarget).slimButton(home.progress).clip(CircleShape)
             .clickable(onClickLabel = bell, role = Role.Button, onClick = onNotifications),
             contentAlignment = Alignment.Center) {
             Icon(Icons.Rounded.NotificationsNone, bell, Modifier.size(24.dp), tint = ink)

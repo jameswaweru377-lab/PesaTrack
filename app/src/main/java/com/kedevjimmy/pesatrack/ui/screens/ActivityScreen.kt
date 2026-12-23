@@ -102,6 +102,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -858,6 +859,7 @@ fun ActivityScreen(
                     reviewableFinancialEntities.size, identityReviewCount) > 0
             val firstReviewItem = 3 + (if (hasAttentionCard) 1 else 0) +
                 (if (showExtraFilters) 2 else 0) +
+                (if (showExtraFilters && activityCategories.isNotEmpty()) 1 else 0) +
                 (if (cycleError && payCycleMode) 1 else 0)
             snapshotFlow { activityListState.layoutInfo.totalItemsCount }
                 .first { it > firstReviewItem }
@@ -874,6 +876,21 @@ fun ActivityScreen(
             .padding(scaffoldPadding)
             .sageAppBackground(phaseTwoCanvasColor())
     ) {
+        BrownActivityBar(
+            searchOpen = showSearch, searchQuery = searchQuery,
+            filtersActive = showExtraFilters || brownActivityWaveFilters.none { it.key == selectedFilter },
+            progress = rememberSlimProgress(activityListState, "activity-period-overview", above = 0, text = 56),
+            label = stringResource(R.string.slim_spent, periodLabel),
+            figure = when {
+                !periodReady -> null
+                balanceMaskState().value -> HOME_MASK
+                else -> activityTickerMoneyOut(shownSnapshot.summary)?.let(::activityKesLabel) ?: stringResource(R.string.activity_v2_unavailable)
+            },
+            onTop = { activityScope.launch { activityListState.animateScrollToItem(0) } },
+            onToggleSearch = { if (showSearch) searchQuery = ""; showSearch = !showSearch },
+            onQuery = { searchQuery = it },
+            onToggleFilters = { showExtraFilters = !showExtraFilters }
+        )
         LazyColumn(
             state = activityListState,
             modifier = Modifier
@@ -895,7 +912,7 @@ fun ActivityScreen(
             brownActivityControlItems(
                 view = BrownActivityControlView(
                     periodLabel, payCycleMode, shownSnapshot,
-                    recordedBalance.takeIf { activityPeriod == ReportPeriod.MONTH || payCycleMode }, showSearch, searchQuery,
+                    recordedBalance.takeIf { activityPeriod == ReportPeriod.MONTH || payCycleMode },
                     showExtraFilters, selectedFilter,
                     activityPendingReviewCount(globalOverview, relationshipReviews.size,
                         reviewableFinancialEntities.size, identityReviewCount),
@@ -910,10 +927,7 @@ fun ActivityScreen(
                     onChooseMonth = { payCycleMode = false; activityPeriod = ReportPeriod.MONTH; showMonthPicker = true },
                     onRetryPeriod = { activityPeriodRetry++ },
                     onCycle = { showCyclePicker = true },
-                    onToggleSearch = { if (showSearch) searchQuery = ""; showSearch = !showSearch },
-                    onQuery = { searchQuery = it },
-                    onToggleFilters = { showExtraFilters = !showExtraFilters },
-                    onHeaderHeightChanged = { stickyActivityHeaderHeightPx = it },
+                    onFiltersHeightChanged = { stickyActivityHeaderHeightPx = it },
                     onShowAll = {
                         searchQuery = ""; showSearch = false; showExtraFilters = false
                         selectedFilter = "All"; selectedGlobalQueue = null

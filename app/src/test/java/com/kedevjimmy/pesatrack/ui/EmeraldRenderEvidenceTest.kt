@@ -1030,6 +1030,44 @@ open class EmeraldRenderEvidenceTest {
         listOf(12, 40, 58, 66, 70, 74, 80, 100).forEach { frame -> compose.runOnIdle { now.value = frame / 100f; dark.value = false }; // The first moments are a logo on one plain blue, so they hold few colours.
             capture("93-opening-$frame-light", colours = 2); compose.runOnIdle { dark.value = true }; capture("93-opening-$frame-dark", colours = 2) }
     }
+    @Test fun slimHeader() {
+        fixture()
+        val wallet = AccountStore.get(context).listAccounts().first().id
+        repeat(12) { payment("Example Duka ${it + 1}", "EXPENSE", "SHOPPING", wallet) { put("fingerprint", "slim-$it"); put("transaction_code", "SLIM$it") } }
+        render { PesaTrackApp(themeMode = if (dark.value) ThemeMode.DARK else ThemeMode.LIGHT,
+            onThemeModeChange = {}, setupComplete = true, onSetupComplete = {}) }
+        ready("Groceries")
+        val top = label(R.string.home_safe_title) + ", "
+        fun slim(start: String) = compose.onAllNodes(hasContentDescription(start, substring = true) and hasClickAction()).fetchSemanticsNodes()
+        val home = compose.onAllNodes(hasScrollToNodeAction()).onFirst()
+        home.performScrollToIndex(0)
+        assertTrue("The big amount is on screen, so the bar keeps the greeting", slim(top).isEmpty())
+        home.performTouchInput { swipeUp(bottom, bottom - 150 * density, 400) }
+        capture("117-home-halfway-light")
+        home.performScrollToNode(hasText("Example Duka 1", substring = true))
+        compose.waitUntil(20_000) { slim(top).size == 1 }
+        captureModes("117-home-slim")
+        compose.runOnIdle { dark.value = false }
+        compose.onNodeWithContentDescription(label(R.string.hero_hide_balances)).performClick()
+        compose.waitUntil(20_000) { slim(top + HOME_MASK).size == 1 }
+        capture("117-home-slim-hidden-light")
+        compose.onNodeWithContentDescription(label(R.string.hero_show_balances)).performClick()
+        compose.onNode(hasContentDescription(top, substring = true) and hasClickAction()).performClick()
+        compose.waitUntil(20_000) { slim(top).isEmpty() }
+        compose.onNode((hasText(label(R.string.nav_activity)) or hasContentDescription(label(R.string.nav_activity))) and hasClickAction()).performClick()
+        ready(label(R.string.activity_v2_spent))
+        val spent = label(R.string.slim_spent).substringBefore("%")
+        val list = compose.onAllNodes(hasScrollToNodeAction()).onFirst()
+        list.performScrollToIndex(0)
+        assertTrue(slim(spent).isEmpty())
+        list.performScrollToNode(hasText("Example Duka 4", substring = true))
+        compose.waitUntil(20_000) { slim(spent).size == 1 }
+        captureModes("118-activity-slim")
+        compose.runOnIdle { dark.value = false }
+        // The filters stay within reach under the bar.
+        compose.onNodeWithText("Money in").assertIsDisplayed().performClick()
+        ready("Example income")
+    }
     @Test fun mainDestinationScreens() {
         fixture()
         render { PesaTrackApp(themeMode = if (dark.value) ThemeMode.DARK else ThemeMode.LIGHT,

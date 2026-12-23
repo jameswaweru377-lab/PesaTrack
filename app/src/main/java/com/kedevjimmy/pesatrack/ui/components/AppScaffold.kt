@@ -14,6 +14,9 @@ import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
 import com.kedevjimmy.pesatrack.ui.screens.ManualEntrySheet
 import com.kedevjimmy.pesatrack.ui.screens.StatementImportSheet
 import com.kedevjimmy.pesatrack.ui.screens.BrownHomeHeader
+import com.kedevjimmy.pesatrack.ui.screens.LocalSlimHome
+import com.kedevjimmy.pesatrack.ui.screens.SlimHome
+import com.kedevjimmy.pesatrack.ui.screens.slimBar
 import com.kedevjimmy.pesatrack.ui.screens.BrownHomeBottomBar
 
 /** Opens the add sheet, with its import choices, that the app frame owns. */
@@ -60,13 +63,14 @@ fun AppScaffold(
     var toolsOpen by remember { mutableStateOf(false) }
     var importOpen by remember { mutableStateOf(false) }
     val sharedNotifications = LocalAppNotificationsDestination.current
+    val slimHome = remember { SlimHome() }
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             if (showBrandedTopHeader(currentTab, showTopBar)) {
                 WaveStatusBar.LightIcons()
-                Box(Modifier.waveHeader().statusBarsPadding()) {
-                    BrownHomeHeader(
+                Box(Modifier.waveHeader().slimBar(slimHome.progress).statusBarsPadding()) {
+                    BrownHomeHeader(slimHome,
                         onNotifications = {
                             when {
                                 onNotificationsClick != null -> onNotificationsClick()
@@ -86,7 +90,7 @@ fun AppScaffold(
             }
         },
         content = { padding ->
-            CompositionLocalProvider(LocalAppAddDestination provides { toolsOpen = true }) { content(padding) }
+            CompositionLocalProvider(LocalAppAddDestination provides { toolsOpen = true }, LocalSlimHome provides slimHome) { content(padding) }
         }
     )
     if (toolsOpen) {

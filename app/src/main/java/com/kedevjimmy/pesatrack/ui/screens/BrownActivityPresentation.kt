@@ -33,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -77,40 +76,44 @@ internal fun brownActivityPeriodCaption(payCycleMode: Boolean): String =
 internal fun brownActivityHeroFooterLabels(partialBalance: Boolean): List<String> =
     listOf("Money in", if (partialBalance) "Partial balance" else "Balance")
 
-/** The navy top of Activity: title, search and the period. It stays on screen while the list scrolls. */
+/** The navy bar of Activity. It stays on screen, and shows the total once that has scrolled away. */
 @Composable
-internal fun BrownActivityHeader(
-    month: String,
-    payCycleMode: Boolean,
-    searchOpen: Boolean,
-    searchQuery: String,
-    filtersActive: Boolean,
-    period: ReportPeriod,
-    onSelectPeriod: (ReportPeriod) -> Unit,
-    onChooseMonth: () -> Unit,
-    onCycle: () -> Unit,
-    onToggleSearch: () -> Unit,
-    onQuery: (String) -> Unit,
-    onToggleFilters: () -> Unit,
-    onHeaderHeightChanged: (Int) -> Unit
+internal fun BrownActivityBar(
+    searchOpen: Boolean, searchQuery: String, filtersActive: Boolean,
+    progress: () -> Float, label: String, figure: String?, onTop: () -> Unit,
+    onToggleSearch: () -> Unit, onQuery: (String) -> Unit, onToggleFilters: () -> Unit
 ) {
     val ink = PesaDesignTokens.waveOnHeader
-    Column(Modifier.fillMaxWidth().waveHeader()
-        .onSizeChanged { onHeaderHeightChanged(it.height) }
+    Column(Modifier.fillMaxWidth().waveHeader().slimBar(progress)
         .padding(horizontal = PesaDesignTokens.screenHorizontalPadding, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
         Row(Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.activity_v2_title), Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall,
-                color = ink, fontWeight = FontWeight.Bold)
-            IconButton(onClick = onToggleSearch, modifier = Modifier.size(PesaDesignTokens.minimumTouchTarget)) {
+            SlimTitle(progress, label, figure, onTop) {
+                Text(stringResource(R.string.activity_v2_title), style = MaterialTheme.typography.headlineSmall,
+                    color = ink, fontWeight = FontWeight.Bold)
+            }
+            IconButton(onClick = onToggleSearch, modifier = Modifier.size(PesaDesignTokens.minimumTouchTarget).slimButton(progress)) {
                 Icon(if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search,
                     if (searchOpen) "Close search" else "Search transactions", Modifier.size(24.dp), tint = ink)
             }
-            IconButton(onClick = onToggleFilters, modifier = Modifier.size(PesaDesignTokens.minimumTouchTarget)) {
+            IconButton(onClick = onToggleFilters, modifier = Modifier.size(PesaDesignTokens.minimumTouchTarget).slimButton(progress)) {
                 Icon(Icons.Rounded.Tune, "Advanced filters and tools", Modifier.size(24.dp),
                     tint = if (filtersActive) PesaDesignTokens.waveHeaderBarNow else ink)
             }
         }
+        if (searchOpen) BrownActivityInlineSearch(searchQuery, onQuery)
+    }
+}
+
+/** Which week, month, year or pay cycle. It scrolls away with the total. */
+@Composable
+internal fun BrownActivityPeriod(
+    month: String, payCycleMode: Boolean, period: ReportPeriod,
+    onSelectPeriod: (ReportPeriod) -> Unit, onChooseMonth: () -> Unit, onCycle: () -> Unit
+) {
+    Column(Modifier.fillMaxWidth().waveHeader()
+        .padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(bottom = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
         val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
         Surface(shape = RoundedCornerShape(PesaDesignTokens.controlRadius), color = PesaDesignTokens.waveTrack) {
             Column(Modifier.fillMaxWidth()) {
@@ -132,7 +135,6 @@ internal fun BrownActivityHeader(
             }
         }
         ActivityDateSelector(month, onChooseMonth)
-        if (searchOpen) BrownActivityInlineSearch(searchQuery, onQuery)
     }
 }
 
