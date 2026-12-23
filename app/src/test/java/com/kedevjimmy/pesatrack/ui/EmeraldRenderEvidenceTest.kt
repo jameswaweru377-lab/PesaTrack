@@ -18,7 +18,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.AccountOwnershipConsentStore
 import com.kedevjimmy.pesatrack.data.local.BudgetStore

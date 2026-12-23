@@ -10,6 +10,8 @@ Opening a payment now uses the Wave design (owner approved the drawings, 23 Dece
 - **Source: Not identified:** every source name the app saves is now recognised.
 - **Split the bill, receipt and note, choosing a group:** restyled with the same saving rules. One payment can still be shared with one other person only.
 
+Screen tests now use the Compose rule that finishes background work on the main thread, as a phone does. The older rule finished it on a worker thread and made the Salary picture test fail about once in 60 runs. No app code was at fault.
+
 The old payment page, its unused parts and 25 unused pictures are gone. No change to the database version or permissions. Phone acceptance pending.
 
 _23 December 2026: the Profile pages, Reports and the month receipt (review branch)_
