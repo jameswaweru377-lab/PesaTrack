@@ -37,6 +37,7 @@ import com.kedevjimmy.pesatrack.ui.screens.AccountDetailsRedesignScreen
 import com.kedevjimmy.pesatrack.ui.screens.AccountActivityScreen
 import com.kedevjimmy.pesatrack.ui.screens.AccountsScreen
 import com.kedevjimmy.pesatrack.ui.screens.InvestmentsScreen
+import com.kedevjimmy.pesatrack.ui.screens.MpesaServicesScreen
 import com.kedevjimmy.pesatrack.ui.screens.PutAwayScreen
 import com.kedevjimmy.pesatrack.ui.screens.ActivityScreen
 import com.kedevjimmy.pesatrack.ui.screens.ActivityScreenCache
@@ -375,6 +376,13 @@ fun PesaTrackApp(
             }
         }
 
+        composable("mpesa-services?add={add}", listOf(navArgument("add") { type = NavType.StringType; nullable = true })) { entry ->
+            AppScaffold(currentTab = null, showTopBar = false, onTabSelected = ::navigateToTab) { padding ->
+                MpesaServicesScreen(padding, entry.arguments?.getString("add"), { navController.popBackStack() },
+                    { navController.navigate("account-detail/$it") }, { navController.navigate("debts") })
+            }
+        }
+
         composable("investments") {
             AppScaffold(currentTab = null, showTopBar = false, onTabSelected = ::navigateToTab) { padding ->
                 InvestmentsScreen(padding) { navController.popBackStack() }
@@ -698,6 +706,7 @@ fun PesaTrackApp(
                     },
                     onImportStatement = { navController.navigate("statement-import") },
                     onAddAccount = { navController.navigate("financial-institutions") },
+                    onServices = { navController.navigate("mpesa-services" + it?.let { service -> "?add=${service.id}" }.orEmpty()) },
                     onInvestments = { navController.navigate("investments") },
                     onDebts = { navController.navigate("debts") }
                 )

@@ -47,7 +47,8 @@ import com.kedevjimmy.pesatrack.ui.theme.VioletSoft
 internal fun AccountProviderMark(name: String, modifier: Modifier = Modifier) {
     val lower = name.lowercase()
     val localLogo = when {
-        "kcb" in lower -> null // KCB M-Pesa is not the standalone M-Pesa wallet.
+        "kcb" in lower || "m-pesa go" in lower -> null // Neither is the standalone M-Pesa wallet.
+        "ziidi" in lower -> R.drawable.investment_ziidi_mark
         "m-pesa" in lower || "mpesa" in lower -> R.drawable.pesatrack_provider_mpesa
         "equity" in lower -> R.drawable.pesatrack_provider_equity
         "absa" in lower -> R.drawable.pesatrack_provider_absa
@@ -56,6 +57,14 @@ internal fun AccountProviderMark(name: String, modifier: Modifier = Modifier) {
     }
     val (label, bg, ink) = when {
         "kcb" in lower -> Triple("KCB", SkySoft, Sky)
+        "m-pesa go" in lower -> Triple("GO", SkySoft, Sky)
+        "pochi" in lower -> Triple("P", AmberSoft, Amber)
+        lower == "mali" -> Triple("M", SkySoft, Sky)
+        "fuliza" in lower -> Triple("F", AmberSoft, Amber)
+        "faraja" in lower -> Triple("F", RoseSoft, Rose)
+        "ratiba" in lower -> Triple("R", VioletSoft, MaterialTheme.colorScheme.primary)
+        "shiriki" in lower -> Triple("S", AquaSoft, AuroraAqua)
+        "tunza" in lower -> Triple("T", VioletSoft, MaterialTheme.colorScheme.primary)
         "m-pesa" in lower || "mpesa" in lower -> Triple("M-PESA", AquaSoft, AuroraAqua)
         "equity" in lower -> Triple("EQUITY", RoseSoft, Rose)
         "co-operative" in lower || "co-op" in lower -> Triple("COOP", AquaSoft, AuroraAqua)
