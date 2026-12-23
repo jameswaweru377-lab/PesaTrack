@@ -226,8 +226,8 @@ private fun ColumnScope.StoryBody(story: MoneyStory, page: StoryPage, colors: Pe
     val large = planLargeText()
     val bottom = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
     // Pages always fit at normal text; larger text scrolls instead of squeezing the picture away.
-    Column(Modifier.weight(1f).then(if (large || page == StoryPage.SLIP) Modifier.verticalScroll(rememberScrollState()) else Modifier)) {
-        Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 14.dp)) {
+    Column(Modifier.weight(1f).then(if (large || page == StoryPage.SLIP) Modifier.background(colors.ground).verticalScroll(rememberScrollState()) else Modifier)) {
+        Column(Modifier.fillMaxWidth().background(colors.sky).padding(start = 24.dp, end = 24.dp, top = 14.dp)) {
             Text(words.label, color = colors.ink, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             Text(words.figure, Modifier.semantics { heading() }, colors.ink, autoSize = TextAutoSize.StepBased(24.sp, when (page) { StoryPage.COVER -> if (story.ofYear) 96.sp else 60.sp; StoryPage.SLIP -> 42.sp; else -> 54.sp }),
                 fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.5).sp, maxLines = 1, lineHeight = 1.1.em)
@@ -239,7 +239,7 @@ private fun ColumnScope.StoryBody(story: MoneyStory, page: StoryPage, colors: Pe
             when (page) {
                 StoryPage.CHAPATI -> StoryChapati(story.groups, colors, hidden, if (large) Modifier else Modifier.weight(1f))
                 StoryPage.BUSY_DAY -> StoryWeek(story.weekdays.orEmpty(), colors, hidden, art)
-                else -> StoryArt(page, colors, art.fillMaxWidth())
+                else -> StoryArt(page, colors, art.fillMaxWidth().background(colors.sky))
             }
             StoryJoke(words, colors, bottom.padding(bottom = 32.dp))
         }
@@ -368,7 +368,7 @@ private fun StoryWeek(days: List<Long>, colors: PesaDesignTokens.StoryColors, hi
         }
         Box(Modifier.fillMaxWidth().height(6.dp).background(colors.edge))
         Row(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            days.indices.forEach { Text(weekdayName(it, "EEE"), Modifier.weight(1f), if (it == top) PesaDesignTokens.waveSun else colors.ink, autoSize = TextAutoSize.StepBased(10.sp, 14.sp),
+            days.indices.forEach { Text(weekdayName(it, "EEE").take(if (planLargeText()) 1 else 3), Modifier.weight(1f), if (it == top) PesaDesignTokens.waveSun else colors.ink, autoSize = TextAutoSize.StepBased(10.sp, 14.sp),
                 fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 1) }
         }
     }
