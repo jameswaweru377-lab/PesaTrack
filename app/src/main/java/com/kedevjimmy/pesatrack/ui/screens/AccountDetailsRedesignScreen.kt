@@ -31,12 +31,10 @@ import com.kedevjimmy.pesatrack.domain.model.MoneyAccount
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.domain.rules.AccountDisplayPolicy
 import com.kedevjimmy.pesatrack.domain.rules.BalancePresentationPolicy
-import com.kedevjimmy.pesatrack.domain.rules.LedgerClock
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.time.Instant
 
 private data class AccountPageData(
     val account: MoneyAccount?, val balance: PaydayAccountSnapshot?, val rows: List<StoredTransaction>,
@@ -148,8 +146,7 @@ fun AccountDetailsRedesignScreen(
         }
         item(key = "month") {
             val now = System.currentTimeMillis()
-            val monthStart = Instant.ofEpochMilli(now).atZone(LedgerClock.zone.toZoneId()).toLocalDate().withDayOfMonth(1)
-                .atStartOfDay(LedgerClock.zone.toZoneId()).toInstant().toEpochMilli()
+            val monthStart = nairobiMonthStart(now)
             val flow = remember(page.rows, monthStart) { accountFlow(page.rows, accountId, monthStart, now + 1) }
             Column {
                 PlanPageHeading(planDate(now, "MMMM"))

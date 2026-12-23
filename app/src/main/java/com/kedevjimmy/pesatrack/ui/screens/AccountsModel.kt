@@ -1,5 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.domain.rules.LedgerClock
+import java.util.Calendar
 import com.kedevjimmy.pesatrack.data.local.AccountStore
 import com.kedevjimmy.pesatrack.data.local.ReceivablePerson
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
@@ -41,6 +43,16 @@ internal fun accountStreet(lines: List<AccountDisplayLine>, asleep: Set<String>,
             else CheckedMoney.orNull { CheckedMoney.sum(savings.asSequence().map { it.balanceMinor ?: 0L }) },
             savings.singleOrNull()?.accountId, false))
 }
+
+/** When the month of [atMs] began in Nairobi. Calendar, because java.time is missing on Android 7. */
+internal fun nairobiMonthStart(atMs: Long): Long = Calendar.getInstance(LedgerClock.zone).apply {
+    timeInMillis = atMs
+    set(Calendar.DAY_OF_MONTH, 1)
+    set(Calendar.HOUR_OF_DAY, 0)
+    set(Calendar.MINUTE, 0)
+    set(Calendar.SECOND, 0)
+    set(Calendar.MILLISECOND, 0)
+}.timeInMillis
 
 /** Money between the person's own accounts, or their salary arriving in one. */
 internal data class AccountMove(val id: Long, val salary: Boolean, val fromId: String?, val toId: String?, val payer: String?,

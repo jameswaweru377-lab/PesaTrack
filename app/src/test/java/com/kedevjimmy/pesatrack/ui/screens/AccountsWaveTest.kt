@@ -77,6 +77,15 @@ class AccountsWaveTest {
         assertEquals(0L, movedThisMonth(moves, now + 40 * day))
     }
 
+    @Test fun aMonthStartsAtMidnightInNairobi() {
+        fun at(text: String) = java.time.Instant.parse(text).toEpochMilli()
+        val december = at("2026-11-30T21:00:00Z")
+        assertEquals(december, nairobiMonthStart(december))
+        assertEquals(december, nairobiMonthStart(at("2026-12-31T20:59:59Z")))
+        assertEquals(at("2026-10-31T21:00:00Z"), nairobiMonthStart(december - 1))
+        assertEquals(at("2026-12-31T21:00:00Z"), nairobiMonthStart(at("2026-12-31T21:00:00Z")))
+    }
+
     @Test fun aFeeLeavesTheAccountThatSentTheMoney() {
         val rows = listOf(row(1, "TRANSFER", 1_000, "wallet", "bank", fee = 30), row(2, "INCOME", 400, "wallet"), row(3, "EXPENSE", 200, "wallet", fee = 5),
             row(4, "NEUTRAL", 9_999, "wallet"), row(5, "EXPENSE", 200, "wallet", at = now - 60 * day), row(6, "INCOME", 80, "wallet", type = "REVERSAL"))

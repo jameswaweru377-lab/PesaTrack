@@ -12,19 +12,16 @@ import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.*
 import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
 import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
-import com.kedevjimmy.pesatrack.domain.rules.LedgerClock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.time.Instant
-import java.time.YearMonth
 
 internal enum class MoveFilter(val label: Int) { ALL(R.string.acc_filter_all), MINE(R.string.acc_filter_mine), SALARY(R.string.acc_filter_salary) }
 
 /** Moved between the person's own accounts in the month of [nowMs]. Salary is left out. */
 internal fun movedThisMonth(moves: List<AccountMove>, nowMs: Long): Long? {
-    fun month(atMs: Long) = YearMonth.from(Instant.ofEpochMilli(atMs).atZone(LedgerClock.zone.toZoneId()))
-    return CheckedMoney.orNull { CheckedMoney.sum(moves.asSequence().filter { !it.salary && month(it.atMs) == month(nowMs) }.map { it.amountMinor }) }
+    val month = nairobiMonthStart(nowMs)
+    return CheckedMoney.orNull { CheckedMoney.sum(moves.asSequence().filter { !it.salary && nairobiMonthStart(it.atMs) == month }.map { it.amountMinor }) }
 }
 
 @Composable
