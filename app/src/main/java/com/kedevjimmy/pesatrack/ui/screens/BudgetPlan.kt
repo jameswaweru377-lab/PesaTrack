@@ -7,6 +7,8 @@ import com.kedevjimmy.pesatrack.data.local.CategoryStore
 import com.kedevjimmy.pesatrack.data.local.FlexibleBudgetRepository
 import com.kedevjimmy.pesatrack.domain.everyday.BudgetCadence
 import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
+import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
+import com.kedevjimmy.pesatrack.domain.model.KesMoneyInput
 
 /** One group in the three-step budget. [savedMinor] is the limit it already has. */
 internal data class BudgetPlanGroup(val id: String, val name: String, val lastMonthMinor: Long, val savedMinor: Long?)
@@ -36,10 +38,9 @@ internal fun roundShare(minor: Long, stepMinor: Long, hasLimit: Boolean): Long =
 
 /** Whole shillings typed on the page's own keys. A key that would make the number too long does nothing. */
 internal fun typeShillings(minor: Long, key: String): Long {
-    val shillings = minor / 100L
-    if (key == ERASE) return shillings / 10L * 100L
-    val typed = (if (shillings == 0L) key else "$shillings$key").trimStart('0').ifEmpty { "0" }
-    return if (typed.length > 9) minor else typed.toLong() * 100L
+    val shown = KesMoneyFormat.number(minor).substringBefore('.').replace(",", "")
+    val typed = (if (key == ERASE) shown.dropLast(1) else shown + key).trimStart('0').ifEmpty { "0" }
+    return if (typed.length > 9) minor else KesMoneyInput.parse(typed) ?: minor
 }
 
 internal const val ERASE = "erase"

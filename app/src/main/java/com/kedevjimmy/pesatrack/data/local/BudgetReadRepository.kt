@@ -56,7 +56,7 @@ class BudgetReadRepository(private val context: Context) {
     fun monthSpending(monthsAgo: Int): Map<String, Long> = synchronized(CanonicalStoreLock.monitor) { calendarMonth(monthsAgo) }
 
     private fun calendarMonth(monthsAgo: Int): Map<String, Long> {
-        val start = java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH,1); set(java.util.Calendar.HOUR_OF_DAY,0); set(java.util.Calendar.MINUTE,0); set(java.util.Calendar.SECOND,0); set(java.util.Calendar.MILLISECOND,0); add(java.util.Calendar.MONTH, -monthsAgo) }
+        val start = java.util.Calendar.getInstance(com.kedevjimmy.pesatrack.domain.rules.LedgerClock.zone).apply { set(java.util.Calendar.DAY_OF_MONTH,1); set(java.util.Calendar.HOUR_OF_DAY,0); set(java.util.Calendar.MINUTE,0); set(java.util.Calendar.SECOND,0); set(java.util.Calendar.MILLISECOND,0); add(java.util.Calendar.MONTH, -monthsAgo) }
         val end = (start.clone() as java.util.Calendar).apply { add(java.util.Calendar.MONTH,1) }
         val allocations = EverydayMoneyStore(context).allAllocations()
         val shares = PersonalReceivableStore(context).linkedShares()

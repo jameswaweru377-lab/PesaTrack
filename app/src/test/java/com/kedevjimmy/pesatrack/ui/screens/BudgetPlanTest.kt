@@ -22,6 +22,8 @@ class BudgetPlanTest {
     @Test fun keysTypeWholeShillings() {
         assertEquals(8_200_000L, listOf("8", "2", "000").fold(0L, ::typeShillings))
         assertEquals(0L, typeShillings(0L, "000"))
+        assertEquals(0L, typeShillings(500L, ERASE))
+        assertEquals("Cents from last month go away once a key is pressed", 82_000_100L, typeShillings(8_200_050L, "1"))
         assertEquals(820_000L, typeShillings(8_200_000L, ERASE))
         assertEquals(99_999_999_900L, typeShillings(99_999_999_900L, "9"))
     }

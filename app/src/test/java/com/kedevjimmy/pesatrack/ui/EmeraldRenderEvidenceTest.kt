@@ -773,7 +773,7 @@ open class EmeraldRenderEvidenceTest {
         captureModes("115-budget-share")
         compose.runOnIdle { dark.value = false }
         val rent = compose.onNodeWithContentDescription("Rent")
-        rent.performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(21_120f) }
+        rent.performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(2_112_000f) }
         compose.onNodeWithText("21,000").assertExists()
         compose.onNodeWithText(label(R.string.bplan_next_check)).performClick()
         ready("Mpango si matumizi")

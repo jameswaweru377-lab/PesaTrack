@@ -206,9 +206,9 @@ private fun ShareSlider(group: BudgetPlanGroup, minor: Long, income: Long, color
         Text(group.name, Modifier.weight(1f), scheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         Text(KesMoneyFormat.number(minor), color = scheme.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
     }
-    // Rounded in shillings, which a Float holds exactly for any income these keys can type.
-    Slider((minor / 100L).toFloat(), { change(roundShare(it.toLong() * 100L, step, group.savedMinor != null)) },
-        Modifier.semantics { contentDescription = group.name; stateDescription = amount }, valueRange = 0f..(maxOf(income, minor) / 100L).toFloat().coerceAtLeast(1f),
+    // A Float is only the place on the slider. The amount is always the round figure nearest to it.
+    Slider(minor.toFloat(), { change(roundShare(it.toLong(), step, group.savedMinor != null)) },
+        Modifier.semantics { contentDescription = group.name; stateDescription = amount }, valueRange = 0f..maxOf(income, minor).toFloat().coerceAtLeast(1f),
         thumb = { Box(Modifier.size(28.dp).background(PesaDesignTokens.receiptPaper, CircleShape).border(7.dp, color, CircleShape)) },
         track = { SliderDefaults.Track(it, Modifier.height(10.dp), colors = SliderDefaults.colors(activeTrackColor = color, inactiveTrackColor = scheme.outlineVariant),
             drawStopIndicator = null, thumbTrackGapSize = 0.dp) })
