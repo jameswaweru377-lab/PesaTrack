@@ -1,10 +1,11 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,11 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Savings
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -29,7 +26,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.data.local.PaydayBalanceQuality
 import com.kedevjimmy.pesatrack.R
@@ -78,19 +74,15 @@ internal fun AccountProviderMark(name: String, modifier: Modifier = Modifier) {
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize().padding(4.dp))
             } else {
-                Text(label, color = ink,
+                // A drawn logo keeps its size; the name beside it follows the phone's text size.
+                val density = LocalDensity.current
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 1f)) { Text(label, color = ink,
                     style = if (label.length > 3) MaterialTheme.typography.labelSmall
                         else MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    fontWeight = FontWeight.ExtraBold, maxLines = 1) }
             }
         }
     }
-}
-
-@Composable
-internal fun AccountsSectionTitle(label: String) {
-    Text(label, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-        modifier = Modifier.padding(top = 6.dp, bottom = 2.dp))
 }
 
 internal data class AccountDisplayLine(
@@ -138,65 +130,5 @@ internal fun DebtDirectionSelector(owedToMe: Boolean, onIowe: () -> Unit, onOwed
                 }
             }
         }
-    }
-}
-
-@Composable
-internal fun AccountSectionGroup(
-    entries: List<AccountBalancePresentation>,
-    amountsHidden: Boolean,
-    onAccountClick: ((String) -> Unit)?
-) {
-    Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
-        color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
-            val lines = accountDisplayLines(entries)
-            lines.forEachIndexed { index, line ->
-                AccountSectionRow(line, amountsHidden, onAccountClick)
-                if (index != lines.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant
-                    .copy(alpha = PesaDesignTokens.faintDividerAlpha))
-            }
-        }
-    }
-}
-
-@Composable
-private fun AccountSectionRow(
-    line: AccountDisplayLine,
-    hidden: Boolean,
-    onAccountClick: ((String) -> Unit)?
-) {
-    val quality = when (line.quality) {
-        PaydayBalanceQuality.OBSERVED -> "Observed"
-        PaydayBalanceQuality.RECONSTRUCTED -> "Estimated"
-        PaydayBalanceQuality.USER_ENTERED -> "Entered"
-        else -> ""
-    }
-    Row(Modifier.fillMaxWidth().heightIn(min = 80.dp)
-        .clickable(enabled = line.accountId != null && onAccountClick != null) {
-            line.accountId?.let { onAccountClick?.invoke(it) }
-        }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        AccountProviderMark(line.name)
-        Column(Modifier.weight(1f).padding(start = 12.dp)) {
-            Text(line.name, style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(when (line.type) {
-                AccountType.BANK -> "Bank"
-                AccountType.MOBILE_WALLET -> "Wallet"
-                AccountType.SAVINGS -> "Savings"
-                AccountType.CASH -> "Manual account"
-                else -> "Account"
-            }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(if (hidden) "••••••" else line.balanceMinor?.let(::formatKesAmount)
-                ?: "Balance unavailable", style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold, maxLines = 1)
-            if (line.balanceMinor != null && !hidden) Text(quality,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Icon(Icons.Rounded.ChevronRight, contentDescription = "Open account",
-            tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp).size(18.dp))
     }
 }

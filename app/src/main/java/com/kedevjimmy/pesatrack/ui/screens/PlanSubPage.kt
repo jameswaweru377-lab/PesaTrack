@@ -37,33 +37,49 @@ internal data class PlanPageHead(val label: String, val figure: String, val line
 internal fun PlanSubPage(
     title: Int, head: PlanPageHead, padding: PaddingValues, onBack: () -> Unit,
     action: Int?, onAction: () -> Unit, listTag: String, content: LazyListScope.() -> Unit
+) = WavePage(stringResource(title), head, padding, onBack, action?.let { stringResource(it) }, onAction, listTag, content = content)
+
+/** The same frame for Accounts, where names come from the person's own accounts. A head without a figure shows only its line. */
+@Composable
+internal fun WavePage(
+    title: String, head: PlanPageHead, padding: PaddingValues, onBack: (() -> Unit)?,
+    action: String?, onAction: () -> Unit, listTag: String, actionEnabled: Boolean = true,
+    barActions: @Composable RowScope.() -> Unit = {}, beside: (@Composable () -> Unit)? = null,
+    scene: (@Composable () -> Unit)? = null, content: LazyListScope.() -> Unit
 ) {
     WaveStatusBar.LightIcons()
     val side = PesaDesignTokens.screenHorizontalPadding
     Column(Modifier.fillMaxSize().waveHeader().padding(top = padding.calculateTopPadding())
-        .background(MaterialTheme.colorScheme.background)) {
-        PlanWaveBar(stringResource(title), onBack)
+        .background(MaterialTheme.colorScheme.background).imePadding()) {
+        PlanWaveBar(title, onBack, actions = barActions)
         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag(listTag),
             contentPadding = PaddingValues(start = side, end = side,
                 bottom = 16.dp + if (action == null) padding.calculateBottomPadding() else 0.dp),
             verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.cardContentPadding)) {
             item(key = "plan-page-head") {
                 Column(Modifier.edgeToEdge(side).waveHeader()) {
-                    Column(Modifier.fillMaxWidth().waveHeader(ribbons = true)
-                        .padding(horizontal = side).padding(top = 4.dp, bottom = 20.dp)) {
-                        Text(head.label, color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.titleSmall)
-                        Text(head.figure, color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.displayLarge)
-                        Text(head.line, Modifier.fillMaxWidth(if (planLargeText()) 1f else 0.8f),
-                            color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.bodyMedium)
+                    Row(Modifier.fillMaxWidth().waveHeader(ribbons = true).padding(horizontal = side)
+                        .padding(top = 4.dp, bottom = if (scene == null) 20.dp else 12.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        beside?.invoke()
+                        Column(Modifier.weight(1f)) {
+                            if (head.figure.isNotEmpty()) {
+                                Text(head.label, color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.titleSmall)
+                                Text(head.figure, color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.displayLarge)
+                            }
+                            Text(head.line, Modifier.fillMaxWidth(if (planLargeText()) 1f else 0.8f),
+                                color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.bodyMedium)
+                        }
                     }
+                    scene?.invoke()
                     WaveSheetEdge()
                 }
             }
             content()
         }
-        if (action != null) Button(onAction, Modifier.fillMaxWidth().padding(horizontal = side).padding(top = 8.dp, bottom = 16.dp)
+        if (action != null) Button(onAction, enabled = actionEnabled, modifier = Modifier.fillMaxWidth().padding(horizontal = side).padding(top = 8.dp, bottom = 16.dp)
             .padding(bottom = padding.calculateBottomPadding()).heightIn(min = 54.dp), shape = MaterialTheme.shapes.medium) {
-            Text(stringResource(action), fontWeight = FontWeight.Bold)
+            Text(action, fontWeight = FontWeight.Bold)
         }
     }
 }

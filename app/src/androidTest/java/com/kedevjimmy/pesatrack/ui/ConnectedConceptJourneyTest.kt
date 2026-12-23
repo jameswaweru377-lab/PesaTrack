@@ -88,9 +88,9 @@ class ConnectedConceptJourneyTest {
             PersonalReceivablesScreen(PaddingValues(), onLiabilities = {})
         } }
         compose.waitUntil(10000) {
-            compose.onAllNodesWithText("Record money lent").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("Add money I lent").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("Record money lent").performScrollTo().performClick()
+        compose.onNodeWithText("Add money I lent").performClick()
         compose.onNodeWithText("Person's name").performTextInput("Invented borrower")
         compose.onNodeWithText("Amount in KES").performScrollTo().performTextInput("5000")
         compose.onNodeWithText("Save").performClick()
@@ -98,7 +98,7 @@ class ConnectedConceptJourneyTest {
             compose.onAllNodesWithText("Invented borrower").fetchSemanticsNodes().isNotEmpty()
         }
         compose.onNodeWithText("Invented borrower").performScrollTo().performClick()
-        compose.onNodeWithText("Record repayment").performScrollTo().performClick()
+        compose.onNodeWithText("Invented paid me back").performClick()
         compose.onNodeWithText("Amount in KES").performScrollTo().performTextInput("2000")
         compose.onNodeWithText("Save").performClick()
         compose.waitUntil(10000) {
@@ -106,9 +106,9 @@ class ConnectedConceptJourneyTest {
                 compose.onAllNodesWithText("KES 3,000").fetchSemanticsNodes().isNotEmpty()
         }
         assertEquals(0, TransactionStore.get(context).snapshot().transactionCount)
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Repayment"))
-        compose.onAllNodesWithContentDescription("Remove personal debt record").onFirst().performClick()
-        compose.onNodeWithText("Remove record").performClick()
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Paid you back"))
+        compose.onAllNodesWithContentDescription("Remove this record").onFirst().performClick()
+        compose.onNodeWithText("Remove").performClick()
         compose.waitUntil(10000) {
             PersonalReceivableStore(context).people().single().outstandingMinor == 500_000L
         }

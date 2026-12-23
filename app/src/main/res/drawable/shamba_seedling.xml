@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An investment bought once. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="60dp" android:height="100dp"
+    android:viewportWidth="60" android:viewportHeight="100">
+    <path android:pathData="M30 100V66" android:strokeColor="#5BD6A4" android:strokeWidth="3.5" android:strokeLineCap="round" />
+    <path android:pathData="M30 88.1q14-3 20-15q-17-1 -20 15z" android:fillColor="#5BD6A4" />
+    <path android:pathData="M30 83.0q-14-3 -20-15q17-1 20 15z" android:fillColor="#5BD6A4" />
+    <path android:pathData="M30 76.88q14-3 20-15q-17-1 -20 15z" android:fillColor="#5BD6A4" />
+    <path android:pathData="M30 71.44q-14-3 -20-15q17-1 20 15z" android:fillColor="#5BD6A4" />
+    <path android:pathData="M30 66q-10-4-11-13 10 1 11 13 1-12 11-13 0 10-11 13z" android:fillColor="#5BD6A4" />
+</vector>

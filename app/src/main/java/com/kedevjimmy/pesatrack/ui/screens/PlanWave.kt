@@ -56,7 +56,8 @@ internal fun planDate(atMs: Long, pattern: String): String =
 
 /** The navy top of Plan. It stays on screen while the page scrolls. */
 @Composable
-internal fun PlanWaveBar(title: String, onBack: (() -> Unit)? = null, onPayday: (() -> Unit)? = null) {
+internal fun PlanWaveBar(title: String, onBack: (() -> Unit)? = null, onPayday: (() -> Unit)? = null,
+    actions: @Composable RowScope.() -> Unit = {}) {
     val ink = PesaDesignTokens.waveOnHeader
     var hidden by balanceMaskState()
     Row(Modifier.fillMaxWidth().waveHeader().padding(horizontal = PesaDesignTokens.screenHorizontalPadding, vertical = 8.dp)
@@ -76,6 +77,7 @@ internal fun PlanWaveBar(title: String, onBack: (() -> Unit)? = null, onPayday: 
                 Icon(Icons.Rounded.CalendarMonth, stringResource(R.string.plan_change_payday), tint = ink)
             }
         }
+        actions()
     }
 }
 

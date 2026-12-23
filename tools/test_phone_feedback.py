@@ -18,10 +18,8 @@ class PhoneFeedback(unittest.TestCase):
 
     def test_archive_and_restore_share_one_disclosure(self):
         self.assertNotIn('item(key = "archived-balance-accounts")',source('AccountsAndDebtsScreens'))
-        manager = source('BalanceAccountNotice')
-        self.assertIn('archived.isNotEmpty()', manager)
-        for mode in ['true', 'false']:
-            self.assertIn('archive = '+mode, manager)
+        self.assertIn('PutAwayDialog(it, putAway = leaving != null)', source('PutAwayPage'))
+        self.assertIn('PutAwayDialog(', source('BalanceAccountNotice'))
 
     def test_unique_preferences(self):
         hub = source('ProfileWorkspaceAndSettings').split('fun ProfileSettingsHub')[1]

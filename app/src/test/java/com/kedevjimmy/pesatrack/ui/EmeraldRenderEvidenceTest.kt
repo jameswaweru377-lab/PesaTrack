@@ -62,12 +62,9 @@ open class EmeraldRenderEvidenceTest {
     private fun label(id: Int) = context.getString(id)
     @Before fun freshSyntheticDatabase() {
         if (narrowLargeText) RuntimeEnvironment.setFontScale(2f)
-        PesaTrackDatabase.resetForTests()
-        // These stores are kept for the whole app run, so without this they would read the previous test's database.
-        listOf(BudgetStore::class, com.kedevjimmy.pesatrack.data.local.RuleStore::class, com.kedevjimmy.pesatrack.data.local.PayCycleStore::class,
-            com.kedevjimmy.pesatrack.data.local.DebtStore::class).forEach { store ->
-            store.java.getDeclaredField("instance").apply { isAccessible = true }.set(null, null)
-        }
+        // Some stores are kept for the whole app run, so without this they would read the previous test's database.
+        com.kedevjimmy.pesatrack.ingestion.resetIngestionStores()
+        context.getSharedPreferences("balance_account_visibility", Context.MODE_PRIVATE).edit().clear().commit()
         context.deleteDatabase("pesatrack.db")
         com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.choose(context,
             com.kedevjimmy.pesatrack.ui.theme.AppColorTheme.WAVE)
@@ -367,6 +364,155 @@ open class EmeraldRenderEvidenceTest {
         compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(label(R.string.saying_debt)))
         capture("34-plan-debts-lower")
     }
+    private val today get() = System.currentTimeMillis()
+    private fun daysAgo(days: Long) = today - days * 86_400_000L
+
+    /** Real account names with invented numbers and amounts. */
+    private fun ownedAccount(key: String, number: String?, balance: Long?, days: Long = 0): String {
+        val option = com.kedevjimmy.pesatrack.domain.model.FinancialInstitutionDirectory.options.first { it.reference.providerKey == key }
+        val id = com.kedevjimmy.pesatrack.data.local.FinancialUnderstandingStore.get(context).setInstitutionOwned(option.reference, number)!!
+        AccountStore.get(context).updateDetails(id, number, balance, daysAgo(days) - 60_000)
+        return id
+    }
+    private fun entry(token: String, account: String, amount: Long, days: Long, name: String, category: TransactionCategory, income: Boolean = false) =
+        EverydayMoneyStore(context).addEntry(token, account, amount, daysAgo(days) - 3_600_000, name, category.name, income)
+    private fun sql(statement: String) = PesaTrackDatabase.get(context).writableDatabase.execSQL(statement)
+    private fun invest(ticker: String, shares: Long, days: Long, stage: com.kedevjimmy.pesatrack.domain.interpretation.SemanticInvestmentStage, code: String) {
+        val span = com.kedevjimmy.pesatrack.domain.interpretation.MessageSpan(0, 1)
+        com.kedevjimmy.pesatrack.data.local.InvestmentStore.get(context).record(com.kedevjimmy.pesatrack.domain.interpretation.SemanticInvestmentFact(
+            com.kedevjimmy.pesatrack.domain.interpretation.SemanticInvestmentAction.BUY, stage, shares * 1_000_000, ticker, ticker, shares * 1_900, span, span),
+            setOf(code), "invented-$code", null, "TEST", daysAgo(days))
+    }
+    private fun accountsFixture(): String {
+        val mpesa = ownedAccount("SAFARICOM_MPESA", "0700000000", 1_245_000)
+        val equity = ownedAccount("KENYAN_BANK_EQUITY", "0100000000000", 4_820_000)
+        val coop = ownedAccount("KENYAN_BANK_COOPERATIVE", "0110000000000", 231_000, 130)
+        val saving = ownedAccount("NCBA_MSHWARI_SAVINGS", null, 1_500_000)
+        ownedAccount("KCB_MPESA_SAVINGS", null, null)
+        entry("invented-shop", mpesa, 85_000, 0, "Example supermarket", TransactionCategory.GROCERIES)
+        entry("invented-bus", mpesa, 10_000, 1, "Example bus", TransactionCategory.TRANSPORT)
+        entry("invented-move", mpesa, 500_000, 1, "Example move", TransactionCategory.OTHER)
+        entry("invented-save", mpesa, 200_000, 2, "Example save", TransactionCategory.OTHER)
+        entry("invented-pay", equity, 6_500_000, 3, "Savanna Traders", TransactionCategory.INCOME, true)
+        entry("invented-old", coop, 40_000, 125, "Example shop", TransactionCategory.GROCERIES)
+        sql("UPDATE transactions SET direction = 'TRANSFER', linked_account_id = '$equity', fee_minor = 2500 WHERE counterparty = 'Example move'")
+        sql("UPDATE transactions SET direction = 'TRANSFER', linked_account_id = '$saving' WHERE counterparty = 'Example save'")
+        sql("UPDATE transactions SET category = 'SALARY' WHERE counterparty = 'Savanna Traders'")
+        val executed = com.kedevjimmy.pesatrack.domain.interpretation.SemanticInvestmentStage.EXECUTED
+        invest("SCOM", 100, 90, executed, "FAKEA1"); invest("SCOM", 30, 60, executed, "FAKEA2"); invest("SCOM", 20, 30, executed, "FAKEA3")
+        invest("KPLC", 200, 50, executed, "FAKEB1"); invest("KPLC", 100, 20, executed, "FAKEB2")
+        invest("ZIIDI", 5_000, 10, executed, "FAKEC1")
+        invest("KCB", 40, 1, com.kedevjimmy.pesatrack.domain.interpretation.SemanticInvestmentStage.ORDER_SUBMITTED, "FAKED1")
+        com.kedevjimmy.pesatrack.data.local.DebtStore.get(context).recordObservedOutstanding(
+            com.kedevjimmy.pesatrack.domain.interpretation.FinancialAccountReference(entityKey = "synthetic:lender", displayName = "Example loans",
+                providerKey = "synthetic:lender", accountTypeHint = AccountType.OTHER,
+                ownershipHint = com.kedevjimmy.pesatrack.domain.interpretation.AccountOwnershipHint.USER_OWNED,
+                nature = com.kedevjimmy.pesatrack.domain.interpretation.FinancialAccountNature.LIABILITY), 650_000, daysAgo(4))
+        lend("Brian Sample", "0700000001", 300_000, 20, 100_000)
+        lend("Achieng Sample", null, 150_000, 8, 0)
+        lend("Otieno Sample", null, 80_000, 40, 80_000)
+        return mpesa
+    }
+    private fun lend(name: String, phone: String?, amount: Long, days: Long, back: Long) {
+        val store = com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore(context)
+        store.record(null, name, phone, com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore.LENT, amount, daysAgo(days))
+        val id = store.people().first { it.name == name }.id
+        if (back > 0) store.record(id, name, phone, com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore.REPAID, back, daysAgo(days - 5))
+    }
+    private fun lower(name: String, text: String) {
+        compose.runOnIdle { dark.value = false }
+        compose.onAllNodes(hasScrollAction() and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex)).onFirst()
+            .performScrollToNode(hasText(text, substring = true))
+        capture(name)
+    }
+
+    @Test fun accountsPage() {
+        accountsFixture()
+        render { AccountsScreen(PaddingValues()) }
+        ready("Equity")
+        captureModes("40-accounts")
+        lower("41-accounts-scale", label(R.string.acc_owed))
+        lower("42-accounts-asleep", label(R.string.acc_still_use))
+        compose.onNodeWithText(label(R.string.acc_still_use)).performScrollTo().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(label(R.string.acc_still_use)).fetchSemanticsNodes().isEmpty() }
+    }
+    @Test fun accountsMpesaPage() {
+        val id = accountsFixture()
+        render { AccountDetailsRedesignScreen(PaddingValues(), id, {}, {}, {}, {}) }
+        ready(label(R.string.acc_inside))
+        captureModes("43-account-mpesa")
+        lower("44-account-mpesa-lower", label(R.string.acc_put_this_away))
+    }
+    @Test fun accountsAddPage() {
+        accountsFixture()
+        render { FinancialInstitutionsRedesignScreen(PaddingValues(), {}) }
+        ready(label(R.string.acc_others_tile))
+        compose.onNode(hasText(label(R.string.acc_others_tile)) and hasClickAction()).performClick()
+        ready(label(R.string.acc_search))
+        capture("45-account-search")
+        compose.onNodeWithText(label(R.string.acc_search)).performTextInput("absa")
+        compose.waitForIdle()
+        val absa = hasText("Absa Bank", substring = true) and hasClickAction()
+        compose.onAllNodes(hasScrollAction() and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex)).onFirst().performScrollToNode(absa)
+        compose.onNode(absa).performClick()
+        ready(label(R.string.acc_balance_now))
+        captureModes("46-account-add")
+        compose.onNodeWithTag("account-balance").performTextInput("abc")
+        compose.onNodeWithText(context.getString(R.string.acc_add_named, "Absa")).assertIsNotEnabled()
+        compose.onNodeWithTag("account-balance").performTextReplacement("2500")
+        compose.onNodeWithTag("account-number").performTextInput("0120000000000")
+        compose.onNodeWithText(context.getString(R.string.acc_add_named, "Absa")).performClick()
+        compose.waitUntil(10_000) { EverydayMoneyStore(context).ownedAccounts().any { it.name.contains("Absa") &&
+            PaydaySnapshotStore.get(context).currentAccountSnapshot(it).balanceMinor == 250_000L } }
+    }
+    @Test fun accountsPutAwayPage() {
+        accountsFixture()
+        val coop = AccountStore.get(context).listAccounts(false).first { it.name.contains("Co-op") }
+        com.kedevjimmy.pesatrack.data.local.BalanceAccountVisibility(context).setArchived(coop.id, true)
+        render { PutAwayScreen(PaddingValues(), {}) }
+        ready(label(R.string.acc_bring_back))
+        captureModes("47-put-away")
+        compose.onNode(hasText(label(R.string.acc_bring_back)) and hasClickAction()).performScrollTo().performClick()
+        compose.onAllNodesWithText(label(R.string.acc_bring_back)).onLast().performClick()
+        compose.waitUntil(10_000) { com.kedevjimmy.pesatrack.data.local.BalanceAccountVisibility(context).archivedAccountIds().isEmpty() }
+    }
+    @Test fun accountsActivityPage() {
+        accountsFixture()
+        render { AccountActivityScreen(PaddingValues(), {}, {}) }
+        ready("M-Pesa to Equity")
+        captureModes("48-account-activity")
+    }
+    @Test fun accountsInvestmentsPage() {
+        accountsFixture()
+        render { InvestmentsScreen(PaddingValues(), {}) }
+        ready(label(R.string.inv_hold))
+        captureModes("49-investments")
+        lower("50-investments-lower", label(R.string.inv_no_prices))
+    }
+    @Test fun accountsOwedPages() {
+        accountsFixture()
+        render { DebtsScreen(PaddingValues(), {}, startOwedToMe = true) }
+        ready("Brian Sample")
+        captureModes("51-owed")
+        compose.runOnIdle { dark.value = false }
+        compose.onNode(hasText("Brian Sample") and hasClickAction()).performScrollTo().performClick()
+        ready(context.getString(R.string.owed_remind, "Brian"))
+        captureModes("52-owed-person")
+        lower("53-owed-person-lower", label(R.string.owed_find))
+    }
+    @Test fun accountsLenderPage() {
+        accountsFixture()
+        render { DebtsScreen(PaddingValues(), {}) }
+        ready("Example loans")
+        compose.onNode(hasText("Example loans") and hasClickAction()).performScrollTo().performClick()
+        ready(label(R.string.owed_what_happened))
+        captureModes("54-lender")
+    }
+    @Test fun accountsNewUserPage() {
+        render { AccountsScreen(PaddingValues()) }
+        ready(label(R.string.acc_put_away))
+        captureModes("55-accounts-new")
+    }
     @Test fun reports() {
         fixture()
         render { ReportsInsightsScreen(PaddingValues(), {}) }
@@ -403,7 +549,7 @@ open class EmeraldRenderEvidenceTest {
                 R.string.nav_home -> ready("Example supermarket")
                 R.string.nav_activity -> ready(label(R.string.activity_v2_spent))
                 R.string.nav_plan -> ready(label(R.string.plan_how))
-                R.string.nav_accounts -> ready("Example bank")
+                R.string.nav_accounts -> ready(label(R.string.acc_banks))
             }
             if (narrowLargeText && id == R.string.nav_home) {
                 compose.onAllNodes(hasScrollAction()).onFirst().performScrollToIndex(0)

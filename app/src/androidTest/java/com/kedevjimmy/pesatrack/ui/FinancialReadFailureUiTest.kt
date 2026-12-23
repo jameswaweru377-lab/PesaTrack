@@ -104,7 +104,7 @@ class FinancialReadFailureUiTest {
                 PersonalReceivablesScreen(PaddingValues(), onLiabilities = {}, stateCache = cache)
             }
         }
-        compose.onNodeWithText("No personal loans recorded yet. Record a loan or open a payment in Activity to link it.")
+        compose.onNodeWithText("No personal loans recorded yet. Add money you lent, or find it in your payments.")
             .assertExists()
         compose.onNodeWithText("Preparing your personal debts").assertDoesNotExist()
     }

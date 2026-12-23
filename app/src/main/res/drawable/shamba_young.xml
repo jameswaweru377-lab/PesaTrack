@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An investment bought twice. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="60dp" android:height="100dp"
+    android:viewportWidth="60" android:viewportHeight="100">
+    <path android:pathData="M30 100V48" android:strokeColor="#39C28C" android:strokeWidth="3.5" android:strokeLineCap="round" />
+    <path android:pathData="M30 81.8q14-3 20-15q-17-1 -20 15z" android:fillColor="#39C28C" />
+    <path android:pathData="M30 74.0q-14-3 -20-15q17-1 20 15z" android:fillColor="#39C28C" />
+    <path android:pathData="M30 64.64q14-3 20-15q-17-1 -20 15z" android:fillColor="#39C28C" />
+    <path android:pathData="M30 56.32q-14-3 -20-15q17-1 20 15z" android:fillColor="#39C28C" />
+    <group android:translateX="30" android:translateY="48">
+        <path android:pathData="M0 2q-7-9 0-18q7 9 0 18z" android:fillColor="#FFC22E" />
+        <path android:pathData="M-3-3l3-13M3-3l-3-13" android:strokeColor="#C98A00" android:strokeWidth="1" />
+    </group>
+</vector>
