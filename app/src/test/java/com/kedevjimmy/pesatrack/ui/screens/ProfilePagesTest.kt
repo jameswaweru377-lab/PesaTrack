@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.kedevjimmy.pesatrack.R
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import com.kedevjimmy.pesatrack.planning.BillSchedules
 import com.kedevjimmy.pesatrack.ui.theme.PesaTrackTheme
 import com.kedevjimmy.pesatrack.ui.theme.ThemeMode
@@ -46,7 +48,7 @@ class ProfilePagesTest {
     private fun profile(page: String = "home", left: () -> Unit = {}) = compose.setContent {
         PesaTrackTheme {
             ProfileScreen(PaddingValues(), left, onReportsClick = { opened += "reports" }, onStatementsClick = { opened += "statements" },
-                onStatementImportClick = { opened += "import" }, onPayCycleClick = { opened += "cycle" }, onSmartRulesClick = { opened += "rules" },
+                onPayCycleClick = { opened += "cycle" }, onSmartRulesClick = { opened += "rules" },
                 onDataHealthClick = { opened += "records" }, onHistoricalImportClick = { opened += "history" }, initialPage = page)
         }
     }
@@ -65,8 +67,8 @@ class ProfilePagesTest {
 
     @Test fun everyRowOnProfileOpensItsPage() {
         profile()
-        listOf(R.string.pro_reports, R.string.pro_statements, R.string.pro_import, R.string.pro_pay_cycle, R.string.pro_sorting).forEach(::tap)
-        assertEquals(listOf("reports", "statements", "import", "cycle", "rules"), opened)
+        listOf(R.string.pro_reports, R.string.pro_statements, R.string.pro_pay_cycle, R.string.pro_sorting).forEach(::tap)
+        assertEquals(listOf("reports", "statements", "cycle", "rules"), opened)
         listOf(R.string.pro_lock to R.string.pro_askari_is, R.string.pro_backup to R.string.pro_granary_is, R.string.pro_reminders_title to R.string.rem_crows,
             R.string.pro_messages to R.string.msg_none, R.string.pro_look to R.string.look_line, R.string.pro_privacy to R.string.prv_leaves,
             R.string.pro_about to R.string.abt_version).forEach { (row, shows) ->
@@ -75,6 +77,32 @@ class ProfilePagesTest {
             back()
             compose.onNodeWithTag("profile-home").assertExists()
         }
+    }
+
+    @Test fun theTopShowsTheNameOnceAndSaysWhatIsMissing() {
+        context.getSharedPreferences("pesatrack_preferences", 0).edit().putString("profile_name", "Amani Baraka Otieno").commit()
+        profile()
+        compose.onNode(hasText("Amani") and hasText("Baraka Otieno")).assertExists()
+        // Nothing protects the money yet, so each fact says so and the first one gets a card.
+        compose.onNode(hasText(label(R.string.pro_lock)) and hasText(label(R.string.pro_off)) and hasClickAction()).assertExists()
+        compose.onNode(hasText(label(R.string.pro_backup)) and hasText(label(R.string.pro_none)) and hasClickAction()).assertExists()
+        compose.onNodeWithText(label(R.string.pro_care_lock)).assertExists()
+        compose.onNodeWithContentDescription(label(R.string.pro_photo)).performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("profile-home").assertDoesNotExist()
+    }
+
+    @Test fun noWarningWhileEverythingIsLookedAfter() {
+        val now = System.currentTimeMillis()
+        val good = ProfileCare(locked = true, fingerprint = false, backupMs = now, reminders = 4, alertsAllowed = true, smsOn = true, bankAlertsOn = false)
+        var care by androidx.compose.runtime.mutableStateOf(good)
+        compose.setContent { PesaTrackTheme { ProfileHome(PaddingValues(), care, null, false, {}, {}, {}, {}, {}) } }
+        val warnings = listOf(R.string.pro_care_lock, R.string.pro_care_messages, R.string.pro_care_backup, R.string.pro_care_old_backup)
+        warnings.forEach { compose.onNodeWithText(label(it)).assertDoesNotExist() }
+        compose.onNode(hasText(label(R.string.pro_reminders_title)) and hasText("4 on")).assertExists()
+        // Reminders the phone blocks are never shown as working.
+        compose.runOnIdle { care = good.copy(alertsAllowed = false) }
+        compose.onNode(hasText(label(R.string.pro_reminders_title)) and hasText(label(R.string.pro_blocked))).assertExists()
     }
 
     @Test fun backWalksThePagesInOrderAndThenLeaves() {

@@ -697,6 +697,14 @@ open class EmeraldRenderEvidenceTest {
         com.kedevjimmy.pesatrack.security.AppLockManager(context).setPin("258036")
         com.kedevjimmy.pesatrack.planning.BackupReminders.recordVerifiedBackup(context)
     }
+    @Test fun profileTop() {
+        context.getSharedPreferences("pesatrack_preferences", 0).edit().putString("profile_name", "Amani Baraka Otieno").commit()
+        val care = ProfileCare(locked = true, fingerprint = true, backupMs = System.currentTimeMillis(), reminders = 4,
+            alertsAllowed = true, smsOn = true, bankAlertsOn = false)
+        render { ProfileHome(PaddingValues(), care, null, false, {}, {}, {}, {}, {}) }
+        compose.waitForIdle()
+        captureModes("57-profile-top")
+    }
     @Test fun profile() = profilePage("home", R.string.pro_money, "06-profile")
     @Test fun profileLookedAfter() { lookedAfter(); profilePage("home", R.string.pro_money, "58-profile-good") }
     @Test fun settings() = profilePage("settings", R.string.pro_make_yours, "05-settings")

@@ -84,14 +84,6 @@
         <item quantity="one">%1$d more needs checking.</item>
         <item quantity="other">%1$d more need checking.</item>
     </plurals>
-    <plurals name="pro_reminders">
-        <item quantity="one">%d reminder</item>
-        <item quantity="other">%d reminders</item>
-    </plurals>
-    <plurals name="pro_reminders_on">
-        <item quantity="one">%d reminder is on</item>
-        <item quantity="other">%d reminders are on</item>
-    </plurals>
     <plurals name="pro_days_ago">
         <item quantity="one">%d day ago</item>
         <item quantity="other">%d days ago</item>

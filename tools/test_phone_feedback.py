@@ -23,7 +23,7 @@ class PhoneFeedback(unittest.TestCase):
 
     def test_unique_preferences(self):
         # One list: each setting has exactly one row on Profile.
-        home = source('ProfileEditorialHome').split('fun ProfileHome(')[1].split('internal fun lockLine')[0]
+        home = source('ProfileEditorialHome').split('fun ProfileHome(')[1].split('fun ProfileNairobiWellnessFeature')[0]
         for page in ['appearance','security','backup','notifications','access','privacy','support','about']:
             self.assertEqual(1, home.count('open("'+page+'")'), page)
         self.assertIn('ThemeMode.SYSTEM',source('ProfileAppearancePage'))

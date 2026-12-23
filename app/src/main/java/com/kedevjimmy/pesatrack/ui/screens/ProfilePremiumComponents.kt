@@ -12,6 +12,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +20,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
@@ -60,11 +63,7 @@ private fun ProfileRow(item: ProfileItem) {
     val value = @Composable { item.value?.let { Text(it, color = if (item.good) planGood() else scheme.primary,
         style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold) } }
     Row(Modifier.fillMaxWidth()
-        .then(when {
-            item.checked != null -> Modifier.toggleable(item.checked, item.enabled, Role.Switch) { item.onToggle?.invoke(it) }
-            item.onClick != null -> Modifier.clickable(item.enabled, role = Role.Button, onClick = item.onClick)
-            else -> Modifier
-        })
+        .then(item.touch())
         .heightIn(min = PesaDesignTokens.bottomBarHeight).padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
         if (item.icon != null) RoundMark(item.icon)
@@ -78,6 +77,48 @@ private fun ProfileRow(item: ProfileItem) {
             item.value != null -> if (!large) value()
             item.onClick != null -> Icon(Icons.Rounded.ChevronRight, null, tint = scheme.onSurfaceVariant)
         }
+    }
+}
+
+private fun ProfileItem.touch(): Modifier = when {
+    checked != null -> Modifier.toggleable(checked, enabled, Role.Switch) { onToggle?.invoke(it) }
+    onClick != null -> Modifier.clickable(enabled, role = Role.Button, onClick = onClick)
+    else -> Modifier
+}
+
+/** A titled box of short rows: a name, what it is set to, and the way in. */
+@Composable
+internal fun ProfileGroup(title: String, vararg items: ProfileItem) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val scheme = MaterialTheme.colorScheme
+    Text(title, Modifier.semantics { heading() }, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.titleSmall)
+    Surface(Modifier.fillMaxWidth(), color = scheme.surfaceVariant, shape = MaterialTheme.shapes.large) {
+        Column {
+            items.forEachIndexed { index, item ->
+                GroupRow(item)
+                if (index != items.lastIndex) HorizontalDivider(Modifier.padding(horizontal = 16.dp), color = scheme.onSurfaceVariant.copy(alpha = .2f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun GroupRow(item: ProfileItem) {
+    val scheme = MaterialTheme.colorScheme
+    val large = planLargeText()
+    val value = @Composable { item.value?.let { Text(it, color = if (item.good) planGood() else scheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold) } }
+    Row(Modifier.fillMaxWidth().then(item.touch()).heightIn(min = 54.dp).padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
+        if (item.icon != null) Icon(item.icon, null, Modifier.size(22.dp), tint = scheme.primary)
+        Column(Modifier.weight(1f)) {
+            Text(item.title, color = scheme.onSurface, style = MaterialTheme.typography.titleSmall)
+            if (large) value()
+        }
+        if (!large) value()
+        // The usual track is the colour of this box, so an off switch takes the page colour here.
+        if (item.checked != null) Switch(item.checked, onCheckedChange = null, enabled = item.enabled, colors = pesaSwitchColors()
+            .copy(uncheckedTrackColor = scheme.background, uncheckedBorderColor = scheme.onSurfaceVariant))
+        else if (item.onClick != null) Icon(Icons.Rounded.ChevronRight, null, tint = scheme.onSurfaceVariant)
     }
 }
 

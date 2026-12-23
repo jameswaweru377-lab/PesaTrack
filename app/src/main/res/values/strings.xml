@@ -967,22 +967,17 @@
     <string name="pro_all_settings">All settings</string>
     <string name="pro_photo">Change profile photo</string>
     <string name="pro_no_name">Your name</string>
-    <string name="pro_morning" translatable="false">Habari ya asubuhi</string>
-    <string name="pro_afternoon" translatable="false">Habari ya mchana</string>
-    <string name="pro_evening" translatable="false">Habari ya jioni</string>
-    <string name="pro_night" translatable="false">Habari ya usiku</string>
-    <string name="pro_askari" translatable="false">Askari</string>
     <string name="pro_on_duty">On duty</string>
     <string name="pro_asleep">Asleep</string>
-    <string name="pro_jogoo" translatable="false">Jogoo</string>
-    <string name="pro_quiet">Quiet</string>
-    <string name="pro_blocked">Blocked by phone</string>
-    <string name="pro_granary">Granary</string>
-    <string name="pro_filled">Filled %1$s</string>
+    <string name="pro_blocked">Blocked</string>
+    <string name="pro_none">None</string>
+    <string name="pro_count_on">%1$d on</string>
+    <string name="pro_support">Support</string>
+    <string name="pro_well_good">Looking good</string>
+    <string name="pro_well_look">Needs a look</string>
+    <string name="pro_well_missing">Details missing</string>
     <string name="pro_empty">Empty</string>
     <string name="pro_crow" translatable="false">Kokorikoo!</string>
-    <string name="pro_care_good">Everything is looked after</string>
-    <string name="pro_care_good_line">Locked, backed up and up to date</string>
     <string name="pro_care_lock">Your lock is off</string>
     <string name="pro_care_lock_line">Anyone holding your phone can open your money. Set a PIN.</string>
     <string name="pro_care_messages">No messages are coming in</string>
@@ -992,19 +987,12 @@
     <string name="pro_care_old_backup">Your backup is getting old</string>
     <string name="pro_care_old_backup_line">It is more than a month old. Save a new copy.</string>
     <string name="pro_money">Your money</string>
-    <string name="pro_sky_line">%1$s. %2$s</string>
     <string name="pro_sunny">Sunny</string>
     <string name="pro_cloudy">Cloudy</string>
     <string name="pro_misty">Misty</string>
     <string name="pro_reports">Reports</string>
-    <string name="pro_reports_line">Where the month went, and your receipt</string>
     <string name="pro_statements">Statements</string>
-    <string name="pro_statements_line">Files you have added</string>
-    <string name="pro_import">Add a statement</string>
-    <string name="pro_import_line">PDF or CSV from M-Pesa or your bank</string>
     <string name="pro_pay_cycle">Pay cycle</string>
-    <string name="pro_pay_cycle_line">Salary dates and pay history</string>
-    <string name="pro_look_after">Look after it</string>
     <string name="pro_lock">App lock</string>
     <string name="pro_on">On</string>
     <string name="pro_off">Off</string>
@@ -1012,30 +1000,20 @@
     <string name="pro_lock_both">PIN and fingerprint</string>
     <string name="pro_lock_pin">PIN</string>
     <string name="pro_backup">Backup</string>
-    <string name="pro_backup_saved">Saved on %1$s</string>
-    <string name="pro_backup_none">Nothing saved yet</string>
     <string name="pro_reminders_title">Reminders</string>
-    <string name="pro_reminders_none">All reminders are off</string>
-    <string name="pro_alerts_blocked">Your phone is blocking alerts</string>
     <string name="pro_messages">Money messages</string>
-    <string name="pro_messages_both">Older messages and bank app alerts</string>
-    <string name="pro_messages_sms">Older messages only</string>
-    <string name="pro_messages_alerts">Bank app alerts only</string>
-    <string name="pro_messages_none">Nothing is being read</string>
+    <string name="pro_messages_sms">Older only</string>
+    <string name="pro_messages_alerts">Alerts only</string>
     <string name="pro_messages_choose">Choose what PesaTrack may read</string>
-    <string name="pro_make_yours">Make it yours</string>
+    <string name="pro_make_yours">Preferences</string>
     <string name="pro_hide">Hide amounts</string>
     <string name="pro_hide_line">On your money pages</string>
     <string name="pro_look">Look</string>
-    <string name="pro_look_line">Light, dark, colours and Home sections</string>
     <string name="pro_sorting">Automatic sorting</string>
-    <string name="pro_sorting_line">Salary, regular bills and transfers</string>
     <string name="pro_help">Help</string>
-    <string name="pro_help_line">Find an answer or a missing payment</string>
     <string name="pro_privacy">Privacy</string>
     <string name="pro_privacy_line">What stays on this phone</string>
     <string name="pro_about">About PesaTrack</string>
-    <string name="pro_about_line">Version, privacy policy and terms</string>
     <string name="pro_version">PesaTrack %1$s</string>
     <string name="pro_close">Close</string>
     <string name="pro_setting_refused">Your phone could not open that setting.</string>

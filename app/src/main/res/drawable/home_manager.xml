@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The finance manager on a very important call, thumb up. -->
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="148dp" android:height="202dp"
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="146.5dp" android:height="200dp"
     android:viewportWidth="148" android:viewportHeight="202">
     <group android:translateX="90" android:translateY="202">
         <path android:fillColor="#C2375B" android:pathData="M-20 -122Q-46 -118 -48 -92L-46 0H46L48 -92Q46 -118 20 -122z" />
