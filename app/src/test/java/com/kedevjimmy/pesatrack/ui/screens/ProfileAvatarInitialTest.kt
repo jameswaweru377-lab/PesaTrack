@@ -9,12 +9,17 @@ class ProfileAvatarInitialTest {
     }
 
     @Test fun usesTheSavedNameForTheDefaultAvatar() {
-        assertEquals("J", profileAvatarLabel(" James Waweru ", "🌿"))
+        assertEquals("AO", profileAvatarLabel(" Amani Baraka Otieno ", "🌿"))
         assertEquals("A", profileAvatarLabel("amina", "🌿"))
     }
 
     @Test fun preservesExplicitlyChosenAvatars() {
         assertEquals("🦁", profileAvatarLabel("James Waweru", "🦁"))
         assertEquals("K", profileAvatarLabel("", "K"))
+    }
+
+    @Test fun theFirstNameStandsAloneAndTheRestFollows() {
+        assertEquals("Amani" to "Baraka Otieno", profileNameLines("  Amani  Baraka Otieno "))
+        assertEquals("Amani" to "", profileNameLines("Amani"))
     }
 }

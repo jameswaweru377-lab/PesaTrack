@@ -49,7 +49,7 @@ internal fun WavePage(
     action: String?, onAction: () -> Unit, listTag: String, actionEnabled: Boolean = true,
     barActions: @Composable RowScope.() -> Unit = {}, beside: (@Composable () -> Unit)? = null,
     scene: (@Composable () -> Unit)? = null, state: LazyListState = rememberLazyListState(), other: Pair<String, () -> Unit>? = null,
-    content: LazyListScope.() -> Unit
+    headRibbons: Boolean = true, content: LazyListScope.() -> Unit
 ) {
     WaveStatusBar.LightIcons()
     val side = PesaDesignTokens.screenHorizontalPadding
@@ -62,7 +62,7 @@ internal fun WavePage(
             verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.cardContentPadding)) {
             item(key = "plan-page-head") {
                 Column(Modifier.edgeToEdge(side).waveHeader()) {
-                    Row(Modifier.fillMaxWidth().waveHeader(ribbons = true).padding(horizontal = side)
+                    Row(Modifier.fillMaxWidth().waveHeader(ribbons = headRibbons).padding(horizontal = side)
                         .padding(top = 4.dp, bottom = if (scene == null && head.line.isNotEmpty()) 20.dp else 12.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         beside?.invoke()

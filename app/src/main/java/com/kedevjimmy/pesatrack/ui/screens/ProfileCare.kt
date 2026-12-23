@@ -13,7 +13,6 @@ import com.kedevjimmy.pesatrack.salary.SalaryReminders
 import com.kedevjimmy.pesatrack.planning.SmartNoticePreferences
 import com.kedevjimmy.pesatrack.security.AppLockManager
 import com.kedevjimmy.pesatrack.security.StrongBiometrics
-import java.util.Calendar
 
 /** What looks after the money on this phone: the lock, the backup, the reminders and the messages. */
 internal data class ProfileCare(
@@ -62,15 +61,6 @@ internal fun remindersOn(context: Context): Int {
 
 internal fun salaryChecksOn(context: Context): Boolean =
     SalaryReminders.preferences(context).getBoolean("salary_reminders_enabled", false)
-
-internal fun swahiliGreeting(hour: Int): Int = when (hour) {
-    in 5..11 -> R.string.pro_morning
-    in 12..15 -> R.string.pro_afternoon
-    in 16..18 -> R.string.pro_evening
-    else -> R.string.pro_night
-}
-
-internal fun hourNow(): Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
 
 /** How the month looks. Missing details are mist, never sunshine. */
 internal enum class MoneySky(val label: Int) { SUNNY(R.string.pro_sunny), CLOUDY(R.string.pro_cloudy), MISTY(R.string.pro_misty) }

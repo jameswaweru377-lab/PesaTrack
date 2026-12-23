@@ -25,12 +25,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
 import com.kedevjimmy.pesatrack.R
@@ -64,41 +61,6 @@ internal fun BoxScope.JogooSays() {
             fontSize = size, lineHeight = size, fontWeight = FontWeight.ExtraBold)
     }
 }
-
-/** The home on Profile: the lock, the reminders and the backup. Decoration: the same three are listed below it. */
-@Composable
-internal fun ProfileHomestead(care: ProfileCare, onLock: () -> Unit, onReminders: () -> Unit, onBackup: () -> Unit) {
-    val crows = care.alertsAllowed && care.reminders > 0
-    Row(Modifier.fillMaxWidth().clearAndSetSemantics {}.drawBehind {
-        val ground = HOMESTEAD_HEIGHT.dp.toPx()
-        drawRect(PesaDesignTokens.streetGround, Offset(0f, ground), Size(size.width, size.height - ground))
-        drawRect(PesaDesignTokens.streetKerb, Offset(0f, ground), Size(size.width, 6.dp.toPx()))
-    }) {
-        HomesteadStop(if (care.locked) R.drawable.profile_askari else R.drawable.profile_askari_asleep, stringResource(R.string.pro_askari),
-            stringResource(if (care.locked) R.string.pro_on_duty else R.string.pro_asleep), onLock)
-        HomesteadStop(if (crows) R.drawable.profile_jogoo_home else R.drawable.profile_jogoo_home_quiet, stringResource(R.string.pro_jogoo),
-            when {
-                care.reminders == 0 -> stringResource(R.string.pro_quiet)
-                !care.alertsAllowed -> stringResource(R.string.pro_blocked)
-                else -> pluralStringResource(R.plurals.pro_reminders, care.reminders, care.reminders)
-            }, onReminders)
-        HomesteadStop(if (care.backupMs != null) R.drawable.profile_granary else R.drawable.profile_granary_empty, stringResource(R.string.pro_granary),
-            care.backupMs?.let { stringResource(R.string.pro_filled, planDate(it, "d MMM")) } ?: stringResource(R.string.pro_empty), onBackup)
-    }
-}
-
-private const val HOMESTEAD_HEIGHT = 106
-
-@Composable
-private fun RowScope.HomesteadStop(art: Int, name: String, state: String, onClick: () -> Unit) =
-    Column(Modifier.weight(1f).clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
-        Image(painterResource(art), null, Modifier.fillMaxWidth().height(HOMESTEAD_HEIGHT.dp), Alignment.BottomCenter, ContentScale.Fit)
-        val type = MaterialTheme.typography.labelMedium
-        Text(name, Modifier.padding(top = 12.dp), PesaDesignTokens.waveOnHeader, style = type, fontWeight = FontWeight.Bold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Text(state, Modifier.padding(start = 2.dp, end = 2.dp, bottom = 10.dp), PesaDesignTokens.waveBar, style = type,
-            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
 
 /** A soft card that says one thing. */
 @Composable
