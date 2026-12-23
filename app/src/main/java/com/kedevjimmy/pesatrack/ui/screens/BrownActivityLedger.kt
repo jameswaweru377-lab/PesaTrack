@@ -93,7 +93,7 @@ internal fun BrownActivityRow(
     val refund = item.relationType == TransactionStore.RELATION_REFUND
     val displayName = activityRowName(item, accountName)
     Surface(modifier.fillMaxWidth().clickable(onClick = onClick), color = if (justSorted) MaterialTheme.colorScheme.surfaceVariant else p.canvas) {
-        Column {
+        Column(Modifier.padding(horizontal = PesaDesignTokens.screenHorizontalPadding)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp)
                 .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,

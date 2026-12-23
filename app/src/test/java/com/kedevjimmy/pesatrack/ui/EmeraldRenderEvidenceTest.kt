@@ -27,6 +27,7 @@ import android.content.res.Configuration
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import com.kedevjimmy.pesatrack.R
@@ -1075,7 +1076,7 @@ open class EmeraldRenderEvidenceTest {
         val opened = mutableListOf<Long>()
         val group = { id: Long -> TransactionStore.get(context).getById(id)!!.category }
         render { ActivityScreen(PaddingValues(), onTransactionClick = { opened += it }) }
-        ready("Example supermarket")
+        ready(label(R.string.slide_hint))
         val list = compose.onAllNodes(hasScrollToNodeAction()).onFirst()
         list.performScrollToNode(hasText(label(R.string.slide_hint)))
         captureModes("119-slide-hint")

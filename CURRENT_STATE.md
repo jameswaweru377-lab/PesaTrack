@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_23 December 2026: slide a payment to sort it (review branch)_
+
+On Activity, sliding an ordinary spending payment left or right asks what it was for. One tap on a group saves it, and with Remember on the other unsorted payments to that name get the same group. Undo puts back the exact earlier records, including splits and an older remembered group, and leaves alone anything changed again since. Money in, own transfers, loans, savings and refunds do not slide. Phone acceptance pending.
+
 _23 December 2026: the amount stays while Home and Activity scroll (review branch)_
 
 On Home, money left moves into the top bar as the big amount scrolls away, with Shosho's face beside it. On Activity the bar shows what was spent, and the filters stay under it while the week, month and year buttons scroll away. A tap on the small amount goes back to the top. Hidden amounts stay hidden there. Phone acceptance pending.

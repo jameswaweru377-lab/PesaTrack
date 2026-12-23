@@ -87,14 +87,15 @@ internal fun slideTileIds(learned: String?, now: String, available: List<String>
 /** Slides either way to ask what the payment was for. Let go early and it slides back. Nothing is ever deleted. */
 @Composable
 internal fun SlideRow(enabled: Boolean, nudge: Boolean, onSlide: () -> Unit, content: @Composable (Modifier) -> Unit) {
-    if (!enabled) return content(Modifier)
+    val wide = Modifier.edgeToEdge(PesaDesignTokens.screenHorizontalPadding)
+    if (!enabled) return Box(wide) { content(Modifier) }
     val scope = rememberCoroutineScope()
     val offset = remember { Animatable(0f) }
     val far = with(LocalDensity.current) { 96.dp.toPx() }
     val slide by rememberUpdatedState(onSlide)
     val label = stringResource(R.string.slide_sort)
     if (nudge) LaunchedEffect(Unit) { delay(600); offset.animateTo(far * 0.6f); delay(500); offset.animateTo(0f) }
-    Box(Modifier.fillMaxWidth()) {
+    Box(wide.fillMaxWidth()) {
         val open by remember { derivedStateOf { offset.value != 0f } }
         val toRight by remember { derivedStateOf { offset.value > 0f } }
         if (open) Row(Modifier.matchParentSize().background(if (isWaveDark()) PesaDesignTokens.towerDeep else PesaDesignTokens.waveOpening)
@@ -217,7 +218,7 @@ private fun SortedNote(done: Sorted, undoFailed: Boolean, modifier: Modifier, on
                     done.onlyThis -> stringResource(R.string.slide_done_only, done.name, done.group)
                     done.others > 0 -> pluralStringResource(R.plurals.slide_done_more, done.others, done.name, done.group, done.others)
                     else -> stringResource(R.string.slide_done_line, done.name, done.group)
-                }, color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.bodyMedium, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                }, color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.bodyMedium, maxLines = 6, overflow = TextOverflow.Ellipsis)
             }
             if (!undoFailed) TextButton(onUndo) {
                 Text(stringResource(R.string.slide_undo), color = PesaDesignTokens.waveSun, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
