@@ -6,8 +6,10 @@ import com.kedevjimmy.pesatrack.data.local.AccountStore
 import com.kedevjimmy.pesatrack.data.local.FinancialUnderstandingStore
 import com.kedevjimmy.pesatrack.domain.interpretation.FinancialEventFact
 import com.kedevjimmy.pesatrack.domain.interpretation.FinancialMovementDirectionHint
+import com.kedevjimmy.pesatrack.domain.interpretation.FinancialProviderRegistry
 import com.kedevjimmy.pesatrack.domain.interpretation.PaymentEventFact
 import com.kedevjimmy.pesatrack.domain.interpretation.PaymentRouteHint
+import com.kedevjimmy.pesatrack.domain.interpretation.ReceiptEventFact
 import com.kedevjimmy.pesatrack.domain.interpretation.TransferEventFact
 import com.kedevjimmy.pesatrack.domain.interpretation.UnresolvedFinancialEventFact
 import com.kedevjimmy.pesatrack.domain.model.AccountType
@@ -24,6 +26,10 @@ internal class FinancialTransferRecipientRouting(context: Context) {
         if (event is UnresolvedFinancialEventFact) {
             return promoteIfAlreadyConfirmedOwnTransfer(event, occurredAtEpochMs)
         }
+        // Only a product already confirmed as theirs, so a name alone never starts a second "is this yours?".
+        namedOwnSavings(event)?.takeIf { understanding.isUserOwned(it.candidateAccount!!.entityKey) }?.let { named ->
+            return promoteIfAlreadyConfirmedOwnTransfer(named, occurredAtEpochMs) as? TransferEventFact ?: event
+        }
         if (event !is TransferEventFact || !isBankToWallet(event)) return event
         val destinationId = understanding.accountIdFor(event.destination) ?: return event
         if (verdict(event, destinationId) != OwnedTransferRecipientPolicy.Verdict.EXTERNAL) return event
@@ -39,6 +45,22 @@ internal class FinancialTransferRecipientRouting(context: Context) {
             confidence = event.confidence,
             evidence = event.evidence
         )
+    }
+
+    /**
+     * M-Pesa words money to or from a savings product like money to or from a person ("received from ZIIDI").
+     * A phone number or an account number can belong to someone else, so those stay as they are.
+     */
+    private fun namedOwnSavings(event: FinancialEventFact): UnresolvedFinancialEventFact? = when (event) {
+        is ReceiptEventFact -> FinancialProviderRegistry.savingsProductNamed(event.counterparty)
+            ?.takeIf { event.counterpartyPhone.isNullOrBlank() }
+            ?.let { UnresolvedFinancialEventFact(event.amountMinor, event.destination, event.feeMinor,
+                FinancialMovementDirectionHint.INCOMING, event.confidence, event.evidence, it) }
+        is PaymentEventFact -> FinancialProviderRegistry.savingsProductNamed(event.counterparty)
+            ?.takeIf { event.counterpartyPhone.isNullOrBlank() && event.accountReference.isNullOrBlank() }
+            ?.let { UnresolvedFinancialEventFact(event.amountMinor, event.source, event.feeMinor,
+                FinancialMovementDirectionHint.OUTGOING, event.confidence, event.evidence, it) }
+        else -> null
     }
 
     /**

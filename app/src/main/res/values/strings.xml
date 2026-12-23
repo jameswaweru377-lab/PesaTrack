@@ -761,7 +761,7 @@
     <string name="svc_money_out">Money moved to %1$s is still yours, not spending</string>
     <string name="svc_money_back">Money back from %1$s is not new income</string>
     <string name="svc_money_earned">Only what it earns counts as money in</string>
-    <string name="svc_money_by_hand">PesaTrack does not spot moves to %1$s by itself yet. Open the payment and choose “It went to my own account”.</string>
+    <string name="svc_money_by_hand">PesaTrack spots a move when the message names %1$s. If it misses one, open the payment and choose “It went to my own account”.</string>
     <string name="svc_shares_bought">Buying shares is not spending, and selling them is not new income</string>
     <string name="svc_shares_price">We never guess what your shares are worth today</string>
     <string name="svc_debt_borrowed">Money you borrow from %1$s is not income</string>
