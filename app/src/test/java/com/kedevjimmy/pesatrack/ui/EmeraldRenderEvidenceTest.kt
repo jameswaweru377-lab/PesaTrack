@@ -795,6 +795,8 @@ open class EmeraldRenderEvidenceTest {
         store.addEntry("story-food", wallet, 1900000L, last + 86_400_000L, "Example Market", TransactionCategory.GROCERIES.name, false)
         store.addEntry("story-bus", wallet, 640000L, last + 3 * 86_400_000L, "Example Shuttle", TransactionCategory.TRANSPORT.name, false)
         payment("Example Academy", "EXPENSE", "SHOPPING", wallet) { put("fee_minor", 10_800L); put("amount_minor", 4_800_000L); put("occurred_at_epoch_ms", last + 2 * 86_400_000L) }
+        // The file provider remembers its folder for the whole process, but every test here gets a new one.
+        (androidx.core.content.FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.get(null) as MutableMap<*, *>).clear()
         val whole = mutableStateOf(true)
         render { androidx.compose.runtime.key(whole.value) { MoneyStoryPage(whole.value, last) {} } }
         val page = compose.onNodeWithTag("money-story")
