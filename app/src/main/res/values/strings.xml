@@ -320,7 +320,7 @@
     <string name="slide_hint_line">Slide a payment sideways to sort it</string>
     <string name="slide_hint_close">Close this tip</string>
     <string name="slim_to_top">Go back to the top</string>
-    <string name="slim_spent">Spent, %1$s</string>
+    <string name="slim_spent">Spent with fees, %1$s</string>
     <string name="home_safe_days">%1$d days to payday</string>
     <string name="home_safe_one_day">1 day to payday</string>
     <string name="home_per_day">%1$s a day. %2$s.</string>

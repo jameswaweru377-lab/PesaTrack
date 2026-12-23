@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_23 December 2026: the amount stays while Home and Activity scroll (review branch)_
+
+On Home, money left moves into the top bar as the big amount scrolls away, with Shosho's face beside it. On Activity the bar shows what was spent, and the filters stay under it while the week, month and year buttons scroll away. A tap on the small amount goes back to the top. Hidden amounts stay hidden there. Phone acceptance pending.
+
 _23 December 2026: a budget in three steps (review branch)_
 
 Budgets can share out a whole month: what comes in, a slider for each group, then a last look. The limits are saved together or not at all, and only at the end. They repeat every month like the limits before them. What comes in is not saved, and limits that follow a week or a pay period are left alone. Phone acceptance pending.
