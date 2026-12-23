@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A clock, for payments that send themselves. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="390dp" android:height="126dp"
+    android:viewportWidth="390" android:viewportHeight="126">
+    <path android:pathData="M38.5,24a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0z" android:fillColor="#FFFFFF"/>
+    <path android:pathData="M94.5,44a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0z" android:fillColor="#FFFFFF"/>
+    <path android:pathData="M148.5,18a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0z" android:fillColor="#FFFFFF"/>
+    <path android:pathData="M248.5,22a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0z" android:fillColor="#FFFFFF"/>
+    <path android:pathData="M328.5,40a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0z" android:fillColor="#FFFFFF"/>
+    <group android:translateX="195" android:translateY="58">
+        <path android:pathData="M-42,0a42,42 0 1,0 84,0a42,42 0 1,0 -84,0z" android:fillColor="#FFFFFF"/>
+        <path android:pathData="M-35,0a35,35 0 1,0 70,0a35,35 0 1,0 -70,0z" android:fillColor="#EDEBFB"/>
+        <path android:pathData="M0-24V0l16 10" android:strokeColor="#4B3FE4" android:strokeWidth="5" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+        <path android:pathData="M-22 38l-8 14M22 38l8 14" android:strokeColor="#FFFFFF" android:strokeWidth="6" android:strokeLineCap="round"/>
+    </group>
+</vector>

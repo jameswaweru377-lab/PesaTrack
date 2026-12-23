@@ -195,7 +195,7 @@ fun FinancialInstitutionsRedesignScreen(scaffoldPadding: PaddingValues, onBack: 
 }
 
 /** The account is already added when this runs, so a failure here must not undo or hide that. */
-private suspend fun saveOpeningBalance(context: android.content.Context, accountId: String?, minor: Long): Boolean = withContext(Dispatchers.IO) {
+internal suspend fun saveOpeningBalance(context: android.content.Context, accountId: String?, minor: Long): Boolean = withContext(Dispatchers.IO) {
     try {
         val money = EverydayMoneyStore(context)
         val account = money.ownedAccounts().firstOrNull { it.id == accountId } ?: return@withContext false
