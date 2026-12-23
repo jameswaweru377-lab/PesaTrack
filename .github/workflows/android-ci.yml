@@ -73,6 +73,40 @@ jobs:
           python3 -m tools.python_lab.synthetic_corpus
           python3 -m tools.python_lab.financial_contracts generate
 
+      # Maven Central sometimes refuses GitHub's runners, and Robolectric gives up after one try.
+      # If Robolectric starts using other versions, it still downloads those by itself.
+      - name: Restore the saved Robolectric Android jars
+        id: robolectric
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-9-4913185-2-i7-13-9030017-i7
+
+      - name: Download the Robolectric Android jars, with retries
+        if: steps.robolectric.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          for version in 9-robolectric-4913185-2-i7 13-robolectric-9030017-i7; do
+            path="org/robolectric/android-all-instrumented/$version"
+            mkdir -p "$HOME/.m2/repository/$path"
+            cd "$HOME/.m2/repository/$path"
+            for file in "android-all-instrumented-$version".{pom,jar}; do
+              for name in "$file.sha512" "$file"; do
+                curl --fail --silent --show-error --location --retry 6 --retry-all-errors --connect-timeout 20 \
+                  --output "$name" "https://repo.maven.apache.org/maven2/$path/$name"
+              done
+              echo "$(cat "$file.sha512")  $file" | sha512sum --check
+            done
+          done
+
+      - name: Save the Robolectric Android jars
+        if: steps.robolectric.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: ${{ steps.robolectric.outputs.cache-primary-key }}
+
       - name: Unit tests, lint and debug APK
         env:
           PESATRACK_SYNTHETIC_CORPUS_REQUIRED: "1"

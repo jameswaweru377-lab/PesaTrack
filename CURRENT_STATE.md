@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_23 December 2026: GitHub keeps the test tool between checks (review branch)_
+
+Android CI now keeps the two Android files that Robolectric needs. Maven Central had refused GitHub's download several times in one day, which failed runs whose code was fine. When there is no saved copy, the run downloads them with retries, checks each file against its published checksum, and saves them before the tests start. No test, app code, signing or release step changed.
+
 _23 December 2026: the six pages inside Plan (review branch)_
 
 Budgets, bills, savings goals, payday, salary and debts now use the Wave design (owner approved the drawings, 23 December 2026). Each opens on its one main figure, then a picture of it, then the list, with one main button at the bottom:
