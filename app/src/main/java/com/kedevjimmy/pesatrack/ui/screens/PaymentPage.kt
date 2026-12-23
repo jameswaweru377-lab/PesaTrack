@@ -141,9 +141,9 @@ private fun PaymentBuilding(place: PaymentPlace, scale: Float, asking: Boolean, 
 
 /** Words that belong to a picture keep the picture's size. */
 @Composable
-private fun ArtText(text: String, size: Dp, color: Color, modifier: Modifier) {
+internal fun ArtText(text: String, size: Dp, color: Color, modifier: Modifier, align: TextAlign? = null) {
     val art = with(LocalDensity.current) { size.toSp() }
-    Text(text, modifier, color = color, fontSize = art, lineHeight = art, fontWeight = FontWeight.ExtraBold)
+    Text(text, modifier, color = color, fontSize = art, lineHeight = art, fontWeight = FontWeight.ExtraBold, textAlign = align, maxLines = 1, softWrap = false)
 }
 
 @Composable
@@ -201,15 +201,15 @@ internal fun GroupTile(label: String, icon: ImageVector, tint: Color, chosen: Bo
 
 /** "What was it for?" with the likeliest groups first. The page's main button saves the choice. */
 @Composable
-internal fun GroupQuestion(groups: List<Pair<String, String>>, suggested: String?, chosenId: String?, enabled: Boolean, onChoose: (String) -> Unit, onMore: () -> Unit) =
+internal fun GroupQuestion(groups: List<Pair<String, String>>, suggested: String?, chosenId: String?, enabled: Boolean, onChoose: (String) -> Unit, onMore: (() -> Unit)?) =
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PlanPageHeading(stringResource(R.string.det_what_for))
         if (suggested != null) Text(stringResource(R.string.det_chose_before, suggested), color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium)
         Box(Modifier.selectableGroup()) {
-            ReviewTileGrid(groups.size + 1, if (planLargeText()) 2 else 3) { index, tile ->
+            ReviewTileGrid(groups.size + if (onMore == null) 0 else 1, if (planLargeText()) 2 else 3) { index, tile ->
                 val group = groups.getOrNull(index)
-                if (group == null) GroupTile(stringResource(R.string.det_more), Icons.Rounded.Add, MaterialTheme.colorScheme.primary, false, enabled, tile, onMore)
+                if (group == null) onMore?.let { GroupTile(stringResource(R.string.det_more), Icons.Rounded.Add, MaterialTheme.colorScheme.primary, false, enabled, tile, it) }
                 else GroupTile(group.second, categoryIconVisual(group.second).icon, categoryTint(group.second), group.first == chosenId, enabled, tile) { onChoose(group.first) }
             }
         }

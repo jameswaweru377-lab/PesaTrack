@@ -591,11 +591,11 @@ fun PesaTrackApp(
                 onProfileClick = { navController.navigate("profile") { launchSingleTop = true } },
                 onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } },
                 onStatementsClick = { navController.navigate("statement-activity") { launchSingleTop = true } },
-                useHomeHeader = true
+                showTopBar = false
             ) { padding ->
                 StatementIntelligenceDashboard(
                     onDismiss = { navController.popBackStack() },
-                    modifier = Modifier.padding(padding),
+                    padding = padding,
                     onActivityTransactionClick = { id ->
                         navController.navigate("transaction-detail/$id")
                     }
@@ -614,11 +614,11 @@ fun PesaTrackApp(
                 onStatementsClick = {
                     navController.navigate("statement-activity") { launchSingleTop = true }
                 },
-                useHomeHeader = true
+                showTopBar = false
             ) { padding ->
                 StatementIntelligenceDashboard(
                     onDismiss = { navController.popBackStack() },
-                    modifier = Modifier.padding(padding),
+                    padding = padding,
                     startImport = true,
                     onActivityTransactionClick = { id ->
                         navController.navigate("transaction-detail/$id")

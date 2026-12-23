@@ -1,5 +1,18 @@
 # PesaTrack Current State
 
+_23 December 2026: the statement pages (review branch)_
+
+Statements now use the Wave design (owner approved the drawings, 23 December 2026):
+
+- **The shelf:** one book for each month. A month without a statement is a dotted gap and is called missing, never "nothing spent".
+- **Biggest first:** unsorted money out ranked by name, from the biggest down. One answer sorts every line of that name. Bank lines can be sorted too, but a bank name is not remembered for later papers.
+- **A month and month by month:** money in, money out, groups and papers for one month, and months side by side. When a paper's totals were not proved, the month's totals are held back.
+- **Two papers for one month:** each payment is counted once. They are joined only when the result equals the checked totals.
+- **Adding a statement:** same readers, checks and stores as before. Nothing is saved until the person has looked and said so.
+- **Same payment twice?:** match review, transfer review and same-code conflicts are one queue. Answers never change an amount.
+
+The old statement pages, their strings and their phone tests are gone; their safety cases now run as ordinary unit tests. No change to the database version or permissions. Phone acceptance pending.
+
 _23 December 2026: the payment pages (review branch)_
 
 Opening a payment now uses the Wave design (owner approved the drawings, 23 December 2026):

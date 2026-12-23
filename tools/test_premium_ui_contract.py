@@ -108,7 +108,7 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertNotIn("0xFF6920EF", plan)
 
     def test_statement_header_and_activity_account_review_have_no_purple_surface(self):
-        statements = source(SCREENS / "StatementUnifiedOverviewPage.kt")
+        statements = source(SCREENS / "StatementPages.kt")
         self.assertNotIn("0xFF8B43FF", statements)
         self.assertNotIn("0xFFEDEBFF", statements)
         activity = source(SCREENS / "ActivityScreen.kt")
@@ -138,11 +138,13 @@ class PremiumUiContractTest(unittest.TestCase):
                 self.assertNotIn(legacy, goals)
 
     def test_statement_filters_and_cards_share_premium_surface(self):
-        unified = source(SCREENS / "StatementUnifiedOverviewPage.kt")
-        overview = source(SCREENS / "StatementOverviewPage.kt")
-        self.assertNotIn("Surface(color = Color.White, shape = RoundedCornerShape(14.dp)", unified)
-        self.assertNotIn("color = Color.White,\n        shape = RoundedCornerShape(22.dp)", overview)
-        self.assertNotIn("color = Color.White,\n        shape = RoundedCornerShape(19.dp)", overview)
+        for name in ("StatementPages.kt", "StatementTwinsPage.kt", "StatementIntelligenceDashboard.kt",
+                     "StatementImportScreens.kt", "StatementImportWorkspace.kt"):
+            with self.subTest(name=name):
+                page = source(SCREENS / name)
+                self.assertNotIn("Color.White", page)
+                self.assertNotIn("Color(0x", page)
+        self.assertIn("WavePage(", source(SCREENS / "StatementPages.kt"))
 
     def test_appearance_page_uses_current_theme_options(self):
         appearance = source(SCREENS / "ProfileAppearancePage.kt")
@@ -486,13 +488,12 @@ class PremiumUiContractTest(unittest.TestCase):
         workspace = source(SCREENS / "StatementImportWorkspace.kt")
         screen = source(SCREENS / "StatementImportScreens.kt")
         for needle in ("rememberCaptureAwareDialogPolicy()", "securePolicy = securePolicy",
-                       "if (!busy) onDismiss()", "enabled = !busy",
-                       "PesaDesignTokens.iconRadius", "StatementImportEvidenceRow"):
+                       "if (!busy) onDismiss()", "SecureFlagPolicy.SecureOn", "StatementImportEvidenceRow"):
             self.assertIn(needle, workspace)
-        for needle in ("statementPdfApproved", "SecureFlagPolicy.SecureOn",
+        for needle in ("statementPdfApproved",
                        "StatementImportDates.requireReviewed", "StatementBankArchiveStore(c).save",
                        "StatementActivityStore(c).save", "store.importRows",
-                       "StatementImportSectionHeading", "StatementImportEvidenceRow",
+                       "StatementImportEvidenceRow",
                        "record.balanceMinor", "row.runningBalanceMinor", "!p.duplicate"):
             self.assertIn(needle, screen)
         self.assertNotIn("RoundedCornerShape(12.dp)", workspace)

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The shelf. The page puts the books on it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="390dp" android:height="126dp"
+    android:viewportWidth="390" android:viewportHeight="126">
+    <path android:pathData="M38.5,10a1.5,1.5 0,1 1,3 0a1.5,1.5 0,1 1,-3 0z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M128.5,16a1.5,1.5 0,1 1,3 0a1.5,1.5 0,1 1,-3 0z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M248.5,8a1.5,1.5 0,1 1,3 0a1.5,1.5 0,1 1,-3 0z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M354.5,14a1.5,1.5 0,1 1,3 0a1.5,1.5 0,1 1,-3 0z" android:fillColor="#FFFFFF" />
+    <path android:pathData="M14,24h3a2,2 0,0 1,2 2v84a2,2 0,0 1,-2 2h-3a2,2 0,0 1,-2 -2v-84a2,2 0,0 1,2 -2z" android:fillColor="#6B3E26" />
+    <path android:pathData="M373,24h3a2,2 0,0 1,2 2v84a2,2 0,0 1,-2 2h-3a2,2 0,0 1,-2 -2v-84a2,2 0,0 1,2 -2z" android:fillColor="#6B3E26" />
+    <path android:pathData="M11,100h368a3,3 0,0 1,3 3v3a3,3 0,0 1,-3 3h-368a3,3 0,0 1,-3 -3v-3a3,3 0,0 1,3 -3z" android:fillColor="#8A5535" />
+    <path android:pathData="M12,109h366v3h-366z" android:fillColor="#6B3E26" />
+</vector>

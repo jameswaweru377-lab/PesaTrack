@@ -1,5 +1,9 @@
 package com.kedevjimmy.pesatrack.ui
 
+import com.kedevjimmy.pesatrack.data.local.StatementShelf
+import com.kedevjimmy.pesatrack.data.local.StatementShelfReader
+import com.kedevjimmy.pesatrack.domain.everyday.StatementRange
+import com.kedevjimmy.pesatrack.domain.statements.StatementEvidenceCorrelationPolicy
 import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
@@ -66,6 +70,7 @@ open class EmeraldRenderEvidenceTest {
         com.kedevjimmy.pesatrack.ingestion.resetIngestionStores()
         context.getSharedPreferences("balance_account_visibility", Context.MODE_PRIVATE).edit().clear().commit()
         context.deleteDatabase("pesatrack.db")
+        context.deleteDatabase("pesatrack_statement_activity.db")
         com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.choose(context,
             com.kedevjimmy.pesatrack.ui.theme.AppColorTheme.WAVE)
     }
@@ -705,6 +710,48 @@ open class EmeraldRenderEvidenceTest {
         compose.runOnIdle { page.intValue = 2; dark.value = false }
         compose.waitUntil(20_000) { compose.onAllNodesWithTag("category-selection-list").fetchSemanticsNodes().isNotEmpty() }
         captureModes("90-choose-group", overlay = true)
+    }
+    private fun statements(): StatementShelf {
+        val samples = StatementSamples(context)
+        samples.saveMpesa(listOf(5))
+        samples.saveMpesa(6..9)
+        samples.saveMpesa(10..11)
+        samples.saveBank()
+        samples.saveBank(limited = true, month = 7)
+        val reader = StatementShelfReader(context)
+        val shelf = reader.read()
+        reader.sort(shelf.lines.filter { "SAMPLE HOMES" in it.description && it.month < "2026-10" }, "RENT", remember = false)
+        reader.sort(shelf.lines.filter { "SAMPLE MART" in it.description && it.month < "2026-10" }, "GROCERIES", remember = false)
+        return reader.read()
+    }
+    private fun statementHost() = render { StatementIntelligenceDashboard({}, PaddingValues()) }
+    private fun tapLabel(id: Int) { ready(label(id)); compose.onAllNodesWithText(label(id)).onFirst().performClick() }
+
+    @Test fun statementsShelf() { statements(); statementHost(); ready(label(R.string.stm_where_went)); captureModes("80-statements") }
+    @Test fun statementsBiggest() {
+        statements(); statementHost(); tapLabel(R.string.stm_where_went); ready(label(R.string.stm_start_one)); captureModes("81-biggest")
+        compose.runOnIdle { dark.value = false }; compose.onNodeWithText(label(R.string.stm_start_one)).performClick(); ready(label(R.string.det_what_for)); captureModes("82-sort-name")
+    }
+    @Test fun statementsMonth() { val shelf = statements(); render { StatementMonthPage(shelf, "2026-09", PaddingValues(), {}, {}, {}) }; ready(label(R.string.stm_month_papers)); captureModes("83-month") }
+    @Test fun statementsStreet() { val shelf = statements(); render { StatementStreetPage(shelf, null, 2026, StatementRange.YEAR, {}, "2026-12", PaddingValues(), {}, {}) }; ready(label(R.string.stm_dotted)); captureModes("84-street") }
+    @Test fun statementsAdd() { statements(); render { StatementImportSheet({}, {}, statementOnly = true) }; compose.waitForIdle(); captureModes("85-add-statement", overlay = true) }
+    @Test fun statementsCheck() {
+        val check = PaperCheck("M-Pesa, November 2026", "KES 82,000", "KES 31,540", true, listOf("All 7 pages read", "Every line adds up", "Same totals as the paper"), listOf(label(R.string.stm_whose_mpesa)), emptyList())
+        render { CheckPaperPage(check, 9, true, {}, label(R.string.stm_looked_line), false, null, 148, PaddingValues(), {}, {}, {}) {} }; captureModes("86-check-paper")
+    }
+    @Test fun statementsTwins() {
+        fun seen(id: String, source: StatementEvidenceCorrelationPolicy.Source) = StatementEvidenceCorrelationPolicy.Observation(id, source, id, "w", "KES", 1_790_000_000_000L, -120_000, "SAMPLE0001", true, sourceTotalsVerified = true)
+        val rows = listOf(seen("activity:4", StatementEvidenceCorrelationPolicy.Source.ACTIVITY), seen("p", StatementEvidenceCorrelationPolicy.Source.MPESA_STATEMENT))
+        render { StatementTwinsContent(2026, mapOf("w" to "Sample M-Pesa"), listOf("a", "b").map { TwinQuestion(it, false, rows, null, true, false, true, false, false) }, null, null, emptyList(), false, false, null,
+            PaddingValues(), {}, {}, {}, null) { _, _, _ -> } }; captureModes("87-twins")
+    }
+    @Test fun statementsEmpty() { statementHost(); ready(label(R.string.stm_can_tell)); captureModes("88-no-books") }
+    @Test fun statementsLocked() { render { LockedPaperPage("sample-statement.pdf", "", false, {}, PaddingValues(), {}, {}) }; captureModes("89-locked") }
+    @Test fun statementsPapers() { val shelf = statements(); render { SavedPapersPage(shelf, PaddingValues(), {}, {}, {}, {}) }; captureModes("90-papers") }
+    @Test fun statementsLines() {
+        val shelf = statements(); val route = mutableStateOf<StatementRoute?>(StatementRoute.Lines("2026-09"))
+        render { route.value.let { if (it is StatementRoute.Lines) StatementLinesPage(shelf, it, PaddingValues(), {}, {}) else StatementLinePage(shelf, shelf.lines.first { each -> each.outMinor > 0L }, 4L, PaddingValues(), {}, {}, {}) } }
+        captureModes("91-lines"); compose.runOnIdle { route.value = null }; captureModes("92-line")
     }
     @Test fun mainDestinationScreens() {
         fixture()
