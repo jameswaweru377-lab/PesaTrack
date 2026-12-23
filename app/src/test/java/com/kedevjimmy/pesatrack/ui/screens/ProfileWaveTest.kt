@@ -7,6 +7,7 @@ import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.domain.rules.LedgerClock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.Calendar
 
@@ -57,6 +58,15 @@ class ProfileWaveTest {
 
     private fun receipt(income: Long, spent: Long, fees: Long, spending: List<Pair<String, Long>>, rows: List<StoredTransaction> = emptyList(),
         days: List<HomeDay> = emptyList()) = monthReceipt(at(1, 0), finished = true, summary(income, spent, fees), spending, rows, days, "Everything else", "Refunds")
+
+    @Test fun paperOnlyEverComesOutAndTheStampLandsAfterIt() {
+        val steps = (0..200).map { it / 200f }
+        steps.map(::paperOut).zipWithNext().forEach { (before, after) -> assertTrue(after >= before) }
+        assertEquals(0f, paperOut(0f))
+        assertEquals(1f, paperOut(1f))
+        steps.filter { stampLanded(it) > 0f }.forEach { assertEquals(1f, paperOut(it)) }
+        assertEquals(1f, stampLanded(1f))
+    }
 
     @Test fun theReceiptAddsUp() {
         val receipt = receipt(6_500_000, 4_000_000, 48_000, listOf("Rent" to 3_000_000L, "Food" to 1_000_000L))

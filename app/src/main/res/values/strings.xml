@@ -1172,6 +1172,9 @@
     <string name="rcp_biggest">Biggest day: %1$s</string>
     <string name="rcp_bye" translatable="false">Asante. Karibu %1$s!</string>
     <string name="rcp_thanks" translatable="false">Asante. Mwezi unaendelea.</string>
+    <string name="rcp_stamp_done" translatable="false">IMEFUNGWA</string>
+    <string name="rcp_stamp_open" translatable="false">BADO</string>
+    <string name="rcp_again">Print again</string>
     <string name="rcp_save">Save as a picture</string>
     <string name="rcp_other_month">Another month</string>
     <string name="rcp_which">Which month?</string>
