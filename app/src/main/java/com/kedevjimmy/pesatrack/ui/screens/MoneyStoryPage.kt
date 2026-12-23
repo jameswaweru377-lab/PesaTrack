@@ -22,6 +22,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -212,6 +213,7 @@ private fun wordsOf(story: MoneyStory, page: StoryPage, count: Int, hidden: Bool
 }
 
 private const val FRIDAY = 4
+private const val SHARE_FRAMES = 60
 
 // 5 January 1970 was a Monday; noon keeps it on the same day in every zone.
 @Composable
@@ -381,10 +383,13 @@ private fun StorySlip(story: MoneyStory, words: StoryWords, colors: PesaDesignTo
     var withAmounts by rememberSaveable { mutableStateOf(false) }
     var taking by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    // Whether the paper last drawn had its amounts covered. Written while drawing, so it is not state.
+    val drawn = remember { arrayOfNulls<Boolean>(1) }
     val title = stringResource(R.string.story_share_title)
     Column(bottom.padding(start = 24.dp, end = 24.dp, bottom = 24.dp), Arrangement.spacedBy(18.dp)) {
         Box(Modifier.fillMaxWidth().padding(top = 18.dp), Alignment.TopCenter) {
-            PrinterAndPaper(printer) { stamp -> StoryPaper(story, hidden || taking && !withAmounts, stamp) }
+            val covered = hidden || taking && !withAmounts
+            PrinterAndPaper(printer) { stamp -> Box(Modifier.drawWithContent { drawContent(); drawn[0] = covered }) { StoryPaper(story, covered, stamp) } }
         }
         Column {
             Text(words.joke, color = colors.ink, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.ExtraBold)
@@ -396,13 +401,14 @@ private fun StorySlip(story: MoneyStory, words: StoryWords, colors: PesaDesignTo
             val button = Modifier.weight(1f).heightIn(min = 54.dp)
             Button(printer::again, button, ready, MaterialTheme.shapes.medium, storyButton(PesaDesignTokens.waveHeader, PesaDesignTokens.waveOnHeader)) { Text(stringResource(R.string.rcp_again), fontWeight = FontWeight.Bold, textAlign = TextAlign.Center) }
             Button({
-                failed = false; taking = true
+                val cover = hidden || !withAmounts
+                failed = false; taking = true; drawn[0] = null
                 scope.launch {
                     try {
-                        // Two frames, so the paper is drawn without its amounts before its picture is taken.
-                        repeat(2) { withFrameNanos {} }
-                        val picture = printer.takePicture()
-                        failed = !sharePicture(context, picture, title)
+                        // The picture is taken only once the paper is drawn the way it was asked for; otherwise nothing is sent.
+                        var frames = 0
+                        while (drawn[0] != cover && frames++ < SHARE_FRAMES) withFrameNanos {}
+                        failed = drawn[0] != cover || !sharePicture(context, printer::takePicture, title)
                     } finally { taking = false }
                 }
             }, button, ready, MaterialTheme.shapes.medium, storyButton(PesaDesignTokens.waveOnHeader, PesaDesignTokens.waveHeader)) {
@@ -442,7 +448,8 @@ private fun StoryPaper(story: MoneyStory, hidden: Boolean, stamp: () -> Float) =
     }
 
 /** One picture at a time in the app's own cache, readable only by the app the person picks. */
-private suspend fun sharePicture(context: Context, picture: Bitmap, title: String): Boolean = try {
+private suspend fun sharePicture(context: Context, take: suspend () -> Bitmap, title: String): Boolean = try {
+    val picture = take()
     val file = withContext(Dispatchers.IO) {
         File(File(context.cacheDir, "shared").apply { mkdirs() }, "PesaTrack.png").apply { outputStream().use { check(picture.compress(Bitmap.CompressFormat.PNG, 100, it)) } }
     }

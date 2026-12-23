@@ -777,12 +777,28 @@ open class EmeraldRenderEvidenceTest {
         ready(label(R.string.story_share))
         val share = compose.onNodeWithText(label(R.string.story_share))
         compose.waitUntil(20_000) { runCatching { share.performScrollTo().assertIsEnabled() }.isSuccess }
+        // The paper was never drawn covered here, so nothing may be sent.
         share.performClick()
-        compose.waitUntil(20_000) { org.robolectric.Shadows.shadowOf(compose.activity).peekNextStartedActivity() != null }
-        val sent = org.robolectric.Shadows.shadowOf(compose.activity).nextStartedActivity
-        @Suppress("DEPRECATION") val inside = sent.getParcelableExtra<android.content.Intent>(android.content.Intent.EXTRA_INTENT)!!
-        org.junit.Assert.assertEquals(android.content.Intent.ACTION_SEND, inside.action)
-        assertTrue(inside.extras!!.keySet().toString(), inside.extras!!.keySet() == setOf(android.content.Intent.EXTRA_STREAM))
+        ready(label(R.string.story_not_shared))
+        assertTrue(org.robolectric.Shadows.shadowOf(compose.activity).peekNextStartedActivity() == null)
+        share.performScrollTo()
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        share.performClick()
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        capture("111-story-shared")
+        assertTrue("Covered while its picture is taken", compose.onAllNodes(hasText("253,000", substring = true)).fetchSemanticsNodes().isEmpty())
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        compose.mainClock.autoAdvance = true
+        // Android's file provider cannot match Windows paths, so the last step is checked where paths use "/".
+        if (java.io.File.separatorChar == '/') {
+            compose.waitUntil(20_000) { org.robolectric.Shadows.shadowOf(compose.activity).peekNextStartedActivity() != null }
+            val sent = org.robolectric.Shadows.shadowOf(compose.activity).nextStartedActivity
+            @Suppress("DEPRECATION") val inside = sent.getParcelableExtra<android.content.Intent>(android.content.Intent.EXTRA_INTENT)!!
+            org.junit.Assert.assertEquals(android.content.Intent.ACTION_SEND, inside.action)
+            assertTrue(inside.extras!!.keySet().toString(), inside.extras!!.keySet() == setOf(android.content.Intent.EXTRA_STREAM))
+        } else ready(label(R.string.story_not_shared))
+        assertTrue(java.io.File(context.cacheDir, "shared/PesaTrack.png").length() > 0L)
         compose.runOnIdle { whole.value = false }
         ready(label(R.string.story_month_title))
         capture("112-month-story")
