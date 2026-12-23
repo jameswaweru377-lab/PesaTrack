@@ -24,7 +24,9 @@ internal data class MoneyLeft(
     val setAsideMinor: Long,
     val daysToPayday: Int?,
     val perDayMinor: Long?,
-    val accounts: PlanSpendableBalance
+    val accounts: PlanSpendableBalance,
+    /** The bills with a date inside [billsMinor], soonest first. Costs without a date are only in the total. */
+    val dueBills: List<SalaryForecastCommitment> = emptyList()
 ) {
     val partial: Boolean get() = leftMinor != null && accounts.spendablePartial
     /** An exact gap is only known when no everyday balance was left out. */
@@ -47,7 +49,10 @@ internal object MoneyLeftPolicy {
     ): MoneyLeft {
         val balances = PlanSpendableBalancePolicy.calculate(accounts, 0L, nowEpochMs)
         val payday = commitments.confirmedPaydayEpochMs?.takeIf { isCurrent(it, nowEpochMs) }
-        val bills = billsMinor(commitments, payday, nowEpochMs)
+        val dueBills = dueBills(commitments, payday, nowEpochMs)
+        val bills = if (dueBills == null || commitments.undatedMinor.any { it < 0L }) null else CheckedMoney.orNull {
+            CheckedMoney.sum((dueBills.map { it.amountMinor } + commitments.undatedMinor).asSequence())
+        }
         val everyday = balances.freshLiquidMinor
         val net = if (everyday == null || bills == null || commitments.setAsideMinor < 0L) null
             else CheckedMoney.orNull {
@@ -66,7 +71,8 @@ internal object MoneyLeftPolicy {
             // On payday itself the whole amount is for today.
             perDayMinor = if (split == null || days == null) null
                 else split.availableMinor / maxOf(1, days),
-            accounts = balances
+            accounts = balances,
+            dueBills = dueBills.orEmpty()
         )
     }
 
@@ -75,7 +81,7 @@ internal object MoneyLeftPolicy {
             SalaryForecastPolicy.paydayWindowProblem(it, it, now) == null
         }
 
-    private fun billsMinor(commitments: MoneyLeftCommitments, payday: Long?, now: Long): Long? {
+    private fun dueBills(commitments: MoneyLeftCommitments, payday: Long?, now: Long): List<SalaryForecastCommitment>? {
         val month = Calendar.getInstance(LedgerClock.zone).apply {
             timeInMillis = now
             set(Calendar.DAY_OF_MONTH, 1)
@@ -87,22 +93,23 @@ internal object MoneyLeftPolicy {
         val lastMonthStart = (month.clone() as Calendar).apply { add(Calendar.MONTH, -1) }.timeInMillis
         val until = payday?.let(::dayStart) ?: month.apply { add(Calendar.MONTH, 1) }.timeInMillis
         val cycleDay = commitments.cycleStartEpochMs?.let(::dayStart) ?: monthStart
-        if (commitments.undatedMinor.any { it < 0L }) return null
-        return CheckedMoney.orNull {
-            val dated = commitments.bills.flatMap { bill ->
-                val overdue = CheckedMoney.sum(SalaryForecastBillPolicy.occurrences(
+        return try {
+            commitments.bills.flatMap { bill ->
+                val lastMonth = SalaryForecastBillPolicy.occurrences(
                     bill.copy(paidMinorThisMonth = bill.paidMinorLastMonth),
                     lastMonthStart, monthStart - 1L, LedgerClock.zone
-                ).asSequence().filter { it.dueEpochMs?.let { due -> due >= cycleDay } == true }
-                    .map { it.amountMinor })
+                ).filter { it.dueEpochMs?.let { due -> due >= cycleDay } == true }
+                val overdue = CheckedMoney.sum(lastMonth.asSequence().map { it.amountMinor })
                 // Money paid this month settles last month's bill first.
                 val late = minOf(overdue, bill.paidMinorThisMonth.coerceAtLeast(0L))
-                SalaryForecastBillPolicy.occurrences(
+                val unpaid = if (overdue > late) listOf(lastMonth.first().copy(amountMinor = overdue - late)) else emptyList()
+                unpaid + SalaryForecastBillPolicy.occurrences(
                     bill.copy(paidMinorThisMonth = bill.paidMinorThisMonth - late),
                     monthStart, until - 1L, LedgerClock.zone
-                ).map { it.amountMinor } + (overdue - late)
-            }
-            CheckedMoney.sum((dated + commitments.undatedMinor).asSequence())
+                )
+            }.sortedBy { it.dueEpochMs }
+        } catch (_: ArithmeticException) {
+            null
         }
     }
 

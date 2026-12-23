@@ -20,4 +20,8 @@
         <item quantity="one">Your account is saved</item>
         <item quantity="other">Your %d accounts are saved</item>
     </plurals>
+    <plurals name="plan_bill_question_body">
+        <item quantity="one">Paid %2$d time, about %1$s each, around %3$d days apart.</item>
+        <item quantity="other">Paid %2$d times, about %1$s each, around %3$d days apart.</item>
+    </plurals>
 </resources>

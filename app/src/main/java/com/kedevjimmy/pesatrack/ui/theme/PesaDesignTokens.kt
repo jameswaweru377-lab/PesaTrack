@@ -30,6 +30,17 @@ object PesaDesignTokens {
         androidx.compose.ui.graphics.Color(0xFF3D55F0) to androidx.compose.ui.graphics.Color(0xFF62C6FF),
         androidx.compose.ui.graphics.Color(0xFF7A5CF5) to androidx.compose.ui.graphics.Color(0xFFF0A2F2)
     )
+    /** The road on Plan. */
+    val waveRoad = androidx.compose.ui.graphics.Color(0xFF2F2A86)
+    val waveTree = androidx.compose.ui.graphics.Color(0xFF3B34A0)
+    val waveTrunk = androidx.compose.ui.graphics.Color(0xFF4A43A8)
+    val waveSun = androidx.compose.ui.graphics.Color(0xFFFFC22E)
+    val waveCoinEdge = androidx.compose.ui.graphics.Color(0xFFC98A00)
+    /** Parts of one bar, after the main colour. */
+    internal val waveParts = listOf(androidx.compose.ui.graphics.Color(0xFF2F9BE8),
+        androidx.compose.ui.graphics.Color(0xFFD86BDA), androidx.compose.ui.graphics.Color(0xFFF2A33A))
+    internal val wavePartsDark = listOf(androidx.compose.ui.graphics.Color(0xFF62C6FF),
+        androidx.compose.ui.graphics.Color(0xFFF0A2F2), androidx.compose.ui.graphics.Color(0xFFFFC46B))
     val barRadius = 7.dp
     val homeActionSize = 52.dp
     /** First-run pages: the navy band above a step, the ribbons on the intro, and the curve under both. */

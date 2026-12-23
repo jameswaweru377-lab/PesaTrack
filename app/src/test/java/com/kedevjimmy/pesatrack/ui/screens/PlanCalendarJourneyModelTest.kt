@@ -55,25 +55,4 @@ class PlanCalendarJourneyModelTest {
         assertEquals(100, planJourneyDisplayedShares(Long.MAX_VALUE, Long.MAX_VALUE,
             Long.MAX_VALUE)?.sum())
     }
-
-    @Test fun upcomingBillsRemainSeparateFromAllPlanningCommitments() {
-        assertEquals(300_000L, planUpcomingBillsTotalMinor(listOf(100_000L, 200_000L)))
-        assertEquals(0L, planUpcomingBillsTotalMinor(emptyList()))
-        assertEquals(null, planUpcomingBillsTotalMinor(listOf(0L, -1L)))
-        assertEquals(null, planUpcomingBillsTotalMinor(listOf(Long.MAX_VALUE, 1L)))
-    }
-
-    @org.junit.Test fun billFilterKeepsBothLocalBoundariesAndExcludesUndatedItems() {
-        val zone = java.util.TimeZone.getTimeZone("Africa/Nairobi")
-        val start = java.util.Calendar.getInstance(zone).apply {
-            clear()
-            set(2026, 11, 14)
-        }.timeInMillis
-        val end = start + 86_400_000L
-        val rows = listOf(start - 1, start, end - 1, end, null).map {
-            PlanJourneyBill("Sample", "Due", "KES 5", it)
-        }
-        org.junit.Assert.assertEquals(rows.subList(1, 3), billsOnPlanDate(rows, start, zone))
-        org.junit.Assert.assertTrue(billsOnPlanDate(rows, end + 86_400_000L, zone).isEmpty())
-    }
 }

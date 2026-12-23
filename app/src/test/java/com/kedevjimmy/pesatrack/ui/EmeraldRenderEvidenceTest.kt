@@ -27,6 +27,11 @@ import com.kedevjimmy.pesatrack.data.local.PesaTrackDatabase
 import com.kedevjimmy.pesatrack.domain.model.AccountType
 import com.kedevjimmy.pesatrack.data.local.AccountStore
 import com.kedevjimmy.pesatrack.data.local.EverydayMoneyStore
+import com.kedevjimmy.pesatrack.data.local.FinancialProgress
+import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
+import com.kedevjimmy.pesatrack.data.local.PayCycleSnapshot
+import com.kedevjimmy.pesatrack.data.local.ProgressItem
+import com.kedevjimmy.pesatrack.data.local.SalaryReceipt
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
 import com.kedevjimmy.pesatrack.ui.screens.*
@@ -190,6 +195,65 @@ open class EmeraldRenderEvidenceTest {
         ready(label(R.string.emerald_quick_title))
         captureModes("09-quick-setup")
     }
+    /** Plan reads only this cache, so every name, amount and date here is made up. */
+    private fun showPlan(cash: Long, planned: Boolean, isNew: Boolean = false) {
+        val day = 86_400_000L
+        val now = System.currentTimeMillis()
+        fun bill(name: String, amount: Long, inDays: Int) = com.kedevjimmy.pesatrack.domain.rules.SalaryForecastBill(name, name, amount,
+            com.kedevjimmy.pesatrack.domain.rules.SalaryForecastBillCadence.MONTHLY,
+            dayOfMonth = java.util.Calendar.getInstance(com.kedevjimmy.pesatrack.domain.rules.LedgerClock.zone)
+                .apply { timeInMillis = now + inDays * day }.get(java.util.Calendar.DAY_OF_MONTH))
+        fun budget(name: String, spent: Long, limit: Long) = ProgressItem(name, name, spent, limit, isCalendarMonthBudget = true)
+        val empty = PayCycleSnapshot(null, 0, 0, 0, 0, 0, 0, 0, null, null, emptyList(), null,
+            unexplainedFundingGapMinor = if (isNew) 0L else 145_000L)
+        val cache = PlanScreenCache().apply {
+            revision = LedgerUpdateBus.state.value.revision
+            data = PlanReferenceData(empty,
+                recurring = if (isNew) emptyList() else listOf(com.kedevjimmy.pesatrack.domain.recurring.RecurringPatternCandidate(
+                    "example", "example", "Example TV", TransactionCategory.OTHER.name, 280_000L, 4, 30, now, now + 9 * day,
+                    com.kedevjimmy.pesatrack.domain.recurring.RecurringPatternConfidence.HIGH, 1L, null, null, null)),
+                budgets = emptyList(), goals = emptyList(), bills = emptyList(),
+                financialProgress = if (isNew) FinancialProgress(1, emptyList(), emptyList()) else FinancialProgress(1,
+                    listOf(budget("Home", 1_750_000, 2_000_000), budget("Shopping", 1_420_000, 1_800_000),
+                        budget("Transport", 460_000, 600_000), budget("Eating out", 390_000, 350_000)),
+                    listOf(ProgressItem("laptop", "Laptop", 1_200_000, 4_000_000))),
+                debts = if (isNew) PlanDebts(PlanDebtState.NONE) else PlanDebts(PlanDebtState.OWED, 770_000),
+                salaries = if (isNew) emptyList() else listOf(65, 65, 62, 60, 60, 60).mapIndexed { index, thousand ->
+                    SalaryReceipt(index.toLong(), thousand * 100_000L, now - (13 + 30L * index) * day, "Example employer", null, false) },
+                hasBills = !isNew,
+                accountBalances = listOf(com.kedevjimmy.pesatrack.domain.rules.PlanSpendableAccount("wallet", cash, false)),
+                moneyLeftCommitments = com.kedevjimmy.pesatrack.domain.rules.MoneyLeftCommitments(
+                    bills = if (isNew) emptyList() else listOf(bill("Home Wi-Fi", 250_000, 5), bill("Water", 120_000, 7), bill("School club", 250_000, 13)),
+                    setAsideMinor = if (isNew) 0L else 200_000L,
+                    confirmedPaydayEpochMs = if (planned) now + 17 * day else null,
+                    cycleStartEpochMs = if (planned) now - 13 * day else null))
+        }
+        render { PlanScreen(PaddingValues(), stateCache = cache) }
+    }
+    @Test fun planRoadToPayday() {
+        showPlan(2_665_000, planned = true)
+        ready(label(R.string.home_safe_title))
+        captureModes("19-plan-road")
+        compose.runOnIdle { dark.value = false }
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(label(R.string.saying_plan)))
+        captureModes("20-plan-lower")
+    }
+    @Test fun planWithoutPayday() {
+        showPlan(2_665_000, planned = false, isNew = true)
+        ready(label(R.string.plan_tell_payday))
+        captureModes("21-plan-new")
+    }
+    @Test fun planShortOfMoney() {
+        showPlan(500_000, planned = true)
+        ready(label(R.string.home_safe_title))
+        captureModes("22-plan-short")
+    }
+    @Test fun planPaydayForm() {
+        showPlan(2_665_000, planned = true)
+        compose.onNodeWithContentDescription(label(R.string.plan_change_payday)).performClick()
+        ready(label(R.string.planning_salary))
+        captureModes("23-plan-payday")
+    }
     @Test fun reports() {
         fixture()
         render { ReportsInsightsScreen(PaddingValues(), {}) }
@@ -225,7 +289,7 @@ open class EmeraldRenderEvidenceTest {
             when (id) {
                 R.string.nav_home -> ready("Example supermarket")
                 R.string.nav_activity -> ready(label(R.string.activity_v2_spent))
-                R.string.nav_plan -> ready(label(R.string.phase3_monthly_budget))
+                R.string.nav_plan -> ready(label(R.string.plan_how))
                 R.string.nav_accounts -> ready("Example bank")
             }
             if (narrowLargeText && id == R.string.nav_home) {

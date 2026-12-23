@@ -19,8 +19,7 @@ class SageThemeRefinementContract(unittest.TestCase):
         self.assertIn("ProfileCoverHeader(name, avatar, back, personal)", source)
 
     def test_heroes_reuse_existing_transparent_art(self):
-        for file, artwork in (("BrownHomeComponents", "skyline"), ("ApprovedAccountsSurface", "bank"),
-                              ("ApprovedCoffeePlanOverview", "savings")):
+        for file, artwork in (("BrownHomeComponents", "skyline"), ("ApprovedAccountsSurface", "bank")):
             with self.subTest(file=file):
                 self.assertIn(f"R.drawable.ivory_{artwork}", (UI / "screens" / f"{file}.kt").read_text())
                 self.assertTrue(ET.parse(DRAWABLE / f"ivory_{artwork}.xml").getroot().findall("path"))

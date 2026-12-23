@@ -535,17 +535,11 @@ fun PesaTrackApp(
                 onNotificationsClick = { navController.navigate("notifications") { launchSingleTop = true } },
                 onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } },
                 currentTab = MainTab.PLAN,
-                useHomeHeader = true,
-                headerAction = {
-                    androidx.compose.material3.TextButton(onClick = { navController.navigate("reports") }) {
-                        androidx.compose.material3.Text(java.text.SimpleDateFormat("MMMM yyyy",
-                            androidx.compose.ui.platform.LocalConfiguration.current.locales[0]).format(java.util.Date()) + "  ›")
-                    }
-                },
                 onTabSelected = ::navigateToTab
             ) { padding ->
                 PlanScreen(
                     onAddBill = { navController.navigate("bills?create=true") },
+                    onDebtsClick = { navController.navigate("debts") },
                     stateCache = planScreenCache,
                     scaffoldPadding = padding,
                     onBudgetClick = {

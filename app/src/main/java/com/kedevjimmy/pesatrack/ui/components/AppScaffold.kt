@@ -51,9 +51,9 @@ enum class MainTab(
 internal fun showBrandedTopHeader(currentTab: MainTab?, showTopBar: Boolean): Boolean =
     showTopBar && currentTab == MainTab.HOME
 
-/** Plan and Accounts use a pinned mark-and-title header without a search control. */
+/** Accounts uses a pinned mark-and-title header without a search control. */
 internal fun showCompactTopHeader(currentTab: MainTab?, showTopBar: Boolean): Boolean =
-    showTopBar && (currentTab == MainTab.PLAN || currentTab == MainTab.ACCOUNTS)
+    showTopBar && currentTab == MainTab.ACCOUNTS
 
 /**
  * Primary navigation (Wave, owner-approved 22 Dec 2026): Home, Activity, Plan, Accounts and
