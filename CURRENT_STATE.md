@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_23 December 2026: a slip for one payment (review branch)_
+
+A payment's page can print one payment on a slip: the amount, to or from whom, when, what for, the account and the fee, then a stamp for paid, received, moved or returned. A record still waiting for a check has no slip, and the message code is never on it. The slip and the month receipt share one printer. Nothing about the payment changes. Phone acceptance pending.
+
 _23 December 2026: Reports by month, 6 months and 1 year (review branch)_
 
 Reports moves month by month with arrows. 6 months and 1 year show one bar a month and list every month beside the one before it; a month without records says so, and a month still running is not compared. Payments without a group are ranked by name from the biggest down, and one answer sorts every payment listed for that name. Names are matched by the rule that already remembers a group. Amounts are unchanged. One day and one week moved to the bottom of the page. Phone acceptance pending.

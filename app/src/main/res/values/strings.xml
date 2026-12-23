@@ -1192,6 +1192,21 @@
     <string name="rpt_one_week">One week</string>
     <string name="rpt_one_week_line">Seven days together</string>
     <string name="rpt_saving">Saving…</string>
+    <string name="slip_title">Payment slip</string>
+    <string name="slip_line">One payment on one slip</string>
+    <string name="slip_open_line">Print this payment on one slip</string>
+    <string name="slip_heading" translatable="false">Risiti ya malipo</string>
+    <string name="slip_to">To</string>
+    <string name="slip_from">From</string>
+    <string name="slip_into">Into</string>
+    <string name="slip_when">When</string>
+    <string name="slip_for">For</string>
+    <string name="slip_fee">Fee</string>
+    <string name="slip_note">Your own copy. It is not a receipt from M-Pesa or the shop.</string>
+    <string name="slip_paid" translatable="false">IMELIPWA</string>
+    <string name="slip_received" translatable="false">IMEPOKELEWA</string>
+    <string name="slip_moved" translatable="false">IMEHAMISHWA</string>
+    <string name="slip_returned" translatable="false">IMERUDISHWA</string>
     <string name="rcp_title">%1$s receipt</string>
     <string name="rcp_line">Your whole month on one slip.</string>
     <string name="rcp_heading" translatable="false">Risiti ya %1$s %2$s</string>
