@@ -247,8 +247,8 @@ object FinancialProviderRegistry {
                 "MSHWARI"
             )
         ),
-        // Added by the person under M-Pesa. No aliases until real messages show how each one is named,
-        // so none of these changes how a message is read.
+        // Added by the person under M-Pesa. No aliases: an alias also matches longer names. Messages find these
+        // by their whole name, through savingsProductNamed.
         FinancialProviderAccountKnowledge(
             providerKey = "SAFARICOM_ZIIDI",
             canonicalName = "Ziidi",
@@ -712,6 +712,16 @@ object FinancialProviderRegistry {
                 it.providerKey == providerKey
             }?.debtBehavior
         }
+
+    /**
+     * The savings product [rawLabel] is the whole name of, if any. "Ziidi" is one; "Ziidi Trader" is a different
+     * product and a longer name can be a person or a shop, so neither counts.
+     */
+    fun savingsProductNamed(rawLabel: String): FinancialAccountReference? {
+        val name = normalize(cleanAccountLabel(rawLabel))
+        return known.firstOrNull { it.accountType == AccountType.SAVINGS && (normalize(it.canonicalName) == name || name in it.aliases) }
+            ?.let { referenceForProviderKey(it.providerKey) }
+    }
 
     fun referenceForProviderKey(
         providerKey: String

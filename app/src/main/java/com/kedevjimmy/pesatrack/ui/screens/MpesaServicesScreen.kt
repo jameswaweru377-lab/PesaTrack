@@ -157,9 +157,8 @@ internal suspend fun saveMpesaService(context: Context, service: MpesaService, u
     if (uses && service.kind == MpesaServiceKind.MONEY) {
         val accountId = checkNotNull(FinancialUnderstandingStore.get(context).setInstitutionOwned(checkNotNull(reference)))
         if (amountMinor != null) amountSaved = saveOpeningBalance(context, accountId, amountMinor)
-        // Past messages are read again only for a service whose messages can already be told apart.
-        if (FinancialProviderRegistry.resolveAccount(service.title).providerKey == reference.providerKey)
-            OwnedInstitutionActivityRefresher(context).refresh(setOf(reference.entityKey))
+        // Past messages are read again, so money already saved as income or spending becomes a move.
+        OwnedInstitutionActivityRefresher(context).refresh(setOf(reference.entityKey))
     }
     if (uses && service.kind == MpesaServiceKind.DEBT && amountMinor != null) {
         DebtStore.get(context).recordObservedOutstanding(checkNotNull(reference), amountMinor, System.currentTimeMillis())
