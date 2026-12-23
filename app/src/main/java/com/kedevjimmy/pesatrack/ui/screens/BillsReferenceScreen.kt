@@ -2,59 +2,39 @@ package com.kedevjimmy.pesatrack.ui.screens
 
 import com.kedevjimmy.pesatrack.R
 import androidx.compose.ui.res.stringResource
-import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
-import com.kedevjimmy.pesatrack.ui.components.pesaToneContent
-import com.kedevjimmy.pesatrack.ui.components.pesaToneContainer
 
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 import androidx.core.content.ContextCompat
 import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
+import com.kedevjimmy.pesatrack.data.local.PayCycleStore
+import com.kedevjimmy.pesatrack.data.local.SalaryForecastRepository
+import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
+import com.kedevjimmy.pesatrack.domain.rules.MoneyLeftPolicy
+import com.kedevjimmy.pesatrack.domain.rules.SalaryForecastCommitment
 import com.kedevjimmy.pesatrack.domain.model.SmartRule
 import com.kedevjimmy.pesatrack.domain.planning.VoicePlanKind
-import com.kedevjimmy.pesatrack.planning.BillCadence
 import com.kedevjimmy.pesatrack.planning.BillSchedules
 import com.kedevjimmy.pesatrack.planning.ScheduledBill
 import com.kedevjimmy.pesatrack.ui.components.ConceptLoadError
 import com.kedevjimmy.pesatrack.ui.components.PesaCard
-import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
 import java.util.Calendar
-import java.util.Locale
-import java.util.concurrent.TimeUnit
-import kotlin.math.abs
-
-private fun billMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
 
 private fun billMonth(offset: Int): Calendar =
     Calendar.getInstance().apply {
@@ -70,495 +50,6 @@ private enum class BillSort(val label: String) {
     DUE_DATE("Due Date"),
     AMOUNT("Amount"),
     NAME("Name")
-}
-
-private data class BillVisual(
-    val icon: ImageVector,
-    val color: Color
-)
-
-@Composable
-private fun billVisual(bill: ScheduledBill): BillVisual {
-    val title = (bill.rule.displayLabel ?: bill.rule.name)
-        .lowercase(Locale.ROOT)
-    return when {
-        "rent" in title ->
-            BillVisual(Icons.Rounded.Home, com.kedevjimmy.pesatrack.ui.components.pesaToneContent("red"))
-        "wifi" in title || "wi-fi" in title || "internet" in title ->
-            BillVisual(Icons.Rounded.Wifi, com.kedevjimmy.pesatrack.ui.components.pesaToneContent("blue"))
-        "electric" in title || "power" in title || "kplc" in title ->
-            BillVisual(Icons.Rounded.Bolt, com.kedevjimmy.pesatrack.ui.components.pesaToneContent("amber"))
-        "water" in title ->
-            BillVisual(Icons.Rounded.WaterDrop, com.kedevjimmy.pesatrack.ui.components.pesaToneContent("blue"))
-        "subscription" in title || "netflix" in title || "youtube" in title ->
-            BillVisual(Icons.Rounded.PlayCircle, com.kedevjimmy.pesatrack.ui.components.pesaToneContent("violet"))
-        "loan" in title || "debt" in title || "repayment" in title ->
-            BillVisual(Icons.Rounded.Savings, com.kedevjimmy.pesatrack.ui.components.pesaToneContent("green"))
-        else ->
-            BillVisual(Icons.Rounded.ReceiptLong, com.kedevjimmy.pesatrack.ui.components.pesaToneContent("green"))
-    }
-}
-
-
-private fun billStatus(bill: ScheduledBill): Pair<String, String> {
-    if (bill.remainingMinor <= 0L) {
-        return "Paid" to "green"
-    }
-    val due = bill.nextDueEpochMs
-        ?: return "Upcoming" to "amber"
-    val days = TimeUnit.MILLISECONDS.toDays(
-        due - System.currentTimeMillis()
-    )
-    return when {
-        days < 0L -> "Overdue" to "red"
-        days <= 3L -> "Due Soon" to "red"
-        else -> "Upcoming" to "amber"
-    }
-}
-
-private fun billDueLabel(
-    bill: ScheduledBill,
-    locale: Locale
-): String {
-    val due = bill.nextDueEpochMs
-        ?: return when (bill.cadence) {
-            BillCadence.MONTHLY -> "Due monthly"
-            BillCadence.WEEKLY -> "Due weekly"
-        }
-    val diff = TimeUnit.MILLISECONDS.toDays(
-        due - System.currentTimeMillis()
-    ).toInt()
-    val suffix = when {
-        diff == 0 -> "today"
-        diff == 1 -> "in 1 day"
-        diff > 1 -> "in " + diff + " days"
-        diff == -1 -> "1 day overdue"
-        else -> abs(diff).toString() + " days overdue"
-    }
-    val date = SimpleDateFormat("d MMM yyyy", locale)
-        .format(java.util.Date(due))
-    return "Due " + date + " (" + suffix + ")"
-}
-
-@Composable
-private fun BillsPageHeader(onBack: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-        }
-        VibrantPlanPageTitle("Bills", "Keep track of your upcoming bills.",
-            Modifier.weight(1f))
-    }
-}
-
-@Composable
-private fun BillHeroBars() {
-    val heights = listOf(23, 39, 60, 45, 35, 50, 56, 42)
-    Row(
-        modifier = Modifier.width(118.dp).height(68.dp),
-        verticalAlignment = Alignment.Bottom,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        heights.forEach { height ->
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(height.dp)
-                    .clip(
-                        RoundedCornerShape(
-                            topStart = 4.dp,
-                            topEnd = 4.dp
-                        )
-                    )
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                PremiumVisualTokens.leaf,
-                                PremiumVisualTokens.coffee
-                            )
-                        )
-                    )
-            )
-        }
-    }
-}
-
-@Composable
-private fun BillMonthSelector(
-    monthOffset: Int,
-    onMonthSelected: (Int) -> Unit
-) {
-    var expanded by remember { mutableStateOf(false) }
-    val locale = LocalConfiguration.current.locales[0]
-    Box {
-        Surface(
-            modifier = Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)
-                .clickable { expanded = true },
-            shape = RoundedCornerShape(PesaDesignTokens.controlRadius),
-            color = MaterialTheme.colorScheme.surface,
-            border = androidx.compose.foundation.BorderStroke(
-                1.dp,
-                MaterialTheme.colorScheme.outlineVariant
-            )
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    SimpleDateFormat("MMMM yyyy", locale)
-                        .format(billMonth(monthOffset).time),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Icon(
-                    Icons.Rounded.KeyboardArrowDown,
-                    contentDescription = null,
-                    modifier = Modifier.padding(start = 3.dp).size(17.dp),
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            }
-        }
-        DropdownMenu(
-            expanded = expanded,
-            onDismissRequest = { expanded = false }
-        ) {
-            (0..5).forEach { offset ->
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            if (offset == 0) {
-                                "This Month"
-                            } else {
-                                SimpleDateFormat("MMMM yyyy", locale)
-                                    .format(billMonth(offset).time)
-                            }
-                        )
-                    },
-                    onClick = {
-                        onMonthSelected(offset)
-                        expanded = false
-                    },
-                    trailingIcon = if (offset == monthOffset) {
-                        {
-                            Icon(
-                                Icons.Rounded.Check,
-                                contentDescription = null
-                            )
-                        }
-                    } else null
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun BillsHero(
-    bills: List<ScheduledBill>, monthOffset: Int, onMonthSelected: (Int) -> Unit
-) {
-    val due = bills.filter { it.remainingMinor > 0L }
-    val total = due.sumOf { it.remainingMinor }
-    val earliest = due.mapNotNull { it.nextDueEpochMs }.minOrNull()
-    val days = earliest?.let { java.util.concurrent.TimeUnit.MILLISECONDS.toDays(
-        it - System.currentTimeMillis()) }
-    VibrantPlanSurface {
-        Row(verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-            VibrantPlanIcon(Icons.Rounded.EventNote, "orange", size = 55)
-            Column(Modifier.weight(1f)) {
-                Text("Upcoming commitments", style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(billMoney(total), style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.ExtraBold)
-                Text(if(due.isEmpty()) "No outstanding bills"
-                    else if (days != null) {
-                        if (days < 0) "Overdue commitments need attention"
-                        else "Next due in " + days + if(days == 1L) " day" else " days"
-                    } else "${due.size} commitments pending",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            BillMonthSelector(monthOffset, onMonthSelected)
-        }
-    }
-}
-
-@Composable
-private fun billDateColor(bill: ScheduledBill): Color =
-    when (billStatus(bill).second) {
-        "red" -> pesaToneContent("red")
-        "green" -> pesaToneContent("green")
-        else -> billVisual(bill).color
-    }
-
-@Composable
-private fun BillWeekStrip(
-    bills: List<ScheduledBill>,
-    monthOffset: Int,
-    onOpenCalendar: () -> Unit
-) {
-    val locale = LocalConfiguration.current.locales[0]
-    val month = billMonth(monthOffset)
-    val now = Calendar.getInstance()
-    val start = if (monthOffset == 0) {
-        now.clone() as Calendar
-    } else {
-        month.clone() as Calendar
-    }
-    if (start.get(Calendar.MONTH) != month.get(Calendar.MONTH)) {
-        start.timeInMillis = month.timeInMillis
-    }
-    val days = (0 until 7).map { offset ->
-        (start.clone() as Calendar).apply {
-            add(Calendar.DAY_OF_MONTH, offset)
-        }
-    }.filter {
-        it.get(Calendar.MONTH) == month.get(Calendar.MONTH)
-    }
-
-    PesaCard {
-        Column(Modifier.padding(12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    SimpleDateFormat("MMMM yyyy", locale).format(month.time),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                TextButton(onClick = onOpenCalendar) {
-                    Text("See calendar")
-                    Icon(
-                        Icons.AutoMirrored.Rounded.ArrowForward,
-                        contentDescription = null,
-                        modifier = Modifier.size(17.dp)
-                    )
-                }
-            }
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                days.forEach { day ->
-                    val dayBills = bills.filter { bill ->
-                        bill.nextDueEpochMs?.let { due ->
-                            val dueCalendar = Calendar.getInstance().apply {
-                                timeInMillis = due
-                            }
-                            dueCalendar.get(Calendar.YEAR) == day.get(Calendar.YEAR) &&
-                                dueCalendar.get(Calendar.DAY_OF_YEAR) ==
-                                day.get(Calendar.DAY_OF_YEAR)
-                        } == true
-                    }
-                    val selected =
-                        monthOffset == 0 &&
-                            day.get(Calendar.DAY_OF_YEAR) ==
-                            now.get(Calendar.DAY_OF_YEAR)
-
-                    Surface(
-                        modifier = Modifier.weight(1f).height(72.dp),
-                        shape = RoundedCornerShape(14.dp),
-                        color = if (selected) MaterialTheme.colorScheme.primary
-                            else MaterialTheme.colorScheme.surfaceVariant,
-                        border = if (selected) {
-                            androidx.compose.foundation.BorderStroke(
-                                1.dp, MaterialTheme.colorScheme.primary
-                            )
-                        } else null
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(vertical = 8.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Text(
-                                SimpleDateFormat("EEE", locale)
-                                    .format(day.time)
-                                    .take(3),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                            Text(
-                                day.get(Calendar.DAY_OF_MONTH).toString(),
-                                modifier = Modifier.padding(top = 3.dp),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
-                            )
-                            if (dayBills.isNotEmpty()) {
-                                Row(
-                                    modifier = Modifier.padding(top = 5.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    dayBills.take(2).forEach {
-                                        Box(
-                                            Modifier
-                                                .size(6.dp)
-                                                .background(
-                                                    billDateColor(it),
-                                                    CircleShape
-                                                )
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun BillCalendarSheet(
-    bills: List<ScheduledBill>,
-    monthOffset: Int,
-    onDismiss: () -> Unit
-) {
-    val locale = LocalConfiguration.current.locales[0]
-    val month = billMonth(monthOffset)
-    val firstDay = (
-        month.get(Calendar.DAY_OF_WEEK) - Calendar.MONDAY + 7
-        ) % 7
-    val max = month.getActualMaximum(Calendar.DAY_OF_MONTH)
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 18.dp, vertical = 8.dp)
-        ) {
-            Text(
-                SimpleDateFormat("MMMM yyyy", locale).format(month.time),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                "Bill calendar",
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 16.dp)
-            ) {
-                listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
-                    .forEach {
-                        Text(
-                            it.take(1),
-                            modifier = Modifier.weight(1f),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center
-                        )
-                    }
-            }
-
-            val cells: List<Int?> =
-                List(firstDay) {
-                    null
-                } +
-                    (1..max).map {
-                        it
-                    }
-
-            cells.chunked(7).forEach { week ->
-                Row(Modifier.fillMaxWidth()) {
-                    (0 until 7).forEach { index ->
-                        val day = week.getOrNull(index)
-                        if (day == null) {
-                            Spacer(
-                                Modifier
-                                    .weight(1f)
-                                    .aspectRatio(1f)
-                            )
-                        } else {
-                            val dayBills = bills.filter { bill ->
-                                bill.nextDueEpochMs?.let { due ->
-                                    val cal = Calendar.getInstance().apply {
-                                        timeInMillis = due
-                                    }
-                                    cal.get(Calendar.YEAR) == month.get(Calendar.YEAR) &&
-                                        cal.get(Calendar.MONTH) == month.get(Calendar.MONTH) &&
-                                        cal.get(Calendar.DAY_OF_MONTH) == day
-                                } == true
-                            }
-                            Column(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .aspectRatio(1f)
-                                    .padding(4.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Text(
-                                    day.toString(),
-                                    fontWeight = if (dayBills.isNotEmpty()) {
-                                        FontWeight.Bold
-                                    } else {
-                                        FontWeight.Normal
-                                    }
-                                )
-                                if (dayBills.isNotEmpty()) {
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(2.dp)
-                                    ) {
-                                        dayBills.take(3).forEach {
-                                            Box(
-                                                Modifier
-                                                    .size(6.dp)
-                                                    .background(
-                                                        billDateColor(it),
-                                                        CircleShape
-                                                    )
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(18.dp))
-        }
-    }
-}
-
-@Composable
-private fun BillReferenceRow(bill: ScheduledBill, locale: Locale, onClick: () -> Unit) {
-    val visual = billVisual(bill)
-    val status = billStatus(bill)
-    val planned = bill.rule.plannedAmountMinor ?: bill.expectedMinor
-    val tone = if (status.second == "red") "pink" else if (status.second == "green") "mint" else "blue"
-    VibrantPlanSurface(modifier = Modifier.clickable(onClick = onClick)) {
-        Row(verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            VibrantPlanIcon(visual.icon, tone, size = 44)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(bill.rule.displayLabel ?: bill.rule.name,
-                    fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(billDueLabel(bill, locale),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall)
-                Text(status.first, style = MaterialTheme.typography.labelSmall,
-                    color = if(status.second == "red") PlanVibrant.pink
-                    else if(status.second == "green") PlanVibrant.mint else PlanVibrant.orange)
-            }
-            Text(billMoney(planned), style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold)
-            Icon(Icons.AutoMirrored.Rounded.ArrowForward, "Edit bill", Modifier.size(19.dp),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-    }
 }
 
 @Composable
@@ -697,11 +188,9 @@ private fun BillReminderCard(
 fun BillsRemindersScreen(
     startAdding: Boolean = false,
     scaffoldPadding: PaddingValues,
-    onBack: () -> Unit,
-    onPlanClick: () -> Unit
+    onBack: () -> Unit
 ) {
     val context = LocalContext.current
-    val locale = LocalConfiguration.current.locales[0]
     val revision by LedgerUpdateBus.state.collectAsState()
     val schedules = remember { BillSchedules(context) }
 
@@ -709,6 +198,9 @@ fun BillsRemindersScreen(
     var bills by remember {
         mutableStateOf<List<ScheduledBill>>(emptyList())
     }
+    var dueBills by remember { mutableStateOf<List<SalaryForecastCommitment>>(emptyList()) }
+    var beforePayday by remember { mutableStateOf(false) }
+    var loaded by remember { mutableStateOf(false) }
     var incompleteBills by remember { mutableStateOf<List<SmartRule>>(emptyList()) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var retryLoad by remember { mutableIntStateOf(0) }
@@ -716,7 +208,6 @@ fun BillsRemindersScreen(
     var billEditor by remember { mutableStateOf(pendingAdd) }
     LaunchedEffect(Unit) { pendingAdd = false }
     var editingBill by remember { mutableStateOf<SmartRule?>(null) }
-    var showCalendar by remember { mutableStateOf(false) }
     var sort by remember { mutableStateOf(BillSort.DUE_DATE) }
     var sortExpanded by remember { mutableStateOf(false) }
     var voiceAdd by remember { mutableStateOf(false) }
@@ -724,12 +215,19 @@ fun BillsRemindersScreen(
     LaunchedEffect(revision.revision, monthOffset, retryLoad) {
         loadError = null
         try {
-            val result = withContext(Dispatchers.IO) {
-                schedules.list(billMonth(monthOffset).timeInMillis) to
-                    schedules.unconfiguredRecurringRules()
+            withContext(Dispatchers.IO) {
+                val month = schedules.list(billMonth(monthOffset).timeInMillis)
+                val left = if (monthOffset != 0) null else MoneyLeftPolicy.calculate(emptyList(),
+                    SalaryForecastRepository(context).moneyLeftCommitments(PayCycleStore.get(context).snapshot(), month),
+                    System.currentTimeMillis())
+                Triple(month, schedules.unconfiguredRecurringRules(), left)
+            }.let { (month, incomplete, left) ->
+                bills = month
+                incompleteBills = incomplete
+                dueBills = left?.dueBills.orEmpty()
+                beforePayday = left?.daysToPayday != null
+                loaded = true
             }
-            bills = result.first
-            incompleteBills = result.second
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
@@ -738,18 +236,19 @@ fun BillsRemindersScreen(
         }
     }
 
-    val sortedBills = remember(bills, sort) {
-        when (sort) {
-            BillSort.DUE_DATE ->
-                bills.sortedBy { it.nextDueEpochMs ?: Long.MAX_VALUE }
-            BillSort.AMOUNT ->
-                bills.sortedByDescending { it.rule.plannedAmountMinor ?: 0L }
-            BillSort.NAME ->
-                bills.sortedBy { it.rule.displayLabel ?: it.rule.name }
-        }
+    val todayMs = System.currentTimeMillis()
+    val months = (0..5).map { billMonth(it).timeInMillis }
+    val toPay = billsToPay(dueBills.takeIf { monthOffset == 0 }, bills, beforePayday)
+    val upcomingBills = when (sort) {
+        BillSort.DUE_DATE -> toPay.lines.sortedBy { it.dueMs ?: Long.MAX_VALUE }
+        BillSort.AMOUNT -> toPay.lines.sortedByDescending { it.amountMinor }
+        BillSort.NAME -> toPay.lines.sortedBy { it.name }
     }
-    val upcomingBills = sortedBills.filter { it.remainingMinor > 0L }
-    val settledBills = sortedBills.filter { it.remainingMinor <= 0L }
+    val settledBills = bills.filter { it.dueThisMonth && it.remainingMinor <= 0L }
+    fun openBill(ruleId: String) {
+        editingBill = bills.firstOrNull { it.rule.id == ruleId }?.rule ?: return
+        billEditor = true
+    }
 
     if (voiceAdd) {
         VoicePlanningAssistantSheet(
@@ -773,54 +272,10 @@ fun BillsRemindersScreen(
         }
     }
 
-    if (showCalendar) {
-        BillCalendarSheet(
-            bills = bills,
-            monthOffset = monthOffset,
-            onDismiss = { showCalendar = false }
-        )
-    }
-
-    LazyColumn(
-        modifier = Modifier
-            .padding(scaffoldPadding)
-            .sageAppBackground(phaseTwoCanvasColor()),
-        contentPadding = PaddingValues(
-            horizontal = 16.dp,
-            vertical = 14.dp
-        ),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        item { ConceptLoadError(loadError) { retryLoad++ } }
-        item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back to Plan")
-                }
-                Text("Bills calendar", modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-            }
-        }
-        item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Box(Modifier.weight(1f)) {
-                    BillMonthSelector(monthOffset) { monthOffset = it }
-                }
-                if (bills.isNotEmpty() || incompleteBills.isNotEmpty()) OutlinedButton(onClick = { editingBill = null; billEditor = true },
-                    modifier = Modifier.heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(PesaDesignTokens.controlRadius)) {
-                    Icon(Icons.Rounded.Add, null)
-                    Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.plan_add_bill))
-                }
-            }
-        }
-        item {
-            SelectedBillsCalendar(billMonth(monthOffset).timeInMillis,
-                bills, locale) { showCalendar = true }
-        }
+    PlanSubPage(R.string.phase3_bills, billsHead(toPay, settledBills.size, months[monthOffset], loaded), scaffoldPadding, onBack,
+        R.string.bills_add, { editingBill = null; billEditor = true }, "bills-list") {
+        if (loadError != null) item { ConceptLoadError(loadError) { retryLoad++ } }
+        item { BillsMonth(months, monthOffset, todayMs, bills) { monthOffset = it } }
         if (incompleteBills.isNotEmpty()) item {
             PesaCard {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -846,83 +301,45 @@ fun BillsRemindersScreen(
                 }
             }
         }
-
-        if (upcomingBills.isNotEmpty()) item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    stringResource(R.string.plan_upcoming),
-                    modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                if (upcomingBills.size > 1) Box {
-                    TextButton(onClick = { sortExpanded = true }) {
-                        Text(
-                            "Sort by: " + sort.label,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Icon(
-                            Icons.Rounded.KeyboardArrowDown,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = sortExpanded,
-                        onDismissRequest = { sortExpanded = false }
-                    ) {
-                        BillSort.entries.forEach { choice ->
-                            DropdownMenuItem(
-                                text = { Text(choice.label) },
-                                onClick = {
+        if (loaded) item {
+            Column {
+                PlanPageHeading(stringResource(R.string.plan_coming_up)) {
+                    if (upcomingBills.size > 1) Box {
+                        TextButton(onClick = { sortExpanded = true }) {
+                            Text("Sort by: " + sort.label, style = MaterialTheme.typography.labelMedium)
+                            Icon(Icons.Rounded.KeyboardArrowDown, contentDescription = null)
+                        }
+                        DropdownMenu(expanded = sortExpanded, onDismissRequest = { sortExpanded = false }) {
+                            BillSort.entries.forEach { choice ->
+                                DropdownMenuItem(text = { Text(choice.label) }, onClick = {
                                     sort = choice
                                     sortExpanded = false
-                                }
-                            )
+                                })
+                            }
                         }
                     }
                 }
-            }
-        }
-        if (upcomingBills.isNotEmpty()) item { SelectedBillsSummary(bills, ::billMoney) }
-
-        if (upcomingBills.isEmpty()) {
-            if (loadError == null && incompleteBills.isEmpty()) item {
-                if (bills.isEmpty()) {
-                    EmptyPlanCard(R.string.plan_empty, R.string.plan_empty_help, R.string.plan_add_bill) {
-                        editingBill = null
-                        billEditor = true
+                if (upcomingBills.isEmpty()) Text(stringResource(if (bills.isEmpty()) R.string.plan_empty_help else R.string.plan_paid),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                upcomingBills.forEachIndexed { index, line ->
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    PlanBillRow(planBillFriendlyName(line.name), line.dueMs, KesMoneyFormat.number(line.amountMinor), todayMs) {
+                        openBill(line.ruleId)
                     }
-                } else Text(stringResource(R.string.plan_paid),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        } else {
-            items(upcomingBills, key = { it.rule.id }) { bill ->
-                SelectedBillsUpcomingRow(bill, locale, ::billMoney) {
-                    editingBill = bill.rule
-                    billEditor = true
                 }
             }
         }
-        if (settledBills.isNotEmpty()) {
-            item { Text("Paid and completed", style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold) }
-            items(settledBills, key = { "settled-${it.rule.id}" }) { bill ->
-                BillReferenceRow(bill, locale) {
-                    editingBill = bill.rule
-                    billEditor = true
+        if (settledBills.isNotEmpty()) item {
+            Column {
+                PlanPageHeading(stringResource(R.string.plan_bill_paid))
+                settledBills.forEachIndexed { index, bill ->
+                    if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    PlanBillRow(planBillFriendlyName(bill.rule.displayLabel ?: bill.rule.name), null,
+                        KesMoneyFormat.number(bill.expectedMinor), todayMs, paid = true) { openBill(bill.rule.id) }
                 }
             }
         }
-        if (bills.isNotEmpty()) {
-            item {
-                BillReminderCard(schedules)
-            }
-        }
+        if (bills.isNotEmpty()) item { BillReminderCard(schedules) }
         item { SuggestedBillsPanel() }
         item { TextButton(onClick = { voiceAdd = true }) {
             Icon(Icons.Rounded.Mic, contentDescription = null)

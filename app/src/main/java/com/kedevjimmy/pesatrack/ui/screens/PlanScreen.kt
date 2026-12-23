@@ -371,7 +371,9 @@ fun PlanScreen(
                 PlanPage.PAYDAY -> R.string.plan_change_payday
             }),
             onBack = if (page == PlanPage.OVERVIEW) null else ({ page = PlanPage.OVERVIEW }),
-            onPayday = if (page == PlanPage.OVERVIEW) ({ page = PlanPage.PAYDAY }) else null
+            onPayday = if (page != PlanPage.OVERVIEW) null else ({
+                if (payday != null && snapshot.cycle != null && onPayCycleClick != null) onPayCycleClick() else page = PlanPage.PAYDAY
+            })
         )
         // Each page keeps its own place in the list.
         key(page) {

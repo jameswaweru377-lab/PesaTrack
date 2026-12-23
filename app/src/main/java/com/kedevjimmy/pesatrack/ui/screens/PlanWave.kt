@@ -61,10 +61,11 @@ internal fun PlanWaveBar(title: String, onBack: (() -> Unit)? = null, onPayday: 
     var hidden by balanceMaskState()
     Row(Modifier.fillMaxWidth().waveHeader().padding(horizontal = PesaDesignTokens.screenHorizontalPadding, vertical = 8.dp)
         .heightIn(min = PesaDesignTokens.minimumTouchTarget), verticalAlignment = Alignment.CenterVertically) {
-        if (onBack != null) IconButton(onClick = onBack) {
-            Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.plan_back), tint = ink)
+        if (onBack != null) FilledIconButton(onClick = onBack, modifier = Modifier.size(PesaDesignTokens.minimumTouchTarget),
+            colors = IconButtonDefaults.filledIconButtonColors(containerColor = ink, contentColor = PesaDesignTokens.waveHeader)) {
+            Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.plan_back))
         }
-        Text(title, Modifier.weight(1f).semantics { heading() }, color = ink,
+        Text(title, Modifier.weight(1f).padding(start = if (onBack != null) 12.dp else 0.dp).semantics { heading() }, color = ink,
             style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         if (onPayday != null) {
             IconButton(onClick = { hidden = !hidden }) {
@@ -210,24 +211,8 @@ internal fun PlanWaveBills(
         }
         bills.take(3).forEachIndexed { index, bill ->
             if (index > 0) HorizontalDivider(color = scheme.outlineVariant)
-            val name = planBillFriendlyName(bill.label)
-            Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onBills)
-                .heightIn(min = PesaDesignTokens.bottomBarHeight).padding(vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
-                CategoryMark(categoryIconVisual(name))
-                Column(Modifier.weight(1f)) {
-                    Text(name, color = scheme.onSurface, style = type.titleSmall, fontWeight = FontWeight.Bold)
-                    bill.dueEpochMs?.let { due ->
-                        val late = planDay(due) < planDay(todayMs)
-                        val day = planDate(due, "EEE d MMMM")
-                        Text(if (late) stringResource(R.string.plan_was_due, day) else day,
-                            color = if (late) scheme.error else scheme.onSurfaceVariant, style = type.bodySmall)
-                    }
-                }
-                Text(if (hidden) PLAN_MASK else KesMoneyFormat.number(bill.amountMinor), color = scheme.onSurface,
-                    style = type.titleSmall, fontWeight = FontWeight.Bold)
-            }
+            PlanBillRow(planBillFriendlyName(bill.label), bill.dueEpochMs,
+                if (hidden) PLAN_MASK else KesMoneyFormat.number(bill.amountMinor), todayMs, onClick = onBills)
         }
     }
 }

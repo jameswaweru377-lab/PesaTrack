@@ -195,11 +195,11 @@ private fun BudgetBar(spent: List<Long>, limit: Long) {
 
 /** Fills as the goals do. Drawn on a 48 by 58 board. */
 @Composable
-private fun SavingsJar(share: Float) {
+internal fun SavingsJar(share: Float, modifier: Modifier = Modifier.size(width = 36.dp, height = 44.dp)) {
     val glass = MaterialTheme.colorScheme.onSurfaceVariant
     val inside = MaterialTheme.colorScheme.background
     val fill = MaterialTheme.colorScheme.primary
-    Canvas(Modifier.size(width = 36.dp, height = 44.dp)) {
+    Canvas(modifier) {
         val unit = size.width / 48f
         val body = Path().apply {
             moveTo(8 * unit, 14 * unit)

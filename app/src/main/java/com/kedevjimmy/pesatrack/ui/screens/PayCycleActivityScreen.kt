@@ -1,445 +1,249 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
-import androidx.compose.material.icons.rounded.NorthEast
-import androidx.compose.material.icons.rounded.Savings
-import androidx.compose.material.icons.rounded.SouthWest
-import androidx.compose.material.icons.rounded.SwapHoriz
-import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.*
+import com.kedevjimmy.pesatrack.domain.model.AccountType
 import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
+import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
 import com.kedevjimmy.pesatrack.domain.model.checkedMoneySumOf
-import com.kedevjimmy.pesatrack.ui.components.ConceptEmeraldHero
-import com.kedevjimmy.pesatrack.ui.components.ConceptMetricTile
+import com.kedevjimmy.pesatrack.domain.rules.MoneyLeftPolicy
+import com.kedevjimmy.pesatrack.domain.rules.SalaryForecastCommitment
+import com.kedevjimmy.pesatrack.planning.BillSchedules
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.text.SimpleDateFormat
-import java.util.Locale
 
-@Composable
-internal fun SpendingPeriodSelector(payCycle: Boolean, onCalendar: () -> Unit, onPayCycle: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FilterChip(selected = !payCycle, onClick = onCalendar, label = { Text("Calendar month") }, modifier = Modifier.weight(1f))
-        FilterChip(selected = payCycle, onClick = onPayCycle, label = { Text("Pay cycle") }, modifier = Modifier.weight(1f))
-    }
+private data class CyclePageData(
+    val cycles: List<PayCycle>, val snapshot: ActivityLedgerSnapshot?, val previous: ActivityLedgerSnapshot?,
+    val labels: Map<String, String>, val accountTypes: Map<String, AccountType>, val planning: PayCycleSnapshot,
+    val paydayMs: Long?, val daysToPayday: Int?, val dueBills: List<SalaryForecastCommitment>, val nowMs: Long
+)
+
+private enum class CycleFilter(val label: Int) {
+    ALL(R.string.cycle_filter_all), SPENDING(R.string.cycle_filter_spending),
+    INCOME(R.string.cycle_filter_income), TRANSFERS(R.string.cycle_filter_transfers)
 }
 
+/** Payday: the days to go, where this salary went, and every earlier pay cycle. */
 @Composable
 internal fun PayCycleActivityScreen(scaffoldPadding: PaddingValues, onCalendar: () -> Unit,
     onSalaryClick: () -> Unit, onTransactionClick: (Long) -> Unit) {
     val context = LocalContext.current
-    var accountTypes by remember { mutableStateOf<Map<String, com.kedevjimmy.pesatrack.domain.model.AccountType>>(emptyMap()) }
     val revision by LedgerUpdateBus.state.collectAsState()
-    var cycles by remember { mutableStateOf(emptyList<PayCycle>()) }
     var selectedStartId by rememberSaveable { mutableStateOf<Long?>(null) }
-    var snapshot by remember { mutableStateOf<ActivityLedgerSnapshot?>(null) }
-    var previous by remember { mutableStateOf<ActivityLedgerSnapshot?>(null) }
-    var planningSnapshot by remember { mutableStateOf<PayCycleSnapshot?>(null) }
-    var categoryLabels by remember { mutableStateOf(emptyMap<String, String>()) }
-    var error by remember { mutableStateOf<String?>(null) }
+    var data by remember { mutableStateOf<CyclePageData?>(null) }
+    var failed by remember { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
-    var loading by remember { mutableStateOf(true) }
-    var filter by rememberSaveable { mutableStateOf("All") }
+    var filter by rememberSaveable { mutableStateOf(CycleFilter.ALL) }
     var showHelp by remember { mutableStateOf(false) }
-    var showCycleBreakdown by rememberSaveable { mutableStateOf(false) }
+    var showPast by rememberSaveable { mutableStateOf(false) }
+    var showMore by rememberSaveable { mutableStateOf(false) }
+    var changing by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(revision.revision, selectedStartId, retry) {
-        loading = true; error = null
+        failed = false
         try {
-            val loadedAccountTypes = withContext(Dispatchers.IO) {
-                AccountStore.get(context).listAccounts(false).associate { it.id to it.type }
-            }
-            val data = withContext(Dispatchers.IO) {
-                val all = PayCycleStore.get(context).listCycles()
+            data = withContext(Dispatchers.IO) {
+                val cycles = PayCycleStore.get(context)
+                val all = cycles.listCycles()
                 val store = TransactionStore.get(context)
-                val selected = all.firstOrNull { it.startTransactionId == selectedStartId } ?: all.firstOrNull()
-                val prior = all.getOrNull(all.indexOf(selected) + 1)
+                val chosen = all.firstOrNull { it.startTransactionId == selectedStartId } ?: all.firstOrNull()
+                val prior = all.getOrNull(all.indexOf(chosen) + 1)
                 val now = System.currentTimeMillis()
-                CyclePageData(
-                    all,
-                    selected?.let {
-                        store.activitySnapshotBetween(
-                            it.startEpochMs,
-                            it.endEpochMs ?: (now + 1)
-                        )
-                    },
-                    prior?.let {
-                        store.activitySnapshotBetween(
-                            it.startEpochMs,
-                            it.endEpochMs ?: (now + 1),
-                            performMaintenance = false
-                        )
-                    },
-                    CategoryStore.get(context).all().associate {
-                        it.id to it.label
-                    },
-                    PayCycleStore.get(context).snapshot(now)
-                )
+                val ledger = chosen?.let { store.activitySnapshotBetween(it.startEpochMs, it.endEpochMs ?: (now + 1)) }
+                val planning = cycles.snapshot(now)
+                val commitments = SalaryForecastRepository(context)
+                    .moneyLeftCommitments(planning, BillSchedules(context).list(now))
+                val left = MoneyLeftPolicy.calculate(emptyList(), commitments, now)
+                CyclePageData(all, ledger,
+                    prior?.let { store.activitySnapshotBetween(it.startEpochMs, it.endEpochMs ?: (now + 1), performMaintenance = false) },
+                    CategoryStore.get(context).all().associate { it.id to it.label },
+                    AccountStore.get(context).listAccounts(false).associate { it.id to it.type }, planning,
+                    commitments.confirmedPaydayEpochMs.takeIf { left.daysToPayday != null }, left.daysToPayday, left.dueBills, now)
             }
-            cycles = data.cycles; snapshot = data.snapshot; previous = data.previous; categoryLabels = data.labels
-            planningSnapshot = data.planning
-            accountTypes = loadedAccountTypes
         } catch (cancelled: CancellationException) { throw cancelled
         } catch (exception: Exception) {
             android.util.Log.e("PesaTrackActivity", "Could not load salary cycle")
-            error = "Couldn't load this pay cycle. Please retry."
-        } finally { loading = false }
-    }
-    val selected = cycles.firstOrNull { it.startTransactionId == selectedStartId } ?: cycles.firstOrNull()
-    val index = cycles.indexOf(selected)
-    val currentPlanning = planningSnapshot?.takeIf {
-        it.cycle?.startTransactionId == selected?.startTransactionId
-    }
-    LazyColumn(Modifier.fillMaxSize().padding(scaffoldPadding), contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onCalendar) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back to Plan")
-                }
-                Column(Modifier.weight(1f)) {
-                    Text("Pay cycle", style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                    if (selected != null) Text(
-                        salaryDisplayDate(selected.startEpochMs) + " – " +
-                            (selected.endEpochMs?.let(::salaryDisplayDate) ?: "Now"),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-                IconButton(onClick = { showHelp = true }) { Icon(Icons.Rounded.Info, "How pay cycles work") }
-            }
-        }
-        if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-        error?.let { item { Text(it); Button(onClick = { retry++ }) { Text("Try again") } } }
-        if (!loading && error == null && selected == null) item {
-            SalarySection("Start your first pay cycle") {
-                Text("Add a salary you've received. Future matching messages can start the next cycle automatically.")
-                Button(onClick = onSalaryClick) { Text("Add salary") }
-            }
-        }
-        if (selected != null && !loading && error == null) {
-            item { SelectedPayCycleTimeline(selected,
-                currentPlanning?.estimatedDaysRemaining) }
-            snapshot?.let { ledger ->
-                item {
-                    val transfers = ledger.trustedTransactions.filter {
-                        it.direction == "TRANSFER" && it.relationType != TransactionStore.RELATION_REFUND
-                    }
-                    val savedMinor = CheckedMoney.orNull { transfers.checkedMoneySumOf { ConceptLedgerPolicy.savingsDelta(it, accountTypes) } }
-                    val investedMinor = CheckedMoney.orNull { transfers.filter { it.category == "INVESTMENT" }.checkedMoneySumOf { it.amountMinor } }
-                    val debtMinor = CheckedMoney.orNull { transfers.filter { it.category == "DEBT_LOAN" }.checkedMoneySumOf { it.amountMinor } }
-                    val surplus = if (savedMinor == null || investedMinor == null || debtMinor == null) null
-                        else CheckedMoney.orNull { CheckedMoney.total(ledger.summary.netMinor,
-                            CheckedMoney.negate(savedMinor), CheckedMoney.negate(investedMinor), CheckedMoney.negate(debtMinor)) }
-
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        val setAside = currentPlanning?.let {
-                            CheckedMoney.orNull { CheckedMoney.total(it.savingsMinor,
-                                it.remainingCommitmentsMinor, it.userProtectedMinor) }
-                        } ?: savedMinor
-                        SelectedPayCycleSnapshot(
-                            income = salaryMoney(ledger.summary.incomeMinor),
-                            expenses = salaryMoney(ledger.summary.spentMinor),
-                            setAside = setAside?.let(::salaryMoney) ?: "Unavailable",
-                            available = currentPlanning?.availableToLiveMinor?.let(::salaryMoney),
-                            footnote = if (currentPlanning != null)
-                                "Planning amount after fees, commitments and recorded adjustments; not an account balance."
-                            else "Historical cycle: no verified available-to-plan snapshot."
-                        )
-                        Row(Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedButton(
-                                enabled = index + 1 < cycles.size,
-                                onClick = {
-                                    selectedStartId = cycles[index + 1].startTransactionId
-                                    filter = "All"
-                                }, modifier = Modifier.weight(1f)) { Text("Previous cycles") }
-                            OutlinedButton(onClick = onSalaryClick,
-                                modifier = Modifier.weight(1f)) { Text("Edit payday") }
-                        }
-                        if (ledger.summary.needsReviewCount > 0) {
-                            Text("${ledger.summary.needsReviewCount} pending reviews are excluded from totals",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Surface(
-                            modifier = Modifier.fillMaxWidth().clickable {
-                                showCycleBreakdown = !showCycleBreakdown
-                            },
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surface,
-                            border = androidx.compose.foundation.BorderStroke(
-                                1.dp, MaterialTheme.colorScheme.outlineVariant
-                            )
-                        ) {
-                            Row(
-                                Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(Icons.Rounded.Info, contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                    modifier = Modifier.size(21.dp))
-                                Column(
-                                    Modifier.weight(1f).padding(start = 10.dp)
-                                ) {
-                                    Text("Cycle breakdown", fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onSurface)
-                                    Text("Carryover, transfers, fees and accounting",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                }
-                                Icon(
-                                    if (showCycleBreakdown) Icons.Rounded.ExpandLess
-                                    else Icons.Rounded.ExpandMore,
-                                    contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        if (showCycleBreakdown) {
-                            VibrantPlanSurface {
-                                Text(
-                                    "Invested " +
-                                        (investedMinor?.let(::salaryMoney) ?: "Unavailable") +
-                                        "  •  Debt repayments " +
-                                        (debtMinor?.let(::salaryMoney) ?: "Unavailable"),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                Text(
-                                    "Fees " + salaryMoney(ledger.summary.feesMinor) +
-                                        "  •  Transfers " + salaryMoney(ledger.summary.transferMinor),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                Text("Earlier carryover: " + salaryMoney(selected.carryoverMinor),
-                                    style = MaterialTheme.typography.bodySmall)
-                                val withCarryover = surplus?.let { value ->
-                                    CheckedMoney.orNull {
-                                        CheckedMoney.add(selected.carryoverMinor, value)
-                                    }
-                                }
-                                Text(
-                                    "With recorded carryover: " +
-                                        (withCarryover?.let(::salaryMoney) ?: "Amount unavailable"),
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                Text("A planning figure, not an account balance.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                previous?.let { prior ->
-                                    Text(
-                                        "Previous cycle spent " + salaryMoney(prior.summary.spentMinor),
-                                        style = MaterialTheme.typography.bodySmall
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                item { VibrantPlanSectionTitle("Cycle activity") }
-                item {
-                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("All", "Spending", "Income", "Transfers").forEach { choice ->
-                            FilterChip(selected = filter == choice, onClick = { filter = choice }, label = { Text(choice) },
-                                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer))
-                        }
-                    }
-                }
-                val verifiedIncomeIds = activityTrustedIncomeIds(ledger)
-                val rows = ledger.transactions.filter {
-                    filter == "All" || filter == "Spending" && it.direction == "EXPENSE" ||
-                        filter == "Income" && it.id in verifiedIncomeIds || filter == "Transfers" && it.direction == "TRANSFER"
-                }
-                if (rows.isEmpty()) item { Text("No transactions in this view.", style = MaterialTheme.typography.bodyMedium) }
-                rows.groupBy { salaryDisplayDate(it.occurredAtEpochMs) }.forEach { (date, transactions) ->
-                    item(key = "date-$date") { Text(date, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    items(transactions, key = { it.id }) { transaction ->
-                        CycleTransactionRow(transaction, categoryLabels[transaction.category] ?: transaction.category.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }) {
-                            onTransactionClick(transaction.id)
-                        }
-                    }
-                }
-            }
-            item { TextButton(onClick = onSalaryClick) { Text("Salary entries & reminders") } }
+            failed = true
         }
     }
-    if (showHelp) AlertDialog(onDismissRequest = { showHelp = false }, title = { Text("How pay cycles work") },
-        text = { Text("A cycle starts when salary is received and ends when the next salary arrives. Spending includes all your accounts and savings you used. Transfers between your own accounts are separate from spending. Fees are shown separately. Recorded receipt times determine each boundary; manual entries start at the beginning of the chosen day.") },
-        confirmButton = { TextButton(onClick = { showHelp = false }) { Text("Got it") } })
-}
-
-private data class CyclePageData(val cycles: List<PayCycle>, val snapshot: ActivityLedgerSnapshot?,
-    val previous: ActivityLedgerSnapshot?, val labels: Map<String, String>,
-    val planning: PayCycleSnapshot)
-
-@Composable
-private fun CycleMetric(label: String, minor: Long, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(label, style = MaterialTheme.typography.labelSmall)
-        Text(salaryMoney(minor), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+    val page = data
+    val planning = page?.planning
+    if (changing && planning != null) {
+        PlanFormPage(R.string.plan_change_payday, null, scaffoldPadding, { changing = false }) {
+            item { PlanPaydayPage(planning, onSaved = { changing = false }, onPayCycles = { changing = false; showPast = true }) }
+        }
+        return
     }
+    val selected = page?.cycles?.let { all -> all.firstOrNull { it.startTransactionId == selectedStartId } ?: all.firstOrNull() }
+    val past = selected?.endEpochMs != null
+    val action = when {
+        page == null -> null
+        past && page.cycles.first().endEpochMs == null -> R.string.payday_back_to_current
+        page.daysToPayday == null -> R.string.plan_tell_payday
+        else -> R.string.plan_change_payday
+    }
+    PlanSubPage(R.string.payday_title, paydayHead(page, selected), scaffoldPadding, onCalendar, action, {
+        if (action == R.string.payday_back_to_current) { selectedStartId = null; filter = CycleFilter.ALL } else changing = true
+    }, "payday-list") {
+        if (failed) item {
+            Column {
+                Text(stringResource(R.string.payday_failed), color = MaterialTheme.colorScheme.error)
+                TextButton(onClick = { retry++ }) { Text(stringResource(R.string.planning_again)) }
+            }
+        }
+        if (page == null) {
+            if (!failed) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            return@PlanSubPage
+        }
+        val dots = if (past) null else paydayDots(selected?.startEpochMs, page.nowMs, page.paydayMs, page.dueBills)
+        if (dots != null) item { PaydayDotGrid(dots) }
+        val ledger = page.snapshot
+        if (selected == null || ledger == null) item {
+            Surface(Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceVariant) {
+                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text(stringResource(R.string.payday_first_title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.payday_first_line), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Button(onSalaryClick, Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)) { Text(stringResource(R.string.payday_add_salary)) }
+                }
+            }
+        } else {
+            val transfers = ledger.trustedTransactions.filter { it.direction == "TRANSFER" && it.relationType != TransactionStore.RELATION_REFUND }
+            val savedMinor = CheckedMoney.orNull { transfers.checkedMoneySumOf { ConceptLedgerPolicy.savingsDelta(it, page.accountTypes) } }
+            val investedMinor = CheckedMoney.orNull { transfers.filter { it.category == "INVESTMENT" }.checkedMoneySumOf { it.amountMinor } }
+            val debtMinor = CheckedMoney.orNull { transfers.filter { it.category == "DEBT_LOAN" }.checkedMoneySumOf { it.amountMinor } }
+            val money = if (savedMinor == null || investedMinor == null || debtMinor == null) null else cycleMoney(
+                ledger.summary.incomeMinor, ledger.summary.spentMinor, ledger.summary.feesMinor, savedMinor, investedMinor,
+                debtMinor, ledger.summary.lentMinor)
+            item {
+                if (money != null) CycleMoneyBlock(money)
+                else Text(stringResource(R.string.cycle_no_total), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val waiting = ledger.summary.needsReviewCount
+                if (waiting > 0) Text(pluralStringResource(R.plurals.cycle_reviews_left_out, waiting, waiting), Modifier.padding(top = 6.dp),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            item {
+                PlanLinkRow(stringResource(R.string.cycle_more), stringResource(R.string.cycle_more_line)) { showMore = !showMore }
+                if (showMore) {
+                    PlanFactRow(stringResource(R.string.cycle_between_accounts), KesMoneyFormat.number(ledger.summary.transferMinor))
+                    PlanFactRow(stringResource(R.string.cycle_carried), KesMoneyFormat.number(selected.carryoverMinor))
+                    val withCarried = if (savedMinor == null || investedMinor == null || debtMinor == null) null else CheckedMoney.orNull {
+                        CheckedMoney.total(selected.carryoverMinor, ledger.summary.netMinor, CheckedMoney.negate(savedMinor),
+                            CheckedMoney.negate(investedMinor), CheckedMoney.negate(debtMinor))
+                    }
+                    PlanFactRow(stringResource(R.string.cycle_with_carried), withCarried?.let(KesMoneyFormat::number)
+                        ?: stringResource(R.string.cycle_unknown), last = page.previous == null)
+                    page.previous?.let { PlanFactRow(stringResource(R.string.cycle_spent_before), KesMoneyFormat.number(it.summary.spentMinor), last = true) }
+                    TextButton(onClick = { showHelp = true }) { Text(stringResource(R.string.cycle_how)) }
+                }
+            }
+        }
+        val others = page.cycles.filter { it.startTransactionId != selected?.startTransactionId }
+        if (others.isNotEmpty()) item {
+            PlanLinkRow(stringResource(R.string.plan_past_cycles), stringResource(R.string.payday_past_line)) { showPast = !showPast }
+        }
+        if (showPast) items(others, key = { "cycle-${it.startTransactionId}" }) { cycle ->
+            PlanFactRow(cycleDates(cycle), stringResource(R.string.cycle_show)) {
+                selectedStartId = cycle.startTransactionId; filter = CycleFilter.ALL; showPast = false
+            }
+        }
+        item { PlanLinkRow(stringResource(R.string.plan_salary), stringResource(R.string.payday_salary_line), onSalaryClick) }
+        if (selected != null && ledger != null) {
+            item { PlanPageHeading(stringResource(R.string.cycle_activity)) }
+            item { CycleFilters(filter) { filter = it } }
+            val incomeIds = activityTrustedIncomeIds(ledger)
+            val rows = ledger.transactions.filter {
+                when (filter) {
+                    CycleFilter.ALL -> true
+                    CycleFilter.SPENDING -> it.direction == "EXPENSE"
+                    CycleFilter.INCOME -> it.id in incomeIds
+                    CycleFilter.TRANSFERS -> it.direction == "TRANSFER"
+                }
+            }
+            if (rows.isEmpty()) item { Text(stringResource(R.string.cycle_nothing_here), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            rows.groupBy { planDay(it.occurredAtEpochMs) }.forEach { (day, transactions) ->
+                item(key = "date-$day") {
+                    Text(planDate(transactions.first().occurredAtEpochMs, "EEE d MMMM"), Modifier.semantics { heading() },
+                        style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                items(transactions, key = { it.id }) { transaction ->
+                    CycleTransactionRow(transaction, page.labels[transaction.category]
+                        ?: transaction.category.lowercase().replace('_', ' ').replaceFirstChar { it.uppercase() }) { onTransactionClick(transaction.id) }
+                }
+            }
+        }
+    }
+    if (showHelp) AlertDialog(onDismissRequest = { showHelp = false }, title = { Text(stringResource(R.string.cycle_how)) },
+        text = { Text(stringResource(R.string.cycle_how_text)) },
+        confirmButton = { TextButton(onClick = { showHelp = false }) { Text(stringResource(R.string.cycle_got_it)) } })
 }
 
 @Composable
-private fun CycleTransactionRow(
-    transaction: StoredTransaction, category: String, onClick: () -> Unit
-) {
-    val locale = LocalConfiguration.current.locales[0] ?: Locale.US
+private fun cycleDates(cycle: PayCycle): String = stringResource(R.string.cycle_dates, planDate(cycle.startEpochMs, "d MMM"),
+    cycle.endEpochMs?.let { planDate(it - 1L, "d MMM yyyy") } ?: stringResource(R.string.plan_road_today))
+
+@Composable
+private fun paydayHead(page: CyclePageData?, selected: PayCycle?): PlanPageHead {
+    val until = stringResource(R.string.payday_until)
+    if (page == null) return PlanPageHead(until, stringResource(R.string.payday_loading), "")
+    val ended = selected?.endEpochMs
+    if (ended != null) {
+        val days = (planDay(ended) - planDay(selected.startEpochMs)).toInt().coerceAtLeast(1)
+        return PlanPageHead(stringResource(R.string.payday_past_cycle), pluralStringResource(R.plurals.payday_days, days, days), cycleDates(selected))
+    }
+    val left = page.daysToPayday
+    val at = page.paydayMs
+    if (left == null || at == null) return PlanPageHead(until, stringResource(R.string.payday_no_date), stringResource(R.string.payday_no_date_line))
+    return PlanPageHead(until, if (left == 0) stringResource(R.string.payday_today) else pluralStringResource(R.plurals.payday_days, left, left),
+        planDate(at, "EEE d MMMM"))
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun CycleFilters(chosen: CycleFilter, onChoose: (CycleFilter) -> Unit) =
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        CycleFilter.entries.forEach { choice ->
+            FilterChip(selected = chosen == choice, onClick = { onChoose(choice) }, label = { Text(stringResource(choice.label)) },
+                colors = FilterChipDefaults.filterChipColors(selectedContainerColor = MaterialTheme.colorScheme.primary,
+                    selectedLabelColor = MaterialTheme.colorScheme.onPrimary))
+        }
+    }
+
+@Composable
+private fun CycleTransactionRow(transaction: StoredTransaction, category: String, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
     val income = transaction.direction == "INCOME"
-    val transfer = transaction.direction == "TRANSFER"
-    val label = transaction.counterparty?.takeIf {
-        it.isNotBlank() && it != transaction.category
-    } ?: category
-    val amount = (if(income) "+" else if(transfer) "" else "−") +
-        salaryMoney(transaction.amountMinor)
-    val detail = category + " · " + SimpleDateFormat("d MMM yyyy",locale)
-        .format(transaction.occurredAtEpochMs) +
-        if(transaction.reviewState == "EXCLUDED") " · Excluded"
-        else if (transaction.reviewState == "NEEDS_REVIEW" ||
-            transaction.cycleCandidateReason != null) " · Needs review" else ""
-    VibrantPlanSurface {
-        VibrantPlanListRow(
-            if(income) Icons.Rounded.SouthWest
-                else if(transfer) Icons.Rounded.SwapHoriz
-                else Icons.Rounded.NorthEast,
-            if(income) "mint" else if(transfer) "violet" else "pink",
-            label, detail, amount, onClick
-        )
+    val name = transaction.counterparty?.takeIf { it.isNotBlank() && it != transaction.category } ?: category
+    val state = when {
+        transaction.reviewState == "EXCLUDED" -> stringResource(R.string.cycle_excluded)
+        transaction.reviewState == "NEEDS_REVIEW" || transaction.cycleCandidateReason != null -> stringResource(R.string.cycle_needs_review)
+        else -> null
     }
-}
-
-@Composable
-private fun VibrantCycleHero(
-    salary: String, spent: String, saved: String, surplus: String,
-    salaryMinor: Long, spentMinor: Long, savedMinor: Long?,
-    cycleActive: Boolean,
-    onSalaryClick: () -> Unit
-) {
-    val base = salaryMinor.takeIf { it > 0L }?.toDouble()
-    val rawSpending = if (base == null) 0.0 else spentMinor.coerceAtLeast(0L) / base
-    val rawSavings = if (base == null || savedMinor == null) 0.0
-        else savedMinor.coerceAtLeast(0L) / base
-    val spending = rawSpending.coerceIn(0.0, 1.0).toFloat()
-    val savingWidth = rawSavings.coerceIn(0.0, 1.0 - spending).toFloat()
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        modifier = Modifier.fillMaxWidth(),
-        color = PlanVibrant.violet
-    ) {
-        Column(
-            Modifier.fillMaxWidth().background(PremiumVisualTokens.forestDeep).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(13.dp)
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("CONFIRMED SALARY", color = Color.White.copy(alpha = .90f),
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold)
-                    Text(salary, color = PremiumVisualTokens.darkCoffee, fontSize = 27.sp,
-                        lineHeight = 33.sp, fontWeight = FontWeight.ExtraBold)
-                }
-                Column(
-                    horizontalAlignment = Alignment.End,
-                    verticalArrangement = Arrangement.spacedBy(7.dp)
-                ) {
-                    Surface(
-                        color = Color.White.copy(alpha = .17f),
-                        shape = RoundedCornerShape(50.dp),
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp, Color.White.copy(alpha = .40f)
-                        )
-                    ) {
-                        Text(
-                            if (cycleActive) "Cycle active" else "Completed cycle",
-                            Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
-                            color = Color.White, style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = onSalaryClick,
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 5.dp),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            contentColor = Color.White
-                        ),
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp, Color.White.copy(alpha = .68f)
-                        )
-                    ) {
-                        Text("Manage salary", fontSize = 11.sp)
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                CycleSummaryMetric("Spent", spent, Color.White, Modifier.weight(1f))
-                CycleSummaryMetric("Saved", saved, Color.White, Modifier.weight(1f))
-                CycleSummaryMetric("Cycle surplus", surplus,
-                    if (surplus.startsWith(com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.MINUS) ||
-                        surplus.startsWith("-")) Color(0xFFFFBBD0)
-                    else Color.White, Modifier.weight(1f))
-            }
-            Box(
-                Modifier.fillMaxWidth().height(9.dp).background(
-                    Color.White.copy(alpha = .20f), RoundedCornerShape(50.dp)
-                )
-            ) {
-                Row(Modifier.fillMaxSize()) {
-                    if (spending > 0f) Box(
-                        Modifier.fillMaxHeight().fillMaxWidth(spending)
-                            .background(Color(0xFFFF668B), RoundedCornerShape(50.dp))
-                    )
-                    if (savingWidth > 0f) Box(
-                        Modifier.fillMaxHeight().fillMaxWidth(
-                            (savingWidth / (1f - spending)).coerceIn(0f, 1f)
-                        ).background(Color(0xFF39DDA5), RoundedCornerShape(50.dp))
-                    )
-                }
-            }
-            Text(
-                if (base == null) "No confirmed salary base for percentages."
-                else "Spent " + (rawSpending * 100).coerceIn(0.0, 9999.0).toInt() +
-                    "% of confirmed salary  •  Saved " +
-                    (rawSavings * 100).coerceIn(0.0, 9999.0).toInt() + "%",
-                color = Color.White.copy(alpha = .90f),
-                style = MaterialTheme.typography.labelSmall
-            )
-            Text(
-                "Planning figure, not account balance.",
-                color = Color.White.copy(alpha = .84f),
-                style = MaterialTheme.typography.labelSmall
-            )
+    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = PesaDesignTokens.bottomBarHeight),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
+        CategoryMark(categoryIconVisual(category))
+        Column(Modifier.weight(1f)) {
+            Text(name, color = scheme.onSurface, style = type.titleSmall, fontWeight = FontWeight.Bold)
+            Text(listOfNotNull(category, state).joinToString(". "), color = scheme.onSurfaceVariant, style = type.bodySmall)
         }
-    }
-}
-
-@Composable
-private fun CycleSummaryMetric(label: String, amount: String, amountColor: Color, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(label, color = Color.White.copy(alpha = .81f), style = MaterialTheme.typography.labelSmall, maxLines = 1)
-        Text(amount, color = amountColor, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 2)
+        Text((if (income) "+" else if (transaction.direction == "TRANSFER") "" else KesMoneyFormat.MINUS) + KesMoneyFormat.number(transaction.amountMinor),
+            color = if (income) planGood() else scheme.onSurface, style = type.titleSmall, fontWeight = FontWeight.Bold)
     }
 }

@@ -20,8 +20,8 @@ class ConnectedConceptJourneyTest {
     @Before fun setup(){context=ApplicationProvider.getApplicationContext();PesaTrackDatabase.resetForTests();context.deleteDatabase("pesatrack.db");context.getSharedPreferences("pesatrack_preferences",0).edit().remove("profile_name").commit()}
     @After fun cleanup(){compose.runOnIdle{};PesaTrackDatabase.resetForTests();context.deleteDatabase("pesatrack.db")}
     @Test fun goalCanBeCreatedEditedAndRemovedWithoutFabricatingMoney() {
-        compose.setContent {PesaTrackTheme {SavingGoalsScreen(PaddingValues(),{}, {})}}
-        compose.onNodeWithText("Create Goal").performScrollTo().performClick()
+        compose.setContent {PesaTrackTheme {SavingGoalsScreen(PaddingValues(),{})}}
+        compose.onNodeWithText("Start a new jar").performClick()
         compose.onNodeWithText("Goal name").performTextInput("Emergency fund")
         compose.onNodeWithText("Monthly saving target (KES)").performTextInput("5000")
         compose.onNodeWithText("Overall goal target (KES)").performScrollTo().performTextInput("50000")

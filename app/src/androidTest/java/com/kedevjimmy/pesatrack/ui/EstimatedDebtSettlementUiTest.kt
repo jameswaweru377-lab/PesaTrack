@@ -55,10 +55,12 @@ class EstimatedDebtSettlementUiTest {
     @Test fun debtPageKeepsZeroEstimateOutOfSettledDebts() {
         seedEstimatedZero()
         compose.setContent { PesaTrackTheme { DebtsScreen(PaddingValues(), {}) } }
-        waitFor("Known outstanding")
+        waitFor("Still paying")
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Synthetic repayment lender"))
         compose.onNodeWithText("Synthetic repayment lender").assertExists()
-        compose.onNodeWithText("Settled debts (1)").assertDoesNotExist()
+        compose.onNodeWithText("Looks finished. Check with the lender to be sure.").assertExists()
+        compose.onNodeWithText("Finished").assertDoesNotExist()
+        compose.onNodeWithText("IMELIPWA").assertDoesNotExist()
         compose.onNodeWithText("You're clear here").assertDoesNotExist()
     }
 

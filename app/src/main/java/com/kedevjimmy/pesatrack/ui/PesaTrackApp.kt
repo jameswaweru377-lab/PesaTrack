@@ -51,7 +51,6 @@ import com.kedevjimmy.pesatrack.ui.screens.HomeScreen
 import com.kedevjimmy.pesatrack.ui.screens.HomeScreenCache
 import com.kedevjimmy.pesatrack.ui.screens.MoneySetupScreen
 import com.kedevjimmy.pesatrack.ui.screens.NotificationCenterScreen
-import com.kedevjimmy.pesatrack.ui.screens.MoreScreen
 import com.kedevjimmy.pesatrack.ui.screens.StatementIntelligenceDashboard
 import com.kedevjimmy.pesatrack.ui.screens.MpesaConnectionScreen
 import com.kedevjimmy.pesatrack.ui.screens.PayCycleActivityScreen
@@ -338,7 +337,7 @@ fun PesaTrackApp(
         }
 
         composable("salary") {
-            AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, currentTab = MainTab.HOME, onTabSelected = ::navigateToTab) { padding ->
+            AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, currentTab = null, showTopBar = false, onTabSelected = ::navigateToTab) { padding ->
                 SalaryScreen(padding, onBack = { navController.popBackStack() },
                     onPaycheckClick = { navController.navigate("paycheck-analysis") })
             }
@@ -400,7 +399,8 @@ fun PesaTrackApp(
 
         composable("debts") {
             AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, 
-                currentTab = MainTab.ACCOUNTS,
+                currentTab = null,
+                showTopBar = false,
                 onTabSelected = ::navigateToTab
             ) { padding ->
                 DebtsScreen(
@@ -415,8 +415,8 @@ fun PesaTrackApp(
 
         composable("budgets") {
             AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, 
-                currentTab = MainTab.PLAN,
-                useHomeHeader = true,
+                currentTab = null,
+                showTopBar = false,
                 onTabSelected = ::navigateToTab
             ) { padding ->
                 BudgetScreen(
@@ -568,8 +568,8 @@ fun PesaTrackApp(
             AppScaffold(
                 onProfileClick = { navController.navigate("profile") { launchSingleTop = true } },
                 onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } },
-                currentTab = MainTab.PLAN,
-                useHomeHeader = true,
+                currentTab = null,
+                showTopBar = false,
                 onTabSelected = ::navigateToTab
             ) { padding ->
                 PayCycleActivityScreen(
@@ -661,31 +661,27 @@ fun PesaTrackApp(
             defaultValue = false
         })) { entry ->
             AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, 
-                currentTab = MainTab.PLAN,
-                useBrownHome = true,
+                currentTab = null,
                 showTopBar = false,
                 onTabSelected = ::navigateToTab
             ) { padding ->
                 BillsRemindersScreen(
                     startAdding = entry.arguments?.getBoolean("create") == true,
                     scaffoldPadding = padding,
-                    onBack = { navController.popBackStack() },
-                    onPlanClick = { navController.navigate("smart-rules") }
+                    onBack = { navController.popBackStack() }
                 )
             }
         }
 
         composable("saving-goals") {
             AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, 
-                currentTab = MainTab.PLAN,
+                currentTab = null,
                 showTopBar = false,
-                useBrownHome = true,
                 onTabSelected = ::navigateToTab
             ) { padding ->
                 SavingGoalsScreen(
                     scaffoldPadding = padding,
-                    onBack = { navController.popBackStack() },
-                    onPlanClick = { navController.navigate("smart-rules") }
+                    onBack = { navController.popBackStack() }
                 )
             }
         }

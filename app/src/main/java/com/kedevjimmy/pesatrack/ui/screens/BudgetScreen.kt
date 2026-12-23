@@ -1,7 +1,5 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -12,21 +10,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.Chair
 import androidx.compose.material.icons.rounded.CreditCard
-import androidx.compose.material.icons.rounded.ExpandLess
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.DirectionsBus
 import androidx.compose.material.icons.rounded.FamilyRestroom
 import androidx.compose.material.icons.rounded.Favorite
@@ -45,15 +37,11 @@ import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -68,12 +56,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.res.stringResource
+import com.kedevjimmy.pesatrack.R
+import com.kedevjimmy.pesatrack.ui.components.ConceptLoadError
 import com.kedevjimmy.pesatrack.data.local.BudgetReadRepository
 import com.kedevjimmy.pesatrack.data.local.BudgetStore
 import com.kedevjimmy.pesatrack.data.local.CategoryStore
@@ -82,7 +75,6 @@ import com.kedevjimmy.pesatrack.data.local.MonthlyBudget
 import com.kedevjimmy.pesatrack.data.local.PesaCategory
 import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
 import com.kedevjimmy.pesatrack.ui.components.IconBubble
-import com.kedevjimmy.pesatrack.ui.components.PesaCard
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
@@ -124,7 +116,7 @@ fun BudgetScreen(
     var retry by remember { mutableStateOf(0) }
     val revision = ledgerUpdateState.revision
     var uiData by remember {
-        mutableStateOf(BudgetUiData())
+        mutableStateOf<BudgetUiData?>(null)
     }
 
     LaunchedEffect(revision, retry) {
@@ -152,10 +144,9 @@ fun BudgetScreen(
         }
     }
 
-    val budgets = uiData.budgets
-    val categories = uiData.categories
-    val trackedByCategory =
-        uiData.trackedByCategory
+    val budgets = uiData?.budgets.orEmpty()
+    val categories = uiData?.categories.orEmpty()
+    val trackedByCategory = uiData?.trackedByCategory.orEmpty()
 
     fun selectCategory(
         category: PesaCategory,
@@ -376,6 +367,12 @@ pendingBudgetRemoval?.let { candidate ->
                 },
                 onSave = {
                     saveBudget()
+                },
+                budget = existingBudget,
+                onRemove = {
+                    removeError = null
+                    showBudgetSheet = false
+                    pendingBudgetRemoval = existingBudget
                 }
             )
         }
@@ -416,139 +413,37 @@ pendingBudgetRemoval?.let { candidate ->
         }
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .padding(scaffoldPadding)
-            .sageAppBackground(phaseTwoCanvasColor()),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
-                }
-                Column(Modifier.weight(1f)) {
-                    Text("Budgets", style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.ExtraBold)
-                }
-            }
+    val now = System.currentTimeMillis()
+    val lines = remember(uiData) {
+        budgets.map { budget ->
+            BudgetLine(budget.categoryId, categoryStore.labelFor(budget.categoryId),
+                trackedByCategory[budget.categoryId] ?: 0L, budget.limitMinor,
+                budget.periodLabel.takeIf { it != "This month" }?.lowercase(java.util.Locale.ENGLISH),
+                budgetTodayShare(now, budget.periodStart, budget.periodEnd))
         }
-
-        item {
-            Surface(shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(horizontal = 16.dp, vertical = 13.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Text(java.text.SimpleDateFormat("MMMM yyyy", androidx.compose.ui.platform.LocalConfiguration.current.locales[0])
-                        .format(java.util.Date()), modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold)
-                    Text("Current month only",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
+    }
+    val total = budgetMonthTotal(lines, java.util.Calendar.getInstance().getActualMaximum(java.util.Calendar.DAY_OF_MONTH))
+    PlanSubPage(R.string.plan_budgets, budgetsHead(lines, total, uiData != null, now), scaffoldPadding, onBack,
+        R.string.budgets_add, { categoryExpanded = true }, "budgets-list") {
+        if (loadError != null) item { ConceptLoadError(loadError) { retry += 1 } }
+        else if (loading && uiData == null) item { Text(stringResource(R.string.budgets_loading)) }
+        if (error != null && !showBudgetSheet && !showAddCategory) item {
+            Text(error.orEmpty(), color = MaterialTheme.colorScheme.error)
         }
-
-        item {
-            val limit = budgets.sumOf { it.limitMinor.coerceAtLeast(0L) }
-            val used = budgets.sumOf { (trackedByCategory[it.categoryId] ?: 0L).coerceAtLeast(0L) }
-            SelectedBudgetRing(limit, used, ::formatBudgetMoney)
+        if (lines.any { it.todayShare != null }) item { BudgetsLegend(now, monthOnly = lines.all { it.period == null }) }
+        // A short list shows what is over at a glance; a long one needs the filter.
+        val filtering = lines.size > 5
+        if (filtering) item { SelectedBudgetFilters(budgetFilter) { budgetFilter = it } }
+        val shown = if (!filtering) lines else lines.filter { line ->
+            budgetFilter == "All" || line.over == (budgetFilter == "Over")
         }
-
-        item {
-            Text(
-                "Where your budget goes",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
-            )
+        if (shown.isEmpty() && filtering) item {
+            Text("No budgets in this filter.", color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        item { SelectedBudgetFilters(budgetFilter) { budgetFilter = it } }
-
-        if (loading || loadError != null) {
-            item {
-                Text(if (loading) "Loading budgets…" else loadError.orEmpty())
-                if (!loading) TextButton(onClick = { retry += 1 }) { Text("Retry") }
-            }
+        items(shown, key = { it.id }) { line ->
+            BudgetWaveRow(line, lines.indexOf(line)) { categoryStore.find(line.id)?.let(::selectCategory) }
         }
-        if (error != null && !showBudgetSheet && !showAddCategory) {
-            item { Text(error.orEmpty(), color = MaterialTheme.colorScheme.error) }
-        }
-        if (budgets.isEmpty() && !loading && loadError == null) {
-            item {
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surfaceVariant
-                ) {
-                    Text(
-                        "No budgets yet. Add your first spending limit.",
-                        modifier = Modifier.padding(15.dp),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-        } else {
-            val visibleBudgets = budgets.filter { budget ->
-                val spent = trackedByCategory[budget.categoryId] ?: 0L
-                when (budgetFilter) {
-                    "On track" -> spent <= budget.limitMinor
-                    "Over" -> spent > budget.limitMinor
-                    else -> true
-                }
-            }
-            if (visibleBudgets.isEmpty()) item {
-                Text("No budgets in this filter.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            items(
-                count = visibleBudgets.size,
-                key = { index -> visibleBudgets[index].categoryId }
-            ) { index ->
-                val budget = visibleBudgets[index]
-                SelectedBudgetCategoryRow(
-                    label =
-                        categoryStore.labelFor(
-                            budget.categoryId
-                        ),
-                    spentMinor =
-                        trackedByCategory[
-                            budget.categoryId
-                        ] ?: 0L,
-                    limitMinor = budget.limitMinor,
-                    icon = categoryIcon(budget.categoryId),
-                    money = ::formatBudgetMoney,
-                    onEdit = {
-                        categoryStore.find(
-                            budget.categoryId
-                        )?.let(::selectCategory)
-                    },
-                    onDelete = {
-                        if (!saving) {
-                            removeError = null
-                            pendingBudgetRemoval = budget
-                        }
-                    },
-                    timingContent = { BudgetTimingAction(budget) }
-                )
-            }
-        }
-        item {
-            Button(
-                onClick = { categoryExpanded = true },
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Icon(Icons.Rounded.Add, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("New budget")
-            }
-        }
+        item { BudgetsOverNote(lines, total) }
     }
 }
 
@@ -592,6 +487,7 @@ private fun BudgetCategoryTile(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun BudgetEditorSheet(
     category: PesaCategory,
@@ -601,11 +497,14 @@ private fun BudgetEditorSheet(
     error: String?,
     saving: Boolean,
     onAmountChanged: (String) -> Unit,
-    onSave: () -> Unit
+    onSave: () -> Unit,
+    budget: MonthlyBudget?,
+    onRemove: () -> Unit
 ) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(
                 start = 20.dp,
                 end = 20.dp,
@@ -636,7 +535,7 @@ private fun BudgetEditorSheet(
             }
         }
 
-        Surface(
+        if (budget == null) Surface(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.primaryContainer
@@ -690,57 +589,10 @@ private fun BudgetEditorSheet(
                 }
             )
         }
-    }
-}
-
-@Composable
-private fun ExistingBudgetRow(
-    budget: MonthlyBudget, categoryLabel: String, spentMinor: Long,
-    onEdit: () -> Unit, onDelete: () -> Unit
-) {
-    val ratio = if (budget.limitMinor > 0L)
-        (spentMinor.toFloat() / budget.limitMinor.toFloat()).coerceIn(0f,1f) else 0f
-    val over = spentMinor > budget.limitMinor
-    val tone = when {
-        over || ratio >= .9f -> "pink"
-        budget.categoryId.contains("RENT") || budget.categoryId.contains("HOUSE") -> "mint"
-        budget.categoryId.contains("FOOD") || budget.categoryId.contains("EATING") -> "orange"
-        else -> "blue"
-    }
-    val (_, color) = planVibrantTone(tone)
-    VibrantPlanSurface {
-        Row(verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            VibrantPlanIcon(categoryIcon(budget.categoryId), tone, size = 43)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(categoryLabel, Modifier.weight(1f),
-                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Text("${(ratio * 100).toInt()}%" + if(over) "+" else "",
-                        style = MaterialTheme.typography.labelMedium, color = color,
-                        fontWeight = FontWeight.Bold)
-                }
-                Text(formatBudgetMoney(spentMinor) + " / " + formatBudgetMoney(budget.limitMinor),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-                LinearProgressIndicator(progress = { ratio },
-                    modifier = Modifier.fillMaxWidth().height(7.dp),
-                    color = color, trackColor = Color(0xFFECE8FA),
-                    strokeCap = androidx.compose.ui.graphics.StrokeCap.Round)
-                if (over) Text("Over limit by " + formatBudgetMoney(spentMinor - budget.limitMinor),
-                    style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.error)
-            }
-        }
-        if (budget.limitMinor > budget.baseLimitMinor) {
-            Text("Includes " + formatBudgetMoney(budget.limitMinor - budget.baseLimitMinor) + " carried forward",
-                style = MaterialTheme.typography.labelSmall)
-        }
-        BudgetTimingAction(budget)
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onEdit, modifier = Modifier.weight(1f)) { Text("Edit") }
-            TextButton(onClick = onDelete,
-                modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
-                Text("Remove", color = MaterialTheme.colorScheme.error)
+        if (budget != null) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            BudgetTimingAction(budget)
+            TextButton(onClick = onRemove, enabled = !saving, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(R.string.plan_remove), color = MaterialTheme.colorScheme.error)
             }
         }
     }
