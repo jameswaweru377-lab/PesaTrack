@@ -6,8 +6,12 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -22,6 +26,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -55,7 +60,20 @@ internal fun MonthReceiptPage(padding: PaddingValues, back: () -> Unit, startMs:
     var receipt by remember(month, revision.revision) { mutableStateOf<MonthReceipt?>(null) }
     var message by remember { mutableStateOf<Int?>(null) }
     var picture by remember { mutableStateOf<Bitmap?>(null) }
+    var printed by remember { mutableStateOf<Pair<Long, Int>?>(null) }
     val layer = rememberGraphicsLayer()
+    val printing = remember { Animatable(0f) }
+    var prints by remember { mutableIntStateOf(0) }
+    val ready = receipt != null
+    // A new message only changes the figures; it does not print the slip again.
+    LaunchedEffect(month, prints, ready) {
+        printing.snapTo(0f)
+        if (!ready) return@LaunchedEffect
+        if (printed == month to prints) printing.snapTo(1f) else {
+            printed = month to prints
+            printing.animateTo(1f, tween(RECEIPT_PRINT_MS, easing = LinearEasing))
+        }
+    }
     val other = stringResource(R.string.rpt_ring_other)
     val refunds = stringResource(R.string.rcp_refunds)
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
@@ -95,23 +113,28 @@ internal fun MonthReceiptPage(padding: PaddingValues, back: () -> Unit, startMs:
                 picture = layer.toImageBitmap().asAndroidBitmap()
                 save.launch(fileName)
             }
-        }, actionEnabled = shown != null) {
+        }, actionEnabled = shown != null && !printing.isRunning && printing.value == 1f) {
         item {
             when {
                 failed -> Text(stringResource(R.string.rpt_error), color = MaterialTheme.colorScheme.error)
                 shown == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
                 else -> Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.large)
-                    .padding(horizontal = 18.dp, vertical = 20.dp), contentAlignment = Alignment.TopCenter) {
-                    Box(Modifier.widthIn(max = 340.dp).drawWithContent {
-                        layer.record { this@drawWithContent.drawContent() }
-                        drawLayer(layer)
-                    }) { ReceiptSlip(shown, hidden) }
+                    .padding(horizontal = 14.dp, vertical = 18.dp), contentAlignment = Alignment.TopCenter) {
+                    Box(Modifier.widthIn(max = 376.dp)) {
+                        ReceiptPrinter({ printing.value }) {
+                            Box(Modifier.drawWithContent {
+                                layer.record { this@drawWithContent.drawContent() }
+                                drawLayer(layer)
+                            }) { ReceiptSlip(shown, hidden) { stampLanded(printing.value) } }
+                        }
+                    }
                 }
             }
         }
         if (shown != null) item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton({ hide = !hidden }) { Text(stringResource(if (hidden) R.string.plan_show_amounts else R.string.plan_hide_amounts)) }
+                TextButton({ prints++ }, enabled = !printing.isRunning) { Text(stringResource(R.string.rcp_again)) }
                 TextButton({ choosing = true }) { Text(stringResource(R.string.rcp_other_month)) }
             }
         }
@@ -138,7 +161,7 @@ private val TORN = GenericShape { size, _ ->
 }
 
 @Composable
-internal fun ReceiptSlip(receipt: MonthReceipt, hidden: Boolean) {
+internal fun ReceiptSlip(receipt: MonthReceipt, hidden: Boolean, stamp: () -> Float = { 1f }) {
     val money = { minor: Long -> if (hidden) PLAN_MASK else KesMoneyFormat.number(minor) }
     val unknown = stringResource(R.string.home_unavailable)
     // Shadowless, so the saved picture is the paper and nothing else.
@@ -160,10 +183,25 @@ internal fun ReceiptSlip(receipt: MonthReceipt, hidden: Boolean) {
         if (receipt.biggestDayMs != null || receipt.oftenName != null) ReceiptRule()
         receipt.biggestDayMs?.let { ReceiptNote(stringResource(R.string.rcp_biggest, planDate(it, "EEE d MMMM"))) }
         receipt.oftenName?.let { ReceiptNote(pluralStringResource(R.plurals.rcp_often, receipt.oftenCount, it, receipt.oftenCount)) }
+        ReceiptStamp(stringResource(if (receipt.finished) R.string.rcp_stamp_done else R.string.rcp_stamp_open), stamp)
         Text(if (receipt.finished) stringResource(R.string.rcp_bye, swahiliMonth(receipt.monthMs, 1)) else stringResource(R.string.rcp_thanks),
             Modifier.fillMaxWidth().padding(top = 12.dp), PesaDesignTokens.receiptAccent, style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
     }
+}
+
+/** Has its own line, so it never covers a figure. It starts large and lands. */
+@Composable
+private fun ReceiptStamp(word: String, landed: () -> Float) = Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
+    Text(word, Modifier.graphicsLayer {
+        val now = landed()
+        alpha = if (now > 0f) 1f else 0f
+        // Never half faded: that would cut the large stamp off at the size of its text.
+        scaleX = 2f - now; scaleY = 2f - now
+        rotationZ = -7f
+    }.border(3.dp, PesaDesignTokens.receiptStamp, MaterialTheme.shapes.small).padding(horizontal = 14.dp, vertical = 6.dp),
+        PesaDesignTokens.receiptStamp, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp,
+        textAlign = TextAlign.Center)
 }
 
 @Composable

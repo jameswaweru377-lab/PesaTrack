@@ -9,6 +9,10 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.view.inspector.WindowInspector
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Box
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Surface
@@ -752,6 +756,12 @@ open class EmeraldRenderEvidenceTest {
         val shelf = statements(); val route = mutableStateOf<StatementRoute?>(StatementRoute.Lines("2026-09"))
         render { route.value.let { if (it is StatementRoute.Lines) StatementLinesPage(shelf, it, PaddingValues(), {}, {}) else StatementLinePage(shelf, shelf.lines.first { each -> each.outMinor > 0L }, 4L, PaddingValues(), {}, {}, {}) } }
         captureModes("91-lines"); compose.runOnIdle { route.value = null }; captureModes("92-line")
+    }
+    @Test fun receiptPrinting() {
+        val now = mutableStateOf(0f)
+        val slip = MonthReceipt(1_796_100_000_000L, true, 6_500_000, listOf("Rent" to 3_000_000L, "Food" to 1_000_000L), 48_000, 4_048_000, 2_452_000, null, "Sample Shop", 4)
+        render { Box(Modifier.padding(20.dp)) { ReceiptPrinter({ now.value }) { ReceiptSlip(slip, false) { stampLanded(now.value) } } } }
+        listOf(20, 45, 70, 93, 100).forEach { frame -> compose.runOnIdle { now.value = frame / 100f }; capture("97-print-$frame-light", colours = 2) }
     }
     @Test fun lockPage() {
         render { AppLockKeypadSurface("12", 2, 4, false, null, false, true, true, false, {}, {}, {}, {}, {}, {}) }; captureModes("94-pin")

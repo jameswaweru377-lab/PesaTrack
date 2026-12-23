@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_23 December 2026: the month receipt prints (review branch)_
+
+The month receipt slides out of a printer slot line by line, then a stamp lands on its own line: IMEFUNGWA for a finished month, BADO for one still running. Print again replays it, and a new message updates the figures without printing again. The picture can be saved only once the slip is complete. The figures are unchanged. Single payments have no slip yet. Phone acceptance pending.
+
 _23 December 2026: the PIN page (review branch)_
 
 The daily PIN page has the Wave header and colours in light and dark. After an unlock the three ribbons wind into the logo for 0.75 seconds and fade to show the page; it lets touches through, stops if the app locks again, and is skipped when animations are turned off. PIN checking, waits, fingerprint, recovery and the screenshot block are unchanged, and the app stays covered while locked. The page for setting a new PIN after recovery keeps its old look. Phone acceptance pending.

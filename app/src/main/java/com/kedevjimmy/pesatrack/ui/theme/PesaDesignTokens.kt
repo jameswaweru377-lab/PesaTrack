@@ -55,6 +55,7 @@ object PesaDesignTokens {
     val receiptPaper = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
     val receiptInk = androidx.compose.ui.graphics.Color(0xFF15133A)
     val receiptMuted = androidx.compose.ui.graphics.Color(0xFF5F5D7E)
+    val receiptStamp = androidx.compose.ui.graphics.Color(0xFFB3261E)
     val receiptAccent = androidx.compose.ui.graphics.Color(0xFF4B3FE4)
     val receiptLine = androidx.compose.ui.graphics.Color(0xFFC9C5DA)
     /** The shelf of exercise books, the coins and the street of months on Statements. */
