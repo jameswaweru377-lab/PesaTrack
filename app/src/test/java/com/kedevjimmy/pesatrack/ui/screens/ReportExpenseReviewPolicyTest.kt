@@ -26,6 +26,21 @@ class ReportExpenseReviewPolicyTest {
         assertEquals(listOf(2L, 1L, 4L), reportBroadCategoryExpenses(rows).map { it.id })
     }
 
+    @Test fun `payments share an answer only when they are surely the same payee`() {
+        fun unsorted(id: Long, amount: Long, name: String?, phone: String? = null) =
+            row(id, amount).copy(category = "UNCATEGORIZED", counterparty = name, phone = phone, type = "BUY_GOODS")
+        val payees = unsortedPayees(listOf(
+            unsorted(1, 300, "Sample Shop"), unsorted(2, 400, " SAMPLE  shop"),
+            unsorted(3, 600, "Jirani", "0712345678"), unsorted(4, 100, "Jirani", "0798765432"),
+            unsorted(5, 90, null), unsorted(6, 80, null),
+            row(7, 5000)
+        ))
+        assertEquals(listOf(700L, 600L, 100L, 90L, 80L), payees.map { it.totalMinor })
+        assertEquals(listOf(2L, 1L), payees.first().payments.map { it.id })
+        assertEquals(listOf("Jirani", "Jirani", null, null), payees.drop(1).map { it.name })
+        assertEquals("BUY_GOODS", payees.first().type)
+    }
+
     private fun row(id: Long, amount: Long) = ReportReviewCandidate(
         id = id,
         counterparty = "Invented merchant",

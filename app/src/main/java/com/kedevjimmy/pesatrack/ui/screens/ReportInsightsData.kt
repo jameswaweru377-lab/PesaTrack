@@ -10,6 +10,7 @@ import com.kedevjimmy.pesatrack.data.local.StatementMatchDecisionStore
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.data.local.CanonicalStoreLock
 import com.kedevjimmy.pesatrack.data.local.isLivingExpense
+import com.kedevjimmy.pesatrack.data.local.CategoryKind
 import com.kedevjimmy.pesatrack.domain.statements.SharedAccountingReportScopePolicy
 import com.kedevjimmy.pesatrack.domain.statements.SharedAccountingViewPolicy
 import java.math.BigDecimal
@@ -26,7 +27,9 @@ internal data class ReportsInsightData(
     val trend: List<ReportTrendValue>,
     val annualAccounting: SharedAccountingViewPolicy.View?,
     val merchantPayments: List<Pair<String, Long>> = emptyList(),
-    val pace: ReportPaceSeries? = null
+    val pace: ReportPaceSeries? = null,
+    val months: List<ReportMonth> = emptyList(),
+    val spendingGroups: List<Pair<String, String>> = emptyList()
 ) {
     val currentSpent: Long get() = current.summary.spentMinor
     val totalWithFees: Long? get() = RecordedOutflowPolicy.available(currentSpent, current.summary.feesMinor)
@@ -120,17 +123,17 @@ internal class ReportsInsightsReader(private val context: Context) {
         val categoryStore = CategoryStore.get(context)
         val allocations = EverydayMoneyStore(context).allAllocations()
         val shares = PersonalReceivableStore(context).linkedShares()
-        val totals = BudgetSpendingProjection.calculate(
-            current.trustedTransactions.map { it.copy(feeMinor = 0L) },
+        val labels = categoryStore.all().associate { it.id to it.label }
+        fun groups(ledger: ActivityLedgerSnapshot) = BudgetSpendingProjection.calculate(
+            ledger.trustedTransactions.map { it.copy(feeMinor = 0L) },
             store::trustedRefundOriginal,
             categoryStore::canonicalId,
             receivableLent = { shares[it]?.lentMinor ?: 0L },
             allocations = { allocations[it].orEmpty() }
-        )
-        val labels = categoryStore.all().associate { it.id to it.label }
-        val spending = totals.filterValues { it > 0L }
+        ).filterValues { it > 0L }
             .map { (id, amount) -> (labels[id] ?: id.replace('_', ' ')) to amount }
             .sortedByDescending { it.second }
+        val spending = groups(current)
         val candidates = current.trustedTransactions.map { row ->
             ReportReviewCandidate(
                 id = row.id,
@@ -139,7 +142,11 @@ internal class ReportsInsightsReader(private val context: Context) {
                 category = categoryStore.canonicalId(row.category),
                 isExpense = row.isLivingExpense(),
                 isRefund = row.relationType == TransactionStore.RELATION_REFUND,
-                hasAllocations = allocations[row.id].orEmpty().isNotEmpty()
+                hasAllocations = allocations[row.id].orEmpty().isNotEmpty(),
+                phone = row.counterpartyPhone,
+                title = row.paymentDisplayName(),
+                type = row.type,
+                atMs = row.occurredAtEpochMs
             )
         }
         val trend = reportTrendBuckets(period, selectedEpochMs)
@@ -153,6 +160,14 @@ internal class ReportsInsightsReader(private val context: Context) {
                     else -> snapshot(bucket.startEpochMs, end)
                 }
                 ReportTrendValue(bucket.label, ledger.summary.spentMinor)
+            }
+        val months = if (period != ReportPeriod.SIX_MONTHS && period != ReportPeriod.YEAR) emptyList() else
+            reportTrendBuckets(period, selectedEpochMs).filter { it.startEpochMs < window.endExclusive }.map { bucket ->
+                val ledger = snapshot(bucket.startEpochMs, minOf(bucket.endExclusiveEpochMs, window.endExclusive))
+                val recorded = ledger.trustedTransactions.isNotEmpty()
+                ReportMonth(bucket.startEpochMs, bucket.label,
+                    if (recorded) RecordedOutflowPolicy.available(ledger.summary.spentMinor, ledger.summary.feesMinor) else null,
+                    if (recorded) groups(ledger).firstOrNull()?.first else null, bucket.endExclusiveEpochMs <= now)
             }
         val annualAccounting = if (period == ReportPeriod.YEAR) {
             val year = Calendar.getInstance().apply { timeInMillis = selectedEpochMs }.get(Calendar.YEAR)
@@ -181,6 +196,7 @@ internal class ReportsInsightsReader(private val context: Context) {
         val pace = try { reportPaceSeries(range, window) { start, end -> snapshot(start, end).summary.spentMinor } }
             catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
             catch (_: Exception) { android.util.Log.w("PesaTrackReports", "Period pace chart unavailable"); null }
-        return ReportsInsightData(range, current, previous, window, spending, candidates, trend, annualAccounting, payees, pace)
+        return ReportsInsightData(range, current, previous, window, spending, candidates, trend, annualAccounting, payees, pace, months,
+            categoryStore.activityCategories().filter { it.kind == CategoryKind.EXPENSE }.map { it.id to it.label })
     }
 }

@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_23 December 2026: Reports by month, 6 months and 1 year (review branch)_
+
+Reports moves month by month with arrows. 6 months and 1 year show one bar a month and list every month beside the one before it; a month without records says so, and a month still running is not compared. Payments without a group are ranked by name from the biggest down, and one answer sorts every payment listed for that name. Names are matched by the rule that already remembers a group. Amounts are unchanged. One day and one week moved to the bottom of the page. Phone acceptance pending.
+
 _23 December 2026: the month receipt prints (review branch)_
 
 The month receipt slides out of a printer slot line by line, then a stamp lands on its own line: IMEFUNGWA for a finished month, BADO for one still running. Print again replays it, and a new message updates the figures without printing again. The picture can be saved only once the slip is complete. The figures are unchanged. Single payments have no slip yet. Phone acceptance pending.

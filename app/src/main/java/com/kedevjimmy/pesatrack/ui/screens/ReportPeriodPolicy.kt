@@ -114,6 +114,24 @@ internal fun reportTrendBuckets(
     }
 }
 
+/** The day to show after one press of an arrow. Null when that would open a period that has not started. */
+internal fun reportStep(
+    period: ReportPeriod,
+    selectedEpochMs: Long,
+    forward: Boolean,
+    now: Long,
+    zone: TimeZone = TimeZone.getDefault()
+): Long? {
+    val range = reportPeriodRange(period, selectedEpochMs, zone)
+    if (!forward) return range.startEpochMs - 1L
+    if (range.endExclusiveEpochMs > now) return null
+    // Six months are named by their last month, so the next six end six months later.
+    return Calendar.getInstance(zone).apply {
+        timeInMillis = range.endExclusiveEpochMs
+        if (period == ReportPeriod.SIX_MONTHS) add(Calendar.MONTH, 5)
+    }.timeInMillis.coerceAtMost(now)
+}
+
 internal data class ReportComparisonWindow(
     val endExclusive: Long,
     val priorEndExclusive: Long?,

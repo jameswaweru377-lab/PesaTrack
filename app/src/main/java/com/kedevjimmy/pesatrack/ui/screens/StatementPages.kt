@@ -191,7 +191,7 @@ private fun listed(names: List<String>): String = if (names.size < 2) names.firs
     else stringResource(R.string.stm_and, names.dropLast(1).joinToString(", "), names.last())
 
 @Composable
-private fun HeaderArrow(icon: ImageVector, label: Int, onClick: (() -> Unit)?) = IconButton({ onClick?.invoke() }, enabled = onClick != null) {
+internal fun HeaderArrow(icon: ImageVector, label: Int, onClick: (() -> Unit)?) = IconButton({ onClick?.invoke() }, enabled = onClick != null) {
     Icon(icon, stringResource(label), tint = PesaDesignTokens.waveOnHeader.copy(alpha = if (onClick == null) .35f else 1f))
 }
 
@@ -331,13 +331,13 @@ internal fun BiggestFirstPage(shelf: StatementShelf, year: Int, range: Statement
         })) {
         if (month == null) item(key = "range") { RangeChoices(range, onRange) }
         if (names.isEmpty()) item(key = "done") { SoftCard { Icon(Icons.Rounded.Check, null, tint = planGood()); CardWords(stringResource(R.string.stm_all_sorted), stringResource(R.string.stm_all_sorted_line)) } }
-        itemsIndexed(names, key = { _, name -> "name:${name.name}" }) { index, name -> RankedName(index, name, names.first().totalMinor, hidden, index == names.lastIndex) { open(index) } }
+        itemsIndexed(names, key = { _, name -> "name:${name.name}" }) { index, name -> RankedName(index, statementName(name.name), name.totalMinor, names.first().totalMinor, pluralStringResource(R.plurals.stm_payments, name.lines.size, name.lines.size), hidden, index == names.lastIndex) { open(index) } }
         if (names.isNotEmpty()) item(key = "note") { QuietText(stringResource(R.string.stm_rank_note)) }
     }
 }
 
 @Composable
-private fun RankedName(index: Int, name: UnsortedName, largest: Long, hidden: Boolean, last: Boolean, onClick: () -> Unit) {
+internal fun RankedName(index: Int, name: String, totalMinor: Long, largest: Long, line: String, hidden: Boolean, last: Boolean, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val colors = listOf(scheme.primary) + (if (isWaveDark()) PesaDesignTokens.wavePartsDark else PesaDesignTokens.waveParts) + planGood()
     Column {
@@ -345,12 +345,12 @@ private fun RankedName(index: Int, name: UnsortedName, largest: Long, hidden: Bo
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("${index + 1}", color = scheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
             Column(Modifier.weight(1f)) {
-                val amount = shownMoney(name.totalMinor, hidden)
-                if (planLargeText()) { RankText(statementName(name.name)); RankText(amount) }
-                else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { RankText(statementName(name.name), Modifier.weight(1f)); RankText(amount) }
-                Box(Modifier.padding(vertical = 3.dp).fillMaxWidth((name.totalMinor.toDouble() / largest).toFloat().coerceIn(.02f, 1f)).height(8.dp)
+                val amount = shownMoney(totalMinor, hidden)
+                if (planLargeText()) { RankText(name); RankText(amount) }
+                else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { RankText(name, Modifier.weight(1f)); RankText(amount) }
+                Box(Modifier.padding(vertical = 3.dp).fillMaxWidth((totalMinor.toDouble() / largest).toFloat().coerceIn(.02f, 1f)).height(8.dp)
                     .background(colors[index % colors.size], MaterialTheme.shapes.extraSmall))
-                Text(pluralStringResource(R.plurals.stm_payments, name.lines.size, name.lines.size), color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Text(line, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
             Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = scheme.onSurfaceVariant)
         }
@@ -361,6 +361,17 @@ private fun RankedName(index: Int, name: UnsortedName, largest: Long, hidden: Bo
 @Composable
 private fun RankText(text: String, modifier: Modifier = Modifier) =
     Text(text, modifier, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+
+/** How far through the names a person is. */
+@Composable
+internal fun QueueDashes(at: Int, of: Int) = Column(Modifier.padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(bottom = 16.dp)) {
+    Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
+        // Too many names would leave no room for the dashes, so they then stand for equal parts of the queue.
+        val dashes = of.coerceAtMost(20)
+        repeat(dashes) { Box(Modifier.weight(1f).height(6.dp).background(if (it <= at * dashes / of) PesaDesignTokens.waveSun else PesaDesignTokens.streetKerb, MaterialTheme.shapes.extraSmall)) }
+    }
+    Text(stringResource(R.string.stm_name_of, at + 1, of), Modifier.padding(top = 8.dp), color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.bodyMedium)
+}
 
 /** What a person decided about one name. [inActivity] is set only when they asked for Activity to follow. */
 internal data class SortAnswer(val lines: List<StatementLine>, val categoryId: String, val remember: Boolean, val inActivity: Pair<StatementLine, Long>?)
@@ -403,16 +414,7 @@ internal fun SortNamePage(shelf: StatementShelf, name: String, lines: List<State
         { chosen?.let { onSave(SortAnswer(lines, it, keep && teachable && progress != null, if (both) match?.first?.let { line -> activityId(line)?.let { id -> line to id } } else null)) } },
         "statement-sort", actionEnabled = chosen != null && !busy, barActions = { HideAmountsButton() },
         other = if (progress == null) null else stringResource(R.string.stm_skip) to { if (!busy) onSkip() },
-        scene = progress?.let { (at, of) -> {
-            Column(Modifier.padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(bottom = 16.dp)) {
-                Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(4.dp)) {
-                    // Too many names would leave no room for the dashes, so they then stand for equal parts of the queue.
-                    val dashes = of.coerceAtMost(20)
-                    repeat(dashes) { Box(Modifier.weight(1f).height(6.dp).background(if (it <= at * dashes / of) PesaDesignTokens.waveSun else PesaDesignTokens.streetKerb, MaterialTheme.shapes.extraSmall)) }
-                }
-                Text(stringResource(R.string.stm_name_of, at + 1, of), Modifier.padding(top = 8.dp), color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.bodyMedium)
-            }
-        } }) {
+        scene = progress?.let { (at, of) -> { QueueDashes(at, of) } }) {
         if (error != null) item(key = "error") { ProfileHint(error, Icons.Rounded.PriorityHigh) }
         item(key = "question") {
             if (groups.isEmpty()) ProfileHint(stringResource(R.string.stm_cannot_group))

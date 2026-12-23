@@ -66,6 +66,10 @@ object PesaDesignTokens {
     val bookOut = androidx.compose.ui.graphics.Color(0xFFB93338)
     val towerDeep = androidx.compose.ui.graphics.Color(0xFF6A5AF0)
     val towerLight = androidx.compose.ui.graphics.Color(0xFF8E82FF)
+    /** A month still running, and a month that cost more than the one before. */
+    val monthRunning = androidx.compose.ui.graphics.Color(0xFF4A8FD6)
+    val spentMore = androidx.compose.ui.graphics.Color(0xFFB4470E)
+    val spentMoreDark = androidx.compose.ui.graphics.Color(0xFFFFB27A)
     val towerWindow = androidx.compose.ui.graphics.Color(0xFFFFD98A)
     val chapatiDough = androidx.compose.ui.graphics.Color(0xFFF2CB8C)
     val chapatiEdge = androidx.compose.ui.graphics.Color(0xFFE9B872)
