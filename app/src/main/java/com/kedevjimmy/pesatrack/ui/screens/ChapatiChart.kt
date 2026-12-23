@@ -41,19 +41,25 @@ internal fun ChapatiChart(spending: List<Pair<String, Long>>, onAll: () -> Unit)
     val colors = slices.mapIndexed { index, slice -> if (slice.label == other) scheme.onSurfaceVariant else named[index % named.size] }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         PlanPageHeading(stringResource(R.string.rpt_chapati)) { androidx.compose.material3.TextButton(onAll) { Text(stringResource(R.string.rpt_see_all)) } }
-        Chapati(slices.map { it.fraction }, colors)
-        Column(Modifier.padding(top = 8.dp)) {
+        val chapati = @Composable { size: Dp -> Chapati(slices.map { it.fraction }, colors, size) }
+        val words = @Composable { modifier: Modifier -> Column(modifier) {
             slices.forEachIndexed { index, slice ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 7.dp), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Box(Modifier.size(12.dp).background(colors[index], MaterialTheme.shapes.extraSmall))
-                    Text(slice.label, Modifier.weight(1f), scheme.onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    Text(groupName(slice.label), Modifier.weight(1f), scheme.onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                     Text(KesMoneyFormat.number(slice.amountMinor), color = scheme.onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
                 }
             }
-        }
+        } }
+        if (planLargeText()) { chapati(204.dp); words(Modifier.padding(top = 8.dp)) }
+        else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) { chapati(124.dp); words(Modifier.weight(1f)) }
     }
 }
+
+/** Payments nobody has sorted are called the same thing everywhere on Reports. */
+@Composable
+internal fun groupName(label: String): String = if (label == "Uncategorized") stringResource(R.string.rpt_not_sorted) else label
 
 /** The chapati itself, cut into [fractions] that add up to one. Decoration: the amounts are written beside it. */
 @Composable

@@ -1,10 +1,14 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import android.content.Context
+import com.kedevjimmy.pesatrack.data.local.CanonicalStoreLock
 import com.kedevjimmy.pesatrack.data.local.CategoryStore
+import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
 import com.kedevjimmy.pesatrack.data.local.PersonalLearningStore
 import com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore
+import com.kedevjimmy.pesatrack.data.local.PesaTrackDatabase
 import com.kedevjimmy.pesatrack.data.local.ReceivablePerson
+import com.kedevjimmy.pesatrack.data.local.RememberCategoryRepository
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.domain.learning.PersonalLearningCorrectionAction
@@ -47,7 +51,7 @@ internal val StoredTransaction.canNameSource: Boolean
  * The existing category writes, moved out of Transaction Details unchanged so Review uses the
  * same code. Call from a background thread.
  */
-internal class TransactionCategoryDecisions(context: Context) {
+internal class TransactionCategoryDecisions(private val context: Context) {
     private val store = TransactionStore.get(context)
     private val categoryStore = CategoryStore.get(context)
     private val learning = PersonalLearningStore.get(context)
@@ -88,6 +92,32 @@ internal class TransactionCategoryDecisions(context: Context) {
             markTransfer = canonicalId == TransactionCategory.TRANSFER.name
         )
         return correctionAction
+    }
+
+    /**
+     * One answer for several payments to the same payee. Payments that were sorted since the list was drawn
+     * keep the answer they have. Returns true when the payee is remembered for later payments too.
+     */
+    fun classifyTogether(ids: List<Long>, categoryId: String, remember: Boolean): Boolean = synchronized(CanonicalStoreLock.monitor) {
+        val canonicalId = categoryStore.canonicalId(categoryId)
+        val direction = categoryStore.directionFor(canonicalId, MoneyDirection.EXPENSE)
+        val unsorted = { id: Long -> store.getById(id)?.takeIf {
+            it.direction == MoneyDirection.EXPENSE.name && it.relationType == null && it.reviewState != ReviewState.EXCLUDED.name &&
+                categoryStore.canonicalId(it.category) == TransactionCategory.UNCATEGORIZED.name
+        } }
+        val teacher = if (remember) ids.firstNotNullOfOrNull { id -> unsorted(id)?.takeIf { offersCategoryMemory(it, canonicalId, direction) } } else null
+        // Before the transaction below: a refusal here must not undo the answers themselves.
+        val remembered = teacher != null && try {
+            RememberCategoryRepository(context).remember(teacher.id, canonicalId); true
+        } catch (_: IllegalArgumentException) { false }
+        val db = PesaTrackDatabase.get(context).writableDatabase
+        db.beginTransaction()
+        try {
+            ids.forEach { id -> unsorted(id)?.let { classifyOnly(it, canonicalId) } }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        LedgerUpdateBus.notifyChanged()
+        remembered
     }
 
     /**

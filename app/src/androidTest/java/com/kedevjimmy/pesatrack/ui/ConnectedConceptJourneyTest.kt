@@ -76,9 +76,9 @@ class ConnectedConceptJourneyTest {
     }
     @Test fun reportsSwitchBetweenPeriodsWithoutAStuckLoadingState() {
         compose.setContent {PesaTrackTheme {ReportsInsightsScreen(PaddingValues(),{})}}
-        compose.waitUntil(10000){compose.onAllNodesWithText("No recorded spending in this period yet.").fetchSemanticsNodes().isNotEmpty()}
-        compose.onNodeWithText("Year").performClick()
-        compose.onNodeWithText("Week").performClick()
+        compose.waitUntil(10000){compose.onAllNodesWithText("No trusted Activity entries in this period.").fetchSemanticsNodes().isNotEmpty()}
+        compose.onNodeWithText("1 year").performClick()
+        compose.onNodeWithText("6 months").performClick()
         compose.onNodeWithText("Month").performClick()
         compose.onNodeWithText("Reports").assertIsDisplayed()
         compose.onNodeWithText("Couldn't load this page. Your saved data is unchanged.").assertDoesNotExist()

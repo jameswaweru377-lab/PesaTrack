@@ -96,7 +96,7 @@ private fun Book(key: String, month: Int, there: Boolean, waiting: Boolean, scal
 private fun SpineText(key: String, scale: Float, there: Boolean) = ArtText(monthName(key, "MMM"), 11.dp * scale,
     if (there) PesaDesignTokens.waveHeader else PesaDesignTokens.waveBar, Modifier.requiredWidth(31.dp * scale).rotate(-90f), TextAlign.Center)
 
-private fun DrawScope.gapOutline() = drawRoundRect(PesaDesignTokens.waveBar, Offset(1.dp.toPx(), 1.dp.toPx()),
+internal fun DrawScope.gapOutline() = drawRoundRect(PesaDesignTokens.waveBar, Offset(1.dp.toPx(), 1.dp.toPx()),
     Size(size.width - 2.dp.toPx(), size.height - 2.dp.toPx()), CornerRadius(3.dp.toPx()),
     Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(4.dp.toPx(), 4.dp.toPx()))))
 

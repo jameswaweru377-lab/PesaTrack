@@ -74,6 +74,11 @@ class PeriodReconciliationTest {
                 assertEquals(0L, report.pdfContent.categoryDifferenceMinor)
                 assertEquals(1, report.pdfContent.largestExpenses.size)
                 assertEquals(1, summary.needsReviewCount)
+                val half = ReportsInsightsReader(context).load(ReportPeriod.SIX_MONTHS, at)
+                assertEquals(listOf(null, null, null, null, null, 3600L), half.months.map { it.totalMinor })
+                assertEquals(half.totalWithFees, half.months.mapNotNull { it.totalMinor }.sum())
+                assertTrue(half.months.all { it.finished })
+                assertTrue(report.months.isEmpty())
                 assertTrue(before == store.transactionsBetween(0L, Long.MAX_VALUE))
             }
         } finally {

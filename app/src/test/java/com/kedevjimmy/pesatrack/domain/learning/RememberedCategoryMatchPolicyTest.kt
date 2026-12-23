@@ -14,4 +14,15 @@ class RememberedCategoryMatchPolicyTest {
         assertFalse(RememberedCategoryMatchPolicy.matches("James", "0712345678", "James", "0798765432"))
         assertFalse(RememberedCategoryMatchPolicy.matches("James", "0712345678", "James", null))
     }
+    @Test fun keyIsTheSameExactlyWhenTwoPaymentsMatch() {
+        val people = listOf("Sample Shop" to null, " sample  SHOP " to null, "Sample Shop" to "0712345678", "Other" to "+254712345678",
+            "Sample Shop" to "07xx", null to null, "" to null)
+        people.forEach { (name, phone) -> people.forEach { (other, number) ->
+            val key = RememberedCategoryMatchPolicy.key(name, phone)
+            assertEquals("$name/$phone and $other/$number", RememberedCategoryMatchPolicy.matches(name, phone, other, number),
+                key != null && key == RememberedCategoryMatchPolicy.key(other, number))
+        } }
+        assertNull(RememberedCategoryMatchPolicy.key("Sample Shop", "07xx"))
+        assertNull(RememberedCategoryMatchPolicy.key(" ", null))
+    }
 }
