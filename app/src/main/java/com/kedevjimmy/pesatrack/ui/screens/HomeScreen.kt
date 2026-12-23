@@ -1132,7 +1132,7 @@ fun HomeScreen(
         }
         androidx.compose.runtime.SideEffect {
             slimHome.figure = figure
-            slimHome.face = shoshoLine(moneyData, homeDays?.lastOrNull()?.spentMinor, balancesHidden).face
+            slimHome.face = managerLine(moneyData, homeDays, balancesHidden).face
             slimHome.progress = progress
             slimHome.toTop = { scope.launch { homeList.animateScrollToItem(0) } }
         }
@@ -1153,7 +1153,7 @@ fun HomeScreen(
         item(key = "brown-money-hero") {
             Box(Modifier.edgeToEdge(PesaDesignTokens.screenHorizontalPadding)) {
                 HomeMoneyHero(moneyData, homeDays, homeDaysFailed, balancesHidden, onOpen = { showMoneyLeft = true },
-                    onPayday = onPlanClick, onDay = { pickedDayMs = it.startMs })
+                    onDay = { pickedDayMs = it.startMs })
             }
         }
         item(key = "home-actions") {

@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_23 December 2026: a finance manager on Home (review branch)_
+
+A finance manager in a red suit replaces Shosho on Home, in the small bar and in the sliding tip (owner approved the drawing, 23 December 2026). He speaks plain English in bold. The line asking for a payday is gone from Home; Plan still takes it. With a payday, today is held against the daily amount as before. Without one, it is held against the middle spending day of the six days before, and with nothing to compare he only says the amount. He never praises a day when money is short or nothing is left. Phone acceptance pending.
+
 _23 December 2026: slide a payment to sort it (review branch)_
 
 On Activity, sliding an ordinary spending payment left or right asks what it was for. One tap on a group saves it, and with Remember on the other unsorted payments to that name get the same group. Undo puts back the exact earlier records, including splits and an older remembered group, and leaves alone anything changed again since. Money in, own transfers, loans, savings and refunds do not slide. Phone acceptance pending.

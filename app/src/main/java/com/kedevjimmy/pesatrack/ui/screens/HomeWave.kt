@@ -84,41 +84,44 @@ internal data class HomeSafeHeroData(
 
 internal const val HOME_MASK = "••••••"
 
-internal enum class ShoshoFace { HAPPY, CALM, WORRIED, EYES_CLOSED }
+internal enum class ManagerFace { HAPPY, WORRIED, EYES_CLOSED }
 
-/** What Shosho says. Fixed lines picked by the figures; she never praises a day when money is short. */
-internal enum class ShoshoLine(val swahili: Int, val english: Int, val face: ShoshoFace) {
-    HIDDEN(R.string.shosho_hidden, R.string.shosho_hidden_meaning, ShoshoFace.EYES_CLOSED),
-    SHORT(R.string.shosho_short, R.string.shosho_short_meaning, ShoshoFace.WORRIED),
-    NO_BALANCE(R.string.shosho_balance, R.string.shosho_balance_meaning, ShoshoFace.CALM),
-    ASK_PAYDAY(R.string.shosho_payday, R.string.shosho_payday_meaning, ShoshoFace.CALM),
-    PAYDAY_TODAY(R.string.shosho_paid, R.string.shosho_paid_meaning, ShoshoFace.HAPPY),
-    DAY_UNKNOWN(R.string.shosho_unknown, R.string.shosho_unknown_meaning, ShoshoFace.CALM),
-    NOTHING_SPENT(R.string.shosho_nothing, R.string.shosho_nothing_meaning, ShoshoFace.HAPPY),
-    UNDER(R.string.shosho_under, R.string.shosho_under_meaning, ShoshoFace.HAPPY),
-    OVER(R.string.shosho_over, R.string.shosho_over_meaning, ShoshoFace.CALM)
+/** What the finance manager says. Fixed lines picked by the figures; he never praises a day when money is short. */
+internal enum class ManagerLine(val words: Int, val face: ManagerFace) {
+    HIDDEN(R.string.manager_hidden, ManagerFace.EYES_CLOSED),
+    SHORT(R.string.manager_short, ManagerFace.WORRIED),
+    NO_BALANCE(R.string.manager_balance, ManagerFace.HAPPY),
+    PAYDAY_TODAY(R.string.manager_paid, ManagerFace.HAPPY),
+    DAY_UNKNOWN(R.string.manager_unknown, ManagerFace.HAPPY),
+    NOTHING_SPENT(R.string.manager_nothing, ManagerFace.HAPPY),
+    SPENT(R.string.manager_spent, ManagerFace.HAPPY),
+    UNDER(R.string.manager_under, ManagerFace.HAPPY),
+    OVER(R.string.manager_over, ManagerFace.WORRIED)
 }
 
-internal fun shoshoLine(data: HomeSafeHeroData, todayMinor: Long?, hidden: Boolean): ShoshoLine {
-    val daily = data.dailyMinor
+/** Today is held against the daily amount when there is a payday, and otherwise against a usual day this week. */
+internal fun managerLine(data: HomeSafeHeroData, days: List<HomeDay>?, hidden: Boolean): ManagerLine {
+    val today = days?.lastOrNull()?.spentMinor
+    val limit = if (data.daysToPayday != null || data.moneyLeftMinor == 0L) data.dailyMinor ?: 0L
+        else days?.let { homeUsualDay(it.dropLast(1)) }
     return when {
-        hidden -> ShoshoLine.HIDDEN
-        data.short -> ShoshoLine.SHORT
-        data.moneyLeftMinor == null -> ShoshoLine.NO_BALANCE
-        data.daysToPayday == null -> ShoshoLine.ASK_PAYDAY
-        data.daysToPayday == 0 -> ShoshoLine.PAYDAY_TODAY
-        todayMinor == null -> ShoshoLine.DAY_UNKNOWN
-        todayMinor == 0L -> ShoshoLine.NOTHING_SPENT
-        daily != null && todayMinor <= daily -> ShoshoLine.UNDER
-        else -> ShoshoLine.OVER
+        hidden -> ManagerLine.HIDDEN
+        data.short -> ManagerLine.SHORT
+        data.moneyLeftMinor == null -> ManagerLine.NO_BALANCE
+        data.daysToPayday == 0 -> ManagerLine.PAYDAY_TODAY
+        today == null -> ManagerLine.DAY_UNKNOWN
+        today == 0L -> ManagerLine.NOTHING_SPENT
+        limit == null -> ManagerLine.SPENT
+        today <= limit -> ManagerLine.UNDER
+        else -> ManagerLine.OVER
     }
 }
 
-/** Money left, Shosho, and one jar for each of the last seven days. */
+/** Money left, the finance manager, and one jar for each of the last seven days. */
 @Composable
 internal fun HomeMoneyHero(
     data: HomeSafeHeroData, days: List<HomeDay>?, daysFailed: Boolean, hidden: Boolean,
-    onOpen: () -> Unit, onPayday: () -> Unit, onDay: (HomeDay) -> Unit
+    onOpen: () -> Unit, onDay: (HomeDay) -> Unit
 ) = Box(Modifier.fillMaxWidth().waveHeader()) {
     // The ribbons stay beside the money, clear of the jars.
     Box(Modifier.fillMaxWidth().height(PesaDesignTokens.homeRibbonHeight).waveHeader(ribbons = true))
@@ -126,21 +129,23 @@ internal fun HomeMoneyHero(
         HomeMoneyLeft(data, hidden, onOpen)
         val large = LocalDensity.current.fontScale > 1.35f
         val today = days?.lastOrNull()?.spentMinor
-        val line = shoshoLine(data, today, hidden)
+        val line = managerLine(data, days, hidden)
         val bubble = @Composable {
-            // While the days are still being read she only says what does not depend on today.
-            if (line == ShoshoLine.DAY_UNKNOWN && days == null && !daysFailed) Spacer(Modifier.height(88.dp))
-            else ShoshoBubble(line, today, onPayday)
+            // While the days are still being read he only says what does not depend on today.
+            if (line == ManagerLine.DAY_UNKNOWN && days == null && !daysFailed) Spacer(Modifier.height(72.dp))
+            else ManagerBubble(line, today)
         }
-        Column(Modifier.fillMaxWidth().padding(start = PesaDesignTokens.screenHorizontalPadding, end = 8.dp)) {
+        Column(Modifier.fillMaxWidth().padding(start = PesaDesignTokens.screenHorizontalPadding)) {
             if (large) bubble()
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
                 Column(Modifier.weight(1f)) {
                     if (!large) bubble()
                     HomeWeekTotal(days, daysFailed, hidden)
                 }
-                // She stands behind the jars, so they cover the foot of her stool.
-                Shosho(line.face, Modifier.offset(y = 26.dp))
+                // He leans on the jars like a desk: they hide his legs, and his left side reaches past his place in the row.
+                Box(Modifier.size(108.dp, 136.dp)) {
+                    Manager(line.face, Modifier.wrapContentSize(Alignment.TopEnd, unbounded = true))
+                }
             }
         }
         if (days != null) HomeJars(days, data.dailyMinor, hidden, onDay)
@@ -173,7 +178,7 @@ private fun HomeMoneyLeft(data: HomeSafeHeroData, hidden: Boolean, onOpen: () ->
             when {
                 data.shortfallMinor != null -> stringResource(R.string.money_left_short, money(data.shortfallMinor))
                 data.partialShort -> stringResource(R.string.money_left_partial_short)
-                data.daysToPayday == null -> stringResource(R.string.home_ask_payday)
+                data.daysToPayday == null -> null
                 data.daysToPayday == 0 -> stringResource(R.string.money_left_payday_today)
                 data.perDayMinor == null -> null
                 data.daysToPayday == 1 -> stringResource(R.string.home_per_day, money(data.perDayMinor), stringResource(R.string.home_safe_one_day))
@@ -185,11 +190,10 @@ private fun HomeMoneyLeft(data: HomeSafeHeroData, hidden: Boolean, onOpen: () ->
 }
 
 @Composable
-private fun ShoshoBubble(line: ShoshoLine, todayMinor: Long?, onPayday: () -> Unit) {
+private fun ManagerBubble(line: ManagerLine, todayMinor: Long?) {
     val paper = PesaDesignTokens.receiptPaper
     val large = LocalDensity.current.fontScale > 1.35f
     val today = todayMinor?.let(KesMoneyFormat::number).orEmpty()
-    val tap = if (line != ShoshoLine.ASK_PAYDAY) Modifier else Modifier.clickable(role = Role.Button, onClick = onPayday)
     Column(Modifier.fillMaxWidth().padding(end = if (large) 8.dp else 22.dp).heightIn(min = PesaDesignTokens.minimumTouchTarget)
         .drawBehind {
             drawRoundRect(paper, cornerRadius = CornerRadius(PesaDesignTokens.heroRadius.toPx() * .75f))
@@ -199,12 +203,10 @@ private fun ShoshoBubble(line: ShoshoLine, todayMinor: Long?, onPayday: () -> Un
                 lineTo(size.width - 10.dp.toPx(), size.height - 16.dp.toPx())
                 close()
             }, paper)
-        }.then(tap).padding(horizontal = 16.dp, vertical = 12.dp).semantics(mergeDescendants = true) {}) {
+        }.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.Center) {
         // The line without a number ignores the extra argument.
-        Text(stringResource(line.swahili, today), color = PesaDesignTokens.receiptInk,
+        Text(stringResource(line.words, today), color = PesaDesignTokens.receiptInk,
             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
-        Text(stringResource(line.english, today), Modifier.padding(top = 2.dp), color = PesaDesignTokens.receiptMuted,
-            style = MaterialTheme.typography.bodySmall)
     }
 }
 
@@ -222,25 +224,12 @@ private fun HomeWeekTotal(days: List<HomeDay>?, failed: Boolean, hidden: Boolean
     }
 }
 
-/** Decoration: everything she says is written in the bubble. Her face is drawn on a 104 by 148 board. */
+/** Decoration: everything he says is written in the bubble. */
 @Composable
-internal fun Shosho(face: ShoshoFace, modifier: Modifier, width: Dp = 104.dp) =
-    Box(modifier.size(width, width * (148f / 104f)).clearAndSetSemantics {}) {
-        Image(painterResource(R.drawable.home_shosho), null, Modifier.fillMaxSize())
-        Canvas(Modifier.fillMaxSize()) {
-            val unit = size.width / 104f
-            fun line(data: String, width: Float, color: androidx.compose.ui.graphics.Color) = scale(unit, unit, Offset.Zero) {
-                drawPath(PathParser().parsePathString(data).toPath(), color, style = Stroke(width, cap = StrokeCap.Round))
-            }
-            val eye = PesaDesignTokens.receiptInk
-            if (face == ShoshoFace.EYES_CLOSED) line("M39,37q4,4 8,0M57,37q4,4 8,0", 2.2f, eye)
-            else listOf(43f, 61f).forEach { drawCircle(eye, 2.2f * unit, Offset(it * unit, 37 * unit)) }
-            line(when (face) {
-                ShoshoFace.WORRIED -> "M45,51q7,-6 14,0"
-                ShoshoFace.CALM -> "M46,49h12"
-                else -> "M44,48q8,7 16,0"
-            }, 2.4f, PesaDesignTokens.waveOnHeader)
-        }
+internal fun Manager(face: ManagerFace, modifier: Modifier, width: Dp = 148.dp) =
+    Box(modifier.size(width, width * (202f / 148f)).clearAndSetSemantics {}) {
+        Image(painterResource(if (face == ManagerFace.WORRIED) R.drawable.home_manager_worried else R.drawable.home_manager), null, Modifier.fillMaxSize())
+        if (face == ManagerFace.EYES_CLOSED) Image(painterResource(R.drawable.home_manager_eyes_closed), null, Modifier.fillMaxSize())
     }
 
 /** One jerrican on a 48 by 66 board, and the water that runs over it. */
