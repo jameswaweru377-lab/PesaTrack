@@ -21,6 +21,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PhotoCamera
+import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.SwapHoriz
@@ -39,6 +40,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -582,6 +584,21 @@ fun TransactionDetailScreen(
     }
     fun correct(action: TransactionCorrectionAction) { correctionError = null; pendingCorrection = action }
 
+    var slipOpen by rememberSaveable(transactionId) { mutableStateOf(false) }
+    val stamp = slipStamp(current, kind, detail.returned)
+    if (slipOpen && stamp != null) {
+        val account = detail.account?.let { shortAccountName(it.name) }
+        val reached = detail.linkedAccount?.let { shortAccountName(it.name) }
+        val group = if (current.category == TransactionCategory.UNCATEGORIZED.name && receivableLinks[current.id] == null) stringResource(R.string.det_not_sorted) else categoryLabel
+        PaymentSlipPage(PaymentSlip(current.id, current.amountMinor, current.occurredAtEpochMs, stamp, listOfNotNull(
+            (if (incoming) R.string.slip_from else R.string.slip_to) to (if (kind == PaymentKind.MOVED) reached ?: name else name).orEmpty(),
+            R.string.slip_when to stringResource(R.string.det_when, planDate(current.occurredAtEpochMs, "d MMMM yyyy"), time),
+            (R.string.slip_for to group).takeIf { kind != PaymentKind.MOVED },
+            account?.let { (if (incoming) R.string.slip_into else R.string.slip_from) to it }
+        ).filter { it.second.isNotBlank() }, current.feeMinor.takeIf { !incoming }), scaffoldPadding) { slipOpen = false }
+        return
+    }
+
     WavePage(stringResource(when (kind) {
         PaymentKind.IN -> R.string.det_money_in
         PaymentKind.MOVED -> R.string.det_moved
@@ -670,6 +687,10 @@ fun TransactionDetailScreen(
                     SoftButtons(note, stringResource(R.string.det_not_mine) to { correct(TransactionCorrectionAction.EXCLUDE_ENTRY) })
                 else -> SoftButtons(note)
             }
+        }
+
+        if (stamp != null) item(key = "slip") {
+            ProfileRows(ProfileItem(Icons.Rounded.ReceiptLong, stringResource(R.string.slip_title), stringResource(R.string.slip_open_line), { slipOpen = true }))
         }
 
         if (annotation.receiptUri != null || annotation.note.isNotBlank()) item(key = "notes") {

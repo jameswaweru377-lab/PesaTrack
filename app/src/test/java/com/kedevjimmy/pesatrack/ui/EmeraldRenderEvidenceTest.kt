@@ -749,6 +749,21 @@ open class EmeraldRenderEvidenceTest {
         assertTrue(compose.onAllNodesWithText("1,240", substring = true).fetchSemanticsNodes().isEmpty())
         captureModes("87-payment-hidden")
     }
+    @Test fun paymentSlip() {
+        val id = payment("Sample Mart and General Supplies", "EXPENSE", "SHOPPING", sampleMpesa) { put("review_state", "USER_CLASSIFIED"); put("fee_minor", 2_300L); put("counterparty_phone", "0700000000") }
+        render { TransactionDetailScreen(PaddingValues(), id, {}) }
+        ready("Sample Mart")
+        val entry = hasText(label(R.string.slip_title)) and hasClickAction()
+        compose.onNodeWithTag("transaction-details-list").performScrollToNode(entry)
+        compose.onNode(entry).performClick()
+        ready(label(R.string.slip_paid))
+        compose.onNodeWithText(label(R.string.rcp_save)).assertIsEnabled()
+        assertTrue(compose.onAllNodes(hasText("SAMPLE", substring = false) or hasText("0700000000", substring = true)).fetchSemanticsNodes().isEmpty())
+        captureModes("103-payment-slip")
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        ready("Sample Mart")
+        compose.onNodeWithTag("transaction-details-list").assertExists()
+    }
     @Test fun paymentInnerPages() {
         val id = payment("Sample Mart", "EXPENSE", "SHOPPING", sampleMpesa) { put("review_state", "USER_CLASSIFIED") }
         val row = TransactionStore.get(context).getById(id)!!
