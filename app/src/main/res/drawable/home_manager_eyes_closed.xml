@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Closed eyes, laid over the happy picture while amounts are hidden. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="146.5dp" android:height="200dp"
+    android:viewportWidth="148" android:viewportHeight="202">
+    <group android:translateX="90" android:translateY="202">
+        <group android:rotation="-6" android:pivotX="0" android:pivotY="-130">
+            <path android:fillColor="#7A4A2C" android:pathData="M-19.1,-156a8.6,8.6 0,1 1,17.2 0a8.6,8.6 0,1 1,-17.2 0z" />
+            <path android:strokeColor="#15133A" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M-15.5 -155q5 5 10 0" />
+            <path android:fillColor="#7A4A2C" android:pathData="M1.9,-156a8.6,8.6 0,1 1,17.2 0a8.6,8.6 0,1 1,-17.2 0z" />
+            <path android:strokeColor="#15133A" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round" android:pathData="M5.5 -155q5 5 10 0" />
+        </group>
+    </group>
+</vector>

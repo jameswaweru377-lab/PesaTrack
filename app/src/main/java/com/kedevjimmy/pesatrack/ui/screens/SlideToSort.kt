@@ -227,10 +227,10 @@ private fun SortedNote(done: Sorted, undoFailed: Boolean, modifier: Modifier, on
     }
 }
 
-/** Shosho shows how, once. */
+/** The finance manager shows how, once. */
 @Composable
 internal fun SlideHint(onClose: () -> Unit) = SoftCard(Modifier.padding(top = 8.dp)) {
-    if (!planLargeText()) ShoshoHead(ShoshoFace.HAPPY, 1.4f)
+    if (!planLargeText()) ManagerHead(ManagerFace.HAPPY, 1.4f)
     Column(Modifier.weight(1f)) {
         Text(stringResource(R.string.slide_hint), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
         Text(stringResource(R.string.slide_hint_line), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)

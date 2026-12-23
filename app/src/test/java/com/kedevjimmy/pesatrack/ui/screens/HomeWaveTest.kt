@@ -47,12 +47,11 @@ class HomeWaveTest {
 
     private var hidden by mutableStateOf(false)
     private var tapped: HomeDay? = null
-    private var payday = false
 
     private fun show(data: HomeSafeHeroData, week: List<HomeDay>? = days, failed: Boolean = false) = compose.setContent {
         PesaTrackTheme {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                HomeMoneyHero(data, week, failed, hidden, {}, { payday = true }, { tapped = it })
+                HomeMoneyHero(data, week, failed, hidden, {}, { tapped = it })
             }
         }
     }
@@ -61,7 +60,7 @@ class HomeWaveTest {
         show(known)
         compose.onNodeWithText("KES 3,100 a day until payday").assertExists()
         compose.onNodeWithText("The dotted line is 3,100, what you have for each day.").assertExists()
-        compose.onNodeWithText("Leo umetumia 1,300 tu. Endelea hivyo!").assertExists()
+        compose.onNodeWithText("Only 1,300 today.\nKeep it up!").assertExists()
         compose.onNodeWithContentDescription("Saturday 2 Jan, spent KES 1,300").assertExists()
         compose.onNodeWithContentDescription("Thursday 31 Dec, spent KES 1,100").performScrollTo().performClick()
         assertEquals(days[4], tapped)
@@ -88,7 +87,7 @@ class HomeWaveTest {
             compose.onNodeWithContentDescription(amount, substring = true).assertDoesNotExist()
         }
         compose.onNodeWithContentDescription("Saturday 2 Jan, amount hidden").assertExists()
-        compose.onNodeWithText("Nimefunga macho! Sioni kitu.").assertExists()
+        compose.onNodeWithText("My eyes are closed. I see nothing.").assertExists()
     }
 
     @Test fun missingFiguresAreSaidNotGuessed() {
@@ -103,7 +102,7 @@ class HomeWaveTest {
     @Test fun daysThatCannotBeReadAreNotShownAsZero() {
         show(known, week = null, failed = true)
         compose.onNodeWithText("Daily spending is unavailable right now.").assertExists()
-        compose.onNodeWithText("Sijui ya leo bado.").assertExists()
+        compose.onNodeWithText("I can’t add up today yet.").assertExists()
         compose.onNodeWithText("0").assertDoesNotExist()
     }
 
@@ -111,30 +110,47 @@ class HomeWaveTest {
         show(known.copy(moneyLeftMinor = 0L, perDayMinor = 0L, shortfallMinor = 90_000L))
         compose.onNodeWithText("KES 900 short", substring = true).assertExists()
         compose.onNodeWithText("a day until payday", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Pesa haitoshi bills. Tupunguze kidogo.").assertExists()
+        compose.onNodeWithText("Not enough for bills.\nSlow down.").assertExists()
     }
 
-    @Test fun shoshoAsksForThePaydayAndTheBubbleOpensIt() {
+    @Test fun homeNeverAsksForAPayday() {
         show(known.copy(perDayMinor = null, daysToPayday = null))
-        compose.onNodeWithText("Tell us your payday to see a daily amount").assertExists()
         compose.onNodeWithText("A fuller jar means you spent more that day.").assertExists()
-        compose.onNodeWithText("Unalipwa lini? Niambie.").performClick()
-        assertTrue(payday)
+        compose.onNodeWithText("payday", substring = true, ignoreCase = true).assertDoesNotExist()
+        compose.onNodeWithText("a day until", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("1,300 today.\nSlow down a little.").assertExists()
     }
 
-    @Test fun shoshoOnlyPraisesADayInsideTheDailyAmount() {
-        assertEquals(ShoshoLine.UNDER, shoshoLine(known, 310_000L, false))
-        assertEquals(ShoshoLine.OVER, shoshoLine(known, 310_001L, false))
-        assertEquals(ShoshoLine.NOTHING_SPENT, shoshoLine(known, 0L, false))
-        assertEquals(ShoshoLine.DAY_UNKNOWN, shoshoLine(known, null, false))
-        assertEquals(ShoshoLine.OVER, shoshoLine(known.copy(moneyLeftMinor = 0L, perDayMinor = 0L), 100L, false))
-        assertEquals(ShoshoLine.PAYDAY_TODAY, shoshoLine(known.copy(daysToPayday = 0), 100L, false))
-        assertEquals(ShoshoLine.NO_BALANCE, shoshoLine(known.copy(moneyLeftMinor = null, perDayMinor = null), 100L, false))
+    /** The days before today, then today. */
+    private fun line(data: HomeSafeHeroData, today: Long?, before: List<Long?> = listOf(20_000L), hidden: Boolean = false) =
+        managerLine(data, (before + today).map { HomeDay(0L, it, 0L, emptyList(), true) }, hidden)
+
+    @Test fun heOnlyPraisesADayInsideTheDailyAmount() {
+        assertEquals(ManagerLine.UNDER, line(known, 310_000L))
+        assertEquals(ManagerLine.OVER, line(known, 310_001L))
+        assertEquals(ManagerLine.NOTHING_SPENT, line(known, 0L))
+        assertEquals(ManagerLine.DAY_UNKNOWN, line(known, null))
+        assertEquals(ManagerLine.DAY_UNKNOWN, managerLine(known, null, false))
+        assertEquals(ManagerLine.OVER, line(known.copy(moneyLeftMinor = 0L, perDayMinor = 0L), 100L))
+        assertEquals(ManagerLine.PAYDAY_TODAY, line(known.copy(daysToPayday = 0), 100L))
+        assertEquals(ManagerLine.NO_BALANCE, line(known.copy(moneyLeftMinor = null, perDayMinor = null), 100L))
         // Money being short wins over a cheap day, and hiding wins over everything.
         val short = known.copy(shortfallMinor = 90_000L)
-        assertEquals(ShoshoLine.SHORT, shoshoLine(short, 0L, false))
-        assertEquals(ShoshoLine.SHORT, shoshoLine(known.copy(partialShort = true), 100L, false))
-        assertEquals(ShoshoLine.HIDDEN, shoshoLine(short, 0L, true))
+        assertEquals(ManagerLine.SHORT, line(short, 0L))
+        assertEquals(ManagerLine.SHORT, line(known.copy(partialShort = true), 100L))
+        assertEquals(ManagerLine.HIDDEN, line(short, 0L, hidden = true))
+    }
+
+    @Test fun withoutAPaydayTodayIsHeldAgainstAUsualDay() {
+        val noPayday = known.copy(perDayMinor = null, daysToPayday = null)
+        // One rent day does not make an ordinary day look cheap: the middle of 300, 500 and 40,000 is 500.
+        val week = listOf<Long?>(30_000L, 0L, null, 4_000_000L, 50_000L)
+        assertEquals(ManagerLine.UNDER, line(noPayday, 50_000L, week))
+        assertEquals(ManagerLine.OVER, line(noPayday, 50_001L, week))
+        // Nothing to compare with: he says the amount and gives no opinion.
+        assertEquals(ManagerLine.SPENT, line(noPayday, 50_000L, listOf(0L, null)))
+        // No praise when nothing is left.
+        assertEquals(ManagerLine.OVER, line(noPayday.copy(moneyLeftMinor = 0L), 100L, week))
     }
 
     @Test fun theLineIsOnlyDrawnForADailyAmount() {

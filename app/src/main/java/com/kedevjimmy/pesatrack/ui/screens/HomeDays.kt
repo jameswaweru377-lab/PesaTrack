@@ -72,6 +72,10 @@ internal fun homePayday(confirmedMs: Long?, daysToPayday: Int?, salaryDay: Int?,
     return next.timeInMillis to null
 }
 
+/** The middle one of the days with spending, so one rent day does not make every other day look cheap. */
+internal fun homeUsualDay(days: List<HomeDay>): Long? = middleDay(days.mapNotNull { it.spentMinor }.filter { it > 0L }.sorted())
+private fun middleDay(sorted: List<Long>): Long? = sorted.getOrNull((sorted.size - 1) / 2)
+
 /** How full a day's jar is. A jar that [spills] stands for more than it can hold. */
 internal data class HomeJar(val fill: Float, val spills: Boolean)
 
@@ -89,7 +93,7 @@ internal fun homeJars(values: List<Long?>, dailyMinor: Long?, hidden: Boolean): 
     if (spent.isEmpty()) return List(values.size) { HomeJar(0f, false) }
     fun times(amount: Long, by: Long) = amount.coerceAtMost(Long.MAX_VALUE / by) * by
     val top = if (dailyMinor != null) times(dailyMinor, 2L)
-        else minOf(spent.last(), times(spent[(spent.size - 1) / 2], TOP_TIMES_MIDDLE_DAY))
+        else minOf(spent.last(), times(middleDay(spent)!!, TOP_TIMES_MIDDLE_DAY))
     return values.map { value ->
         val amount = value ?: 0L
         HomeJar((amount.toDouble() / top).toFloat().coerceIn(0f, 1f), amount > top)

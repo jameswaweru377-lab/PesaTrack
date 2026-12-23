@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_23 December 2026: a finance manager on Home (review branch)_
+
+A finance manager in a red suit replaces Shosho on Home, in the small bar and in the sliding tip (owner approved the drawing, 23 December 2026). He speaks plain English in bold. The line asking for a payday is gone from Home; Plan still takes it. With a payday, today is held against the daily amount as before. Without one, it is held against the middle spending day of the six days before, and with nothing to compare he only says the amount. He never praises a day when money is short or nothing is left. Phone acceptance pending.
+
 _23 December 2026: a plain Profile page (review branch)_
 
 Profile has no cartoons at the top any more (owner picked the drawing, 23 December 2026). The photo sits in the middle over the wave, with the first name large and the other names under it. One strip shows the app lock, the last backup and the reminders, and each opens its page; they are no longer repeated in the list. A card appears only while something needs putting right, such as no PIN or an old backup. Everything else is in three short groups. Statement files are added from Statements. The pages inside Profile keep their pictures. Money, the database and permissions are unchanged. Phone acceptance pending.

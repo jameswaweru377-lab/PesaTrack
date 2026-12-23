@@ -251,30 +251,20 @@
     <string name="home_short_by">Short by</string>
     <string name="home_see_accounts">See your accounts</string>
     <string name="home_spent">Spent</string>
-    <string name="home_ask_payday">Tell us your payday to see a daily amount</string>
     <string name="home_per_day_until">%1$s a day until payday</string>
     <string name="home_jars_line">The dotted line is %1$s, what you have for each day.</string>
     <string name="home_jars_compare">A fuller jar means you spent more that day.</string>
     <string name="home_jars_hidden">Jars are the same height while amounts are hidden.</string>
-    <!-- Shosho: grandmother. Her Swahili stays Swahili; the line under it carries the meaning. -->
-    <string name="shosho_hidden" translatable="false">Nimefunga macho! Sioni kitu.</string>
-    <string name="shosho_hidden_meaning">My eyes are closed. I see nothing.</string>
-    <string name="shosho_short" translatable="false">Pesa haitoshi bills. Tupunguze kidogo.</string>
-    <string name="shosho_short_meaning">Not enough for bills. Slow down.</string>
-    <string name="shosho_balance" translatable="false">Sioni salio lako bado.</string>
-    <string name="shosho_balance_meaning">I can’t see your balance yet.</string>
-    <string name="shosho_payday" translatable="false">Unalipwa lini? Niambie.</string>
-    <string name="shosho_payday_meaning">When is payday? Tap to add it.</string>
-    <string name="shosho_paid" translatable="false">Leo ni siku ya mshahara!</string>
-    <string name="shosho_paid_meaning">Today is payday!</string>
-    <string name="shosho_unknown" translatable="false">Sijui ya leo bado.</string>
-    <string name="shosho_unknown_meaning">I can’t add up today yet.</string>
-    <string name="shosho_nothing" translatable="false">Leo hujatumia kitu.</string>
-    <string name="shosho_nothing_meaning">Nothing spent today.</string>
-    <string name="shosho_under" translatable="false">Leo umetumia %1$s tu. Endelea hivyo!</string>
-    <string name="shosho_under_meaning">Only %1$s today. Keep it up!</string>
-    <string name="shosho_over" translatable="false">Leo umetumia %1$s. Pole pole.</string>
-    <string name="shosho_over_meaning">%1$s today, more than one day’s money.</string>
+    <!-- What the finance manager says. -->
+    <string name="manager_hidden">My eyes are closed. I see nothing.</string>
+    <string name="manager_short">Not enough for bills.\nSlow down.</string>
+    <string name="manager_balance">I can’t see your balance yet.</string>
+    <string name="manager_paid">Today is payday!</string>
+    <string name="manager_unknown">I can’t add up today yet.</string>
+    <string name="manager_nothing">Nothing spent today.</string>
+    <string name="manager_spent">%1$s spent today.</string>
+    <string name="manager_under">Only %1$s today.\nKeep it up!</string>
+    <string name="manager_over">%1$s today.\nSlow down a little.</string>
     <string name="home_month_where">Where %1$s went</string>
     <string name="home_change_month">Choose another month</string>
     <string name="home_month_nothing">Nothing spent yet.</string>

@@ -33,7 +33,7 @@ import com.kedevjimmy.pesatrack.ui.theme.waveRibbons
 @Stable
 internal class SlimHome {
     var figure by mutableStateOf<String?>(null)
-    var face by mutableStateOf(ShoshoFace.CALM)
+    var face by mutableStateOf(ManagerFace.HAPPY)
     var progress by mutableStateOf<() -> Float>({ 0f })
     var toTop by mutableStateOf({})
 }
@@ -64,7 +64,7 @@ internal fun rememberSlimProgress(state: LazyListState, key: Any, above: Int, te
 @Composable
 internal fun RowScope.SlimTitle(
     progress: () -> Float, label: String, figure: String?, onTop: () -> Unit,
-    face: ShoshoFace? = null, title: @Composable () -> Unit
+    face: ManagerFace? = null, title: @Composable () -> Unit
 ) {
     val past by remember(progress) { derivedStateOf { progress() > 0.5f } }
     val slim = past && figure != null
@@ -84,7 +84,7 @@ internal fun RowScope.SlimTitle(
             }, Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
             // Large text needs the width and the height for the figure.
             val large = planLargeText()
-            if (face != null && !large) ShoshoHead(face)
+            if (face != null && !large) ManagerHead(face)
             Column(Modifier.weight(1f)) {
                 if (!large) Text(label, color = PesaDesignTokens.waveOnHeaderMuted, maxLines = 1, style = MaterialTheme.typography.labelMedium)
                 Text(figure.orEmpty(), color = PesaDesignTokens.waveOnHeader, maxLines = 1, fontWeight = FontWeight.ExtraBold,
@@ -95,9 +95,9 @@ internal fun RowScope.SlimTitle(
 }
 
 @Composable
-internal fun ShoshoHead(face: ShoshoFace, scale: Float = 1f) =
+internal fun ManagerHead(face: ManagerFace, scale: Float = 1f) =
     Box(Modifier.size(40.dp * scale).clip(CircleShape).background(PesaDesignTokens.waveTrack)) {
-        Shosho(face, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).offset((-16).dp * scale, (-2).dp * scale), 70.dp * scale)
+        Manager(face, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).offset((-38).dp * scale, (-6).dp * scale), 95.dp * scale)
     }
 
 /** The bar's ribbons and shadow, which arrive with the figure. */

@@ -256,7 +256,7 @@ open class EmeraldRenderEvidenceTest {
             "OTHER" to 150_000L), { it }, 4_055_000L, 35_000L)
         render {
             androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
-                HomeMoneyHero(data, week, false, hidden, {}, {}, {})
+                HomeMoneyHero(data, week, false, hidden, {}, {})
                 androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 16.dp)) {
                     HomeQuickActions(3, {}, {}, {}, {})
                     HomeMonthSection("December", 4_055_000L, month, hidden) {}
@@ -278,6 +278,7 @@ open class EmeraldRenderEvidenceTest {
         captureModes("98-home-lower")
     }
     @Test fun homeWithoutPayday() { showHome(homeKnown.copy(daysToPayday = null, perDayMinor = null), homeWeek); captureModes("98-home-no-payday") }
+    @Test fun homeHeavyDay() { showHome(homeKnown.copy(daysToPayday = null, perDayMinor = null, partial = true), homeWeek.dropLast(1) + 430_000L); captureModes("98-home-heavy-day") }
     @Test fun homeShort() { showHome(homeKnown.copy(moneyLeftMinor = 0, perDayMinor = 0, shortfallMinor = 320_000), homeWeek); captureModes("98-home-short") }
     @Test fun homeHidden() { showHome(homeKnown, homeWeek, hidden = true); captureModes("98-home-hidden") }
     @Test fun homeLongAmounts() { showHome(homeKnown.copy(moneyLeftMinor = 124_845_050), listOf(0, null, 23_045_050, 1_231_000, 0, 1_045_075, 11_250_025)); captureModes("98-home-long") }
