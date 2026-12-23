@@ -50,19 +50,27 @@ class SharedBillEntryJourneyTest {
             }
         }
     }
+    /** The split page only draws what is on the screen. */
+    private fun show(tag: String) {
+        compose.onNodeWithTag("split-bill-page").performScrollToNode(hasTestTag(tag))
+    }
     private fun text(tag: String) =
         compose.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.EditableText].text
 
     @Test fun merchantIsNeverPrefilledAndFullOrExcessShareCannotBeSaved() {
         val merchant = row(1,"Sample Restaurant","0712345678",20000)
         open(merchant,true)
+        show("shared-person-name")
         assertEquals("",text("shared-person-name"))
+        show("receivable-entry-amount")
         assertEquals("",text("receivable-entry-amount"))
-        compose.onNodeWithText("Save").assertIsNotEnabled()
+        compose.onNodeWithText("Save the split").assertIsNotEnabled()
+        show("shared-person-name")
         compose.onNodeWithTag("shared-person-name").performTextInput("Norman")
         listOf("0","-1","200","300").forEach {
+            show("receivable-entry-amount")
             compose.onNodeWithTag("receivable-entry-amount").performTextReplacement(it)
-            compose.onNodeWithText("Save").assertIsNotEnabled()
+            compose.onNodeWithText("Save the split").assertIsNotEnabled()
         }
         assertTrue(PersonalReceivableStore(context).people().isEmpty())
     }
@@ -72,12 +80,15 @@ class SharedBillEntryJourneyTest {
         val merchant = row(2,"Sample Restaurant","0712345678",20000)
         var saved = false
         open(merchant,true) { saved = true }
+        show("shared-person-name")
         compose.onNodeWithTag("shared-person-name").performTextInput("Jeffrey")
         compose.waitUntil(5000) { compose.onAllNodesWithTag("shared-identity-" + friend.id).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("shared-identity-" + friend.id).performScrollTo().performClick()
+        show("shared-person-name")
         assertEquals("Jeffrey Kirongo",text("shared-person-name"))
+        show("receivable-entry-amount")
         compose.onNodeWithTag("receivable-entry-amount").performTextInput("120")
-        compose.onNodeWithText("Save").performClick()
+        compose.onNodeWithText("Save the split").performClick()
         compose.waitUntil(5000) { saved }
         val store = PersonalReceivableStore(context)
         assertEquals("Jeffrey Kirongo",store.people().single().name)
@@ -95,11 +106,15 @@ class SharedBillEntryJourneyTest {
         }
         compose.waitUntil(5000) { compose.onAllNodesWithTag("record-shared-bill").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("record-shared-bill").performClick()
+        show("shared-person-name")
         compose.onNodeWithTag("shared-person-name").performTextInput("Norman")
+        show("receivable-entry-amount")
         compose.onNodeWithTag("receivable-entry-amount").performTextInput("120")
         compose.runOnIdle { LedgerUpdateBus.notifyChanged() }
         compose.waitForIdle()
+        show("shared-person-name")
         assertEquals("Norman",text("shared-person-name"))
+        show("receivable-entry-amount")
         assertEquals("120",text("receivable-entry-amount"))
         assertTrue(PersonalReceivableStore(context).people().isEmpty())
     }

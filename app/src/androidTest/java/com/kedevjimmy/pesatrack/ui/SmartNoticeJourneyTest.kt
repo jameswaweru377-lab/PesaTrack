@@ -65,7 +65,7 @@ class SmartNoticeJourneyTest {
         val source = TransactionStore.get(context).getById(id)!!
         compose.setContent { PesaTrackTheme { SmartPaymentReviewHint(source) } }
         compose.waitUntil(5000) { compose.onAllNodesWithTag("they-owe-me-payment-hint").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Review options").performClick()
+        compose.onNodeWithText("Yes, look at it").performClick()
         compose.waitUntil(5000) { compose.onAllNodesWithText("Review repayment").fetchSemanticsNodes().isNotEmpty() }
         assertEquals(200_000L,journal.people().single().outstandingMinor)
         assertEquals(source,TransactionStore.get(context).getById(id))

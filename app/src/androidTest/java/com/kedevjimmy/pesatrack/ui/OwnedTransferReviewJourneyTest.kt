@@ -67,15 +67,15 @@ class OwnedTransferReviewJourneyTest {
             store.decide(store.pendingCandidates().single(), TransferPairDecision.CONFIRMED)
             compose.setContent { MaterialTheme { TransactionDetailScreen(PaddingValues(), 102, onBack = {}) } }
             compose.waitUntil(10_000) {
-                compose.onAllNodesWithTag("transaction-sage-summary").fetchSemanticsNodes().isNotEmpty()
+                compose.onAllNodesWithText("Moved money").fetchSemanticsNodes().isNotEmpty()
             }
-            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Undo transfer match"))
-            compose.onNodeWithText("Undo transfer match").performClick()
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("These are two different payments"))
+            compose.onNodeWithText("These are two different payments").performClick()
             compose.onNodeWithText("Cancel").performClick()
             compose.runOnIdle { assertTrue(store.isConfirmedPair(102)) }
-            compose.onNodeWithText("Undo transfer match").performClick()
+            compose.onNodeWithText("These are two different payments").performClick()
             compose.onNodeWithText("Undo both entries").performClick()
-            compose.waitUntil(15_000) { !store.isConfirmedPair(102) && compose.onAllNodesWithText("Undo transfer match").fetchSemanticsNodes().isEmpty() }
+            compose.waitUntil(15_000) { !store.isConfirmedPair(102) && compose.onAllNodesWithText("These are two different payments").fetchSemanticsNodes().isEmpty() }
             compose.runOnIdle {
                 assertEquals("EXPENSE", TransactionStore.get(context).getById(101)?.direction)
                 assertEquals("NEEDS_REVIEW", TransactionStore.get(context).getById(102)?.reviewState)

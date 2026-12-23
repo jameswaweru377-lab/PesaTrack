@@ -33,7 +33,7 @@ import java.util.Calendar
 /** Transaction Details: user explicitly chooses if a payment was lent or a receipt repaid a loan. */
 @Composable
 internal fun PersonalReceivableTransactionAction(row: StoredTransaction, onChanged: () -> Unit,
-    showCreateActions: Boolean = true, showSplitBill: Boolean = false) {
+    showCreateActions: Boolean = true) {
     if (row.direction !in setOf(MoneyDirection.EXPENSE.name, MoneyDirection.INCOME.name) ||
         row.relationType != null || row.reversalOfCode != null ||
         row.reviewState in setOf(ReviewState.EXCLUDED.name, ReviewState.NEEDS_REVIEW.name)) return
@@ -79,15 +79,10 @@ internal fun PersonalReceivableTransactionAction(row: StoredTransaction, onChang
                     Text(if (row.direction == MoneyDirection.EXPENSE.name) "Money lent" else "Received debt repayment")
                 }
             }
-            if (row.direction == MoneyDirection.EXPENSE.name && (showCreateActions || showSplitBill)) {
-                if (showSplitBill) {
-                    PreviewPrimaryButton("Split bill", { sharedBill = true; open = true },
-                        Modifier.fillMaxWidth().testTag("record-shared-bill"))
-                } else {
-                    OutlinedButton(onClick = { sharedBill = true; open = true },
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("record-shared-bill")) {
-                        Text("Shared bill")
-                    }
+            if (row.direction == MoneyDirection.EXPENSE.name && showCreateActions) {
+                OutlinedButton(onClick = { sharedBill = true; open = true },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("record-shared-bill")) {
+                    Text("Shared bill")
                 }
             }
         }
@@ -166,43 +161,57 @@ internal fun ReceivableEntryDialog(
         (linkedTransaction == null || money <= linkedTransaction.amountMinor) &&
         (!sharedBill || (linkedTransaction != null && SharedBillPolicy.validAmount(linkedTransaction.amountMinor,money))) &&
         (existing != null || name.trim().length >= 2)
-    val preview = transactionPreviewColors()
+    fun save() {
+        busy = true; error = null
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    store.record(
+                        personId = selectedId,
+                        name = existing?.name ?: name,
+                        phone = existing?.phone ?: phone,
+                        kind = kind,
+                        amountMinor = money ?: throw IllegalArgumentException("Invalid amount."),
+                        occurredAt = date,
+                        transactionId = linkedTransaction?.id,
+                        memo = note,sharedBill = sharedBill,expectedTransaction = linkedTransaction
+                    )
+                }
+                onSaved()
+            } catch (cancelled: CancellationException) { throw cancelled
+            } catch (failure: Exception) { error = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Could not save this record.") }
+            finally { busy = false }
+        }
+    }
+    if (sharedBill && linkedTransaction != null) {
+        SplitBillPage(linkedTransaction, money, existing?.name ?: name, amount, note, busy, valid, error,
+            onAmount = { amount = it }, onNote = { if (it.length <= 250) note = it }, onDismiss = onDismiss, onSave = ::save) {
+            SharedBillPersonFields(people,selectedId,existing?.name ?: name,existing?.phone ?: phone,busy,
+                onExisting = { person -> selectedId = person?.id; name = person?.name.orEmpty(); phone = person?.phone.orEmpty() },
+                onName = { name = it; phone = "" },onPhone = { phone = it },
+                onIdentity = { fullName,number ->
+                    val normalized = ReceivableHistoryPolicy.normalizedPhone(number)
+                    val matches = people.filter { normalized != null &&
+                        ReceivableHistoryPolicy.normalizedPhone(it.phone) == normalized &&
+                        ReceivableHistoryPolicy.normalizedName(it.name) == ReceivableHistoryPolicy.normalizedName(fullName) }
+                    selectedId = matches.singleOrNull()?.id
+                    name = fullName; phone = number.orEmpty()
+                })
+        }
+        return
+    }
     AlertDialog(
-        properties = androidx.compose.ui.window.DialogProperties(
-            usePlatformDefaultWidth = usePlatformBillWidth(sharedBill)
-        ),
-        modifier = if (sharedBill) Modifier.imePadding().padding(horizontal = 16.dp)
-            .widthIn(max = 560.dp).fillMaxWidth() else Modifier,
         onDismissRequest = { if (!busy) onDismiss() },
-        containerColor = if (sharedBill) preview.canvas else AlertDialogDefaults.containerColor,
-        titleContentColor = if (sharedBill) preview.ink else AlertDialogDefaults.titleContentColor,
-        textContentColor = if (sharedBill) preview.ink else AlertDialogDefaults.textContentColor,
-        title = { Text(if (sharedBill) "Split bill" else if (kind == PersonalReceivableStore.LENT) "Record money lent" else "Record repayment") },
+        title = { Text(if (kind == PersonalReceivableStore.LENT) "Record money lent" else "Record repayment") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (sharedBill && linkedTransaction != null) PreviewBillSummary(linkedTransaction)
-                Text(if (sharedBill)
-                    "Choose who shared this bill and enter their share. The payment recipient is the merchant, so no person is selected automatically."
-                else if (linkedTransaction == null)
+                Text(if (linkedTransaction == null)
                     "This is a manual debt record, not a new bank or M-Pesa transaction."
                 else if (kind == PersonalReceivableStore.LENT)
                     "Record the full payment as money lent. For part of a bill, choose Shared bill instead."
                 else "Link some or all of this receipt to a repayment. The original wallet movement remains unchanged.",
                     style = MaterialTheme.typography.bodySmall)
-                if (sharedBill) {
-                    SharedBillPersonFields(people,selectedId,existing?.name ?: name,existing?.phone ?: phone,busy,
-                        onExisting = { person -> selectedId = person?.id; name = person?.name.orEmpty(); phone = person?.phone.orEmpty() },
-                        onName = { name = it; phone = "" },onPhone = { phone = it },
-                        onIdentity = { fullName,number ->
-                            val normalized = ReceivableHistoryPolicy.normalizedPhone(number)
-                            val matches = people.filter { normalized != null &&
-                                ReceivableHistoryPolicy.normalizedPhone(it.phone) == normalized &&
-                                ReceivableHistoryPolicy.normalizedName(it.name) == ReceivableHistoryPolicy.normalizedName(fullName) }
-                            selectedId = matches.singleOrNull()?.id
-                            name = fullName; phone = number.orEmpty()
-                        })
-                }
-                if (!sharedBill && people.isNotEmpty()) {
+                if (people.isNotEmpty()) {
                     Text("Choose an existing person", style = MaterialTheme.typography.labelLarge)
                     people.forEach { person ->
                         Row(Modifier.fillMaxWidth().clickable { selectedId = person.id },
@@ -213,30 +222,16 @@ internal fun ReceivableEntryDialog(
                     }
                     TextButton(onClick = { selectedId = null }) { Text("Different person / new person") }
                 }
-                if (!sharedBill && existing == null) {
+                if (existing == null) {
                     OutlinedTextField(value = name, onValueChange = { name = it }, singleLine = true,
                         label = { Text("Person's name") }, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = phone, onValueChange = { phone = it }, singleLine = true,
                         label = { Text("M-Pesa phone (optional)") }, modifier = Modifier.fillMaxWidth())
                 }
                 OutlinedTextField(value = amount, onValueChange = { amount = it }, singleLine = true,
-                    readOnly = linkedTransaction != null && kind == PersonalReceivableStore.LENT && !sharedBill,
-                    enabled = !busy,label = { Text(if (sharedBill) "Their share in KES" else "Amount in KES") },
+                    readOnly = linkedTransaction != null && kind == PersonalReceivableStore.LENT,
+                    enabled = !busy,label = { Text("Amount in KES") },
                     modifier = Modifier.fillMaxWidth().testTag("receivable-entry-amount"))
-                if (sharedBill && linkedTransaction != null) {
-                    Text("Bill: " + receivableMoney(linkedTransaction.amountMinor) + " · " +
-                        CategoryStore.get(context).labelFor(linkedTransaction.category),style = MaterialTheme.typography.bodySmall)
-                    if (money != null && SharedBillPolicy.validAmount(linkedTransaction.amountMinor,money)) {
-                        Surface(color = preview.sage, shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)) {
-                            Column(Modifier.padding(12.dp)) {
-                                PreviewFact("Their share", receivableMoney(money))
-                                PreviewFact("Your share", receivableMoney(SharedBillPolicy.ownShare(linkedTransaction.amountMinor,money)))
-                                Text("Fees stay separate", color = preview.muted, style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    } else if (amount.isNotBlank()) Text("Enter a share greater than zero and less than the bill.",
-                        color = MaterialTheme.colorScheme.error,style = MaterialTheme.typography.bodySmall)
-                }
                 if (linkedTransaction == null) {
                     TextButton(onClick = {
                         val cal = Calendar.getInstance().apply { timeInMillis = date }
@@ -262,34 +257,10 @@ internal fun ReceivableEntryDialog(
         },
         confirmButton = {
             TextButton(enabled = valid && !busy,
-                colors = ButtonDefaults.textButtonColors(contentColor = if (sharedBill) preview.action else MaterialTheme.colorScheme.primary),
-                onClick = {
-                busy = true; error = null
-                scope.launch {
-                    try {
-                        withContext(Dispatchers.IO) {
-                            store.record(
-                                personId = selectedId,
-                                name = existing?.name ?: name,
-                                phone = existing?.phone ?: phone,
-                                kind = kind,
-                                amountMinor = money ?: throw IllegalArgumentException("Invalid amount."),
-                                occurredAt = date,
-                                transactionId = linkedTransaction?.id,
-                                memo = note,sharedBill = sharedBill,expectedTransaction = linkedTransaction
-                            )
-                        }
-                        onSaved()
-                    } catch (cancelled: CancellationException) { throw cancelled
-                    } catch (failure: Exception) { error = com.kedevjimmy.pesatrack.domain.model.UserFacingError.message(failure, "Could not save this record.") }
-                    finally { busy = false }
-                }
-            }) { Text("Save") }
+                onClick = ::save) { Text("Save") }
         },
         dismissButton = { TextButton(enabled = !busy, onClick = onDismiss) { Text("Cancel") } }
     )
 }
 
 internal fun receivableMoney(minor: Long): String = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.amount(minor)
-
-internal fun usePlatformBillWidth(sharedBill: Boolean): Boolean = !sharedBill

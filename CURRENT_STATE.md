@@ -1,5 +1,17 @@
 # PesaTrack Current State
 
+_23 December 2026: the payment pages (review branch)_
+
+Opening a payment now uses the Wave design (owner approved the drawings, 23 December 2026):
+
+- **Payment, money in, moved money, Fuliza:** a shilling walks from where the money was to where it went. An account PesaTrack does not know is drawn as an empty plot, never as a real one. Moved money says it is still the person's own.
+- **What was it for?:** an unexplained payment asks on the page itself, with a choice to remember it. Nothing is chosen in advance unless the person chose it here before.
+- **Which account?:** when a payment has no account, the person can choose one of their own accounts, and take it back. It is refused when an account or account evidence is already saved. The amount never changes; when the message carried a balance, that balance becomes the chosen account's, and the page says so.
+- **Source: Not identified:** every source name the app saves is now recognised.
+- **Split the bill, receipt and note, choosing a group:** restyled with the same saving rules. One payment can still be shared with one other person only.
+
+The old payment page, its unused parts and 25 unused pictures are gone. No change to the database version or permissions. Phone acceptance pending.
+
 _23 December 2026: the Profile pages, Reports and the month receipt (review branch)_
 
 Profile and everything inside it now use the Wave design (owner approved the drawings, 23 December 2026):

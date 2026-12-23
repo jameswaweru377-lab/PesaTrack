@@ -1,5 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.domain.model.MoneyAccount
+import com.kedevjimmy.pesatrack.data.local.CategoryKind
 import android.content.Context
 import com.kedevjimmy.pesatrack.data.local.*
 import com.kedevjimmy.pesatrack.domain.learning.PersonalLearningSuggestion
@@ -33,7 +35,13 @@ internal data class TransactionDetailSnapshot(
     val appliedRule: SmartRule?,
     val linkedRefund: StoredTransaction?,
     val sources: List<EvidenceSourceSummary>,
-    val accountLabel: String,
+    /** Null when no message or answer has said which account this was. */
+    val account: MoneyAccount?,
+    val linkedAccount: MoneyAccount?,
+    val ownAccounts: List<MoneyAccount>,
+    val canChooseAccount: Boolean,
+    val hasChosenAccount: Boolean,
+    val spendingGroups: List<String>,
     val categoryLabels: Map<String, String>,
     val people: List<ReceivablePerson>,
     val receivableLinks: Map<Long, ReceivableActivityLink>
@@ -48,6 +56,7 @@ internal fun transactionDetailSnapshot(context: Context, id: Long): TransactionD
     val store = TransactionStore.get(context)
     val row = store.getById(id) ?: return@synchronized null
     val learning = PersonalLearningStore.get(context)
+    val accounts = AccountStore.get(context).listAccounts(enabledOnly = false)
     TransactionDetailSnapshot(
         row = row,
         annotation = TransactionAnnotationStore.get(context).get(id),
@@ -58,8 +67,12 @@ internal fun transactionDetailSnapshot(context: Context, id: Long): TransactionD
         linkedRefund = row.takeIf { it.relationType == TransactionStore.RELATION_REFUND }
             ?.relatedTransactionId?.let(store::getById),
         sources = EvidenceJournalStore.sourcesFor(context, id),
-        accountLabel = AccountStore.get(context).listAccounts(enabledOnly = false)
-            .firstOrNull { it.id == row.accountId }?.name ?: "Not identified",
+        account = accounts.firstOrNull { it.id == row.accountId },
+        linkedAccount = accounts.firstOrNull { it.id == row.linkedAccountId },
+        ownAccounts = if (store.canChooseAccount(row)) UnseenMoneyStore(context).ownAccounts() else emptyList(),
+        canChooseAccount = store.canChooseAccount(row),
+        hasChosenAccount = store.hasChosenAccount(row),
+        spendingGroups = CategoryStore.get(context).activityCategories().filter { it.kind == CategoryKind.EXPENSE }.map { it.id },
         categoryLabels = CategoryStore.get(context).all().associate { it.id to it.label },
         people = PersonalReceivableStore(context).people(),
         receivableLinks = loadReceivableActivityLinks(context)

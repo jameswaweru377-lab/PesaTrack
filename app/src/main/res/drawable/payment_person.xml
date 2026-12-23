@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A made-up person. It never comes from a contact photo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="84dp" android:height="106dp"
+    android:viewportWidth="84" android:viewportHeight="106">
+    <group android:translateX="42" android:translateY="0">
+        <path android:pathData="M12 66l24-8" android:strokeColor="#0B7A55" android:strokeWidth="8" android:strokeLineCap="round" />
+        <path android:pathData="M-14 106V60q14-12 28 0v46z" android:fillColor="#0B7A55" />
+        <path android:pathData="M-14,42a14,14 0,1 1,28 0a14,14 0,1 1,-28 0z" android:fillColor="#6B3E26" />
+        <path android:pathData="M-15 40q0-18 15-18t15 18q-7-9-15-9t-15 9z" android:fillColor="#FFC22E" />
+        <path android:pathData="M-6.5,43a1.5,1.5 0,1 1,3 0a1.5,1.5 0,1 1,-3 0z" android:fillColor="#15133A" />
+        <path android:pathData="M3.5,43a1.5,1.5 0,1 1,3 0a1.5,1.5 0,1 1,-3 0z" android:fillColor="#15133A" />
+        <path android:pathData="M-4 48q4 4 8 0" android:strokeColor="#FFFFFF" android:strokeWidth="1.7" android:strokeLineCap="round" />
+    </group>
+</vector>

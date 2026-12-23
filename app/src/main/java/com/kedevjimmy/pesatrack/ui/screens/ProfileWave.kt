@@ -9,6 +9,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -129,6 +132,14 @@ internal fun rememberAlertPermission(onAnswer: () -> Unit = {}): () -> Unit {
         if (Build.VERSION.SDK_INT >= 33 && !NotificationManagerCompat.from(context).areNotificationsEnabled())
             launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
+}
+
+/** The eye that hides or shows amounts on this and every other page. */
+@Composable
+internal fun HideAmountsButton() {
+    var hidden by balanceMaskState()
+    IconButton({ hidden = !hidden }) { Icon(if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
+        stringResource(if (hidden) R.string.plan_show_amounts else R.string.plan_hide_amounts), tint = PesaDesignTokens.waveOnHeader) }
 }
 
 @Composable

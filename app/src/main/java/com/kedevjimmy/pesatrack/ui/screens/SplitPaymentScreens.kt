@@ -1,40 +1,22 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import android.app.DatePickerDialog
-import android.content.Context
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.data.local.*
 import com.kedevjimmy.pesatrack.domain.everyday.*
 import com.kedevjimmy.pesatrack.domain.model.*
-import com.kedevjimmy.pesatrack.domain.recurring.RecurringPatternCandidate
 import com.kedevjimmy.pesatrack.planning.*
 import com.kedevjimmy.pesatrack.ui.components.PesaCard
 import kotlinx.coroutines.*
-import java.util.Calendar
-import java.util.UUID
-import java.text.SimpleDateFormat
-import java.io.ByteArrayOutputStream
-import java.nio.ByteBuffer
-import java.nio.charset.CodingErrorAction
 
 @Composable internal fun SplitPaymentAction(row:StoredTransaction,onChanged:()->Unit) {
  if(row.direction!=MoneyDirection.EXPENSE.name||row.reviewState in setOf(ReviewState.NEEDS_REVIEW.name,ReviewState.EXCLUDED.name)||row.relationType!=null||row.reversalOfCode!=null)return
@@ -54,7 +36,7 @@ import java.nio.charset.CodingErrorAction
  val savedParts=(read as? DetailRead.Ready)?.value.orEmpty()
  if(savedParts.isEmpty())return
  var open by rememberSaveable(row.id){mutableStateOf(false)}
- OutlinedButton(onClick={open=true},modifier=Modifier.fillMaxWidth().heightIn(min=48.dp),colors=ButtonDefaults.outlinedButtonColors(contentColor=transactionPreviewColors().ink)){Icon(Icons.Rounded.CallSplit,null);Spacer(Modifier.width(8.dp));Text("Edit saved category split (${savedParts.size} categories)")}
+ SoftButton("Edit saved category split (${savedParts.size} categories)",Modifier.fillMaxWidth()){open=true}
  if(open)SplitPaymentSheet(row,{open=false},onChanged)
 }
 @Composable private fun SplitPaymentSheet(row:StoredTransaction,onDismiss:()->Unit,onChanged:()->Unit) {

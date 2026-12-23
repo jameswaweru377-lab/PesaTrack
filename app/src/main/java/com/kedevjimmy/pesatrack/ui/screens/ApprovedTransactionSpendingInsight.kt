@@ -11,8 +11,8 @@ import com.kedevjimmy.pesatrack.data.local.isLivingExpense
 import java.util.Calendar
 
 /** Same canonical principal-only category projection as Reports; never invent sample totals. */
-internal fun approvedCategorySpendingInsight(context: Context, item: StoredTransaction): String {
-    if (!item.isLivingExpense()) return "Spending comparisons apply to expense transactions."
+internal fun groupSpending(context: Context, item: StoredTransaction): GroupSpending? {
+    if (!item.isLivingExpense()) return null
     val now = System.currentTimeMillis()
     val month = Calendar.getInstance().apply {
         timeInMillis = now
@@ -26,7 +26,6 @@ internal fun approvedCategorySpendingInsight(context: Context, item: StoredTrans
     val store = TransactionStore.get(context)
     val categories = CategoryStore.get(context)
     val id = categories.canonicalId(item.category)
-    val label = categories.labelFor(id)
     val shares = PersonalReceivableStore(context).linkedShares()
     val allocations = EverydayMoneyStore(context).allAllocations()
     fun total(start: Long, finish: Long): Long = BudgetSpendingProjection.calculate(
@@ -40,11 +39,5 @@ internal fun approvedCategorySpendingInsight(context: Context, item: StoredTrans
     val window = reportComparisonWindow(ReportPeriod.MONTH, reportPeriodRange(ReportPeriod.MONTH, now), now)
     val current = total(month.timeInMillis, window.endExclusive)
     val previous = window.priorEndExclusive?.let { total(prior.timeInMillis, it) }
-    val comparison = when {
-        previous == null -> " No matching date last month."
-        previous == 0L -> " No spending in the comparable period last month."
-        current == previous -> " The same as this point last month."
-        else -> " " + spendingChangeLabel(current, previous) + " than at this point last month."
-    }
-    return "You've spent ${formatTransactionDetailMoney(current)} on $label this month.$comparison"
+    return GroupSpending(current, previous)
 }

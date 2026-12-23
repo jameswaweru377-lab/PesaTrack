@@ -14,9 +14,9 @@ data class TransactionMessageEvidenceResult(
 class TransactionMessageEvidenceReader(private val context: Context) {
     fun read(transaction: StoredTransaction): TransactionMessageEvidenceResult {
         val code = transaction.transactionCode?.trim()?.takeIf { it.isNotEmpty() }
-            ?: return TransactionMessageEvidenceResult(unavailableReason = "No message reference is recorded for this transaction.")
+            ?: return TransactionMessageEvidenceResult(unavailableReason = "This payment has no code, so we cannot look for its message.")
         if (!com.kedevjimmy.pesatrack.data.local.SmsAccessConsentStore.canRead(context)) {
-            return TransactionMessageEvidenceResult(unavailableReason = "SMS access is off. Open More → Import history, accept the disclosure and allow Android SMS access to view the original message.")
+            return TransactionMessageEvidenceResult(unavailableReason = "PesaTrack is not reading messages, so this one cannot be shown. You can turn it on in Profile, under Money messages.")
         }
         return try {
             val candidates = mutableListOf<TransactionMessageEvidence>()
@@ -48,11 +48,11 @@ class TransactionMessageEvidenceReader(private val context: Context) {
                     true
             }
             val match = matchingTransactionMessage(code, transaction.amountMinor, candidates)
-            TransactionMessageEvidenceResult(match, if (match == null) "The original message could not be uniquely matched on this device. It may have been deleted or received as a notification." else null)
+            TransactionMessageEvidenceResult(match, if (match == null) "We could not find this exact message on your phone. It may have been deleted, or it came as a notification." else null)
         } catch (_: SecurityException) {
-            TransactionMessageEvidenceResult(unavailableReason = "SMS access is unavailable. Check message permissions in Connect messages.")
+            TransactionMessageEvidenceResult(unavailableReason = "Your phone did not allow PesaTrack to read messages. Check Money messages in Profile.")
         } catch (_: Exception) {
-            TransactionMessageEvidenceResult(unavailableReason = "Messages are temporarily unavailable. Try refreshing.")
+            TransactionMessageEvidenceResult(unavailableReason = "The message could not be read right now.")
         }
     }
 }

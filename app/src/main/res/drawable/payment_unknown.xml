@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An account PesaTrack does not know yet. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="84dp" android:height="106dp"
+    android:viewportWidth="84" android:viewportHeight="106">
+    <path android:pathData="M10 30h7M24 30h7M38 30h7M52 30h7M66 30h7M10 102h7M24 102h7M38 102h7M52 102h7M66 102h7M6 34v7M78 34v7M6 48v7M78 48v7M6 62v7M78 62v7M6 76v7M78 76v7M6 90v7M78 90v7" android:strokeColor="#C9C5FA" android:strokeWidth="3" android:strokeLineCap="round" />
+    <path android:pathData="M34 58q0-9 9-9t9 9c0 7-9 7-9 15" android:strokeColor="#FFC22E" android:strokeWidth="5" android:strokeLineCap="round" />
+    <path android:pathData="M39.6,83a3.4,3.4 0,1 1,6.8 0a3.4,3.4 0,1 1,-6.8 0z" android:fillColor="#FFC22E" />
+</vector>

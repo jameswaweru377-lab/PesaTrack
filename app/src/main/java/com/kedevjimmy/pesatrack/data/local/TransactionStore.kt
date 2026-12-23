@@ -3728,6 +3728,38 @@ class TransactionStore private constructor(context: Context) {
         true
     }
 
+    /** True when nobody, not even a message, has said which account [row] used, so the person may. */
+    fun canChooseAccount(row: StoredTransaction): Boolean = row.accountId == null && row.linkedAccountId == null &&
+        row.evidenceSource == null && row.reviewState != ReviewState.EXCLUDED.name
+
+    /** True when the person chose this row's account, so they may take it back. */
+    fun hasChosenAccount(row: StoredTransaction): Boolean = row.accountId != null && row.linkedAccountId == null &&
+        row.evidenceSource == ACCOUNT_CHOSEN && row.reviewState != ReviewState.EXCLUDED.name
+
+    /**
+     * Fills in an account that no message gave, or takes that choice back when [accountId] is null. An account
+     * known any other way is never changed. The amount, group and direction stay as they are.
+     */
+    fun chooseAccount(id: Long, accountId: String?): Boolean = synchronized(CanonicalStoreLock.monitor) {
+        val row = getById(id) ?: return@synchronized false
+        if (!(if (accountId == null) hasChosenAccount(row) else canChooseAccount(row))) return@synchronized false
+        require(accountId == null || UnseenMoneyStore(appContext).ownAccounts().any { it.id == accountId }) { "Choose one of your accounts." }
+        val db = database.writableDatabase
+        db.beginTransaction()
+        try {
+            db.update("transactions", ContentValues().apply {
+                put("account_id", accountId); put("evidence_source", if (accountId == null) null else ACCOUNT_CHOSEN)
+            }, "id = ?", arrayOf(id.toString()))
+            UnseenMoneyStore(appContext).reconcile()
+            PayCycleStore.get(appContext).rebuild()
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
+        LedgerUpdateBus.notifyChanged()
+        true
+    }
+
     fun markInvestmentSettlement(
         transactionId: Long,
         action: SemanticInvestmentAction,
@@ -4414,6 +4446,7 @@ class TransactionStore private constructor(context: Context) {
             MpesaTransactionType.BUY_GOODS.name
         )
 
+        private const val ACCOUNT_CHOSEN = "user_chosen_account"
         private const val OWN_MONEY_RECEIVED = "user_confirmed_own_money_received"
         private const val BASE_SELECT = """
             SELECT id, transaction_code, fingerprint, type, amount_minor, fee_minor,
