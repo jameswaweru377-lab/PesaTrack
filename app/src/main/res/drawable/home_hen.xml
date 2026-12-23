@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The hen that stands on one of the cans. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="42dp" android:height="44dp"
+    android:viewportWidth="42" android:viewportHeight="44">
+    <group android:translateX="16" android:translateY="23">
+        <path android:fillColor="#FFFFFF" android:pathData="M-16,4q0,-14 14,-12q8,0 12,-10q8,0 8,10q0,22 -18,22q-14,0 -16,-10z" />
+        <path android:fillColor="#F0508C" android:pathData="M8,-19q3,-6 6,0q4,-4 4,3z" />
+        <path android:fillColor="#FFC22E" android:pathData="M18,-10l7,3l-7,3z" />
+        <path android:fillColor="#15133A" android:pathData="M11.4,-10a1.6,1.6 0,1 1,3.2 0a1.6,1.6 0,1 1,-3.2 0z" />
+        <path android:strokeColor="#FFC22E" android:strokeWidth="2.5" android:pathData="M-3,14v6M5,14v6" />
+    </group>
+</vector>

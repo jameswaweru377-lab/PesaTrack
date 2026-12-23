@@ -288,7 +288,6 @@ fun PesaTrackApp(
                 onTabSelected = ::navigateToTab
             ) { padding ->
                 HomeScreen(
-                    onWellness = { navController.navigate("profile?section=habits") },
                     scaffoldPadding = padding,
                     onSalaryClick = { navController.navigate("salary") },
                     onProfileClick = {
@@ -313,11 +312,6 @@ fun PesaTrackApp(
                     onAccountsClick = {
                         navigateToTab(
                             MainTab.ACCOUNTS
-                        )
-                    },
-                    onDebtsClick = {
-                        navController.navigate(
-                            "debts"
                         )
                     },
                     onBillsClick = {

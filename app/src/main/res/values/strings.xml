@@ -49,11 +49,6 @@
     <string name="capture_access_help">Notification access appears to have been interrupted, and SMS access is currently off, so the automatic catch-up cannot confirm or cover any gap. Use Import history to grant SMS access and scan the affected period.</string>
     <string name="capture_import_history">Open Import history</string>
     <string name="capture_batch_retry">Some approved messages could not be read. Retry the import.</string>
-    <string name="home_month_cost">Recorded outflow including fees</string>
-    <string name="home_cash_flow_link">What these totals mean</string>
-    <string name="home_cash_flow_title">Outflow and cash movement</string>
-    <string name="home_cash_flow_explanation">Recorded outflow is spending after refunds, plus recorded fees. It excludes amounts you lent and investment purchases. Earned income excludes repayment of money you lent. Net cash movement includes recorded receipts and refunds, minus payments and fees, so it can differ from earned income minus recorded outflow. It is not a wallet balance or money available after bills.</string>
-    <string name="home_guidance">View financial guidance</string>
     <string name="home_wellness">Money wellness</string>
     <string name="home_partial">Based on partial records</string>
     <string name="home_habits">Open money wellness</string>
@@ -251,13 +246,57 @@
     <!-- v2 plan and wallets -->
     <string name="home_greeting">Habari, %1$s</string>
     <string name="home_greeting_plain">Habari</string>
+    <string name="home_today">Leo</string>
+    <string name="home_how">How we got your money left</string>
+    <string name="home_short_by">Short by</string>
+    <string name="home_see_accounts">See your accounts</string>
+    <string name="home_spent">Spent</string>
+    <string name="home_ask_payday">Tell us your payday to see a daily amount</string>
+    <string name="home_per_day_until">%1$s a day until payday</string>
+    <string name="home_jars_line">The dotted line is %1$s, what you have for each day.</string>
+    <string name="home_jars_compare">A fuller jar means you spent more that day.</string>
+    <string name="home_jars_hidden">Jars are the same height while amounts are hidden.</string>
+    <!-- Shosho: grandmother. Her Swahili stays Swahili; the line under it carries the meaning. -->
+    <string name="shosho_hidden" translatable="false">Nimefunga macho! Sioni kitu.</string>
+    <string name="shosho_hidden_meaning">My eyes are closed. I see nothing.</string>
+    <string name="shosho_short" translatable="false">Pesa haitoshi bills. Tupunguze kidogo.</string>
+    <string name="shosho_short_meaning">Not enough for bills. Slow down.</string>
+    <string name="shosho_balance" translatable="false">Sioni salio lako bado.</string>
+    <string name="shosho_balance_meaning">I can’t see your balance yet.</string>
+    <string name="shosho_payday" translatable="false">Unalipwa lini? Niambie.</string>
+    <string name="shosho_payday_meaning">When is payday? Tap to add it.</string>
+    <string name="shosho_paid" translatable="false">Leo ni siku ya mshahara!</string>
+    <string name="shosho_paid_meaning">Today is payday!</string>
+    <string name="shosho_unknown" translatable="false">Sijui ya leo bado.</string>
+    <string name="shosho_unknown_meaning">I can’t add up today yet.</string>
+    <string name="shosho_nothing" translatable="false">Leo hujatumia kitu.</string>
+    <string name="shosho_nothing_meaning">Nothing spent today.</string>
+    <string name="shosho_under" translatable="false">Leo umetumia %1$s tu. Endelea hivyo!</string>
+    <string name="shosho_under_meaning">Only %1$s today. Keep it up!</string>
+    <string name="shosho_over" translatable="false">Leo umetumia %1$s. Pole pole.</string>
+    <string name="shosho_over_meaning">%1$s today, more than one day’s money.</string>
+    <string name="home_month_where">Where %1$s went</string>
+    <string name="home_change_month">Choose another month</string>
+    <string name="home_month_nothing">Nothing spent yet.</string>
+    <string name="home_month_adjustment">Refunds and other changes</string>
+    <string name="home_month_meaning">This is what you spent after refunds, plus fees. Money you lent, money moved between your own accounts and investments are not in it.</string>
+    <string name="home_not_sorted">Not sorted</string>
+    <string name="home_fees">Fees</string>
+    <plurals name="home_to_sort"><item quantity="one">%1$d to sort</item><item quantity="other">%1$d to sort</item></plurals>
+    <plurals name="home_days_to_go"><item quantity="one">%1$d day to go</item><item quantity="other">%1$d days to go</item></plurals>
+    <string name="home_payday">Payday</string>
+    <string name="home_payday_expected">Expected around %1$s</string>
+    <string name="home_not_set">Not set</string>
+    <string name="home_bill">Bill</string>
+    <string name="home_no_date">No date yet</string>
+    <string name="home_was_due">Was due %1$s</string>
+    <string name="well_amounts">Savings and monthly costs</string>
+    <string name="well_amounts_hint">Add these amounts for a fuller check</string>
     <string name="home_safe_title">Money left</string>
     <string name="home_safe_days">%1$d days to payday</string>
     <string name="home_safe_one_day">1 day to payday</string>
     <string name="home_per_day">%1$s a day. %2$s.</string>
-    <string name="home_week_spent">Spent in the last 7 days</string>
-    <string name="home_day_today_spent">Today, you spent</string>
-    <string name="home_day_spent">%1$s, you spent</string>
+    <string name="home_week_spent">spent in the last 7 days</string>
     <string name="home_day_fees">%1$s of it was fees.</string>
     <string name="home_day_desc">%1$s, spent %2$s</string>
     <string name="home_day_hidden_desc">%1$s, amount hidden</string>
@@ -323,8 +362,6 @@
     <string name="saying_little_meaning">Little by little fills the measure</string>
     <string name="saying_patience" translatable="false">Subira huvuta heri</string>
     <string name="saying_patience_meaning">Patience brings good things</string>
-    <string name="saying_hurry" translatable="false">Haraka haraka haina baraka</string>
-    <string name="saying_hurry_meaning">Hurry, hurry has no blessing</string>
     <string name="saying_records" translatable="false">Mali bila daftari hupotea bila habari</string>
     <string name="saying_records_meaning">Wealth without a record is lost without a trace</string>
     <string name="home_recent_empty">No recorded activity this month</string>
@@ -335,7 +372,6 @@
     <string name="money_left_everyday">In your everyday accounts</string>
     <string name="money_left_per_day">Per day until payday</string>
     <string name="money_left_payday_today">Payday is today</string>
-    <string name="money_left_payday_unknown">Payday not confirmed</string>
     <string name="money_left_confirm_payday">Confirm your payday under Plan to see a daily amount.</string>
     <string name="money_left_partial">Some balances are missing or old, so they are left out.</string>
     <string name="money_left_partial_short">The balances we can see do not cover your bills and the money you set aside, but some are missing or old. Update them in Accounts to see what is left.</string>
@@ -344,10 +380,10 @@
     <string name="money_left_about">About money left</string>
     <string name="money_left_about_body">Money left is what is in your everyday accounts now, minus bills due before your payday, minus money you set aside. Bills include unpaid ones from last month in this pay cycle, and loan or Fuliza repayments you entered with your payday. Money you set aside stays set aside until you change it. Savings accounts are not counted. Per day divides it by the days until the payday you confirmed. If payday is not confirmed, this month\'s unpaid bills are taken off instead. It uses the balances recorded on this phone, so update missing or old ones in Accounts.</string>
     <string name="home_action_add">Add</string>
-    <string name="home_action_review">Review</string>
+    <string name="home_action_review">Sort</string>
     <string name="home_action_budgets">Budgets</string>
-    <string name="home_action_insights">Insights</string>
-    <string name="home_recent_title">Recent</string>
+    <string name="home_action_insights">Reports</string>
+    <string name="home_recent_title">Latest</string>
     <string name="home_upcoming_title">Coming up</string>
     <string name="home_upcoming_empty">Nothing scheduled yet</string>
     <!-- v2 Activity -->
@@ -431,14 +467,9 @@
     <string name="welcome_safe_spend_get_started">Get started</string>
     <string name="profile_setup_continue_without_sms">Not now, I\'ll type them myself</string>
     <string name="phase2_day">Day</string>
-    <string name="phase2_income">Earned income</string>
-    <string name="phase2_outflow">Recorded outflow</string>
     <string name="phase2_amounts_hidden">Amounts are hidden.</string>
     <string name="phase2_top_payees_note">Trusted purchases and bill payments, before refunds and excluding fees.</string>
-    <string name="phase2_month_categories">Spending by category</string>
-    <string name="phase2_month_categories_note">After spending refunds. Recorded fees are excluded.</string>
-    <string name="phase2_recent_mpesa">Recent M-Pesa activity</string>
-    <string name="phase2_other_categories">Other categories</string>
+    <string name="phase2_other_categories">Other groups</string>
     <string name="phase3_bills">Bills</string>
     <string name="phase3_payday">Payday</string>
     <string name="phase3_salary_settings">Salary settings</string>

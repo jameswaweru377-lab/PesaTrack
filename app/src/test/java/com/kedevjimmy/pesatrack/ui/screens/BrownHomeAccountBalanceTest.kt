@@ -15,18 +15,18 @@ class BrownHomeAccountBalanceTest {
         listOf(MoneyAccount("main", "M-PESA", AccountType.MOBILE_WALLET)))
 
     @Test fun onlyCompleteConfirmedSnapshotsShowMoney() {
-        assertEquals(425000L, trustedBrownHomeBalance(group, listOf(snapshot(425000L))))
-        assertNull(trustedBrownHomeBalance(group, emptyList()))
-        assertNull(trustedBrownHomeBalance(group, listOf(snapshot(null))))
-        assertNull(trustedBrownHomeBalance(group, listOf(snapshot(425000L, PaydayBalanceQuality.UNKNOWN))))
+        assertEquals(425000L, VerifiedAccountBalancePolicy.groupTotal(group.accountIds, listOf(snapshot(425000L))))
+        assertNull(VerifiedAccountBalancePolicy.groupTotal(group.accountIds, emptyList()))
+        assertNull(VerifiedAccountBalancePolicy.groupTotal(group.accountIds, listOf(snapshot(null))))
+        assertNull(VerifiedAccountBalancePolicy.groupTotal(group.accountIds, listOf(snapshot(425000L, PaydayBalanceQuality.UNKNOWN))))
     }
 
     @Test fun unrelatedAccountDoesNotBecomeDisplayedMoney() {
-        assertNull(trustedBrownHomeBalance(group, listOf(snapshot(999000L).copy(accountId = "different"))))
+        assertNull(VerifiedAccountBalancePolicy.groupTotal(group.accountIds, listOf(snapshot(999000L).copy(accountId = "different"))))
     }
 
     @Test fun reconstructedLedgerDeltaCannotPassForObservedProviderBalance() {
-        assertNull(trustedBrownHomeBalance(group,
+        assertNull(VerifiedAccountBalancePolicy.groupTotal(group.accountIds,
             listOf(snapshot(735400L, PaydayBalanceQuality.RECONSTRUCTED))))
     }
 

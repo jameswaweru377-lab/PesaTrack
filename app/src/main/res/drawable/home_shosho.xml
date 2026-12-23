@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shosho on her stool. The page draws her eyes and mouth, which change with the money. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="104dp" android:height="148dp"
+    android:viewportWidth="104" android:viewportHeight="148">
+    <group android:translateX="52" android:translateY="25">
+        <path android:fillColor="#96602F" android:pathData="M-30,88h60l6,34h-72z" />
+        <path android:strokeColor="#C98A4B" android:strokeWidth="7" android:strokeLineCap="round" android:pathData="M-34,88h68" />
+        <path android:fillColor="#F0508C" android:pathData="M-42,92q-4,-54 42,-56q46,2 42,56q-10,26 -42,26t-42,-26z" />
+        <path android:fillColor="#FFC22E" android:pathData="M-28,78a4,4 0,1 1,8 0a4,4 0,1 1,-8 0zM-12,92a4,4 0,1 1,8 0a4,4 0,1 1,-8 0zM8,80a4,4 0,1 1,8 0a4,4 0,1 1,-8 0zM23,94a4,4 0,1 1,8 0a4,4 0,1 1,-8 0zM-2,106a4,4 0,1 1,8 0a4,4 0,1 1,-8 0zM-30,100a4,4 0,1 1,8 0a4,4 0,1 1,-8 0z" />
+        <path android:fillColor="#8E5BF0" android:pathData="M-36,58q36,30 72,0l-3,-14q-33,18 -66,0z" />
+        <path android:fillColor="#6B3E26" android:pathData="M-2,26h4a6,6 0,0 1,6 6v4a6,6 0,0 1,-6 6h-4a6,6 0,0 1,-6 -6v-4a6,6 0,0 1,6 -6z" />
+        <path android:fillColor="#6B3E26" android:pathData="M-24,10a24,24 0,1 1,48 0a24,24 0,1 1,-48 0z" />
+        <path android:fillColor="#8E5BF0" android:pathData="M-26,8q-4,-32 26,-32t26,32q-26,-14 -52,0z" />
+        <path android:strokeColor="#FFC22E" android:strokeWidth="4" android:pathData="M-25,3q25,-13 50,0" />
+        <path android:strokeColor="#E9E6F5" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M-22,-2q3,5 -1,10M22,-2q-3,5 1,10" />
+        <path android:strokeColor="#F4F3FF" android:strokeWidth="2" android:pathData="M-16,12a7,7 0,1 1,14 0a7,7 0,1 1,-14 0zM2,12a7,7 0,1 1,14 0a7,7 0,1 1,-14 0zM-2,12h4" />
+        <path android:strokeColor="#4A2816" android:strokeWidth="1.5" android:pathData="M-17,20q-2,3 0,5M17,20q2,3 0,5" />
+        <path android:strokeColor="#6B3E26" android:strokeWidth="9" android:strokeLineCap="round" android:pathData="M-34,66q-14,14 -4,22q10,4 22,-4" />
+        <path android:strokeColor="#6B3E26" android:strokeWidth="9" android:strokeLineCap="round" android:pathData="M34,66q12,14 2,22q-8,4 -20,-4" />
+        <path android:fillColor="#FFFFFF" android:pathData="M-13,74h26l-3,18h-20z" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="3" android:pathData="M13,78q9,0 7,6t-9,4" />
+        <path android:strokeColor="#FFFFFF" android:strokeWidth="2" android:strokeLineCap="round" android:strokeAlpha="0.6" android:pathData="M-6,68q-4,-6 0,-11M4,68q-4,-6 0,-11" />
+    </group>
+</vector>
