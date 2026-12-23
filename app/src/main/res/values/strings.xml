@@ -293,6 +293,32 @@
     <string name="well_amounts">Savings and monthly costs</string>
     <string name="well_amounts_hint">Add these amounts for a fuller check</string>
     <string name="home_safe_title">Money left</string>
+    <string name="slide_panga">Panga</string>
+    <string name="slide_sort">Sort it</string>
+    <string name="slide_payment_line">%1$s, %2$s, %3$s</string>
+    <string name="slide_guesses">Best guesses</string>
+    <string name="slide_others">Other groups</string>
+    <string name="slide_my_account">My account</string>
+    <string name="slide_all">See all</string>
+    <string name="slide_later">Later payments get the same group</string>
+    <plurals name="slide_same">
+        <item quantity="one">%1$d other payment gets the same group</item>
+        <item quantity="other">%1$d other payments get the same group</item>
+    </plurals>
+    <string name="slide_split">This payment is split between groups. Picking one group replaces the split.</string>
+    <string name="slide_failed">That did not work. Tap the payment to sort it on its own page.</string>
+    <string name="slide_done">Imepangwa!</string>
+    <string name="slide_done_line">Sorted: %1$s is %2$s</string>
+    <string name="slide_done_only">Sorted: %1$s is %2$s. Only this payment, the name could not be remembered.</string>
+    <plurals name="slide_done_more">
+        <item quantity="one">Sorted: %1$s is %2$s, and %3$d other payment</item>
+        <item quantity="other">Sorted: %1$s is %2$s, and %3$d other payments</item>
+    </plurals>
+    <string name="slide_undo">Undo</string>
+    <string name="slide_undo_failed">Nothing was put back. Tap the payment to change it.</string>
+    <string name="slide_hint">Telezesha malipo uyapange</string>
+    <string name="slide_hint_line">Slide a payment sideways to sort it</string>
+    <string name="slide_hint_close">Close this tip</string>
     <string name="slim_to_top">Go back to the top</string>
     <string name="slim_spent">Spent with fees, %1$s</string>
     <string name="home_safe_days">%1$d days to payday</string>

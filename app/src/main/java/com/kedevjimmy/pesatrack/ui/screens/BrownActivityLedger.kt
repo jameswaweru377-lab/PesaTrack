@@ -4,6 +4,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -64,12 +65,22 @@ internal fun BrownActivityDateHeader(dayEpochMs: Long, netMinor: Long?) {
     }
 }
 
+internal fun activityRowName(item: StoredTransaction, accountName: String?): String = financialActivityDisplayName(
+    item = item,
+    rawDisplayName = item.evidenceLabel?.takeIf {
+        item.evidenceSource?.startsWith("entity_intelligence:") == true
+    } ?: item.paymentDisplayName() ?: humanize(item.type),
+    accountName = accountName
+)
+
 @Composable
 internal fun BrownActivityRow(
     item: StoredTransaction,
     position: ActivityGroupPosition,
     debtLink: ReceivableActivityLink?,
     accountName: String?,
+    modifier: Modifier = Modifier,
+    justSorted: Boolean = false,
     onClick: () -> Unit
 ) {
     val p = homeColors()
@@ -80,15 +91,9 @@ internal fun BrownActivityRow(
         .getOrDefault(MoneyDirection.NEUTRAL)
     val needsReview = item.reviewState == ReviewState.NEEDS_REVIEW.name
     val refund = item.relationType == TransactionStore.RELATION_REFUND
-    val displayName = financialActivityDisplayName(
-        item = item,
-        rawDisplayName = item.evidenceLabel?.takeIf {
-            item.evidenceSource?.startsWith("entity_intelligence:") == true
-        } ?: item.paymentDisplayName() ?: humanize(item.type),
-        accountName = accountName
-    )
-    Surface(Modifier.fillMaxWidth().clickable(onClick = onClick), color = p.canvas) {
-        Column {
+    val displayName = activityRowName(item, accountName)
+    Surface(modifier.fillMaxWidth().clickable(onClick = onClick), color = if (justSorted) MaterialTheme.colorScheme.surfaceVariant else p.canvas) {
+        Column(Modifier.padding(horizontal = PesaDesignTokens.screenHorizontalPadding)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp)
                 .padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,

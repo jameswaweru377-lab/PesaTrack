@@ -829,6 +829,9 @@ fun ActivityScreen(
         .groupBy { dayStart(it.occurredAtEpochMs) }
         .toList()
         .sortedByDescending { it.first }
+    val sort = remember { SlideToSort() }
+    var slideHint by remember { mutableStateOf(slideHintWaiting(context)) }
+    val firstToSlide = sortedFiltered.firstOrNull { canSlideToSort(it) && receivableLinks[it.id] == null }?.id
 
     LaunchedEffect(
         activityListState, visibleActivityCount, sortedFiltered.size,
@@ -891,11 +894,10 @@ fun ActivityScreen(
             onQuery = { searchQuery = it },
             onToggleFilters = { showExtraFilters = !showExtraFilters }
         )
+        SlideToSortArea(sort, Modifier.weight(1f).fillMaxWidth()) {
         LazyColumn(
             state = activityListState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = PesaDesignTokens.screenHorizontalPadding,
                 end = PesaDesignTokens.screenHorizontalPadding, bottom = 6.dp),
             verticalArrangement = Arrangement.spacedBy(0.dp)
@@ -1422,6 +1424,9 @@ fun ActivityScreen(
                             )
                         }
                     } else {
+                        if (slideHint && firstToSlide != null) item(key = "slide-hint") {
+                            SlideHint { slideHint = false; slideHintSeen(context) }
+                        }
                         groupedFiltered.forEach {
                                 (dayEpochMs, transactions) ->
                             item(
@@ -1450,34 +1455,25 @@ fun ActivityScreen(
                                     }
                                 }
                             ) { index, transaction ->
-                                BrownActivityRow(
-                                    item = transaction,
-                                    position = activityGroupPosition(index, transactions.size),
-                                    debtLink = receivableLinks[transaction.id],
-                                    accountName =
-                                        transaction
-                                            .accountId
-                                            ?.takeIf {
-                                                it in
-                                                    confirmedAccountIds ||
-                                                    it ==
-                                                        AccountStore
-                                                            .DEFAULT_MPESA_ID ||
-                                                    it ==
-                                                        AccountStore
-                                                            .DEFAULT_CASH_ID
-                                            }
-                                            ?.let {
-                                                accountsById[
-                                                    it
-                                                ]?.name
-                                            },
-                                    onClick = {
-                                        onTransactionClick(
-                                            transaction.id
-                                        )
-                                    }
-                                )
+                                val accountName = transaction.accountId?.takeIf {
+                                    it in confirmedAccountIds || it == AccountStore.DEFAULT_MPESA_ID || it == AccountStore.DEFAULT_CASH_ID
+                                }?.let { accountsById[it]?.name }
+                                SlideRow(enabled = canSlideToSort(transaction) && receivableLinks[transaction.id] == null,
+                                    nudge = slideHint && transaction.id == firstToSlide,
+                                    onSlide = {
+                                        slideHint = false; slideHintSeen(context)
+                                        sort.asked = transaction to activityRowName(transaction, accountName)
+                                    }) { slide ->
+                                    BrownActivityRow(
+                                        item = transaction,
+                                        position = activityGroupPosition(index, transactions.size),
+                                        debtLink = receivableLinks[transaction.id],
+                                        accountName = accountName,
+                                        modifier = slide,
+                                        justSorted = sort.done?.id == transaction.id,
+                                        onClick = { onTransactionClick(transaction.id) }
+                                    )
+                                }
                             }
                         }
                         if (visibleActivityCount < sortedFiltered.size) {
@@ -1496,6 +1492,7 @@ fun ActivityScreen(
             item(key = "own-account-review-more") {
                 OwnedTransferReviewSection()
             }
+        }
         }
     }
 
