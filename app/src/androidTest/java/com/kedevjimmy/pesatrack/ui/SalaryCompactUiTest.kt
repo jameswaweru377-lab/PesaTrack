@@ -56,8 +56,8 @@ class SalaryCompactUiTest {
     @Test fun salaryTabsRecordAndConfirmRemovalWithoutLosingSource() {
         val rule = salaryRule()
         compose.setContent { PesaTrackTheme { SalaryScreen(PaddingValues()) } }
-        compose.waitUntil(10000) { compose.onNodeWithTag("salary-tab-Add salary").fetchSemanticsNode().config.contains(androidx.compose.ui.semantics.SemanticsProperties.Disabled).not() }
-        compose.onNodeWithTag("salary-tab-Add salary").performClick()
+        compose.waitUntil(10000) { compose.onAllNodesWithText("Add a salary I received").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Add a salary I received").performClick()
         compose.onNodeWithTag("salary-amount").performTextInput("50000")
         compose.onNodeWithTag("salary-receipt-date").performClick()
         compose.onNodeWithTag("salary-date-confirm").performClick()
@@ -72,7 +72,7 @@ class SalaryCompactUiTest {
         compose.waitUntil(10000) { compose.onAllNodesWithText("No salary recorded yet").fetchSemanticsNodes().isNotEmpty() }
         assertNull(PayCycleStore.get(context).currentCycle())
         assertTrue(RuleStore.get(context).getById(rule.id)!!.enabled)
-        compose.onNodeWithTag("salary-tab-Source").performScrollTo().performClick()
+        compose.onNodeWithTag("salary-source").performScrollTo().performClick()
         compose.onNodeWithTag("salary-account-${AccountStore.DEFAULT_MPESA_ID}").assertIsSelected()
     }
 }

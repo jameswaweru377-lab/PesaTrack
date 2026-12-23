@@ -1,5 +1,16 @@
 # PesaTrack Current State
 
+_23 December 2026: the six pages inside Plan (review branch)_
+
+Budgets, bills, savings goals, payday, salary and debts now use the Wave design (owner approved the drawings, 23 December 2026). Each opens on its one main figure, then a picture of it, then the list, with one main button at the bottom:
+
+- **Payday:** one dot for each day of the pay cycle, and where the money that came in went. "Available to plan" and "Set aside" are gone from this page, because Plan has the one money-left figure. Money taken from savings is named, and is not income.
+- **Salary:** the tabs are gone. The source and "Add a salary I received" are pages of their own.
+- **Debts:** "I owe" and "Owed to me" share one page. An unknown debt is left out of the total and counted beside it. The "IMELIPWA" stamp needs a settled debt; an estimated zero only says that it looks finished.
+- **Budgets, bills and goals:** a bar for each budget, a month calendar, and a jar for each goal.
+
+One lender's page and the "Owed to me" list keep their current design. No change to the ledger, permissions or the database version. Phone acceptance pending.
+
 _23 December 2026: Plan in the Wave design (review branch)_
 
 Plan now opens on money left and a road to payday (owner approved the drawings, 23 December 2026):

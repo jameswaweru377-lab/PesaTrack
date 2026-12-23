@@ -24,4 +24,36 @@
         <item quantity="one">Paid %2$d time, about %1$s each, around %3$d days apart.</item>
         <item quantity="other">Paid %2$d times, about %1$s each, around %3$d days apart.</item>
     </plurals>
+    <plurals name="bills_to_go">
+        <item quantity="one">%d bill to go</item>
+        <item quantity="other">%d bills to go</item>
+    </plurals>
+    <plurals name="goals_in_jars">
+        <item quantity="one">In %d jar</item>
+        <item quantity="other">In %d jars</item>
+    </plurals>
+    <plurals name="goals_months_left">
+        <item quantity="one">At your recent pace, about %d more month.</item>
+        <item quantity="other">At your recent pace, about %d more months.</item>
+    </plurals>
+    <plurals name="payday_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="cycle_reviews_left_out">
+        <item quantity="one">%d payment waiting for you to check is left out.</item>
+        <item quantity="other">%d payments waiting for you to check are left out.</item>
+    </plurals>
+    <plurals name="debts_lenders">
+        <item quantity="one">To %d lender.</item>
+        <item quantity="other">To %d lenders.</item>
+    </plurals>
+    <plurals name="debts_more_unsure">
+        <item quantity="one">%d more has no balance yet.</item>
+        <item quantity="other">%d more have no balance yet.</item>
+    </plurals>
+    <plurals name="salary_matching">
+        <item quantity="one">%d payment looks like salary</item>
+        <item quantity="other">%d payments look like salary</item>
+    </plurals>
 </resources>

@@ -12,22 +12,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.ui.res.stringResource
+import com.kedevjimmy.pesatrack.R
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountBalance
 import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.FilterList
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material3.Button
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -35,8 +33,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -69,13 +65,10 @@ import com.kedevjimmy.pesatrack.domain.model.MoneyAccount
 import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
 import com.kedevjimmy.pesatrack.domain.model.checkedMoneySumOf
 import com.kedevjimmy.pesatrack.domain.rules.AccountDisplayPolicy
-import com.kedevjimmy.pesatrack.domain.interpretation.FinancialProviderRegistry
 import com.kedevjimmy.pesatrack.domain.rules.AccountIdentityPresentation
 import com.kedevjimmy.pesatrack.domain.rules.TrackedAccountGroup
-import com.kedevjimmy.pesatrack.ui.components.ConceptEmeraldHero
 import com.kedevjimmy.pesatrack.ui.components.IconBubble
 import com.kedevjimmy.pesatrack.ui.components.PesaCard
-import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -86,7 +79,6 @@ import kotlinx.coroutines.delay
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.graphics.Color
 
@@ -417,26 +409,9 @@ private fun AccountsNavigation(selected: Int, onSelected: (Int) -> Unit,
 }
 
 @Composable
-private fun RelationshipReviewCard(onClick: () -> Unit) {
-    PesaCard(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBubble(Icons.Rounded.AccountBalance, size = 40.dp)
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text("Which accounts are yours?", style = MaterialTheme.typography.titleMedium)
-                Text("Add or manage your accounts",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Icon(Icons.Rounded.ChevronRight, contentDescription = null)
-        }
-    }
-}
-
-@Composable
 fun DebtsScreen(
     scaffoldPadding: PaddingValues,
     onBack: () -> Unit,
-    header: (@Composable () -> Unit)? = null,
-    onReviewRelationships: (() -> Unit)? = null,
     stateCache: DebtsScreenCache? = null
 ) {
     var showOwedToMe by rememberSaveable { mutableStateOf(false) }
@@ -444,7 +419,6 @@ fun DebtsScreen(
         PersonalReceivablesScreen(
             scaffoldPadding,
             onLiabilities = { showOwedToMe = false },
-            header = header,
             stateCache = stateCache?.receivables
         )
         return
@@ -463,7 +437,6 @@ fun DebtsScreen(
         stateCache?.takeIf { it.revision >= 0L }
     }
     var settledDebts by remember { mutableStateOf(cached?.settled ?: emptyList()) }
-    var showSettled by remember { mutableStateOf(false) }
     var detailDebtId by rememberSaveable { mutableStateOf<String?>(null) }
     var confirmBalanceOpen by remember { mutableStateOf(false) }
     var activeDebts by remember { mutableStateOf(cached?.active ?: emptyList()) }
@@ -513,20 +486,6 @@ fun DebtsScreen(
         }
     }
 
-    val unknownBalanceCount =
-        activeDebts.count(
-            ::hasUnknownDebtBalance
-        )
-    val totalDebtMinor = CheckedMoney.orNull {
-        activeDebts
-            .filterNot(
-                ::hasUnknownDebtBalance
-            )
-            .checkedMoneySumOf {
-                it.outstandingMinor
-            }
-    }
-
     activeDebts.plus(settledDebts).firstOrNull { it.id == detailDebtId }?.let { selectedDebt ->
         SelectedDebtDetailScreen(scaffoldPadding, selectedDebt, debtStore,
             onBack = { detailDebtId = null }, onConfirmBalance = { confirmBalanceOpen = true })
@@ -536,105 +495,45 @@ fun DebtsScreen(
         return
     }
 
-    LazyColumn(
-        modifier = Modifier
-            .padding(scaffoldPadding)
-            .background(
-                MaterialTheme.colorScheme
-                    .background
-            ),
-        contentPadding =
-            PaddingValues(
-                horizontal = 16.dp,
-                vertical = 14.dp
-            ),
-        verticalArrangement =
-            Arrangement.spacedBy(14.dp)
-    ) {
-        item {
-            if (header != null) header() else DetailPageHeader(
-                title = "Debts", subtitle = "Borrowing supports payments; it is not income.", onBack = onBack)
-        }
-
-        item {
-            DebtDirectionSelector(owedToMe = false, onIowe = {},
-                onOwedToMe = { showOwedToMe = true })
-        }
-        // Only a genuine first load needs a progress indicator. Once cards
-        // exist, refreshes stay silent and never shift the top navigation.
+    val stale = debtsLoaded && loadedRevision != revision
+    PlanSubPage(R.string.plan_debts, debtsHead(activeDebts, settledDebts.isNotEmpty(), debtsLoaded), scaffoldPadding, onBack,
+        if (activeDebts.isEmpty()) null else R.string.debts_correct, { confirmBalanceOpen = true }, "debts-list") {
+        item { DebtDirectionSelector(owedToMe = false, onIowe = {}, onOwedToMe = { showOwedToMe = true }) }
+        // Only a genuine first load needs a progress indicator. Once rows exist, refreshes stay silent.
         if (!debtsLoaded && debtsLoading) item {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(vertical = 18.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
+            Row(Modifier.fillMaxWidth().padding(vertical = 18.dp), horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
                 Spacer(Modifier.width(12.dp))
-                Text("Preparing your debt information", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.debts_loading), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         if (debtsError) item {
-            PesaCard {
-                Column(Modifier.padding(16.dp)) {
-                    Text(
-                        if (debtsLoaded) "Could not refresh your debts."
-                        else "Debt could not load",
-                        color = MaterialTheme.colorScheme.error
-                    )
-                    Text(
-                        if (debtsLoaded) "Showing last verified information."
-                        else "Your saved records are unchanged.",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    TextButton(onClick = { debtsRetry += 1 }) { Text("Try again") }
-                }
+            Column {
+                Text(stringResource(if (debtsLoaded) R.string.debts_refresh_failed else R.string.debts_load_failed), color = MaterialTheme.colorScheme.error)
+                Text(stringResource(if (debtsLoaded) R.string.debts_showing_last else R.string.debts_unchanged),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                TextButton(onClick = { debtsRetry += 1 }) { Text(stringResource(R.string.planning_again)) }
             }
         }
-        if (activeDebts.isNotEmpty()) item {
-            SelectedDebtsHero(activeDebts, totalDebtMinor, unknownBalanceCount,
-                isCurrent = loadedRevision == revision)
-        }
-
-        if (debtsLoaded && activeDebts.isEmpty()) {
-            item {
-                PesaCard {
-                    Column(
-                        modifier =
-                            Modifier.padding(18.dp)
-                    ) {
-                        Text(
-                            if (loadedRevision != revision) "No outstanding debts were recorded at the last successful refresh."
-                            else "No outstanding debt is currently recorded.",
-                            style =
-                                MaterialTheme.typography
-                                    .titleMedium
-                        )
-                        Text(
-                            "Add a debt or import its money messages to track it here.",
-                            modifier =
-                                Modifier.padding(top = 5.dp),
-                            color =
-                                MaterialTheme.colorScheme
-                                    .onSurfaceVariant
-                        )
-                    }
-                }
+        if (debtsLoaded && activeDebts.isEmpty()) item {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(if (stale) R.string.debts_none_last_time else R.string.debts_none), style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(R.string.debts_none_help), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        } else {
-            item { SelectedDebtLenders(activeDebts) { detailDebtId = it.id } }
+        }
+        if (activeDebts.isNotEmpty()) {
+            item { PlanPageHeading(stringResource(R.string.debts_still_paying)) }
+            items(activeDebts, key = { it.id }) { debt -> DebtLenderRow(debt) { detailDebtId = debt.id } }
         }
         if (settledDebts.isNotEmpty()) {
-            item { TextButton(onClick = { showSettled = !showSettled }) {
-                Text(if (showSettled) "Hide settled debts" else "Settled debts (${settledDebts.size})")
-            } }
-            if (showSettled) items(settledDebts.size) { index ->
-                CompactDebtAccountRow(settledDebts[index])
-            }
+            item { PlanPageHeading(stringResource(R.string.debts_finished)) }
+            items(settledDebts, key = { it.id }) { debt -> FinishedDebtCard(debt) { detailDebtId = debt.id } }
         }
-        if (onReviewRelationships != null) item { RelationshipReviewCard(onReviewRelationships) }
-        item { Text("Balances reflect recorded evidence, not live bank sync.",
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodySmall) }
+        item {
+            Text(stringResource(R.string.debts_note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        }
+        item { SwahiliSaying(R.string.saying_debt, R.string.saying_debt_meaning) }
     }
     if (confirmBalanceOpen) DebtBalanceConfirmationDialog(activeDebts) {
         confirmBalanceOpen = false
@@ -885,57 +784,6 @@ private fun AccountBalanceCard(
                             }
                         }
                     }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DebtAccountCard(debt: DebtAccountSnapshot) {
-    val unknown = hasUnknownDebtBalance(debt)
-    val accent = MaterialTheme.colorScheme.primary
-    Surface(shape = RoundedCornerShape(18.dp), color = MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconBubble(Icons.Rounded.CreditCard, size = 42.dp,
-                    background = accent.copy(alpha = .16f), tint = accent)
-                Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                    Text(debt.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(when {
-                        unknown -> "Excluded from known total"
-                        debt.isSettled -> "Settled • confirmed zero"
-                        debt.needsSettlementConfirmation -> "Settlement confirmation pending"
-                        debt.balanceQuality == DebtBalanceQuality.OBSERVED -> "Observed"
-                        else -> "Estimated from recorded activity"
-                    }, style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-            Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                Text(if (unknown) "Outstanding unknown" else formatDetailMoney(debt.outstandingMinor),
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
-                    style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface)
-            }
-            Text(when {
-                unknown -> "Loan activity recorded; balance evidence needed."
-                debt.needsSettlementConfirmation -> "Estimated zero is not a confirmed settlement."
-                debt.isSettled -> "No outstanding borrowing recorded."
-                else -> "Borrowing supports payments; it is not income."
-            }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            debt.observedAtEpochMs?.let {
-                Text((if (debt.balanceQuality == DebtBalanceQuality.OBSERVED) "Observed " else "Balance evidence ") +
-                    formatDetailDateTime(it), style = MaterialTheme.typography.labelSmall)
-            }
-            if (debt.lastRepaymentMinor != null && debt.lastRepaymentAtEpochMs != null) {
-                HorizontalDivider()
-                Text("Last repayment", style = MaterialTheme.typography.bodySmall)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(formatDetailMoney(debt.lastRepaymentMinor), fontWeight = FontWeight.Bold)
-                    Text("Recorded • " + formatDetailDateTime(debt.lastRepaymentAtEpochMs),
-                        style = MaterialTheme.typography.labelSmall)
-                }
             }
         }
     }

@@ -13,33 +13,24 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AccountBalance
-import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.CreditCard
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.graphics.Color
-import com.kedevjimmy.pesatrack.data.local.DebtAccountSnapshot
-import com.kedevjimmy.pesatrack.data.local.DebtBalanceQuality
 import com.kedevjimmy.pesatrack.data.local.PaydayBalanceQuality
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.domain.model.AccountType
@@ -49,14 +40,11 @@ import com.kedevjimmy.pesatrack.ui.theme.AmberSoft
 import com.kedevjimmy.pesatrack.ui.theme.AquaSoft
 import com.kedevjimmy.pesatrack.ui.theme.AuroraAqua
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
-import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
 import com.kedevjimmy.pesatrack.ui.theme.Rose
 import com.kedevjimmy.pesatrack.ui.theme.RoseSoft
 import com.kedevjimmy.pesatrack.ui.theme.Sky
 import com.kedevjimmy.pesatrack.ui.theme.SkySoft
 import com.kedevjimmy.pesatrack.ui.theme.VioletSoft
-import java.text.SimpleDateFormat
-import java.util.Date
 
 /** All marks are rendered locally; the app never fetches provider imagery. */
 @Composable
@@ -133,32 +121,19 @@ internal fun accountDisplayLines(entries: List<AccountBalancePresentation>): Lis
         }
     }
 
+/** The two sides of Debts. */
 @Composable
 internal fun DebtDirectionSelector(owedToMe: Boolean, onIowe: () -> Unit, onOwedToMe: () -> Unit) {
-    val dark = MaterialTheme.colorScheme.background == PremiumVisualTokens.darkCanvas
-    Surface(shape = RoundedCornerShape(PesaDesignTokens.innerRadius),
-        color = if (dark) MaterialTheme.colorScheme.surface else AccountCream) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(shape = MaterialTheme.shapes.medium, color = scheme.surfaceVariant) {
         Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            listOf(false to "I owe", true to "Owed to me").forEach { (isReceivable, label) ->
-                Surface(onClick = if (isReceivable) onOwedToMe else onIowe,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    color = when {
-                        owedToMe == isReceivable && dark -> MaterialTheme.colorScheme.surfaceVariant
-                        owedToMe == isReceivable -> AccountBlack
-                        dark -> MaterialTheme.colorScheme.surface
-                        else -> AccountCream
-                    },
-                    shadowElevation = if (owedToMe == isReceivable) 1.dp else 0.dp) {
+            listOf(false to R.string.debts_i_owe, true to R.string.debts_owed_to_me).forEach { (isReceivable, label) ->
+                val chosen = owedToMe == isReceivable
+                Surface(selected = chosen, onClick = if (isReceivable) onOwedToMe else onIowe,
+                    modifier = Modifier.weight(1f).heightIn(min = PesaDesignTokens.minimumTouchTarget), shape = MaterialTheme.shapes.small,
+                    color = if (chosen) scheme.primary else scheme.surfaceVariant, contentColor = if (chosen) scheme.onPrimary else scheme.onSurfaceVariant) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text(label, style = MaterialTheme.typography.labelLarge,
-                            color = when {
-                                dark && owedToMe == isReceivable -> MaterialTheme.colorScheme.primary
-                                dark -> MaterialTheme.colorScheme.onSurface
-                                owedToMe == isReceivable -> Color.White
-                                else -> AccountBlack
-                            },
-                            fontWeight = if (owedToMe == isReceivable) FontWeight.Bold else FontWeight.Normal)
+                        Text(stringResource(label), style = MaterialTheme.typography.labelLarge, fontWeight = if (chosen) FontWeight.Bold else FontWeight.Medium)
                     }
                 }
             }
@@ -223,100 +198,5 @@ private fun AccountSectionRow(
         }
         Icon(Icons.Rounded.ChevronRight, contentDescription = "Open account",
             tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(start = 4.dp).size(18.dp))
-    }
-}
-
-@Composable
-internal fun CompactDebtAccountRow(debt: DebtAccountSnapshot) {
-    val unknown = debt.balanceQuality == DebtBalanceQuality.UNKNOWN ||
-        (debt.hasUnresolvedDrawdown && debt.outstandingMinor == 0L &&
-            debt.balanceQuality == DebtBalanceQuality.ESTIMATED)
-    Surface(shape = RoundedCornerShape(PesaDesignTokens.innerRadius),
-        color = MaterialTheme.colorScheme.surface) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 88.dp).padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            AccountProviderMark(debt.name)
-            Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                Text(debt.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text(when {
-                    unknown -> "Balance needs confirmation"
-                    debt.isSettled -> "Settled"
-                    debt.needsSettlementConfirmation -> "Confirmation pending"
-                    debt.balanceQuality == DebtBalanceQuality.OBSERVED -> "Observed balance"
-                    else -> "Estimated from activity"
-                }, style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(if (unknown) "Unknown" else formatKesAmount(debt.outstandingMinor),
-                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                debt.lastRepaymentMinor?.let {
-                    Text("Last paid ${formatKesAmount(it)}", style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun CompactDebtAccountGroup(debts: List<DebtAccountSnapshot>, onConfirmBalance: (() -> Unit)?) {
-    var expandedId by remember { mutableStateOf<String?>(null) }
-    Surface(shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
-        color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp)) {
-            debts.forEachIndexed { index, debt ->
-                val unknown = debt.balanceQuality == DebtBalanceQuality.UNKNOWN ||
-                    (debt.hasUnresolvedDrawdown && debt.outstandingMinor == 0L &&
-                        debt.balanceQuality == DebtBalanceQuality.ESTIMATED)
-                Row(Modifier.fillMaxWidth().heightIn(min = 82.dp)
-                    .clickable { expandedId = if (expandedId == debt.id) null else debt.id },
-                    verticalAlignment = Alignment.CenterVertically) {
-                    AccountProviderMark(debt.name)
-                    Column(Modifier.weight(1f).padding(start = 12.dp)) {
-                        Text(debt.name, style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold)
-                        Text(if (unknown) "Balance needs confirmation" else
-                            if (debt.balanceQuality == DebtBalanceQuality.OBSERVED) "Observed" else "Estimated",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Text(if (unknown) "Unknown" else formatKesAmount(debt.outstandingMinor),
-                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
-                        color = if (unknown) Amber else MaterialTheme.colorScheme.onSurface)
-                    Icon(Icons.Rounded.ChevronRight, contentDescription = "View debt evidence",
-                        modifier = Modifier.padding(start = 4.dp))
-                }
-                if (expandedId == debt.id) DebtEvidenceDetail(debt, unknown)
-                if (index < debts.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant
-                    .copy(alpha = PesaDesignTokens.faintDividerAlpha))
-            }
-            if (onConfirmBalance != null) {
-                OutlinedButton(onClick = onConfirmBalance, modifier = Modifier.fillMaxWidth()
-                    .padding(vertical = 8.dp).heightIn(min = 48.dp)) {
-                    Text("Confirm balance")
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun DebtEvidenceDetail(debt: DebtAccountSnapshot, unknown: Boolean) {
-    val locale = LocalConfiguration.current.locales[0]
-    Column(Modifier.padding(start = 58.dp, bottom = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(if (unknown) "Loan activity recorded; balance evidence is needed."
-            else "Borrowing is tracked separately from income.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        debt.observedAtEpochMs?.let {
-            Text("Balance evidence · ${SimpleDateFormat("d MMM, h:mm a", locale).format(Date(it))}",
-                style = MaterialTheme.typography.labelSmall)
-        }
-        if (debt.lastRepaymentMinor != null && debt.lastRepaymentAtEpochMs != null) {
-            Text("Last repayment · ${formatKesAmount(debt.lastRepaymentMinor)}",
-                style = MaterialTheme.typography.bodySmall)
-        }
     }
 }

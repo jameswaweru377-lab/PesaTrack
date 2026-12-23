@@ -8,7 +8,8 @@ data class MonthlyBudget(
     val limitMinor: Long,
     val baseLimitMinor: Long = limitMinor,
     val periodLabel: String = "This month",
-    val periodStart: Long = 0
+    val periodStart: Long = 0,
+    val periodEnd: Long = 0
 )
 
 class BudgetStore private constructor(private val context: Context) {
@@ -36,7 +37,8 @@ class BudgetStore private constructor(private val context: Context) {
                                 com.kedevjimmy.pesatrack.domain.everyday.BudgetCadence.WEEKLY -> "This week"
                                 else -> "This pay period"
                             },
-                            periodStart = status.window.start
+                            periodStart = status.window.start,
+                            periodEnd = status.window.end
                         )
                     )
                 }

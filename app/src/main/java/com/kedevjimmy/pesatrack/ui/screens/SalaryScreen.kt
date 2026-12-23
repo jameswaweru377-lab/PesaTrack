@@ -8,22 +8,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 
 import com.kedevjimmy.pesatrack.ui.theme.pesaSwitchColors
 import com.kedevjimmy.pesatrack.R
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.DeleteOutline
-import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -58,7 +55,6 @@ internal fun parseSalaryAmount(text: String): Long? = com.kedevjimmy.pesatrack.d
 fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPaycheckClick: (() -> Unit)? = null) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val listState = rememberLazyListState()
     val repository = remember { SalaryReceiptRepository(context) }
     var rule by remember { mutableStateOf<SmartRule?>(null) }
     var accounts by remember { mutableStateOf(emptyList<MoneyAccount>()) }
@@ -123,7 +119,6 @@ fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPayc
             message = "Couldn't load salary. Reopen this page to retry."; failure = true
         } finally { ready = true }
     }
-    LaunchedEffect(tab) { listState.scrollToItem(0) }
     fun perform(action: suspend () -> Unit) {
         if (busy) return
         busy = true; message = null; failure = false
@@ -146,128 +141,66 @@ fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPayc
         SalaryReminders.receiptRecorded(context); loadReceipts(active)
         message = "Salary recorded from the existing payment."
     }
-    LazyColumn(Modifier.fillMaxSize().padding(scaffoldPadding).imePadding().testTag("salary-page"),
-        state = listState, contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back") }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        if (tab == "Overview") "Salary" else "Add salary",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.ExtraBold
-                    )
-                    Text(
-                        when (tab) {
-                            "Source" -> "1 of 2 • Salary source"
-                            "Add salary" -> "2 of 2 • Salary receipt"
-                            else -> "Your pay, kept up to date"
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
-            if (tab == "Source" || tab == "Add salary") {
-                LinearProgressIndicator(
-                    progress = { if (tab == "Source") .5f else 1f },
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).height(6.dp),
-                    color = MaterialTheme.colorScheme.primary,
-                    trackColor = MaterialTheme.colorScheme.surfaceVariant
-                )
-            }
-        }
-        item {
-            SalaryNavigation(tab, ready && !busy, rule != null) { label ->
-                if (!busy) { tab = label; message = null }
-            }
-        }
+    fun openAdd() { tab = if (rule == null) "Source" else "Add salary"; message = null }
+    val latest = receipts.firstOrNull()
+    if (tab == "Overview") PlanSubPage(R.string.plan_salary, salaryHead(latest, ready), scaffoldPadding, onBack,
+        when { !ready -> null; rule == null -> R.string.salary_set_up; else -> R.string.salary_add_received }, { if (!busy) openAdd() }, "salary-page") {
         if (!ready || busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
-        message?.let { status -> item {
-            Surface(color = if (failure) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
-                shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
-                Text(status, Modifier.padding(12.dp), color = if (failure) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer)
-            }
-        } }
-        if (ready && tab == "Overview") {
-            item {
-                OutlinedButton(onClick = { if (onPaycheckClick != null) onPaycheckClick() else showPayroll = true }, enabled = !busy,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Paycheck Analysis / payslip") }
-                Text("Review gross pay and deductions separately from salary received.", style = MaterialTheme.typography.bodySmall)
-            }
-            val latest = receipts.firstOrNull()
-            item {
-                SalarySection(if (latest == null) "No salary recorded yet" else "Salary recorded", highlighted = true) {
-                    if (latest != null) {
-                        Column(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalAlignment = Alignment.Start
-                        ) {
-                            Text(
-                                salaryMoney(latest.amountMinor),
-                                modifier = Modifier.padding(vertical = PesaDesignTokens.compactGap),
-                                style = MaterialTheme.typography.headlineLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                                fontWeight = FontWeight.ExtraBold
-                            )
-                            rule?.let { active ->
-                                Text(
-                                    (active.displayLabel ?: active.name) + " • " +
-                                        (accounts.firstOrNull { it.id == active.accountId }?.name ?: "Receiving account"),
-                                    style = MaterialTheme.typography.bodyMedium
-                                )
-                            }
-                            Text(
-                                salaryDisplayDate(latest.receivedAtEpochMs),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    } else {
-                        Text(
-                            "Add the salary you actually received. PesaTrack never creates income from an expected payday.",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    rule?.let { active ->
-                        Text(
-                            "Pay cycle • expected days ${active.payWindowStartDay ?: 24}–${active.payWindowEndDay ?: 28}",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { tab = if (rule == null) "Source" else "Add salary" }, modifier = Modifier.weight(1f), enabled = !busy) {
-                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp)); Spacer(Modifier.width(6.dp))
-                            Text(if (rule == null) "Set up salary" else "Add salary")
-                        }
-                        OutlinedButton(onClick = { tab = "Source" }, enabled = !busy) {
-                            Icon(Icons.Rounded.Edit, "Edit salary source", Modifier.size(18.dp))
-                        }
+        message?.let { status -> item { SalaryMessage(status, failure) } }
+        if (ready) {
+            if (latest == null) item {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(stringResource(R.string.salary_none_yet), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.salary_none_line), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else item { SalaryMonthBars(salaryMonths(receipts, System.currentTimeMillis())) }
+            rule?.let { active -> item {
+                val edit = { if (!busy) { tab = "Source"; message = null } }
+                PlanFactRow(stringResource(R.string.salary_from), active.displayLabel ?: active.name, Modifier.testTag("salary-source"), onClick = edit)
+                PlanFactRow(stringResource(R.string.salary_goes_to), accounts.firstOrNull { it.id == active.accountId }?.name
+                    ?: stringResource(R.string.salary_no_account), onClick = edit)
+                val from = active.payWindowStartDay ?: 24; val through = active.payWindowEndDay ?: 28
+                PlanFactRow(stringResource(R.string.salary_usually), if (from == through) ordinalDay(from)
+                    else stringResource(R.string.salary_window, ordinalDay(from), ordinalDay(through)), onClick = edit)
+                Row(Modifier.fillMaxWidth().toggleable(value = reminders, enabled = !busy, role = Role.Switch) { enabled ->
+                    if (enabled && Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    else { reminders = enabled; SalaryReminders.setEnabled(context, enabled) }
+                }.heightIn(min = PesaDesignTokens.minimumTouchTarget).padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.salary_tell_late), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Switch(reminders, onCheckedChange = null, enabled = !busy, colors = pesaSwitchColors())
+                }
+            } }
+            item { PlanLinkRow(stringResource(R.string.salary_payslip), stringResource(R.string.salary_payslip_line)) {
+                if (!busy) { if (onPaycheckClick != null) onPaycheckClick() else showPayroll = true }
+            } }
+            if (candidates.isNotEmpty()) {
+                item { PlanLinkRow(pluralStringResource(R.plurals.salary_matching, candidates.size, candidates.size),
+                    stringResource(R.string.salary_matching_line)) { showCandidates = !showCandidates } }
+                if (showCandidates) items(candidates.take(5), key = { "candidate-${it.transactionId}" }) { candidate ->
+                    SalarySection(salaryMoney(candidate.amountMinor)) {
+                        Text((candidate.counterparty ?: stringResource(R.string.salary_payment)) + ", " + planDate(candidate.occurredAtEpochMs, "EEE d MMMM"),
+                            style = MaterialTheme.typography.bodySmall)
+                        TextButton(onClick = { confirm(candidate) }, enabled = !busy) { Text(stringResource(R.string.salary_use)) }
                     }
                 }
             }
             if (receipts.isNotEmpty()) {
-                item { Text("Salary history", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
+                item { PlanPageHeading(stringResource(R.string.salary_all)) }
                 items(receipts.take(visibleReceipts), key = { it.transactionId }) { receipt ->
                     SalaryReceiptRow(receipt, accounts.firstOrNull { it.id == receipt.accountId }?.name,
                         enabled = !busy, onRemove = { removal = receipt })
                 }
                 if (receipts.size > visibleReceipts) item {
-                    TextButton(onClick = { visibleReceipts += 5 }) { Text("Show more salary entries") }
-                }
-            }
-            if (candidates.isNotEmpty()) {
-                item { TextButton(onClick = { showCandidates = !showCandidates }) {
-                    Text(if (showCandidates) "Hide matching payments" else "Matching payments (${candidates.size})")
-                } }
-                if (showCandidates) items(candidates.take(5), key = { "candidate-${it.transactionId}" }) { candidate ->
-                    SalarySection(salaryMoney(candidate.amountMinor)) {
-                        Text((candidate.counterparty ?: "Payment") + " · " + salaryDisplayDate(candidate.occurredAtEpochMs), style = MaterialTheme.typography.bodySmall)
-                        TextButton(onClick = { confirm(candidate) }, enabled = !busy) { Text("Use as salary") }
-                    }
+                    TextButton(onClick = { visibleReceipts += 5 }) { Text(stringResource(R.string.salary_show_more)) }
                 }
             }
         }
+    } else PlanFormPage(if (tab == "Source") R.string.salary_source_title else R.string.salary_add_title,
+        stringResource(if (tab == "Source") R.string.salary_source_line else R.string.salary_add_line), scaffoldPadding,
+        { if (!busy) { if (rule == null) onBack() else { tab = "Overview"; message = null } } }, "salary-page") {
+        if (!ready || busy) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        message?.let { status -> item { SalaryMessage(status, failure) } }
         if (ready && tab == "Source") {
             item {
                 SalarySection(stringResource(R.string.secondary_salary_source), icon = Icons.Rounded.Work) {
@@ -295,16 +228,6 @@ fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPayc
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.weight(1f), enabled = !busy)
                         }
                         Text("Use 28–28 for one payday, or 28–2 across two months.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Missing-salary reminder", style = MaterialTheme.typography.bodyMedium)
-                            Text("After your payday window", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Switch(reminders, onCheckedChange = { enabled ->
-                            if (enabled && Build.VERSION.SDK_INT >= 33) permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            else { reminders = enabled; SalaryReminders.setEnabled(context, enabled) }
-                        }, enabled = !busy && rule != null, colors = pesaSwitchColors())
                     }
                 }
             }
@@ -395,43 +318,36 @@ fun SalaryScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit = {}, onPayc
 }
 
 @Composable
-private fun SalaryReceiptRow(receipt: SalaryReceipt, accountName: String?, enabled: Boolean, onRemove: () -> Unit) {
-    Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Row(Modifier.padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(salaryMoney(receipt.amountMinor), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(salaryDisplayDate(receipt.receivedAtEpochMs) + (accountName?.let { " · $it" } ?: ""), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(if (receipt.manualOnly) "Added manually" else "From a payment message", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            IconButton(enabled = enabled, onClick = onRemove, modifier = Modifier.testTag("salary-remove-${receipt.transactionId}")) {
-                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Remove salary entry")
-            }
-        }
+private fun salaryHead(latest: SalaryReceipt?, ready: Boolean): PlanPageHead {
+    val label = stringResource(R.string.salary_last)
+    return when {
+        !ready -> PlanPageHead(label, stringResource(R.string.payday_loading), "")
+        latest == null -> PlanPageHead(label, stringResource(R.string.salary_none_short), stringResource(R.string.salary_none_head))
+        else -> PlanPageHead(label, salaryMoney(latest.amountMinor),
+            stringResource(R.string.salary_came_in, planDate(latest.receivedAtEpochMs, "EEE d MMMM")))
     }
 }
 
 @Composable
-private fun SalaryNavigation(tab: String, enabled: Boolean, hasSource: Boolean, select: (String) -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    val labels = listOf("Overview" to R.string.plan_overview, "Source" to R.string.plan_source,
-        "Add salary" to R.string.plan_receipt)
-    Surface(color = colors.surface, shape = RoundedCornerShape(PesaDesignTokens.cardRadius)) {
-        Row(Modifier.fillMaxWidth().padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            labels.forEach { (label, resource) ->
-                val active = tab == label
-                Surface(selected = active, onClick = { select(label) },
-                    enabled = enabled && (label != "Add salary" || hasSource),
-                    modifier = Modifier.weight(1f).heightIn(min = PesaDesignTokens.minimumTouchTarget)
-                        .testTag("salary-tab-$label"),
-                    shape = RoundedCornerShape(PesaDesignTokens.innerRadius),
-                    color = if (active) colors.primary else colors.surface,
-                    contentColor = if (active) colors.onPrimary else colors.onSurface) {
-                    Box(Modifier.padding(4.dp), contentAlignment = Alignment.Center) {
-                        Text(stringResource(resource), style = MaterialTheme.typography.labelLarge,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    }
-                }
-            }
+private fun SalaryMessage(status: String, failure: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(color = if (failure) scheme.errorContainer else scheme.primaryContainer, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()) {
+        Text(status, Modifier.padding(12.dp), color = if (failure) scheme.onErrorContainer else scheme.onPrimaryContainer)
+    }
+}
+
+@Composable
+private fun SalaryReceiptRow(receipt: SalaryReceipt, accountName: String?, enabled: Boolean, onRemove: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(planDate(receipt.receivedAtEpochMs, "EEE d MMMM yyyy"), color = scheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(listOfNotNull(accountName, stringResource(if (receipt.manualOnly) R.string.salary_you_added else R.string.salary_from_message))
+                .joinToString(". "), color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+        }
+        Text(salaryMoney(receipt.amountMinor), color = scheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        IconButton(enabled = enabled, onClick = onRemove, modifier = Modifier.testTag("salary-remove-${receipt.transactionId}")) {
+            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Remove salary entry", tint = scheme.onSurfaceVariant)
         }
     }
 }

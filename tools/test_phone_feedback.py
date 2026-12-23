@@ -35,5 +35,5 @@ class PhoneFeedback(unittest.TestCase):
         for token in ['imePadding()', 'ImeAction.Next', 'ImeAction.Done', 'save(remove)', 'weeklyDueDay', 'totalTarget', 'hasTargetDate', 'verticalScroll']:
             self.assertIn(token, editor)
         self.assertIn('if (upcomingBills.size > 1)', source('BillsReferenceScreen'))
-        self.assertIn('if (featured != null)',source('GoalReferenceScreen'))
-        self.assertIn('listOf("Overview", "Source", "Add salary")', source('SalaryScreen'))
+        self.assertIn('GoalJarsPage(', source('GoalReferenceScreen'))
+        self.assertIn('if (tab == "Overview") PlanSubPage(', source('SalaryScreen'))

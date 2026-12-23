@@ -63,6 +63,11 @@ open class EmeraldRenderEvidenceTest {
     @Before fun freshSyntheticDatabase() {
         if (narrowLargeText) RuntimeEnvironment.setFontScale(2f)
         PesaTrackDatabase.resetForTests()
+        // These stores are kept for the whole app run, so without this they would read the previous test's database.
+        listOf(BudgetStore::class, com.kedevjimmy.pesatrack.data.local.RuleStore::class, com.kedevjimmy.pesatrack.data.local.PayCycleStore::class,
+            com.kedevjimmy.pesatrack.data.local.DebtStore::class).forEach { store ->
+            store.java.getDeclaredField("instance").apply { isAccessible = true }.set(null, null)
+        }
         context.deleteDatabase("pesatrack.db")
         com.kedevjimmy.pesatrack.ui.theme.AppColorThemes.choose(context,
             com.kedevjimmy.pesatrack.ui.theme.AppColorTheme.WAVE)
@@ -253,6 +258,114 @@ open class EmeraldRenderEvidenceTest {
         compose.onNodeWithContentDescription(label(R.string.plan_change_payday)).performClick()
         ready(label(R.string.planning_salary))
         captureModes("23-plan-payday")
+    }
+    @Test fun planBudgets() {
+        fixture()
+        val wallet = AccountStore.get(context).listAccounts(false).first { it.type == AccountType.MOBILE_WALLET }.id
+        EverydayMoneyStore(context).addEntry("visual-fixture-lunch", wallet, 390_000, System.currentTimeMillis() - 60_000,
+            "Example cafe", TransactionCategory.EATING_OUT.name, false)
+        BudgetStore.get(context).save(TransactionCategory.EATING_OUT.name, 350_000)
+        BudgetStore.get(context).save(TransactionCategory.ELECTRICITY.name, 450_000)
+        render { BudgetScreen(PaddingValues(), {}) }
+        ready("3,900 of 3,500")
+        captureModes("24-plan-budgets")
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Eating out", substring = true))
+        compose.onAllNodesWithText("Eating out").onFirst().performClick()
+        ready(label(R.string.plan_remove))
+        capture("24-plan-budget-sheet", overlay = true)
+    }
+    @Test fun planBudgetsEmpty() {
+        render { BudgetScreen(PaddingValues(), {}) }
+        ready(label(R.string.budgets_none))
+        captureModes("25-plan-budgets-new")
+    }
+    @Test fun planBills() {
+        fixture()
+        val rules = com.kedevjimmy.pesatrack.data.local.PlanningRuleRepository(context)
+        val prefs = context.getSharedPreferences("bill_schedules", Context.MODE_PRIVATE).edit()
+        listOf(Triple("Home Wi-Fi", 250_000L, 28), Triple("Water", 120_000L, 30), Triple("Example electricity", 390_000L, 4))
+            .forEach { (name, amount, day) -> prefs.putInt("day:${rules.save(name, name, amount, true, null).id}", day) }
+        prefs.commit()
+        render { BillsRemindersScreen(scaffoldPadding = PaddingValues(), onBack = {}) }
+        ready("Home Wi-Fi")
+        captureModes("26-plan-bills")
+        compose.runOnIdle { dark.value = false }
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Add bill by voice"))
+        captureModes("27-plan-bills-lower")
+    }
+    @Test fun planGoals() {
+        val jars = listOf(
+            GoalJar("laptop", "New laptop", 900_000, 300_000, 4_500_000, completedSavings = listOf(300_000, 300_000, 300_000)),
+            GoalJar("rainy", "Emergency money", 300_000, 100_000, 3_000_000),
+            GoalJar("trip", "Diani trip", 120_000, 60_000, null))
+        render { GoalJarsPage(jars, null, PaddingValues(), {}, {}, {}, {}) }
+        ready("New laptop")
+        captureModes("28-plan-goals")
+    }
+    /** Six invented salaries, the last one 13 days ago, and a payday 17 days away. */
+    private fun salaryFixture() {
+        fixture()
+        val day = 86_400_000L
+        val now = System.currentTimeMillis()
+        val rules = com.kedevjimmy.pesatrack.data.local.RuleStore.get(context)
+        val bank = AccountStore.get(context).listAccounts(false).first { it.name == "Example bank" }.id
+        val rule = rules.save(name = "Salary", counterpartyContains = "", counterpartyExact = "SAVANNA TRADERS", displayLabel = "Savanna Traders",
+            category = TransactionCategory.INCOME, direction = com.kedevjimmy.pesatrack.domain.model.MoneyDirection.INCOME,
+            preset = com.kedevjimmy.pesatrack.domain.model.RulePreset.SALARY, startsPayCycle = true, accountId = bank,
+            payWindowStartDay = 8, payWindowEndDay = 12)
+        val water = com.kedevjimmy.pesatrack.data.local.PlanningRuleRepository(context).save("Example water", "Example water", 120_000, true, null)
+        context.getSharedPreferences("bill_schedules", Context.MODE_PRIVATE).edit().putInt("day:${water.id}",
+            java.util.Calendar.getInstance(com.kedevjimmy.pesatrack.domain.rules.LedgerClock.zone).apply { timeInMillis = now + 5 * day }
+                .get(java.util.Calendar.DAY_OF_MONTH)).commit()
+        val salaries = com.kedevjimmy.pesatrack.data.local.SalaryReceiptRepository(context)
+        listOf(65, 65, 62, 60, 60, 60).forEachIndexed { index, thousand ->
+            assertTrue(salaries.recordManualSalary(thousand * 100_000L, now - (13 + 30L * index) * day, rule))
+        }
+        com.kedevjimmy.pesatrack.data.local.SalaryForecastRepository(context).confirm(now + 17 * day, 6_500_000, null, 0,
+            com.kedevjimmy.pesatrack.data.local.PayCycleStore.get(context).snapshot(now).cycle?.startTransactionId)
+    }
+    @Test fun planPayday() {
+        salaryFixture()
+        render { PayCycleActivityScreen(PaddingValues(), {}, {}, {}) }
+        ready(label(R.string.cycle_not_balance))
+        captureModes("29-plan-payday-page")
+        compose.runOnIdle { dark.value = false }
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Example supermarket"))
+        captureModes("30-plan-payday-lower")
+    }
+    @Test fun planSalary() {
+        salaryFixture()
+        render { SalaryScreen(PaddingValues()) }
+        ready("Savanna Traders")
+        captureModes("31-plan-salary")
+        compose.onNodeWithText(label(R.string.salary_add_received)).performClick()
+        ready(label(R.string.salary_add_line))
+        captureModes("32-plan-salary-add")
+    }
+    @Test fun planDebts() {
+        fun lender(name: String) = com.kedevjimmy.pesatrack.domain.interpretation.FinancialAccountReference(entityKey = "synthetic:$name",
+            displayName = name, providerKey = "synthetic:$name", accountTypeHint = AccountType.OTHER,
+            ownershipHint = com.kedevjimmy.pesatrack.domain.interpretation.AccountOwnershipHint.USER_OWNED,
+            nature = com.kedevjimmy.pesatrack.domain.interpretation.FinancialAccountNature.LIABILITY)
+        fun repay(name: String, amount: Long, left: Long, at: Long) = com.kedevjimmy.pesatrack.data.local.DebtStore.get(context).recordRepayment(
+            com.kedevjimmy.pesatrack.domain.interpretation.DebtRepaymentEventFact(amountMinor = amount, liability = lender(name), fundingAccount = null,
+                completion = if (left == 0L) com.kedevjimmy.pesatrack.domain.interpretation.DebtCompletion.FULL
+                    else com.kedevjimmy.pesatrack.domain.interpretation.DebtCompletion.PARTIAL, outstandingAfterMinor = left,
+                availableCreditAfterMinor = null, walletBalanceAfterMinor = null,
+                confidence = com.kedevjimmy.pesatrack.domain.interpretation.InterpretationConfidence.HIGH), null, "invented-$name", null, "TEST", at)
+        val now = System.currentTimeMillis()
+        val store = com.kedevjimmy.pesatrack.data.local.DebtStore.get(context)
+        store.recordObservedOutstanding(lender("Example loans"), 850_000, now - 20 * 86_400_000L)
+        repay("Example loans", 200_000, 650_000, now - 11 * 86_400_000L)
+        store.recordObservedOutstanding(lender("Example overdraft"), 120_000, now - 2 * 86_400_000L)
+        store.recordObservedOutstanding(lender("Example lender"), 400_000, now - 20 * 86_400_000L)
+        repay("Example lender", 400_000, 0, now - 5 * 86_400_000L)
+        render { DebtsScreen(PaddingValues(), {}) }
+        ready("Example loans")
+        captureModes("33-plan-debts")
+        compose.runOnIdle { dark.value = false }
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(label(R.string.saying_debt)))
+        capture("34-plan-debts-lower")
     }
     @Test fun reports() {
         fixture()

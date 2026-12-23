@@ -64,18 +64,15 @@ class BudgetSpendingParityUiTest {
         // A user-authoritative category alone cannot turn a receipt into spending.
         insert("BUDGETINC01", MoneyDirection.INCOME, 100_000L, 0L)
         compose.setContent { PesaTrackTheme { BudgetScreen(PaddingValues(), onBack = {}) } }
-        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText("Your budgets"))
         awaitBudgetLoaded()
-        compose.onNodeWithText("Spent KES 0").performScrollTo().assertExists()
-        compose.onNodeWithText("KES 5,000 limit").assertExists()
+        compose.onNodeWithText("0 of 5,000", substring = true).assertExists()
     }
 
     @Test fun removingABudgetRequiresConfirmationAndCancellationPreservesIt() {
         compose.setContent { PesaTrackTheme { BudgetScreen(PaddingValues(), onBack = {}) } }
         awaitBudgetLoaded()
-        compose.onAllNodes(hasScrollAction()).onFirst()
-            .performScrollToNode(hasText("Remove"))
-        compose.onNodeWithText("Remove").performClick()
+        compose.onNodeWithText("0 of 5,000", substring = true).performClick()
+        compose.onNodeWithText("Remove").performScrollTo().performClick()
         compose.onNodeWithText("Remove budget?").assertExists()
         // Opening the dialog must never delete without deliberate confirmation.
         org.junit.Assert.assertEquals(1, BudgetStore.get(context).list().size)
