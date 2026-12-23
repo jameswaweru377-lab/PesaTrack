@@ -1,5 +1,17 @@
 # PesaTrack Current State
 
+_23 December 2026: the Profile pages, Reports and the month receipt (review branch)_
+
+Profile and everything inside it now use the Wave design (owner approved the drawings, 23 December 2026):
+
+- **Profile:** a homestead shows three things at once. The askari is on duty when the app lock is on, the jogoo crows when reminders are on, and the granary is full when a checked backup exists. One card says the first thing to look after. The old separate Settings page is folded into this one list; the `settings` link still works and opens it.
+- **App lock, backup, reminders, money messages, privacy, help, look, my details, about:** same settings and same stores as before, with fewer words. Backup opens straight at saving or bringing back a copy; the encrypted flow itself did not change. Look can now follow the phone's light or dark setting. The own cover photo is changed from My details.
+- **Money wellness:** the month looks sunny, cloudy or misty. Missing details are misty, never sunny. The checks themselves did not change.
+- **Reports:** the same reader and totals. The category ring is now a shared chapati, and merchants have their own list.
+- **Month receipt (new):** one month on a slip, from the same totals as Reports. Its lines and fees always add up to the total out, or the total says it is unavailable. It can be saved as a picture where the person chooses; nothing is shared and no permission was added.
+
+Phone acceptance pending.
+
 _23 December 2026: GitHub keeps the test tool between checks (review branch)_
 
 Android CI now keeps the two Android files that Robolectric needs. Maven Central had refused GitHub's download several times in one day, which failed runs whose code was fine. When there is no saved copy, the run downloads them with retries, checks each file against its published checksum, and saves them before the tests start. No test, app code, signing or release step changed.

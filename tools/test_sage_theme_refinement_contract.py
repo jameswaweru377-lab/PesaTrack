@@ -11,12 +11,13 @@ NS = "{http://schemas.android.com/apk/res/android}"
 
 
 class SageThemeRefinementContract(unittest.TestCase):
-    def test_wellness_uses_white_surface_but_profile_cover_remains(self):
+    def test_wellness_uses_white_surface_and_own_cover_photo_remains(self):
         source = (UI / "screens/ProfileEditorialHome.kt").read_text()
         wellness = source.split("internal fun ProfileNairobiWellnessFeature", 1)[1].split("@Composable", 1)[0]
         self.assertIn(".background(MaterialTheme.colorScheme.surface)", wellness)
         self.assertNotIn("Image(", wellness)
-        self.assertIn("ProfileCoverHeader(name, avatar, back, personal)", source)
+        self.assertIn("ProfileCoverStore(context).load()", source)
+        self.assertIn("store.clear()", (UI / "screens/PersonalDetailsScreen.kt").read_text(encoding="utf-8"))
 
     def test_heroes_reuse_existing_transparent_art(self):
         for file, artwork in (("BrownHomeComponents", "skyline"),):

@@ -191,7 +191,11 @@ class MainActivity : ComponentActivity() {
             }
             val displayPrefs = remember { getSharedPreferences("pesatrack_appearance", MODE_PRIVATE) }
             var themeMode by remember {
-                mutableStateOf(if (displayPrefs.getBoolean("dark_surface", false)) ThemeMode.DARK else ThemeMode.LIGHT)
+                mutableStateOf(when {
+                    displayPrefs.getBoolean("follow_phone", false) -> ThemeMode.SYSTEM
+                    displayPrefs.getBoolean("dark_surface", false) -> ThemeMode.DARK
+                    else -> ThemeMode.LIGHT
+                })
             }
             var setupComplete by remember {
                 mutableStateOf(preferences.getBoolean("setup_complete", false))
@@ -206,7 +210,8 @@ class MainActivity : ComponentActivity() {
                 showLaunchSplash = false
             }
 
-            val useDark = themeMode == ThemeMode.DARK
+            val useDark = themeMode == ThemeMode.DARK ||
+                themeMode == ThemeMode.SYSTEM && androidx.compose.foundation.isSystemInDarkTheme()
             // The lock screen covers a navy header, so it keeps its own dark icons.
             val navyHeader = com.kedevjimmy.pesatrack.ui.theme.WaveStatusBar.pages > 0 &&
                 !appLocked && !pinRecoveryAuthorized
@@ -257,7 +262,8 @@ class MainActivity : ComponentActivity() {
                             planningOpenRequest = if (appLocked || pinRecoveryAuthorized) 0 else planningOpenRequest, planningRoute = planningRoute,
                     themeMode = themeMode,
                     onThemeModeChange = { mode ->
-                        displayPrefs.edit().putBoolean("dark_surface", mode == ThemeMode.DARK).apply()
+                        displayPrefs.edit().putBoolean("dark_surface", mode == ThemeMode.DARK)
+                            .putBoolean("follow_phone", mode == ThemeMode.SYSTEM).apply()
                         themeMode = mode
                     },
                     setupComplete = setupComplete,

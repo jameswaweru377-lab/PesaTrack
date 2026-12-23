@@ -58,14 +58,7 @@
     <string name="home_partial">Based on partial records</string>
     <string name="home_habits">Open money wellness</string>
     <string name="home_missing">Check your balances and review recent activity to complete the picture.</string>
-    <string name="profile_more">More settings</string>
-    <string name="profile_more_hint">Notifications, privacy and support</string>
     <string name="profile_automation">Automation and access</string>
-    <string name="profile_sort">Sorting and access</string>
-    <string name="profile_access">Money message access</string>
-    <string name="profile_rules">Automatic sorting</string>
-    <string name="profile_rules_hint">Salary, regular payments and transfers</string>
-    <string name="profile_access_hint">Review SMS permissions and allowed sources</string>
     <string name="home_unavailable">Unavailable</string>
     <string name="plan_new_bill">New bill</string>
     <string name="plan_new_goal">New savings goal</string>
@@ -186,12 +179,10 @@
     <string name="rpt_empty">No category spending to show. Try another period.</string>
     <string name="rpt_help">Other is a broad label. Uncategorized payments have no label yet. Tap a category to highlight its share.</string>
     <string name="rpt_review">Review Other and Uncategorized (%1$d)</string>
-    <string name="rpt_title">Reports &amp; insights</string>
     <string name="rpt_retry">Try again</string>
     <string name="rpt_loading">Preparing this report from your saved Activity…</string>
     <string name="rpt_none">No trusted Activity entries in this period.</string>
     <string name="rpt_activity">Open Activity</string>
-    <string name="rpt_back">Back</string>
     <string name="rpt_period">Choose reporting period</string>
     <string name="rpt_no_previous">No matching date in the previous period.</string>
     <string name="rpt_no_compare">No previous expenses to compare.</string>
@@ -220,12 +211,8 @@
     <string name="w_failed">Could not check your records</string>
     <string name="w_retry">Your saved records are unchanged.</string>
     <string name="w_reload">Try again</string>
-    <string name="w_today">Today’s habit</string>
     <string name="w_routine">Your routine</string>
-    <string name="w_next">Your next step</string>
-    <string name="w_check">Money check-in</string>
     <string name="w_routine_hint">Choose a small task for today</string>
-    <string name="w_picture">A clearer picture</string>
     <string name="w_count">Enough data for %1$d of %2$d checks</string>
     <string name="w_refresh">Refresh your overview</string>
     <string name="w_refresh_hint">Open Home for the latest records.</string>
@@ -239,7 +226,6 @@
     <string name="w_account_hint">Check which balances are up to date</string>
     <string name="w_bills">Upcoming bills</string>
     <string name="w_bill_hint">Check what is due before your next payday</string>
-    <string name="w_steps">Small steps add up</string>
     <string name="w_clear">No items waiting for review in this period.</string>
     <string name="w_pending">Waiting for review: %1$d</string>
     <string name="w_open_bills">View bills</string>
@@ -252,7 +238,7 @@
     <string name="w_reminder_hint">Manage notification preferences</string>
     <string name="appearance_pick">Choose a color theme</string>
     <string name="appearance_palette_hint">Choose your accent colors. Dark mode controls the background separately.</string>
-    <string name="appearance_reset">Select Emerald &amp; Off-White to return to the new default.</string>
+    <string name="appearance_reset">Choose Wave to go back to the usual colours.</string>
     <!-- v2 floating navigation -->
     <string name="nav_home">Home</string>
     <string name="nav_activity">Activity</string>
@@ -265,8 +251,6 @@
     <string name="hero_breakdown">See breakdown</string>
 
     <!-- v2 charts -->
-    <string name="rpt_ring_title">Where it went</string>
-    <string name="rpt_ring_spent">Spent</string>
     <string name="rpt_ring_other">Everything else</string>
     <!-- v2 plan and wallets -->
     <string name="home_greeting">Habari, %1$s</string>
@@ -465,7 +449,6 @@
     <string name="phase2_income">Earned income</string>
     <string name="phase2_outflow">Recorded outflow</string>
     <string name="phase2_amounts_hidden">Amounts are hidden.</string>
-    <string name="phase2_top_payees">Top merchants and billers</string>
     <string name="phase2_top_payees_note">Trusted purchases and bill payments, before refunds and excluding fees.</string>
     <string name="phase2_month_categories">Spending by category</string>
     <string name="phase2_month_categories_note">After spending refunds. Recorded fees are excluded.</string>
@@ -505,12 +488,6 @@
     <string name="emerald_profile_next">Continue</string>
     <string name="emerald_sms_title">Let your messages do the typing</string>
     <string name="emerald_sms_privacy_body">PesaTrack has no internet access, so your messages can\'t leave this phone.</string>
-    <string name="emerald_settings_money">Money &amp; message access</string>
-    <string name="emerald_settings_display">General &amp; display</string>
-    <string name="emerald_settings_security">Security &amp; data</string>
-    <string name="emerald_settings_local">Financial records are stored on this device.</string>
-    <string name="emerald_report_fees">Recorded transaction fees</string>
-    <string name="emerald_report_fees_note">Fees recorded in the selected period. No estimated tariff savings.</string>
     <string name="emerald_accounts_protected">Savings and protected balances</string>
     <string name="emerald_quick_log_help">Record actual money in or out. A withdrawal is a transfer, not another expense.</string>
     <string name="emerald_quick_log_close">Close Quick Log</string>
@@ -901,4 +878,355 @@
     <string name="debt_history_failed">Couldn\'t load what happened with this loan.</string>
     <string name="debt_history_none">No single payments recorded yet.</string>
     <string name="debt_history_note">Your payments stay as they are until you correct a balance.</string>
+    <string name="pro_title">Profile</string>
+    <string name="pro_edit">Change my details</string>
+    <string name="pro_all_settings">All settings</string>
+    <string name="pro_photo">Change profile photo</string>
+    <string name="pro_no_name">Your name</string>
+    <string name="pro_morning" translatable="false">Habari ya asubuhi</string>
+    <string name="pro_afternoon" translatable="false">Habari ya mchana</string>
+    <string name="pro_evening" translatable="false">Habari ya jioni</string>
+    <string name="pro_night" translatable="false">Habari ya usiku</string>
+    <string name="pro_askari" translatable="false">Askari</string>
+    <string name="pro_on_duty">On duty</string>
+    <string name="pro_asleep">Asleep</string>
+    <string name="pro_jogoo" translatable="false">Jogoo</string>
+    <string name="pro_quiet">Quiet</string>
+    <string name="pro_blocked">Blocked by phone</string>
+    <string name="pro_granary">Granary</string>
+    <string name="pro_filled">Filled %1$s</string>
+    <string name="pro_empty">Empty</string>
+    <string name="pro_crow" translatable="false">Kokorikoo!</string>
+    <string name="pro_care_good">Everything is looked after</string>
+    <string name="pro_care_good_line">Locked, backed up and up to date</string>
+    <string name="pro_care_lock">Your lock is off</string>
+    <string name="pro_care_lock_line">Anyone holding your phone can open your money. Set a PIN.</string>
+    <string name="pro_care_messages">No messages are coming in</string>
+    <string name="pro_care_messages_line">Choose what PesaTrack may read, so new payments show up.</string>
+    <string name="pro_care_backup">No backup yet</string>
+    <string name="pro_care_backup_line">If this phone is lost, your records go with it. Save a copy.</string>
+    <string name="pro_care_old_backup">Your backup is getting old</string>
+    <string name="pro_care_old_backup_line">It is more than a month old. Save a new copy.</string>
+    <string name="pro_money">Your money</string>
+    <string name="pro_sky_line">%1$s. %2$s</string>
+    <string name="pro_sunny">Sunny</string>
+    <string name="pro_cloudy">Cloudy</string>
+    <string name="pro_misty">Misty</string>
+    <string name="pro_reports">Reports</string>
+    <string name="pro_reports_line">Where the month went, and your receipt</string>
+    <string name="pro_statements">Statements</string>
+    <string name="pro_statements_line">Files you have added</string>
+    <string name="pro_import">Add a statement</string>
+    <string name="pro_import_line">PDF or CSV from M-Pesa or your bank</string>
+    <string name="pro_pay_cycle">Pay cycle</string>
+    <string name="pro_pay_cycle_line">Salary dates and pay history</string>
+    <string name="pro_look_after">Look after it</string>
+    <string name="pro_lock">App lock</string>
+    <string name="pro_on">On</string>
+    <string name="pro_off">Off</string>
+    <string name="pro_lock_off_line">No PIN is needed to open your money</string>
+    <string name="pro_lock_both">PIN and fingerprint</string>
+    <string name="pro_lock_pin">PIN</string>
+    <string name="pro_backup">Backup</string>
+    <string name="pro_backup_saved">Saved on %1$s</string>
+    <string name="pro_backup_none">Nothing saved yet</string>
+    <string name="pro_reminders_title">Reminders</string>
+    <string name="pro_reminders_none">All reminders are off</string>
+    <string name="pro_alerts_blocked">Your phone is blocking alerts</string>
+    <string name="pro_messages">Money messages</string>
+    <string name="pro_messages_both">Older messages and bank app alerts</string>
+    <string name="pro_messages_sms">Older messages only</string>
+    <string name="pro_messages_alerts">Bank app alerts only</string>
+    <string name="pro_messages_none">Nothing is being read</string>
+    <string name="pro_messages_choose">Choose what PesaTrack may read</string>
+    <string name="pro_make_yours">Make it yours</string>
+    <string name="pro_hide">Hide amounts</string>
+    <string name="pro_hide_line">On your money pages</string>
+    <string name="pro_look">Look</string>
+    <string name="pro_look_line">Light, dark, colours and Home sections</string>
+    <string name="pro_sorting">Automatic sorting</string>
+    <string name="pro_sorting_line">Salary, regular bills and transfers</string>
+    <string name="pro_help">Help</string>
+    <string name="pro_help_line">Find an answer or a missing payment</string>
+    <string name="pro_privacy">Privacy</string>
+    <string name="pro_privacy_line">What stays on this phone</string>
+    <string name="pro_about">About PesaTrack</string>
+    <string name="pro_about_line">Version, privacy policy and terms</string>
+    <string name="pro_version">PesaTrack %1$s</string>
+    <string name="pro_close">Close</string>
+    <string name="pro_setting_refused">Your phone could not open that setting.</string>
+    <string name="pro_askari_is">The askari is</string>
+    <string name="pro_lock_both_on">PIN and fingerprint are on</string>
+    <string name="pro_lock_pin_on">Your PIN is on</string>
+    <string name="pro_lock_wake">Set a PIN to wake him up</string>
+    <string name="pro_set_pin">Set a PIN</string>
+    <string name="pro_pin">PIN</string>
+    <string name="pro_pin_line">You need it to open PesaTrack</string>
+    <string name="pro_change">Change</string>
+    <string name="pro_set">Set</string>
+    <string name="pro_fingerprint">Fingerprint</string>
+    <string name="pro_fingerprint_line">Your PIN still works if it fails</string>
+    <string name="pro_fingerprint_needs_pin">Set a PIN first</string>
+    <string name="pro_fingerprint_missing">Not set up on this phone</string>
+    <string name="pro_lock_again">Lock again</string>
+    <string name="pro_lock_again_line">After you leave the app</string>
+    <string name="pro_lock_now">Right away</string>
+    <string name="pro_lock_30">After 30 sec</string>
+    <string name="pro_lock_60">After 1 min</string>
+    <string name="pro_if_off">If you turn the lock off</string>
+    <string name="pro_if_off_line">The askari falls asleep, and anyone holding your phone can open your money.</string>
+    <string name="pro_backup_own_password">Has its own password</string>
+    <string name="pro_granary_is">The granary is</string>
+    <string name="pro_granary_empty_line">Save a copy before you need one</string>
+    <string name="pro_last_stored">Last stored</string>
+    <string name="pro_stored_line">%1$s. Checked, and it opens.</string>
+    <string name="pro_today">Today</string>
+    <string name="pro_fill_granary">Fill the granary</string>
+    <string name="pro_save_copy">Save a new copy</string>
+    <string name="pro_save_copy_line">Locked with a password only you know</string>
+    <string name="pro_bring_back">Bring back a copy</string>
+    <string name="pro_bring_back_line">You check what is inside first</string>
+    <string name="pro_monthly">Remind me every month</string>
+    <string name="pro_monthly_line">So the granary never runs empty</string>
+    <string name="pro_password_care">Keep the password somewhere safe. Nobody can open the copy without it, not even us. Your app PIN is not inside.</string>
+    <string name="saying_backup" translatable="false">Kinga ni bora kuliko tiba</string>
+    <string name="saying_backup_meaning">Prevention is better than cure</string>
+    <string name="saying_secret" translatable="false">Siri ya mtungi aijuaye kata</string>
+    <string name="saying_secret_meaning">Only the ladle knows the secret of the pot</string>
+    <string name="saying_messenger" translatable="false">Mjumbe hauawi</string>
+    <string name="saying_messenger_meaning">Don’t blame the messenger</string>
+    <string name="saying_ask" translatable="false">Kuuliza si ujinga</string>
+    <string name="saying_ask_meaning">Asking is not foolish</string>
+    <string name="prv_leaves">What leaves this phone</string>
+    <string name="prv_nothing">Nothing</string>
+    <string name="prv_line">Your records are kept here only</string>
+    <string name="prv_messages">Your messages</string>
+    <string name="prv_messages_line">Only money messages, only with your yes</string>
+    <string name="prv_statements">Your statements</string>
+    <string name="prv_statements_line">Only the files you choose. See or delete them.</string>
+    <string name="prv_permissions">Phone permissions</string>
+    <string name="prv_permissions_line">See what your phone allows</string>
+    <string name="prv_files">Files you save</string>
+    <string name="prv_files_line">Backups and reports. Look after these.</string>
+    <string name="prv_policy">Privacy policy</string>
+    <string name="prv_terms">Terms</string>
+    <string name="prv_more">How my data is handled</string>
+    <string name="prv_less">Show less</string>
+    <string name="prv_detail_choice">Turn off message reading any time. Your saved records stay here.</string>
+    <string name="prv_detail_lookup">Business names are looked up on this phone. No server is contacted.</string>
+    <string name="prv_detail_voice">Voice entry only uses your phone’s own speech recognition. If your phone has none, type instead.</string>
+    <string name="prv_detail_backup">Keep your backup password somewhere safe. The app lock does not protect files you save.</string>
+    <string name="msg_none">No payments from messages yet. Choose below what the messenger may bring.</string>
+    <string name="msg_brought">The messenger brought</string>
+    <string name="msg_last">Last one %1$s</string>
+    <string name="msg_reads">What PesaTrack reads</string>
+    <string name="msg_older">Older messages</string>
+    <string name="msg_older_line">Payments already on your phone</string>
+    <string name="msg_alerts">Bank app alerts</string>
+    <string name="msg_alerts_line">New ones, as they arrive</string>
+    <string name="msg_senders">Allowed senders</string>
+    <string name="msg_senders_none">Choose bank, wallet or SMS apps</string>
+    <string name="msg_tick_money">Keeps money messages only</string>
+    <string name="msg_tick_chats">Personal chats are never saved</string>
+    <string name="msg_tick_phone">Nothing leaves this phone</string>
+    <string name="msg_stop">Stop reading my messages</string>
+    <string name="msg_stopped">Message reading is off. Your saved payments stay.</string>
+    <string name="msg_not_stopped">Couldn’t save every choice. Please try again.</string>
+    <string name="msg_android">Open PesaTrack in phone settings</string>
+    <string name="msg_blocked">My phone says access is blocked</string>
+    <string name="msg_blocked_help">Phone access alone does not allow an app: choose each sender above too. If your phone blocks access, open PesaTrack in phone settings, tap the menu, and choose Allow restricted settings.</string>
+    <string name="rem_crows">The jogoo will crow for</string>
+    <string name="rem_nothing">Nothing</string>
+    <string name="rem_next">Next: %1$s, %2$s</string>
+    <string name="rem_line">Choose what wakes you</string>
+    <string name="rem_blocked_head">But your phone is blocking alerts</string>
+    <string name="rem_blocked">Alerts are off on your phone</string>
+    <string name="rem_blocked_line">Your choices stay saved. Tap to allow alerts.</string>
+    <string name="rem_wake">Wake me for</string>
+    <string name="rem_bills">Bills</string>
+    <string name="rem_salary">Salary</string>
+    <string name="rem_salary_line">If payday passes with nothing</string>
+    <string name="rem_budgets">Budgets</string>
+    <string name="rem_budgets_line">When one is almost finished</string>
+    <string name="rem_goals">Savings goals</string>
+    <string name="rem_goals_line">A small push</string>
+    <string name="rem_backup_line">Once a month</string>
+    <string name="rem_questions">Things to check</string>
+    <string name="rem_review">Payments to check</string>
+    <string name="rem_review_line">When something needs your answer</string>
+    <string name="rem_owe">They owe me</string>
+    <string name="rem_owe_line">Possible repayments. Dates are never guessed.</string>
+    <string name="rem_accounts">Accounts</string>
+    <string name="rem_accounts_line">Missing balances and accounts to confirm</string>
+    <string name="rem_tips">Helpful tips</string>
+    <string name="rem_tips_line">Now and then</string>
+    <string name="rem_quiet">Nights are for sleeping</string>
+    <string name="rem_quiet_line">“Things to check” stays quiet from 8 pm to 9 am. Amounts never show on your lock screen.</string>
+    <string name="rem_try">Try one now</string>
+    <string name="rem_rest">Rest for a day</string>
+    <string name="rem_wake_up">Wake up now</string>
+    <string name="rem_resting">“Things to check” rests for a day. Bills and the rest still crow.</string>
+    <string name="rem_awake">The jogoo is awake again.</string>
+    <string name="rem_when">When and how</string>
+    <string name="rem_before_bill">Before a bill is due</string>
+    <string name="rem_how">How “Things to check” appears</string>
+    <string name="rem_banner">Pop-up</string>
+    <string name="rem_summary">Quiet summary</string>
+    <string name="rem_how_line">These have a daily limit. Your phone decides how pop-ups look.</string>
+    <string name="rem_tip_again">Show the They owe me tip again</string>
+    <string name="rem_tip_again_done">The tip will show again.</string>
+    <string name="rem_test_line">These are samples. They don’t change your money records.</string>
+    <string name="rem_now">Now</string>
+    <string name="rem_minutes">%1$d min</string>
+    <string name="rem_test_send">Send a sample</string>
+    <string name="rem_test_allow">Allow PesaTrack alerts in your phone settings first.</string>
+    <string name="rem_test_failed">Could not send. Check your phone’s alert settings.</string>
+    <string name="rem_test_sent">Sent. Check the top of your phone.</string>
+    <string name="rem_test_later">Scheduled. Your phone may delay it a little.</string>
+    <string name="rem_test_redmi">For pop-ups on Redmi, allow PesaTrack notifications and floating notifications in phone settings. Do Not Disturb can hide them.</string>
+    <string name="rem_open_settings">Open phone alert settings</string>
+    <string name="look_line">Same house, day or night.</string>
+    <string name="look_light">Light</string>
+    <string name="look_dark">Dark</string>
+    <string name="look_phone">My phone</string>
+    <string name="look_text">Text size</string>
+    <string name="look_text_line">Same as your phone</string>
+    <string name="look_still">Less movement</string>
+    <string name="look_still_line">Turn off animations in your phone settings</string>
+    <string name="look_home">Home sections</string>
+    <string name="me_title">My details</string>
+    <string name="me_save">Save</string>
+    <string name="me_saved">Saved</string>
+    <string name="me_no_name">Enter your name first</string>
+    <string name="me_failed">Not saved. Try again</string>
+    <string name="me_photo_saved">Photo updated</string>
+    <string name="me_name">Full name</string>
+    <string name="me_name_hint">What should we call you?</string>
+    <string name="me_name_help">Write it the way M-Pesa shows it, so money you send yourself is not counted as spending.</string>
+    <string name="me_city">City or town (optional)</string>
+    <string name="me_city_hint">For example, Nairobi</string>
+    <string name="me_about">About me (optional)</string>
+    <string name="me_about_hint">A little about your money journey</string>
+    <string name="me_face">Or use a small picture</string>
+    <string name="me_cover">Cover photo</string>
+    <string name="me_cover_line">Your own picture behind the top of Profile</string>
+    <string name="me_add">Add</string>
+    <string name="me_cover_saved">Cover photo updated</string>
+    <string name="me_cover_failed">Couldn’t save this picture. Try another one under 12 MB.</string>
+    <string name="me_cover_remove">Remove cover photo</string>
+    <string name="me_cover_removed">Cover photo removed</string>
+    <string name="me_cover_kept">Couldn’t remove the cover photo</string>
+    <string name="me_private">These details stay on this phone.</string>
+    <string name="abt_version">Version</string>
+    <string name="abt_line">Your money, better days.</string>
+    <string name="abt_policy_line">How your data is handled</string>
+    <string name="abt_terms_line">The important details</string>
+    <string name="abt_guidance">About money guidance</string>
+    <string name="abt_guidance_line">What PesaTrack can and cannot tell you</string>
+    <string name="abt_licences">Licences</string>
+    <string name="abt_licences_line">The tools that help us build</string>
+    <string name="abt_licences_text">PesaTrack uses Kotlin, AndroidX, Jetpack Compose and other open-source libraries. Their licence notices are available with the source code.</string>
+    <string name="abt_made">Made with care in Kenya, for everyday money.</string>
+    <string name="help_search">What is the problem?</string>
+    <string name="help_often">People often ask</string>
+    <string name="help_found">Answers</string>
+    <string name="help_none">Nothing found. Try a shorter word.</string>
+    <string name="help_missing">A payment is missing?</string>
+    <string name="help_balance">My balance looks wrong</string>
+    <string name="help_group">A payment is in the wrong group</string>
+    <string name="help_pin">I forgot my PIN</string>
+    <string name="help_phone">I have a new phone</string>
+    <string name="help_statement">How do I add a statement?</string>
+    <string name="help_private">What stays on my phone?</string>
+    <string name="help_details">How do I change my name or photo?</string>
+    <string name="help_check_sms">Messages can be read</string>
+    <string name="help_check_sms_off">Not allowed yet</string>
+    <string name="help_check_alerts">Bank app alerts can arrive</string>
+    <string name="help_check_alerts_off">Not allowed yet</string>
+    <string name="help_check_older">Add older payments</string>
+    <string name="help_check_older_line">From messages on this phone</string>
+    <string name="help_checked">Checked just now</string>
+    <string name="help_allow">Allow</string>
+    <string name="help_choose">Choose</string>
+    <string name="help_safe">This only checks. Nothing is changed without asking you.</string>
+    <string name="help_diagnostics">Look under the bonnet</string>
+    <string name="help_diagnostics_line">App records check, for tricky problems</string>
+    <string name="help_open_messages">Open Money messages</string>
+    <string name="help_open_privacy">Open Privacy</string>
+    <string name="well_looks">%1$s looks</string>
+    <string name="well_open_plan">Open my plan</string>
+    <string name="well_one">One thing to do</string>
+    <string name="well_spending">Spending</string>
+    <string name="well_flow">Money in and out</string>
+    <string name="well_debts">Debts</string>
+    <string name="well_savings">Savings</string>
+    <string name="rpt_spent_in">Spent, %1$s</string>
+    <string name="rpt_fees_took">Fees took %1$s of it</string>
+    <string name="rpt_no_fees">No fees recorded</string>
+    <string name="rpt_chapati">Who ate the chapati?</string>
+    <string name="rpt_see_all">See all</string>
+    <string name="rpt_receipt">Month receipt</string>
+    <string name="rpt_receipt_line">The whole month on one slip</string>
+    <string name="rpt_top_people">Top people and shops</string>
+    <string name="rpt_save">Save this report</string>
+    <string name="rpt_save_line">PDF or CSV, saved where you choose</string>
+    <string name="rpt_saving">Saving…</string>
+    <string name="rcp_title">%1$s receipt</string>
+    <string name="rcp_line">Your whole month on one slip.</string>
+    <string name="rcp_heading" translatable="false">Risiti ya %1$s %2$s</string>
+    <string name="rcp_so_far">So far, up to %1$s</string>
+    <string name="rcp_in">Money in</string>
+    <string name="rcp_out">Total out</string>
+    <string name="rcp_left">Left after spending</string>
+    <string name="rcp_short">Spent more than came in</string>
+    <string name="rcp_refunds">Refunds</string>
+    <string name="rcp_biggest">Biggest day: %1$s</string>
+    <string name="rcp_bye" translatable="false">Asante. Karibu %1$s!</string>
+    <string name="rcp_thanks" translatable="false">Asante. Mwezi unaendelea.</string>
+    <string name="rcp_save">Save as a picture</string>
+    <string name="rcp_other_month">Another month</string>
+    <string name="rcp_which">Which month?</string>
+    <string name="rcp_saved">Saved. Anyone who has the picture can read it.</string>
+    <string name="rcp_not_saved">Couldn’t save the picture. Try another place.</string>
+    <string name="rcp_note">Saved debts, savings and transfers between your own accounts are not on the slip.</string>
+    <string-array name="help_missing_steps">
+        <item>Open Money messages and check what PesaTrack may read.</item>
+        <item>For older payments, tap Older messages. Bank app alerts only bring new ones.</item>
+        <item>In Activity, look at payments waiting for your answer. A copy may already be linked.</item>
+    </string-array>
+    <string-array name="help_balance_steps">
+        <item>Compare the date of the last payment with your bank or M-Pesa app.</item>
+        <item>A missing message, half a statement or a payment typed by hand can change the balance.</item>
+        <item>PesaTrack works from your messages. It is not connected to your bank.</item>
+    </string-array>
+    <string-array name="help_group_steps">
+        <item>Open Activity and tap the payment.</item>
+        <item>Choose the right group. Where it is offered, let PesaTrack remember it for next time.</item>
+        <item>The amount never changes.</item>
+    </string-array>
+    <string-array name="help_pin_steps">
+        <item>On the lock page, tap Forgot PIN.</item>
+        <item>If your phone has its own screen lock, unlock it there and set a new PIN.</item>
+        <item>If it has none, the PIN cannot be brought back. Your backup copy still opens with its own password.</item>
+    </string-array>
+    <string-array name="help_phone_steps">
+        <item>On the old phone, open Backup and save a new copy.</item>
+        <item>Move the file to the new phone. Keep the password separate.</item>
+        <item>On the new phone, open Backup and choose Bring back a copy. Check what is inside before you say yes: it replaces what is there.</item>
+    </string-array>
+    <string-array name="help_statement_steps">
+        <item>On Profile, tap Add a statement.</item>
+        <item>Choose the account and pick your PDF or CSV file.</item>
+        <item>Read the preview. Save only when the account and amounts are right.</item>
+    </string-array>
+    <string-array name="help_private_steps">
+        <item>Everything is kept on this phone. The app cannot use the internet.</item>
+        <item>Reading messages and showing reminders are two separate choices.</item>
+        <item>Files you save, such as backups and reports, are yours to look after.</item>
+    </string-array>
+    <string-array name="help_details_steps">
+        <item>On Profile, tap the pencil or your photo.</item>
+        <item>Change your photo, name, town or a few words about you.</item>
+        <item>Tap Save. The button says Saved when it is done.</item>
+    </string-array>
 </resources>

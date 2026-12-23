@@ -151,11 +151,10 @@ class PremiumUiContractTest(unittest.TestCase):
     def test_appearance_page_uses_current_theme_options(self):
         appearance = source(SCREENS / "ProfileAppearancePage.kt")
         self.assertIn("LightColorThemePicker()", appearance)
-        self.assertNotIn("ThemeMode.entries.forEachIndexed", appearance)
         main = source(ROOT / "app/src/main/java/com/kedevjimmy/pesatrack/MainActivity.kt")
         self.assertIn('displayPrefs.getBoolean("dark_surface", false)', main)
         self.assertIn("val useDark = themeMode == ThemeMode.DARK", main)
-        self.assertIn('ProfileBanner("Make PesaTrack feel like yours"', appearance)
+        self.assertIn('displayPrefs.getBoolean("follow_phone", false)', main)
         self.assertNotIn(".background(Color(0xFF101310))", appearance)
 
     def test_onboarding_welcome_is_short_and_uncluttered(self):
@@ -267,19 +266,14 @@ class PremiumUiContractTest(unittest.TestCase):
 
     def test_profile_replaces_more_with_workspaces_and_settings(self):
         profile = source(SCREENS / "ProfileEditorialHome.kt")
-        workspace = source(SCREENS / "ProfileWorkspaceAndSettings.kt")
         navigation = source(SCREENS / "BrownHomeNavigation.kt")
         scaffold = source(COMPONENTS / "AppScaffold.kt")
         app = source(ROOT / "app/src/main/java/com/kedevjimmy/pesatrack/ui/PesaTrackApp.kt")
-        self.assertIn("ProfileMoneyWorkspace(statements, imports, reports, payCycle)", profile)
-        self.assertIn("ProfileSettingsEntry(settings, security, backup, appearance)", profile)
-        for action in ("security", "backup", "appearance", "onSettings"):
-            self.assertIn(", " + action + ")", workspace)
-        self.assertIn('Text("Preferences"', workspace)
-        self.assertNotIn("ProfileShortcutRow(personal, payCycle)", profile)
-        for label in ("Statements", "Import statements", "Reports", "Pay cycle"):
-            self.assertIn('"' + label + '"', workspace)
-        self.assertIn('Text("Settings"', workspace)
+        # Every page and setting stays reachable from the one Profile list.
+        for page in ("personal", "habits", "security", "backup", "notifications", "access", "appearance", "support", "privacy", "about"):
+            self.assertIn('open("' + page + '")', profile)
+        for action in ("onReports", "onStatements", "onImport", "onPayCycle", "onSorting"):
+            self.assertIn(", " + action + ")", profile)
         self.assertNotIn("ModalNavigationDrawer(", scaffold)
         self.assertNotIn("BrownHomeDrawerContent(", navigation)
         self.assertIn('navController.navigate("profile")', app)
@@ -409,8 +403,9 @@ class PremiumUiContractTest(unittest.TestCase):
         # Daily spending follows the canonical spending rule (Home strip, 22 December 2026).
         self.assertIn("readHomeDays(", home)
         self.assertIn("PeriodSpending.from(", source(SCREENS / "HomeDays.kt"))
-        self.assertIn("SpendingRingCard(current.spending", insights)
-        for key in ("home_day_spent", "rpt_ring_title", "rpt_ring_other"):
+        self.assertIn("ChapatiChart(current.spending)", insights)
+        self.assertIn("ringSlices(spending, other)", source(SCREENS / "ChapatiChart.kt"))
+        for key in ("home_day_spent", "rpt_chapati", "rpt_ring_other"):
             with self.subTest(key=key):
                 self.assertIn(f'name="{key}"', strings)
 
@@ -424,7 +419,7 @@ class PremiumUiContractTest(unittest.TestCase):
                      "SuggestedBillSheet(", "recurringStore.dismiss("):
             with self.subTest(call=call):
                 self.assertIn(call, plan)
-        for name in ("PlanWave", "PlanWaveArt", "AccountsWave", "AccountsAndDebtsScreens", "PutAwayPage"):
+        for name in ("PlanWave", "PlanWaveArt", "AccountsWave", "AccountsAndDebtsScreens", "PutAwayPage", "ProfileWave", "MonthReceiptPage", "ChapatiChart"):
             self.assertNotIn("Color(0x", source(SCREENS / f"{name}.kt"))
 
     def test_v2_lock_keypad_keeps_pin_behaviour_and_touch_targets(self):
@@ -438,14 +433,14 @@ class PremiumUiContractTest(unittest.TestCase):
     def test_v2_polish_removes_old_artwork(self):
         switch = source(THEME / "PesaSwitch.kt")
         self.assertIn("uncheckedThumbColor", switch)
-        for name in ("ReportCategoryDetail", "ProfileCoverHeader", "WellnessPage"):
+        for name in ("ReportCategoryDetail", "ProfileEditorialHome", "WellnessPage"):
             text = source(SCREENS / (name + ".kt"))
             self.assertNotIn("ivory_skyline", text)
             self.assertNotIn("profile_default_nairobi_cover", text)
         home = source(SCREENS / "BrownHomeComponents.kt")
         self.assertIn("categories.labelFor(row.category)", home)
         charts = source(SCREENS / "V2Charts.kt")
-        self.assertIn("fun ringColors(", charts)
+        self.assertIn("fun ringSlices(", charts)
 
     def test_v2_home_cards_goals_and_salary_use_tokens_and_rings(self):
         home = source(SCREENS / "BrownHomeComponents.kt")
@@ -511,7 +506,6 @@ class PremiumUiContractTest(unittest.TestCase):
         payroll = source(SCREENS / "PayrollJournalSheet.kt")
         goal = source(SCREENS / "SavingGoalEditor.kt")
         pay = source(SCREENS / "PaycheckDashboard.kt")
-        profile = source(SCREENS / "ProfileWorkspaceAndSettings.kt")
         self.assertIn('tab = if (rule == null) "Source" else "Add salary"', salary)
         self.assertIn("repository.recordManualSalary(minor, date, active)", salary)
         self.assertIn("SalaryDatePickerPolicy.toReceiptMillis", source(SCREENS / "SalaryUiComponents.kt"))
@@ -522,9 +516,6 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertNotIn("Brush.horizontalGradient", pay)
         self.assertIn("imePadding()", goal)
         self.assertIn("save(remove)", goal)
-        self.assertIn("onDestination(item.route)", profile)
-        self.assertIn("SecondaryTile(icon)", profile)
-        self.assertIn("SecondaryHeading(headline, illustration)", source(SCREENS / "ProfilePremiumComponents.kt"))
         self.assertNotIn("Color(0x", source(SCREENS / "SecondaryV2.kt"))
 
 

@@ -6,6 +6,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material3.Button
@@ -45,21 +47,21 @@ internal fun WavePage(
     title: String, head: PlanPageHead, padding: PaddingValues, onBack: (() -> Unit)?,
     action: String?, onAction: () -> Unit, listTag: String, actionEnabled: Boolean = true,
     barActions: @Composable RowScope.() -> Unit = {}, beside: (@Composable () -> Unit)? = null,
-    scene: (@Composable () -> Unit)? = null, content: LazyListScope.() -> Unit
+    scene: (@Composable () -> Unit)? = null, state: LazyListState = rememberLazyListState(), content: LazyListScope.() -> Unit
 ) {
     WaveStatusBar.LightIcons()
     val side = PesaDesignTokens.screenHorizontalPadding
     Column(Modifier.fillMaxSize().waveHeader().padding(top = padding.calculateTopPadding())
         .background(MaterialTheme.colorScheme.background).imePadding()) {
         PlanWaveBar(title, onBack, actions = barActions)
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag(listTag),
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag(listTag), state = state,
             contentPadding = PaddingValues(start = side, end = side,
                 bottom = 16.dp + if (action == null) padding.calculateBottomPadding() else 0.dp),
             verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.cardContentPadding)) {
             item(key = "plan-page-head") {
                 Column(Modifier.edgeToEdge(side).waveHeader()) {
                     Row(Modifier.fillMaxWidth().waveHeader(ribbons = true).padding(horizontal = side)
-                        .padding(top = 4.dp, bottom = if (scene == null) 20.dp else 12.dp), verticalAlignment = Alignment.CenterVertically,
+                        .padding(top = 4.dp, bottom = if (scene == null && head.line.isNotEmpty()) 20.dp else 12.dp), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                         beside?.invoke()
                         Column(Modifier.weight(1f)) {
@@ -67,7 +69,7 @@ internal fun WavePage(
                                 Text(head.label, color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.titleSmall)
                                 Text(head.figure, color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.displayLarge)
                             }
-                            Text(head.line, Modifier.fillMaxWidth(if (planLargeText()) 1f else 0.8f),
+                            if (head.line.isNotEmpty()) Text(head.line, Modifier.fillMaxWidth(if (planLargeText()) 1f else 0.8f),
                                 color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.bodyMedium)
                         }
                     }

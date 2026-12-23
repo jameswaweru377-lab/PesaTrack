@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One house, half in daylight and half at night. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="390dp" android:height="126dp"
+    android:viewportWidth="390" android:viewportHeight="126">
+    <path android:pathData="M0,0h195v126h-195z" android:fillColor="#62C6FF"/>
+    <path android:pathData="M43,34a17,17 0 1,0 34,0a17,17 0 1,0 -34,0z" android:fillColor="#FFC22E"/>
+    <path android:pathData="M98,24a20,7 0 1,0 40,0a20,7 0 1,0 -40,0z" android:fillColor="#FFFFFF"/>
+    <path android:pathData="M98,19a10,8 0 1,0 20,0a10,8 0 1,0 -20,0z" android:fillColor="#FFFFFF"/>
+    <path android:pathData="M300 16a16 16 0 1 0 16 22 13 13 0 0 1-16-22z" android:fillColor="#FFE9A8"/>
+    <path android:pathData="M228.5,20a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0z" android:fillColor="#FFFFFF"/>
+    <path android:pathData="M260.5,40a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0z" android:fillColor="#FFFFFF"/>
+    <path android:pathData="M348.5,18a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0z" android:fillColor="#FFFFFF"/>
+    <path android:pathData="M368.5,52a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0z" android:fillColor="#FFFFFF"/>
+    <path android:pathData="M334.5,70a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0z" android:fillColor="#FFFFFF"/>
+    <group android:translateX="195" android:translateY="106">
+        <path android:pathData="M-47,-52H47a3,3 0 0,1 3,3V-3a3,3 0 0,1 -3,3H-47a3,3 0 0,1 -3,-3V-49a3,3 0 0,1 3,-3z" android:fillColor="#6A5AF0"/>
+        <path android:pathData="M-60-50L-40-80h80L60-50z" android:fillColor="#D86BDA"/>
+        <path android:pathData="M-30-80l-8 30M-10-80l-3 30M10-80l3 30M30-80l8 30" android:strokeColor="#B345B5" android:strokeWidth="1.5"/>
+        <path android:pathData="M-8,-34H8a2,2 0 0,1 2,2V-2a2,2 0 0,1 -2,2H-8a2,2 0 0,1 -2,-2V-32a2,2 0 0,1 2,-2z" android:fillColor="#3B34A0"/>
+        <path android:pathData="M4.5,-17a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0z" android:fillColor="#FFC22E"/>
+        <path android:pathData="M-38,-38H-22a2,2 0 0,1 2,2V-24a2,2 0 0,1 -2,2H-38a2,2 0 0,1 -2,-2V-36a2,2 0 0,1 2,-2z" android:fillColor="#FFD98A"/>
+        <path android:pathData="M-30-38v16" android:strokeColor="#6A5AF0" android:strokeWidth="2"/>
+        <path android:pathData="M22,-38H38a2,2 0 0,1 2,2V-24a2,2 0 0,1 -2,2H22a2,2 0 0,1 -2,-2V-36a2,2 0 0,1 2,-2z" android:fillColor="#FFD98A"/>
+        <path android:pathData="M30-38v16" android:strokeColor="#6A5AF0" android:strokeWidth="2"/>
+    </group>
+    <group>
+        <clip-path android:pathData="M0,0h195v126h-195z"/>
+        <group android:translateX="195" android:translateY="106">
+            <path android:pathData="M-47,-52H47a3,3 0 0,1 3,3V-3a3,3 0 0,1 -3,3H-47a3,3 0 0,1 -3,-3V-49a3,3 0 0,1 3,-3z" android:fillColor="#6A5AF0"/>
+            <path android:pathData="M-60-50L-40-80h80L60-50z" android:fillColor="#D86BDA"/>
+            <path android:pathData="M-30-80l-8 30M-10-80l-3 30M10-80l3 30M30-80l8 30" android:strokeColor="#B345B5" android:strokeWidth="1.5"/>
+            <path android:pathData="M-8,-34H8a2,2 0 0,1 2,2V-2a2,2 0 0,1 -2,2H-8a2,2 0 0,1 -2,-2V-32a2,2 0 0,1 2,-2z" android:fillColor="#3B34A0"/>
+            <path android:pathData="M4.5,-17a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0z" android:fillColor="#FFC22E"/>
+            <path android:pathData="M-38,-38H-22a2,2 0 0,1 2,2V-24a2,2 0 0,1 -2,2H-38a2,2 0 0,1 -2,-2V-36a2,2 0 0,1 2,-2z" android:fillColor="#BFE3FF"/>
+            <path android:pathData="M-30-38v16" android:strokeColor="#6A5AF0" android:strokeWidth="2"/>
+            <path android:pathData="M22,-38H38a2,2 0 0,1 2,2V-24a2,2 0 0,1 -2,2H22a2,2 0 0,1 -2,-2V-36a2,2 0 0,1 2,-2z" android:fillColor="#BFE3FF"/>
+            <path android:pathData="M30-38v16" android:strokeColor="#6A5AF0" android:strokeWidth="2"/>
+        </group>
+    </group>
+    <path android:pathData="M0,106h195v20h-195z" android:fillColor="#39C28C"/>
+    <path android:pathData="M195,106h195v20h-195z" android:fillColor="#1B5E4A"/>
+    <path android:pathData="M195 0v4M195 8v4M195 16v4M195 24v2" android:strokeColor="#FFFFFF" android:strokeWidth="2"/>
+</vector>

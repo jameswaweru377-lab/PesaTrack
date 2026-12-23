@@ -84,4 +84,32 @@
         <item quantity="one">%1$d more needs checking.</item>
         <item quantity="other">%1$d more need checking.</item>
     </plurals>
+    <plurals name="pro_reminders">
+        <item quantity="one">%d reminder</item>
+        <item quantity="other">%d reminders</item>
+    </plurals>
+    <plurals name="pro_reminders_on">
+        <item quantity="one">%d reminder is on</item>
+        <item quantity="other">%d reminders are on</item>
+    </plurals>
+    <plurals name="pro_days_ago">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+    <plurals name="msg_payments">
+        <item quantity="one">%d payment</item>
+        <item quantity="other">%d payments</item>
+    </plurals>
+    <plurals name="rem_things">
+        <item quantity="one">%d thing</item>
+        <item quantity="other">%d things</item>
+    </plurals>
+    <plurals name="rem_bills_line">
+        <item quantity="one">%d day before</item>
+        <item quantity="other">%d days before</item>
+    </plurals>
+    <plurals name="rcp_often">
+        <item quantity="one">Paid most often: %1$s, %2$d time</item>
+        <item quantity="other">Paid most often: %1$s, %2$d times</item>
+    </plurals>
 </resources>

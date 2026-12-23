@@ -48,6 +48,15 @@ object PesaDesignTokens {
     internal val walletCards = listOf(androidx.compose.ui.graphics.Color(0xFF12805B), androidx.compose.ui.graphics.Color(0xFF1A7DA3),
         androidx.compose.ui.graphics.Color(0xFFB345B5), androidx.compose.ui.graphics.Color(0xFF6A5AF0))
     val putAwayBox = androidx.compose.ui.graphics.Color(0xFF6C6A8C)
+    // The month receipt is white paper in both themes, like the one from a shop.
+    val receiptPaper = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
+    val receiptInk = androidx.compose.ui.graphics.Color(0xFF15133A)
+    val receiptMuted = androidx.compose.ui.graphics.Color(0xFF5F5D7E)
+    val receiptAccent = androidx.compose.ui.graphics.Color(0xFF4B3FE4)
+    val receiptLine = androidx.compose.ui.graphics.Color(0xFFC9C5DA)
+    val chapatiDough = androidx.compose.ui.graphics.Color(0xFFF2CB8C)
+    val chapatiEdge = androidx.compose.ui.graphics.Color(0xFFE9B872)
+    val chapatiSpot = androidx.compose.ui.graphics.Color(0xFFB9722F)
     /** Parts of one bar, after the main colour. */
     internal val waveParts = listOf(androidx.compose.ui.graphics.Color(0xFF2F9BE8),
         androidx.compose.ui.graphics.Color(0xFFD86BDA), androidx.compose.ui.graphics.Color(0xFFF2A33A))
