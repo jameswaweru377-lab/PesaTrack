@@ -25,6 +25,9 @@ object PesaDesignTokens {
     val waveBar = androidx.compose.ui.graphics.Color(0xFFC9C5FA)
     val waveBarDark = androidx.compose.ui.graphics.Color(0xFF3E3A78)
     /** Each ribbon runs from the first colour to the second, left to right. */
+    /** The opening starts on this blue; res/values/themes.xml repeats it for the moment before the app draws. */
+    val waveOpening = androidx.compose.ui.graphics.Color(0xFF4B3FE4)
+    internal val openingLogo = listOf(waveOnHeader, waveHeaderBarNow, androidx.compose.ui.graphics.Color(0xFFF2A6F5))
     internal val waveRibbons = listOf(
         androidx.compose.ui.graphics.Color(0xFF2A22A8) to androidx.compose.ui.graphics.Color(0xFF4F6BFF),
         androidx.compose.ui.graphics.Color(0xFF3D55F0) to androidx.compose.ui.graphics.Color(0xFF62C6FF),
@@ -115,8 +118,6 @@ object PesaDesignTokens {
     // while keeping future reuse independent of one-off literals.
     val compactWordmarkLogoSize = 36.dp
     val regularWordmarkLogoSize = 44.dp
-    val dailySplashLogoSize = 80.dp
-    val dailySplashTraceSize = 112.dp
     val wordmarkGap = 10.dp
     val cardOutlineWidth = 1.dp
     const val faintDividerAlpha = 0.30f
