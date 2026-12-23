@@ -224,8 +224,8 @@ private fun HomeWeekTotal(days: List<HomeDay>?, failed: Boolean, hidden: Boolean
 
 /** Decoration: everything she says is written in the bubble. Her face is drawn on a 104 by 148 board. */
 @Composable
-private fun Shosho(face: ShoshoFace, modifier: Modifier) =
-    Box(modifier.size(104.dp, 148.dp).clearAndSetSemantics {}) {
+internal fun Shosho(face: ShoshoFace, modifier: Modifier, width: Dp = 104.dp) =
+    Box(modifier.size(width, width * (148f / 104f)).clearAndSetSemantics {}) {
         Image(painterResource(R.drawable.home_shosho), null, Modifier.fillMaxSize())
         Canvas(Modifier.fillMaxSize()) {
             val unit = size.width / 104f

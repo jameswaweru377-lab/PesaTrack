@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -1119,7 +1120,25 @@ fun HomeScreen(
     pickedDay?.let { day ->
         HomeDaySheet(day, balancesHidden, onOpen = { pickedDayMs = null; onTransactionClick(it) }, onDismiss = { pickedDayMs = null })
     }
+    val homeList = rememberLazyListState()
+    val slimHome = LocalSlimHome.current
+    if (slimHome != null) {
+        val scope = rememberCoroutineScope()
+        val progress = rememberSlimProgress(homeList, "brown-money-hero", above = 14, text = 66)
+        val figure = when {
+            moneyData.moneyLeftMinor == null -> stringResource(R.string.money_left_unknown)
+            balancesHidden -> HOME_MASK
+            else -> KesMoneyFormat.amount(moneyData.moneyLeftMinor)
+        }
+        androidx.compose.runtime.SideEffect {
+            slimHome.figure = figure
+            slimHome.face = shoshoLine(moneyData, homeDays?.lastOrNull()?.spentMinor, balancesHidden).face
+            slimHome.progress = progress
+            slimHome.toTop = { scope.launch { homeList.animateScrollToItem(0) } }
+        }
+    }
     LazyColumn(
+        state = homeList,
         modifier = Modifier.padding(scaffoldPadding)
             .sageAppBackground(phaseTwoCanvasColor()),
         contentPadding = PaddingValues(start = PesaDesignTokens.screenHorizontalPadding,

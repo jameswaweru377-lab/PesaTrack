@@ -1,8 +1,8 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxWidth
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Text
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.data.local.ActivityLedgerSnapshot
 
@@ -28,8 +29,6 @@ internal data class BrownActivityControlView(
     val payCycleMode: Boolean,
     val snapshot: ActivityLedgerSnapshot,
     val balance: ActivityRecordedBalance?,
-    val searchOpen: Boolean,
-    val searchQuery: String,
     val extraFiltersOpen: Boolean,
     val selectedFilter: String,
     val pendingReviewCount: Int,
@@ -45,10 +44,7 @@ internal data class BrownActivityControlActions(
     val onRetryPeriod: () -> Unit,
     val onChooseMonth: () -> Unit,
     val onCycle: () -> Unit,
-    val onToggleSearch: () -> Unit,
-    val onQuery: (String) -> Unit,
-    val onToggleFilters: () -> Unit,
-    val onHeaderHeightChanged: (Int) -> Unit,
+    val onFiltersHeightChanged: (Int) -> Unit,
     val onShowAll: () -> Unit,
     val onShowUnresolved: () -> Unit,
     val onShowReview: () -> Unit,
@@ -64,24 +60,10 @@ internal fun LazyListScope.brownActivityControlItems(
     view: BrownActivityControlView,
     actions: BrownActivityControlActions
 ) {
-    stickyHeader(key = "activity-ledger-header") {
+    item(key = "activity-ledger-header") {
         Box(Modifier.edgeToEdge(PesaDesignTokens.screenHorizontalPadding)) {
-            BrownActivityHeader(
-                month = view.periodLabel,
-                payCycleMode = view.payCycleMode,
-                searchOpen = view.searchOpen,
-                searchQuery = view.searchQuery,
-                filtersActive = view.extraFiltersOpen ||
-                    brownActivityWaveFilters.none { it.key == view.selectedFilter },
-                period = view.period,
-                onSelectPeriod = actions.onSelectPeriod,
-                onChooseMonth = actions.onChooseMonth,
-                onCycle = actions.onCycle,
-                onToggleSearch = actions.onToggleSearch,
-                onQuery = actions.onQuery,
-                onToggleFilters = actions.onToggleFilters,
-                onHeaderHeightChanged = actions.onHeaderHeightChanged
-            )
+            BrownActivityPeriod(view.periodLabel, view.payCycleMode, view.period,
+                actions.onSelectPeriod, actions.onChooseMonth, actions.onCycle)
         }
     }
     item(key = "activity-period-overview") {
@@ -90,22 +72,26 @@ internal fun LazyListScope.brownActivityControlItems(
                 view.payCycleMode || view.period == ReportPeriod.MONTH, view.range, actions.onRetryPeriod)
         }
     }
-    item(key = "premium-filters") {
-        Column(Modifier.padding(bottom = 4.dp)) {
+    stickyHeader(key = "premium-filters") {
+        val side = PesaDesignTokens.screenHorizontalPadding
+        Box(Modifier.edgeToEdge(side).background(phaseTwoCanvasColor())
+            .onSizeChanged { actions.onFiltersHeightChanged(it.height) }.padding(horizontal = side).padding(bottom = 4.dp)) {
             BrownActivitySegmentedFilters(view.selectedFilter, view.pendingReviewCount) { filter ->
                 if (filter == "Needs Review") actions.onShowReview() else actions.onSelectFilter(filter)
             }
-            if (view.extraFiltersOpen && view.categoryFilters.isNotEmpty()) LazyRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)
-            ) {
-                view.categoryFilters.forEach { filter ->
-                    item(key = filter.key) {
-                        FilterChip(selected = view.selectedFilter == filter.key,
-                            onClick = { actions.onSelectFilter(if (view.selectedFilter == filter.key) "All" else filter.key) },
-                            modifier = Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget),
-                            label = { Text(filter.label) })
-                    }
+        }
+    }
+    if (view.extraFiltersOpen && view.categoryFilters.isNotEmpty()) item(key = "category-filters") {
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)
+        ) {
+            view.categoryFilters.forEach { filter ->
+                item(key = filter.key) {
+                    FilterChip(selected = view.selectedFilter == filter.key,
+                        onClick = { actions.onSelectFilter(if (view.selectedFilter == filter.key) "All" else filter.key) },
+                        modifier = Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget),
+                        label = { Text(filter.label) })
                 }
             }
         }

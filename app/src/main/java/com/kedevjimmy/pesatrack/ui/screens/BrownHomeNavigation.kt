@@ -61,7 +61,7 @@ internal fun homeColors(): HomeColors {
 }
 
 @Composable
-internal fun BrownHomeHeader(onNotifications: () -> Unit) {
+internal fun BrownHomeHeader(home: SlimHome, onNotifications: () -> Unit) {
     val context = androidx.compose.ui.platform.LocalContext.current
     val revision by com.kedevjimmy.pesatrack.planning.LocalNotificationInboxStore.revision.collectAsState()
     val unread = remember(context, revision) {
@@ -73,7 +73,7 @@ internal fun BrownHomeHeader(onNotifications: () -> Unit) {
             .trim().substringBefore(' ')
     }
     Box(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 16.dp, vertical = 4.dp)) {
-        HomeGreetingHeader(name, unread, onNotifications)
+        HomeGreetingHeader(name, unread, home, onNotifications)
     }
 }
 
