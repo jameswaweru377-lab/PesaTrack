@@ -57,6 +57,18 @@ class MoneyLeftPolicyTest {
         assertEquals(value.leftMinor, value.everydayMinor!! - value.billsMinor!! - value.setAsideMinor)
     }
 
+    @Test fun `listed bills are the dated part of the bills taken off`() {
+        val value = left(bills = listOf(monthly("internet", 300_000L, 20), monthly("water", 120_000L, 15, paid = 20_000L),
+            monthly("after-payday", 90_000L, 28), monthly("paid", 50_000L, 12, paid = 50_000L)), undated = listOf(40_000L))
+        assertEquals(listOf("water" to 100_000L, "internet" to 300_000L), value.dueBills.map { it.label to it.amountMinor })
+        assertEquals(440_000L, value.billsMinor)
+        // Last month's unpaid bill keeps the day it was due.
+        val late = left(bills = listOf(monthly("rent", 1_000_000L, 28)), payday = eat(2027, 1, 5),
+            at = eat(2027, 1, 2), cycleStart = eat(2026, 12, 25)).dueBills.single()
+        assertEquals(eat(2026, 12, 28, 0), late.dueEpochMs)
+        assertEquals(1_000_000L, late.amountMinor)
+    }
+
     @Test fun `bill due on payday waits for the salary but an overdue one does not`() {
         val value = left(bills = listOf(monthly("payday-bill", 70_000L, 25),
             monthly("day-before", 40_000L, 24), monthly("overdue", 30_000L, 3)))

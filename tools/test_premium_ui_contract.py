@@ -284,17 +284,14 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertNotIn("BrownHomeDrawerContent(", navigation)
         self.assertIn('navController.navigate("profile")', app)
 
-    def test_plan_spendable_above_week_and_compact_month(self):
-        plan = source(SCREENS / "ApprovedCoffeePlanOverview.kt")
-        self.assertLess(plan.index("ApprovedPlanMoneyCard(data, onDetails)"),
-                        plan.index("ApprovedPlanWeek(days, selected)"))
-        self.assertIn("billsOnPlanDate(data.bills, date)", plan)
-        self.assertIn("day.hasBill", plan)
+    def test_plan_money_and_road_come_first_and_months_stay_reachable(self):
+        plan = source(SCREENS / "PlanScreen.kt")
+        order = [plan.index(call) for call in ("PlanWaveHero(moneyLeft", "PlanWaveParts(moneyLeft", "PlanWaveTiles(tiles",
+                                               "PlanWaveBills(moneyLeft.dueBills", "PlanWaveQuestions(")]
+        self.assertEqual(sorted(order), order)
+        self.assertIn("onOtherMonths = { onInsightsClick?.invoke() }", plan)
         app = source(SCREENS.parent / "PesaTrackApp.kt")
-        header = app.split("composable(MainTab.PLAN.route)", 1)[1].split("PlanScreen(", 1)[0]
-        self.assertIn("headerAction =", header)
-        self.assertIn("MMMM yyyy", header)
-        self.assertIn('navController.navigate("reports")', header)
+        self.assertIn('onInsightsClick = { navController.navigate("reports") }', app)
         self.assertIn('navController.navigate("bills?create=true")', app)
 
     def test_home_no_swipe_hero_and_balance_notices_cover_all_accounts(self):
@@ -420,24 +417,18 @@ class PremiumUiContractTest(unittest.TestCase):
                 self.assertIn(f'name="{key}"', strings)
 
     def test_v2_plan_and_wallet_cards_use_tokens_and_keep_every_action(self):
-        plan = source(SCREENS / "ApprovedCoffeePlanOverview.kt")
+        plan = source(SCREENS / "PlanScreen.kt")
         accounts = source(SCREENS / "ApprovedAccountsSurface.kt")
         rings = source(SCREENS / "V2Rings.kt")
         self.assertNotIn("Color(0x", rings)
-        self.assertNotIn("ivory_savings", plan)
-        # Budget, goals and payday must stay reachable after the ring redesign.
-        for call in (
-            "onBudget, Modifier.weight(1f)",
-            "onGoals, Modifier.weight(1f)",
-            "R.string.phase3_bills to onBills",
-            "R.string.phase3_payday to onPayday",
-            "FilterChip(selected = label == R.string.phase3_budget, onClick = action",
-            "TextButton(onClick = onSalary) { Text(stringResource(R.string.phase3_salary_settings)) }",
-        ):
+        # Everything Plan opens must stay reachable after the Wave redesign.
+        for call in ("onBudgetClick?.invoke()", "onGoalsClick?.invoke()", "onDebtsClick?.invoke()", "onSalaryClick?.invoke()",
+                     "onBillsClick?.invoke()", "onPayCycleClick?.invoke()", "PlanPaydayPage(snapshot", "PlanJourneyDetails(",
+                     "SuggestedBillSheet(", "recurringStore.dismiss("):
             with self.subTest(call=call):
                 self.assertIn(call, plan)
-        self.assertIn("ringOverLimit(percent)", plan)
-        self.assertIn("categoryIconVisual(bill.label)", plan)
+        for name in ("PlanWave", "PlanWaveArt"):
+            self.assertNotIn("Color(0x", source(SCREENS / f"{name}.kt"))
         self.assertNotIn("RoundedCornerShape(22.dp)", accounts)
         self.assertIn("private fun AccountCard(", accounts)
 

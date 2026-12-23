@@ -14,12 +14,12 @@ class ActivityHeaderPolicyTest {
         assertFalse(showBrandedTopHeader(null, true))
     }
 
-    @Test fun planAndAccountsGetPinnedCompactTabHeadings() {
-        assertTrue(showCompactTopHeader(MainTab.PLAN, true))
+    @Test fun onlyAccountsGetsThePinnedCompactTabHeading() {
+        assertFalse(showCompactTopHeader(MainTab.PLAN, true))
         assertTrue(showCompactTopHeader(MainTab.ACCOUNTS, true))
         assertFalse(showCompactTopHeader(MainTab.HOME, true))
         assertFalse(showCompactTopHeader(MainTab.ACTIVITY, true))
-        assertFalse(showCompactTopHeader(MainTab.PLAN, false))
+        assertFalse(showCompactTopHeader(MainTab.ACCOUNTS, false))
         assertFalse(showCompactTopHeader(null, true))
     }
 }

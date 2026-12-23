@@ -56,8 +56,8 @@ class BudgetSpendingParityUiTest {
     @Test fun planBudgetIncludesExpenseFee() {
         insert("BUDGETFEE01", MoneyDirection.EXPENSE, 100_000L, 2_000L)
         compose.setContent { PesaTrackTheme { PlanScreen(PaddingValues()) } }
-        awaitBudgetLoaded()
-        compose.onNodeWithText("KES 1,020 / KES 5,000").performScrollTo().assertExists()
+        awaitPlanLoaded()
+        compose.onNodeWithText("3,980 left").performScrollTo().assertExists()
     }
 
     @Test fun budgetsDoNotCountIncomeAsCategorySpending() {
@@ -104,9 +104,13 @@ class BudgetSpendingParityUiTest {
             "id = ?", arrayOf(refund.id.toString())
         )
         compose.setContent { PesaTrackTheme { PlanScreen(PaddingValues()) } }
-        awaitBudgetLoaded()
-        compose.onNodeWithText("KES 800 / KES 5,000").performScrollTo().assertExists()
+        awaitPlanLoaded()
+        compose.onNodeWithText("4,200 left").performScrollTo().assertExists()
     }
+    private fun awaitPlanLoaded() = compose.waitUntil(15_000L) {
+        compose.onAllNodes(hasText(" left", substring = true)).fetchSemanticsNodes().isNotEmpty()
+    }
+
     private fun awaitBudgetLoaded() {
         compose.waitUntil(15_000L) {
             compose.onAllNodes(hasText("KES 5,000", substring = true))

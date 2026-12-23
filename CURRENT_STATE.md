@@ -1,5 +1,17 @@
 # PesaTrack Current State
 
+_23 December 2026: Plan in the Wave design (review branch)_
+
+Plan now opens on money left and a road to payday (owner approved the drawings, 23 December 2026):
+
+- **Road:** the front of the matatu is today, the flag is the payday the person confirmed, and signs are the dated bills already taken off money left. Without a confirmed payday the road has no end, no signs and no daily amount; the page asks for the payday.
+- **How we got this:** in accounts, minus bills, minus set aside. All come from `MoneyLeftPolicy`, which now also returns the dated bills inside its bills figure. The rule and its results are unchanged.
+- **Tiles:** budgets, savings goals, debts and salary open their pages. Debts show a total only when every open debt has a known amount, and "Nothing owed" only when a message says so. A figure that could not be read shows "Unavailable", never zero.
+- **Worth a look:** possible monthly bills and spending with no known source. Nothing becomes a bill until the person confirms it.
+- **Change payday:** the old planning card's form is now its own page, reached from the calendar icon. It links to past pay cycles.
+
+Removed from the overview by design: the chips, the week strip, the rings and the planning status card. The week, month and full breakdown stay under "How we got this". The pages behind the tiles are not redesigned yet. No change to the ledger, permissions or the database version. Phone acceptance pending.
+
 _23 December 2026: accounts page in three parts (review branch)_
 
 The first-run accounts page showed "Message import is incomplete" in red while the import was still running normally. The app marks the import unfinished before it starts, so that closing halfway is noticed, and the page showed that mark as an error. The mark stays; the page now has three parts (owner approved the drawings, 23 December 2026):

@@ -300,47 +300,6 @@ internal fun VibrantPlanHero(
 }
 
 @Composable
-internal fun VibrantPlanSourceWarning(
-    message: String,
-    onClick: () -> Unit,
-    expanded: Boolean = false,
-    title: String = "Some spending still needs a source"
-) {
-    val night = MaterialTheme.colorScheme.background == PremiumVisualTokens.darkCanvas
-    Surface(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
-        color = if (night) MaterialTheme.colorScheme.tertiaryContainer else Color(0xFFFFF2D2)
-    ) {
-        Row(
-            Modifier.padding(horizontal = 13.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Icon(Icons.Rounded.Info, contentDescription = null,
-                modifier = Modifier.size(25.dp), tint = if (night) MaterialTheme.colorScheme.onTertiaryContainer else Color(0xFF9C6510))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    title,
-                    color = if (night) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurface, fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    message, color = if (night) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 11.sp, lineHeight = 15.sp
-                )
-            }
-            Icon(
-                if (expanded) Icons.Rounded.ExpandMore else Icons.Rounded.ChevronRight,
-                contentDescription = if (expanded) "Collapse explanation" else "Explain missing source",
-                modifier = Modifier.size(20.dp),
-                tint = if (night) MaterialTheme.colorScheme.onTertiaryContainer else PremiumVisualTokens.coffee
-            )
-        }
-    }
-}
-
-@Composable
 internal fun VibrantDestinationTile(
     icon: ImageVector, label: String, status: String, tone: String,
     onClick: (() -> Unit)?, modifier: Modifier = Modifier

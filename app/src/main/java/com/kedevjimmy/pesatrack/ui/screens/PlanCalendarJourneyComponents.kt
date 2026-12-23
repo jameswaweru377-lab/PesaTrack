@@ -7,22 +7,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.ReceiptLong
@@ -33,8 +29,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -50,7 +44,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.R
@@ -60,37 +53,20 @@ internal data class PlanJourneyBill(
     val label: String,
     val dueLabel: String,
     val amount: String,
-    val dueEpochMs: Long?,
-    val paymentState: Int = com.kedevjimmy.pesatrack.R.string.phase3_bill_pending
-)
-
-internal data class PlanJourneyProgressRow(
-    val name: String,
-    val amount: String,
-    val target: String,
-    val percent: Int?
+    val dueEpochMs: Long?
 )
 
 internal data class PlanJourneyView(
     val month: String,
     val period: String,
-    val hasCycle: Boolean,
     val available: String,
     val starting: String,
     val committed: String,
-    val billsTotal: String?,
     val saved: String,
     val received: String,
     val spent: String,
     val fees: String,
     val safeToday: String?,
-    val billsPaidPercent: Int?,
-    val budgetUsed: String?,
-    val budgetLimit: String?,
-    val budgetPercent: Int?,
-    val goalSaved: String?,
-    val goalTarget: String?,
-    val goalPercent: Int?,
     val displayedShares: List<Int>?,
     val bills: List<PlanJourneyBill>,
     val week: List<PlanCalendarDay>,
@@ -101,51 +77,18 @@ internal data class PlanJourneyView(
     val shortfall: String? = null,
     val spendablePartialShort: Boolean = false,
     val paydayConfirmed: Boolean = false,
-    val liquid: String? = null,
-    val totalAccounts: String? = null,
-    val protectedSavings: String? = null,
-    val spendableNeedsReview: Boolean = true,
-    val spendablePartial: Boolean = false,
-    val monthlyDailyPace: String? = null,
-    val monthlyBudgetOverLimit: Boolean = false,
-    val monthlyPacePercent: Int? = null,
-    val budgetRows: List<PlanJourneyProgressRow> = emptyList(),
-    val goalRows: List<PlanJourneyProgressRow> = emptyList()
+    val spendablePartial: Boolean = false
 )
-
-@Composable
-internal fun PlanJourneyOverview(
-    data: PlanJourneyView,
-    onBudget: () -> Unit,
-    onGoals: () -> Unit,
-    onBills: () -> Unit,
-    onDetails: () -> Unit,
-    onSalary: () -> Unit,
-    onPayday: () -> Unit = onSalary,
-    onAddBill: () -> Unit = onBills
-) {
-    ApprovedCoffeePlanOverview(data, onBudget, onGoals, onBills, onDetails, onSalary, onPayday, onAddBill)
-}
 
 @Composable
 internal fun PlanJourneyDetails(
     data: PlanJourneyView,
-    onBack: () -> Unit,
     onOtherMonths: () -> Unit,
     onBills: () -> Unit,
     onPayCycle: () -> Unit
 ) {
     val p = homeColors()
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp),
-            verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back to Plan", tint = p.ink)
-            }
-            Text("Plan details", modifier = Modifier.weight(1f),
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
-                color = p.ink)
-        }
         PlanJourneyMonthMenu(data.month, onOtherMonths)
         PlanJourneyWeek(data.week)
         PlanMoneyLeftCard(data)
@@ -240,14 +183,14 @@ private fun PlanMoneyLeftParts(data: PlanJourneyView) {
     PlanJourneyMoneyRow(stringResource(R.string.home_safe_title), data.spendable ?: unknown)
     if (data.safeToday != null) PlanJourneyMoneyRow(
         stringResource(R.string.money_left_per_day), data.safeToday)
-    PlanMoneyLeftNotes(data, masked = false)
+    PlanMoneyLeftNotes(data)
 }
 
 @Composable
-internal fun PlanMoneyLeftNotes(data: PlanJourneyView, masked: Boolean) {
+private fun PlanMoneyLeftNotes(data: PlanJourneyView) {
     val notes = listOfNotNull(
         data.shortfall?.let {
-            stringResource(R.string.money_left_short, if (masked) "••••••" else it)
+            stringResource(R.string.money_left_short, it)
         },
         if (data.spendablePartial) stringResource(if (data.spendablePartialShort)
             R.string.money_left_partial_short else R.string.money_left_partial) else null,
@@ -255,64 +198,6 @@ internal fun PlanMoneyLeftNotes(data: PlanJourneyView, masked: Boolean) {
     )
     notes.forEach {
         Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-@Composable
-private fun PlanJourneyProgressTile(
-    title: String, used: String?, limit: String?, percent: Int?,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    onClick: () -> Unit, modifier: Modifier
-) {
-    val p = homeMonochromeColors()
-    Surface(modifier = modifier.heightIn(min = PesaDesignTokens.bottomBarHeight + 48.dp)
-        .clickable(role = Role.Button, onClick = onClick),
-        color = p.surface, shape = RoundedCornerShape(PesaDesignTokens.innerRadius)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(icon, null, Modifier.size(24.dp), tint = p.green)
-                Text(title, fontWeight = FontWeight.Bold, color = p.ink,
-                    style = MaterialTheme.typography.bodyMedium)
-            }
-            Text(if (used != null && limit != null) "$used / $limit" else "No progress yet",
-                style = MaterialTheme.typography.labelSmall, color = p.muted,
-                maxLines = 2, overflow = TextOverflow.Ellipsis)
-            LinearProgressIndicator(progress = { (percent ?: 0).coerceIn(0, 100) / 100f },
-                modifier = Modifier.fillMaxWidth().height(8.dp), color = p.green,
-                trackColor = p.softGreen)
-            Text(if (percent == null) "Set up" else "${percent.coerceAtLeast(0)}%",
-                modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.End,
-                style = MaterialTheme.typography.labelSmall, color = p.ink)
-        }
-    }
-}
-
-@Composable
-private fun PlanJourneyBillsButton(
-    bills: List<PlanJourneyBill>, paidPercent: Int?, onClick: () -> Unit
-) {
-    Surface(shape = RoundedCornerShape(PesaDesignTokens.innerRadius),
-        color = HomeMonochromePalette.surface,
-        modifier = Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.bottomBarHeight)
-            .clickable(role = Role.Button, onClick = onClick)) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Rounded.CalendarMonth, null, tint = HomeMonochromePalette.green)
-            Column(Modifier.weight(1f)) {
-                Text("Bills", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                Text(if (bills.isEmpty()) "No upcoming payments"
-                    else "${bills.size} upcoming payment${if (bills.size == 1) "" else "s"}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = HomeMonochromePalette.muted)
-                if (paidPercent != null) {
-                    Text("${paidPercent.coerceIn(0, 100)}% of this month's scheduled bills paid",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = HomeMonochromePalette.muted)
-                }
-            }
-            Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurface)
-        }
     }
 }
 
