@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -31,6 +32,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
@@ -58,7 +60,7 @@ internal fun StartupOpening(progress: () -> Float) {
     val density = LocalDensity.current
     val name = rememberTextMeasurer().measure("PesaTrack", MaterialTheme.typography.headlineLarge.copy(
         color = PesaDesignTokens.waveOnHeader, fontWeight = FontWeight.Bold, fontSize = with(density) { 34.dp.toSp() }))
-    val pieces = remember { logoPieces.map { PathParser().parsePathString(it).toPath() } }
+    val pieces = rememberWaveMark()
     val navy = if (isWaveDark()) PesaDesignTokens.waveHeaderDark else PesaDesignTokens.waveHeader
     val strength = if (isWaveDark()) 0.62f else 1f
     val page = MaterialTheme.colorScheme.background
@@ -67,20 +69,20 @@ internal fun StartupOpening(progress: () -> Float) {
         val now = progress()
         val headerHeight = 300.dp.toPx()
         drawRect(PesaDesignTokens.waveOpening)
-        navySweep(part(now, 0.5f, 0.78f), navy)
-        val settle = part(now, 0.55f, 0.94f)
+        navySweep(openingPart(now, 0.5f, 0.78f), navy)
+        val settle = openingPart(now, 0.55f, 0.94f)
         // Three pages wide while they pour in from the top right corner, so their left end is never on screen.
         if (settle > 0f) withTransform({
             translate(top = lerp(-size.height * 1.5f, 0f, settle))
             rotate(lerp(-30f, 0f, settle), Offset(size.width, 0f))
         }) { inset(size.width * lerp(-2.4f, 0f, settle), 0f, 0f, size.height - lerp(size.height * 1.5f, headerHeight, settle)) { waveRibbons(strength, 0f) } }
-        risingPage(part(now, 0.62f, 0.96f), headerHeight - 14.dp.toPx(), page)
+        risingPage(openingPart(now, 0.62f, 0.96f), headerHeight - 14.dp.toPx(), page)
         logo(now, settle, statusBar, name, pieces)
     }
 }
 
 /** How far a step that runs from [from] to [to] has come. */
-private fun part(now: Float, from: Float, to: Float) = FastOutSlowInEasing.transform(((now - from) / (to - from)).coerceIn(0f, 1f))
+internal fun openingPart(now: Float, from: Float, to: Float) = FastOutSlowInEasing.transform(((now - from) / (to - from)).coerceIn(0f, 1f))
 
 private fun DrawScope.navySweep(sweep: Float, navy: Color) {
     if (sweep <= 0f) return
@@ -112,8 +114,8 @@ private fun DrawScope.risingPage(rise: Float, headerHeight: Float, page: Color) 
 }
 
 private fun DrawScope.logo(now: Float, settle: Float, statusBar: Float, name: TextLayoutResult, pieces: List<Path>) {
-    val join = part(now, 0f, 0.3f)
-    val spell = part(now, 0.26f, 0.46f)
+    val join = openingPart(now, 0f, 0.3f)
+    val spell = openingPart(now, 0.26f, 0.46f)
     val mark = 64.dp.toPx()
     val gap = 10.dp.toPx()
     val shown = (gap + name.size.width) * spell
@@ -137,6 +139,20 @@ private fun DrawScope.logo(now: Float, settle: Float, statusBar: Float, name: Te
         }
     }
 }
+
+/** The logo in the Wave colours, for the navy header. */
+@Composable
+internal fun WaveMark(size: Dp) {
+    val pieces = rememberWaveMark()
+    Canvas(Modifier.size(size)) {
+        withTransform({ scale(this@Canvas.size.width / LOGO_BOARD, this@Canvas.size.width / LOGO_BOARD, Offset.Zero) }) {
+            pieces.forEachIndexed { index, piece -> drawPath(piece, PesaDesignTokens.openingLogo[index]) }
+        }
+    }
+}
+
+@Composable
+internal fun rememberWaveMark(): List<Path> = remember { logoPieces.map { PathParser().parsePathString(it).toPath() } }
 
 /** The three parts of ic_pesatrack_home_mark, on its 100 by 100 board, and where each one flies in from. */
 private const val LOGO_BOARD = 100f

@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_23 December 2026: the PIN page (review branch)_
+
+The daily PIN page has the Wave header and colours in light and dark. After an unlock the three ribbons wind into the logo for 0.75 seconds and fade to show the page; it lets touches through, stops if the app locks again, and is skipped when animations are turned off. PIN checking, waits, fingerprint, recovery and the screenshot block are unchanged, and the app stays covered while locked. The page for setting a new PIN after recovery keeps its old look. Phone acceptance pending.
+
 _23 December 2026: the opening screen (review branch)_
 
 The app now opens in the Wave design, after the owner's example video: the logo's three pieces come together, the name slides out, and the ribbons sweep in and settle into the header. It lasts 1.3 seconds every day and 2 seconds on a first run; a phone with animations turned off goes straight on. The old café and daily openings are gone. The app and its lock are still not drawn until the opening ends. No change to the database or permissions. Phone acceptance pending.
