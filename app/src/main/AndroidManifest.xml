@@ -51,6 +51,17 @@
         <receiver android:name=".salary.SalaryReminderReceiver" android:exported="false" />
         <receiver android:name=".planning.SmartNoticeDismissReceiver" android:exported="false" />
 
+        <!-- Hands one picture at a time to the app the person picks when they share a slip. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.shared"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/shared_pictures" />
+        </provider>
+
         <activity
             android:name=".MainActivity"
             android:exported="true"

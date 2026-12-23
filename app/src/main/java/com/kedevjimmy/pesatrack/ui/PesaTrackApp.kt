@@ -644,9 +644,15 @@ fun PesaTrackApp(
                         navigateToTab(
                             MainTab.ACTIVITY
                         )
-                    }
+                    },
+                    onStory = { ofYear, atMs -> navController.navigate("money-story/$ofYear/$atMs") { launchSingleTop = true } }
                 )
             }
+        }
+
+        // The whole screen, without the tabs.
+        composable("money-story/{ofYear}/{atMs}", listOf(navArgument("ofYear") { type = NavType.BoolType }, navArgument("atMs") { type = NavType.LongType })) { entry ->
+            com.kedevjimmy.pesatrack.ui.screens.MoneyStoryPage(entry.arguments?.getBoolean("ofYear") == true, entry.arguments?.getLong("atMs") ?: 0L) { navController.popBackStack() }
         }
 
         composable("bills?create={create}", arguments = listOf(navArgument("create") {

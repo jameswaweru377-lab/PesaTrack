@@ -201,3 +201,15 @@ internal fun SortPayeePage(queue: SortQueue, busy: Boolean, error: String?, padd
         item(key = "note") { QuietText(stringResource(R.string.rpt_sort_note)) }
     }
 }
+
+/** Opens a month or a year told page by page. The same colours in light and dark. */
+@Composable
+internal fun StoryCard(title: String, line: String, open: () -> Unit) = Row(Modifier.fillMaxWidth().clip(MaterialTheme.shapes.large)
+    .background(androidx.compose.ui.graphics.Brush.horizontalGradient(PesaDesignTokens.storyCard)).clickable(onClickLabel = line, onClick = open)
+    .padding(horizontal = 16.dp, vertical = 14.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+    Column(Modifier.weight(1f)) {
+        Text(title, color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
+        Text(line, color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+    }
+    androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(R.drawable.payment_shilling_happy), null, Modifier.size(58.dp))
+}

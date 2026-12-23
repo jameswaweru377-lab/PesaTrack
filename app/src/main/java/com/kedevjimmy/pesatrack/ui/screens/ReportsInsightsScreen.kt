@@ -52,7 +52,8 @@ fun ReportsInsightsScreen(
     onBack: () -> Unit,
     onReviewClick: () -> Unit = {},
     onPaycheckClick: () -> Unit = {},
-    onTransactionClick: (Long) -> Unit = {}
+    onTransactionClick: (Long) -> Unit = {},
+    onStory: (ofYear: Boolean, atMs: Long) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val errorMessage = stringResource(R.string.rpt_error)
@@ -217,6 +218,11 @@ fun ReportsInsightsScreen(
                             modifier = Modifier.heightIn(min = 48.dp)) { Text(stringResource(R.string.rpt_activity)) }
                     }
                 }
+            }
+            if ((period == ReportPeriod.MONTH || period == ReportPeriod.YEAR) && current.current.trustedTransactions.isNotEmpty()) item(key = "story") {
+                val year = period == ReportPeriod.YEAR
+                StoryCard(if (year) stringResource(R.string.story_card_year, current.range.label) else stringResource(R.string.story_card_month, planDate(current.range.startEpochMs, "MMMM")),
+                    stringResource(if (year) R.string.story_card_year_line else R.string.story_card_month_line)) { onStory(year, current.range.startEpochMs) }
             }
             if (rowOfMonths) item(key = "months") {
                 MonthList(current.months) { month ->

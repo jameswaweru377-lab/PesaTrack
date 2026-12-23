@@ -1192,6 +1192,84 @@
     <string name="rpt_one_week">One week</string>
     <string name="rpt_one_week_line">Seven days together</string>
     <string name="rpt_saving">Saving…</string>
+    <string name="story_card_month">%1$s, page by page</string>
+    <string name="story_card_month_line">Tap through your month</string>
+    <string name="story_card_year">%1$s, page by page</string>
+    <string name="story_card_year_line">Your year with money</string>
+    <string name="story_close">Close</string>
+    <string name="story_next">Next page</string>
+    <string name="story_before">Page before</string>
+    <string name="story_place">Page %1$d of %2$d</string>
+    <string name="story_year_title" translatable="false">Mwaka wako na pesa</string>
+    <string name="story_month_title" translatable="false">Mwezi wako na pesa</string>
+    <string name="story_year_line">Your year with money, in %1$d pages</string>
+    <string name="story_month_line">Your month with money, in %1$d pages</string>
+    <string name="story_start" translatable="false">Tuanze safari</string>
+    <string name="story_start_mean">Let’s start the trip.</string>
+    <string name="story_so_far">So far, up to %1$s.</string>
+    <string name="story_from">Your records start in %1$s.</string>
+    <string name="story_best">The best month was %1$s, %2$s.</string>
+    <string name="story_best_hidden">The best month was %1$s.</string>
+    <string name="story_in_joke" translatable="false">Zilikuja, tukasalimiana</string>
+    <string name="story_in_mean">They came, and we said hello</string>
+    <string name="story_out">Money out</string>
+    <string name="story_out_share">That is %1$d of every 100 shillings that came in</string>
+    <string name="story_out_more">That is more than came in</string>
+    <string name="story_out_joke" translatable="false">Hazikuaga</string>
+    <string name="story_out_mean">They didn’t even say goodbye</string>
+    <string name="story_biggest">Biggest payment</string>
+    <string name="story_biggest_to">To %1$s, on %2$s</string>
+    <string name="story_biggest_on">On %1$s</string>
+    <string name="story_biggest_joke" translatable="false">Huyu ndiye baba yao</string>
+    <string name="story_biggest_mean">This one is the father of them all</string>
+    <string name="story_chapati_share">It took %1$d of every 100 shillings you spent</string>
+    <string name="story_rent_joke" translatable="false">Nyumba haina huruma</string>
+    <string name="story_rent_mean">The house has no mercy</string>
+    <string name="story_chapati_joke" translatable="false">Huyu alikula kubwa</string>
+    <string name="story_chapati_mean">This one ate the big piece</string>
+    <string name="story_busy">Busiest spending day</string>
+    <string name="story_busy_line">%1$s went out on %2$ss</string>
+    <string name="story_friday_joke" translatable="false">Ijumaa, siku ya furaha</string>
+    <string name="story_friday_mean">Friday, the day of joy. Monday paid for it.</string>
+    <string name="story_busy_joke" translatable="false">Siku pesa zilichoka</string>
+    <string name="story_busy_mean">The day the money got tired</string>
+    <string name="story_fees">Fees you paid</string>
+    <string name="story_fees_joke" translatable="false">Haba na haba hujaza kibaba</string>
+    <string name="story_fees_mean">Little by little fills the jar. Theirs, this time.</string>
+    <string name="story_slip_year">Your year on one slip</string>
+    <string name="story_slip_month">Your month on one slip</string>
+    <string name="story_thanks" translatable="false">Asante, %1$s</string>
+    <string name="story_bye" translatable="false">Tukutane %1$s</string>
+    <string name="story_bye_mean">See you in %1$s</string>
+    <string name="story_not_over" translatable="false">Safari inaendelea</string>
+    <string name="story_year_runs">The trip goes on. The year is not over yet.</string>
+    <string name="story_month_runs">The trip goes on. The month is not over yet.</string>
+    <string name="story_slip_heading" translatable="false">Risiti ya mwaka %1$s</string>
+    <string name="story_slip_fees">Fees, inside money out</string>
+    <string name="story_slip_left">Left</string>
+    <string name="story_stamp_year" translatable="false">MWAKA UMEFUNGWA</string>
+    <string name="story_share">Share, no amounts</string>
+    <string name="story_share_amounts">Share with amounts</string>
+    <string name="story_put_in">Put the amounts in what I share</string>
+    <string name="story_leave_out">Leave the amounts out</string>
+    <string name="story_share_title">Share your slip</string>
+    <string name="story_not_shared">The slip could not be shared. Nothing was sent.</string>
+    <plurals name="story_missing">
+        <item quantity="one">%1$s has no records, so it is left out.</item>
+        <item quantity="other">%1$s have no records, so they are left out.</item>
+    </plurals>
+    <plurals name="story_places">
+        <item quantity="one">From %1$d place.</item>
+        <item quantity="other">From %1$d places.</item>
+    </plurals>
+    <plurals name="story_charges">
+        <item quantity="one">%1$d small charge</item>
+        <item quantity="other">%1$d small charges</item>
+    </plurals>
+    <plurals name="story_charges_each">
+        <item quantity="one">%1$d small charge, about %2$s bob</item>
+        <item quantity="other">%1$d small charges, about %2$s bob each</item>
+    </plurals>
     <string name="slip_title">Payment slip</string>
     <string name="slip_line">One payment on one slip</string>
     <string name="slip_open_line">Print this payment on one slip</string>

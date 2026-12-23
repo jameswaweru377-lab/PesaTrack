@@ -82,9 +82,10 @@ internal class SlipPrinter(internal val layer: GraphicsLayer, private val scope:
     /** The whole slip is out and stamped, so a picture of it is complete. */
     val done: Boolean get() = !progress.isRunning && progress.value == 1f
     fun again() { prints++ }
+    suspend fun takePicture(): Bitmap = layer.toImageBitmap().asAndroidBitmap()
     fun save(fileName: String) {
         scope.launch {
-            picture = layer.toImageBitmap().asAndroidBitmap()
+            picture = takePicture()
             choosePlace(fileName)
         }
     }
@@ -124,15 +125,18 @@ internal fun rememberSlipPrinter(slip: Any, ready: Boolean): SlipPrinter {
 internal fun PrintedSlip(printer: SlipPrinter, paper: @Composable (stamp: () -> Float) -> Unit) =
     Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.large)
         .padding(horizontal = 14.dp, vertical = 18.dp), contentAlignment = Alignment.TopCenter) {
-        Box(Modifier.widthIn(max = 376.dp)) {
-            ReceiptPrinter({ printer.progress.value }) {
-                Box(Modifier.drawWithContent {
-                    printer.layer.record { this@drawWithContent.drawContent() }
-                    drawLayer(printer.layer)
-                }) { paper { stampLanded(printer.progress.value) } }
-            }
-        }
+        PrinterAndPaper(printer, paper)
     }
+
+@Composable
+internal fun PrinterAndPaper(printer: SlipPrinter, paper: @Composable (stamp: () -> Float) -> Unit) = Box(Modifier.widthIn(max = 376.dp)) {
+    ReceiptPrinter({ printer.progress.value }) {
+        Box(Modifier.drawWithContent {
+            printer.layer.record { this@drawWithContent.drawContent() }
+            drawLayer(printer.layer)
+        }) { paper { stampLanded(printer.progress.value) } }
+    }
+}
 
 private fun writeReceiptPicture(context: Context, uri: Uri, picture: Bitmap): Boolean = try {
     context.contentResolver.openOutputStream(uri)?.use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) } ?: false
