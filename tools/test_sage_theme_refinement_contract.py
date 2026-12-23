@@ -19,14 +19,12 @@ class SageThemeRefinementContract(unittest.TestCase):
         self.assertIn("ProfileCoverHeader(name, avatar, back, personal)", source)
 
     def test_heroes_reuse_existing_transparent_art(self):
-        for file, artwork in (("BrownHomeComponents", "skyline"), ("ApprovedAccountsSurface", "bank")):
+        for file, artwork in (("BrownHomeComponents", "skyline"),):
             with self.subTest(file=file):
                 self.assertIn(f"R.drawable.ivory_{artwork}", (UI / "screens" / f"{file}.kt").read_text())
                 self.assertTrue(ET.parse(DRAWABLE / f"ivory_{artwork}.xml").getroot().findall("path"))
         activity = (UI / "screens/BrownActivityPresentation.kt").read_text()
         self.assertIn("RecordedOutflowPolicy.available", activity)
-        self.assertIn("SageHeroArtwork(R.drawable.transaction_hero_investment)",
-                      (UI / "screens/InvestmentPortfolioContent.kt").read_text())
         self.assertTrue((MAIN / "res/drawable-nodpi/transaction_hero_investment.webp").is_file())
         helper = (UI / "theme/SageHeroArtwork.kt").read_text()
         self.assertIn("Box(Modifier.matchParentSize())", helper)
@@ -55,7 +53,7 @@ class SageThemeRefinementContract(unittest.TestCase):
 
     def test_fixed_headers_use_shared_opaque_treatment(self):
         scaffold = (UI / "components/AppScaffold.kt").read_text()
-        self.assertEqual(scaffold.count(".sageHeaderBackground("), 1)
+        self.assertNotIn(".sageHeaderBackground(", scaffold)
         self.assertEqual(scaffold.count(".waveHeader("), 1)
         activity = (UI / "screens/BrownActivityPresentation.kt").read_text()
         self.assertIn(".waveHeader()", activity)

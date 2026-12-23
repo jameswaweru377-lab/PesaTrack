@@ -34,7 +34,10 @@ import com.kedevjimmy.pesatrack.ui.components.AppScaffold
 import com.kedevjimmy.pesatrack.ui.components.LocalAppNotificationsDestination
 import com.kedevjimmy.pesatrack.ui.components.MainTab
 import com.kedevjimmy.pesatrack.ui.screens.AccountDetailsRedesignScreen
+import com.kedevjimmy.pesatrack.ui.screens.AccountActivityScreen
 import com.kedevjimmy.pesatrack.ui.screens.AccountsScreen
+import com.kedevjimmy.pesatrack.ui.screens.InvestmentsScreen
+import com.kedevjimmy.pesatrack.ui.screens.PutAwayScreen
 import com.kedevjimmy.pesatrack.ui.screens.ActivityScreen
 import com.kedevjimmy.pesatrack.ui.screens.ActivityScreenCache
 import com.kedevjimmy.pesatrack.ui.screens.BillsRemindersScreen
@@ -356,60 +359,51 @@ fun PesaTrackApp(
         composable(MainTab.ACCOUNTS.route) {
             AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, 
                 currentTab = MainTab.ACCOUNTS,
-                headerAction = {
-                    androidx.compose.material3.TextButton(onClick = { navController.navigate("financial-institutions") }) {
-                        androidx.compose.material3.Text("+ Add account")
-                    }
-                },
+                showTopBar = false,
                 onTabSelected = ::navigateToTab
             ) { padding ->
                 AccountsScreen(
                     stateCache = accountsScreenCache,
-                    debtStateCache = debtsScreenCache,
-                    onDiscoverReceivables = { navController.navigate("smart-review/discovery") { launchSingleTop = true } },
                     scaffoldPadding = padding,
-                    onDebtsClick = {
-                        navController.navigate(
-                            "debts"
-                        )
-                    },
-                    onAccountClick = { accountId ->
-                        navController.navigate(
-                            "account-detail/$accountId"
-                        )
-                    },
+                    onDebtsClick = { navController.navigate("debts") },
+                    onOwedClick = { navController.navigate("debts?owed=true") },
+                    onAccountClick = { accountId -> navController.navigate("account-detail/$accountId") },
+                    onAddAccount = { navController.navigate("financial-institutions") },
+                    onInvestments = { navController.navigate("investments") },
+                    onPutAway = { navController.navigate("put-away") },
+                    onActivity = { navController.navigate("account-activity") },
+                    onTransactionClick = { id -> navController.navigate("transaction-detail/$id") }
                 )
             }
         }
 
         composable("financial-institutions") {
-            AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, 
-                currentTab = null,
-                showTopBar = false,
-                onTabSelected = ::navigateToTab
-            ) { padding ->
-                FinancialInstitutionsRedesignScreen(
-                    scaffoldPadding = padding,
-                    onBack = {
-                        navController.popBackStack()
-                    }
-                )
+            AppScaffold(currentTab = null, showTopBar = false, onTabSelected = ::navigateToTab) { padding ->
+                FinancialInstitutionsRedesignScreen(padding) { navController.popBackStack() }
             }
         }
 
-        composable("debts") {
-            AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, 
-                currentTab = null,
-                showTopBar = false,
-                onTabSelected = ::navigateToTab
-            ) { padding ->
-                DebtsScreen(
-                    scaffoldPadding = padding,
-                    stateCache = debtsScreenCache,
-                    onBack = {
-                        navController.popBackStack()
-                    }
-                )
+        composable("investments") {
+            AppScaffold(currentTab = null, showTopBar = false, onTabSelected = ::navigateToTab) { padding ->
+                InvestmentsScreen(padding) { navController.popBackStack() }
+            }
+        }
+
+        composable("put-away") {
+            AppScaffold(currentTab = null, showTopBar = false, onTabSelected = ::navigateToTab) { padding ->
+                PutAwayScreen(padding) { navController.popBackStack() }
+            }
+        }
+
+        composable("account-activity") {
+            AppScaffold(currentTab = null, showTopBar = false, onTabSelected = ::navigateToTab) { padding ->
+                AccountActivityScreen(padding, { navController.popBackStack() }) { id -> navController.navigate("transaction-detail/$id") }
+            }
+        }
+
+        composable("debts?owed={owed}", listOf(navArgument("owed") { type = NavType.BoolType; defaultValue = false })) { entry ->
+            AppScaffold(currentTab = null, showTopBar = false, onTabSelected = ::navigateToTab) { padding ->
+                DebtsScreen(padding, { navController.popBackStack() }, debtsScreenCache, entry.arguments?.getBoolean("owed") == true)
             }
         }
 
@@ -697,7 +691,8 @@ fun PesaTrackApp(
                     ?.getString("accountId")
                     ?: return@composable
             AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, 
-                currentTab = MainTab.ACCOUNTS,
+                currentTab = null,
+                showTopBar = false,
                 onTabSelected = ::navigateToTab
             ) { padding ->
                 AccountDetailsRedesignScreen(
@@ -708,7 +703,10 @@ fun PesaTrackApp(
                     onTransactionClick = { id ->
                         navController.navigate("transaction-detail/$id")
                     },
-                    onImportStatement = { navController.navigate("statement-import") }
+                    onImportStatement = { navController.navigate("statement-import") },
+                    onAddAccount = { navController.navigate("financial-institutions") },
+                    onInvestments = { navController.navigate("investments") },
+                    onDebts = { navController.navigate("debts") }
                 )
             }
         }

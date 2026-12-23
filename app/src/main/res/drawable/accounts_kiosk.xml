@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The M-Pesa kiosk. The page writes its sign so it stays text. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="84dp" android:height="106dp"
+    android:viewportWidth="84" android:viewportHeight="106">
+    <group android:translateX="-8" android:translateY="18">
+        <path android:pathData="M16,12h68a4,4 0,0 1,4 4v68a4,4 0,0 1,-4 4h-68a4,4 0,0 1,-4 -4v-68a4,4 0,0 1,4 -4z" android:fillColor="#0E8A61" />
+        <path android:pathData="M23,2h54a5,5 0,0 1,5 5v10a5,5 0,0 1,-5 5h-54a5,5 0,0 1,-5 -5v-10a5,5 0,0 1,5 -5z" android:fillColor="#0B6B4B" />
+        <path android:pathData="M19,44h62v24h-62z" android:fillColor="#FFE9A8" />
+        <path android:pathData="M43,55a7,7 0,1 1,14 0a7,7 0,1 1,-14 0z" android:fillColor="#6B3E26" />
+        <path android:pathData="M39 68q2-8 11-8t11 8z" android:fillColor="#D86BDA" />
+        <path android:pathData="M43 53q7-9 14 0-7-3-14 0z" android:fillColor="#FFC22E" />
+        <path android:pathData="M16,66h68a2,2 0,0 1,2 2v2a2,2 0,0 1,-2 2h-68a2,2 0,0 1,-2 -2v-2a2,2 0,0 1,2 -2z" android:fillColor="#0B6B4B" />
+        <path android:pathData="M26,76h12a2,2 0,0 1,2 2v2a2,2 0,0 1,-2 2h-12a2,2 0,0 1,-2 -2v-2a2,2 0,0 1,2 -2z" android:fillColor="#FFFFFF" android:fillAlpha=".25" />
+        <path android:pathData="M62,76h12a2,2 0,0 1,2 2v2a2,2 0,0 1,-2 2h-12a2,2 0,0 1,-2 -2v-2a2,2 0,0 1,2 -2z" android:fillColor="#FFFFFF" android:fillAlpha=".25" />
+        <path android:pathData="M8 34h14v10a7 7 0 0 1-14 0z" android:fillColor="#19B27D" />
+        <path android:pathData="M22 34h14v10a7 7 0 0 1-14 0z" android:fillColor="#FFFFFF" />
+        <path android:pathData="M36 34h14v10a7 7 0 0 1-14 0z" android:fillColor="#19B27D" />
+        <path android:pathData="M50 34h14v10a7 7 0 0 1-14 0z" android:fillColor="#FFFFFF" />
+        <path android:pathData="M64 34h14v10a7 7 0 0 1-14 0z" android:fillColor="#19B27D" />
+        <path android:pathData="M78 34h14v10a7 7 0 0 1-14 0z" android:fillColor="#FFFFFF" />
+    </group>
+</vector>

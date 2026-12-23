@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A farmer watering the shamba. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="84dp" android:height="100dp"
+    android:viewportWidth="84" android:viewportHeight="100">
+    <group android:translateX="36" android:translateY="26">
+        <path android:pathData="M14 40h26l4 34H10z" android:fillColor="#D86BDA" />
+        <path android:pathData="M10 62h34l1 13H9z" android:fillColor="#FFC22E" />
+        <path android:pathData="M16,26a11,11 0,1 1,22 0a11,11 0,1 1,-22 0z" android:fillColor="#6B3E26" />
+        <path android:pathData="M14 24q13-17 26 0-13-6-26 0z" android:fillColor="#62C6FF" />
+        <path android:pathData="M15 44L-6 34" android:strokeColor="#6B3E26" android:strokeWidth="6" android:strokeLineCap="round" />
+        <path android:pathData="M-24 36h16l4-7" android:strokeColor="#C9C5FA" android:strokeWidth="3" />
+        <path android:pathData="M-26 30h20v16h-16z" android:fillColor="#C9C5FA" />
+        <path android:pathData="M-30 33l-4 3M-29 39l-5 2M-28 45l-4 5" android:strokeColor="#62C6FF" android:strokeWidth="2" android:strokeLineCap="round" />
+    </group>
+</vector>

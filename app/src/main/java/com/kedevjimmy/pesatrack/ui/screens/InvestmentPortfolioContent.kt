@@ -1,43 +1,41 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import com.kedevjimmy.pesatrack.ui.theme.SageHeroArtwork
-import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
-import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
-import androidx.compose.material3.MaterialTheme
-
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
-import androidx.compose.material.icons.rounded.Info
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.InvestmentEventType
+import com.kedevjimmy.pesatrack.data.local.InvestmentStore
+import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
 import com.kedevjimmy.pesatrack.data.local.ObservedInvestmentEvent
 import com.kedevjimmy.pesatrack.data.local.ObservedInvestmentPosition
-import java.text.NumberFormat
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-
-private val brown get() = PremiumVisualTokens.coffee
-private val secondaryBrown = PremiumVisualTokens.muted
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.math.BigDecimal
 
 /** An unrecognised security gets a text fallback, never a guessed company logo. */
 internal fun investmentBrandDrawable(label: String): Int? = when {
@@ -47,168 +45,144 @@ internal fun investmentBrandDrawable(label: String): Int? = when {
     else -> null
 }
 
-internal fun investmentEventTitle(event: ObservedInvestmentEvent): String = when (event.type) {
-    InvestmentEventType.ORDER_SUBMITTED -> "Order submitted"
-    InvestmentEventType.BUY_EXECUTED -> "Purchase confirmed"
-    InvestmentEventType.SELL_EXECUTED -> "Sale confirmed"
+/** Confirmed purchases of one holding. An order is not a purchase. */
+internal fun timesBought(events: List<ObservedInvestmentEvent>, label: String): Int =
+    events.count { it.type == InvestmentEventType.BUY_EXECUTED && investmentCompanyName(it.instrumentLabel) == investmentCompanyName(label) }
+
+/** "150" or "1,204.5": exact units, without rounding what was bought. */
+internal fun investmentUnits(microunits: Long): String =
+    java.text.DecimalFormat("#,##0.######", java.text.DecimalFormatSymbols(java.util.Locale.US)).format(BigDecimal.valueOf(microunits, 6))
+
+@Composable
+private fun holdingSize(label: String, microunits: Long): String {
+    val fund = investmentTicker(label) == "ZIIDI" || label.contains("fund", true)
+    return pluralStringResource(if (fund) R.plurals.inv_units else R.plurals.inv_shares, if (microunits == 1_000_000L) 1 else 2, investmentUnits(microunits))
 }
 
 @Composable
-internal fun InvestmentPortfolioContent(
-    padding: PaddingValues,
-    positions: List<ObservedInvestmentPosition>,
-    events: List<ObservedInvestmentEvent>,
-    submittedOrders: Int,
-    onBack: () -> Unit
-) {
-    LazyColumn(
-        modifier = Modifier.padding(padding).fillMaxSize().sageAppBackground(MaterialTheme.colorScheme.background),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", tint = MaterialTheme.colorScheme.onSurface)
+fun InvestmentsScreen(scaffoldPadding: PaddingValues, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val revision by LedgerUpdateBus.state.collectAsState()
+    var loaded by remember { mutableStateOf<Pair<List<ObservedInvestmentPosition>, List<ObservedInvestmentEvent>>?>(null) }
+    var error by remember { mutableStateOf(false) }
+    var retry by remember { mutableIntStateOf(0) }
+    LaunchedEffect(revision.revision, retry) {
+        error = false
+        try { loaded = withContext(Dispatchers.IO) { InvestmentStore.get(context).run { observedPositions() to recentEvents(100) } } }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { error = true }
+    }
+    InvestmentPortfolioContent(scaffoldPadding, loaded?.first, loaded?.second.orEmpty(), error, { retry++ }, onBack)
+}
+
+@Composable
+internal fun InvestmentPortfolioContent(padding: PaddingValues, positions: List<ObservedInvestmentPosition>?, events: List<ObservedInvestmentEvent>,
+    error: Boolean, onRetry: () -> Unit, onBack: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    var showAll by rememberSaveable { mutableStateOf(false) }
+    val held = positions.orEmpty()
+    WavePage(stringResource(R.string.acc_investments), PlanPageHead(stringResource(R.string.inv_growing), when {
+        positions == null -> stringResource(R.string.debts_not_read)
+        held.isEmpty() -> stringResource(R.string.inv_none)
+        else -> pluralStringResource(R.plurals.inv_count, held.size, held.size)
+    }, stringResource(R.string.inv_from_messages)), padding, onBack, null, {}, "investments-page", scene = { Shamba(held, events) }) {
+        if (error) item {
+            Column {
+                Text(stringResource(R.string.inv_failed), color = scheme.error)
+                TextButton(onRetry) { Text(stringResource(R.string.planning_again)) }
+            }
+        }
+        if (positions == null) {
+            if (!error) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            return@WavePage
+        }
+        item(key = "holdings") {
+            Column {
+                PlanPageHeading(stringResource(R.string.inv_hold))
+                if (held.isEmpty()) Text(stringResource(R.string.inv_hold_none), color = scheme.onSurfaceVariant)
+                held.forEachIndexed { index, position ->
+                    val bought = timesBought(events, position.label)
+                    InvestmentRow(position.label, investmentCompanyName(position.label), if (bought == 0) stringResource(R.string.inv_seen)
+                        else pluralStringResource(R.plurals.inv_times, bought, bought), holdingSize(position.label, position.quantityMicrounits), index == held.lastIndex)
                 }
-                Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Investments", style = MaterialTheme.typography.headlineMedium,
-                        fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-                    Text("YOUR MONEY, YOUR PLANS", style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        item(key = "history") {
+            val shown = if (showAll) events else events.take(5)
+            Column {
+                PlanPageHeading(stringResource(R.string.inv_history)) {
+                    if (events.size > 5) TextButton({ showAll = !showAll }) {
+                        Text(stringResource(if (showAll) R.string.acc_see_less else R.string.acc_see_all), fontWeight = FontWeight.Bold)
+                    }
                 }
-                Spacer(Modifier.width(48.dp))
+                if (events.isEmpty()) Text(stringResource(R.string.inv_history_none), color = scheme.onSurfaceVariant)
+                shown.forEachIndexed { index, event ->
+                    val day = planDate(event.occurredAtEpochMs, "d MMMM yyyy")
+                    InvestmentRow(event.instrumentLabel, investmentEventTitle(event),
+                        if (event.type == InvestmentEventType.ORDER_SUBMITTED) stringResource(R.string.inv_order_line, day) else day,
+                        event.valueMinor?.let { shownMoney(it, balanceMaskState().value) }.orEmpty(), index == shown.lastIndex)
+                }
             }
         }
-        item { InvestmentGrowthHero() }
-        item {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                InvestmentMetric("${positions.size}", "Observed holdings", Modifier.weight(1f))
-                InvestmentMetric("$submittedOrders",
-                    "Orders submitted", Modifier.weight(1f))
-            }
-        }
-        item {
-            Text("Your holdings", style = MaterialTheme.typography.headlineSmall,
-                fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-        }
-        if (positions.isEmpty()) item {
-            InvestmentNotice("No confirmed investment units found yet. Submitted orders and IPO applications are not holdings.")
-        }
-        items(positions, key = { "holding:${it.label}" }) { position ->
-            InvestmentHoldingRow(position)
-        }
-        item {
-            Text("Investment history", style = MaterialTheme.typography.headlineSmall,
-                fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
-        }
-        if (events.isEmpty()) item {
-            InvestmentNotice("Purchases and submitted orders will appear here when supported messages are recognised.")
-        }
-        items(events) { event ->
-            InvestmentEventRow(event)
-        }
-        item {
-            Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
-                Icon(Icons.Rounded.Info, null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Offline record only. Units reflect observed executions, not verified brokerage balances. Market values, dividends and IPO allotments remain unavailable until supported evidence is confirmed.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
+        item { Text(stringResource(R.string.inv_no_prices), color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
     }
 }
 
 @Composable
-private fun InvestmentGrowthHero() {
-    Box(Modifier.fillMaxWidth().height(188.dp).clip(RoundedCornerShape(24.dp))) {
-        SageHeroArtwork(R.drawable.transaction_hero_investment)
-        Column(Modifier.align(Alignment.CenterStart).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("Your investments", color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-            Text("Value unavailable", color = MaterialTheme.colorScheme.onSurface,
-                style = MaterialTheme.typography.headlineMedium,
-                fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold)
-            Text("No live market connection", color = MaterialTheme.colorScheme.onSurfaceVariant,
-                style = MaterialTheme.typography.bodySmall)
-            Surface(color = PremiumVisualTokens.forestMid, shape = RoundedCornerShape(12.dp)) {
-                Text("OFFLINE", Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
-                    color = Color.White, style = MaterialTheme.typography.labelSmall)
+internal fun investmentEventTitle(event: ObservedInvestmentEvent): String = stringResource(investmentEventLabel(event.type),
+    investmentUnits(event.quantityMicrounits), investmentCompanyName(event.instrumentLabel))
+
+/** An order never reads as something already bought. */
+internal fun investmentEventLabel(type: InvestmentEventType): Int = when (type) {
+    InvestmentEventType.ORDER_SUBMITTED -> R.string.inv_order
+    InvestmentEventType.BUY_EXECUTED -> R.string.inv_bought
+    InvestmentEventType.SELL_EXECUTED -> R.string.inv_sold
+}
+
+@Composable
+private fun InvestmentRow(label: String, title: String, detail: String, value: String, last: Boolean) {
+    val scheme = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    val below = planLargeText()
+    val figure = @Composable { if (value.isNotEmpty()) Text(value, color = scheme.onSurface, style = type.titleSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.End) }
+    Column {
+        Row(Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.bottomBarHeight).padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
+            val logo = investmentBrandDrawable(label)
+            Box(Modifier.size(46.dp).clip(MaterialTheme.shapes.medium).background(if (logo != null) Color.White else scheme.primaryContainer),
+                contentAlignment = Alignment.Center) {
+                if (logo != null) Image(painterResource(logo), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                else Text(investmentTicker(label), color = scheme.onPrimaryContainer, style = type.labelSmall, fontWeight = FontWeight.Bold, maxLines = 1)
             }
-        }
-    }
-}
-
-@Composable
-private fun InvestmentMetric(value: String, label: String, modifier: Modifier = Modifier) {
-    Surface(modifier = modifier, color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(value, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold)
-            Text(label, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
-        }
-    }
-}
-
-@Composable
-private fun InvestmentHoldingRow(position: ObservedInvestmentPosition) {
-    Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(16.dp)) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            InvestmentBrandMark(position.label)
-            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(investmentCompanyName(position.label), color = MaterialTheme.colorScheme.onSurface,
-                    fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${investmentTicker(position.label)} • Observed units", color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall)
-                Text("Cost unavailable", color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.labelSmall)
+                Text(title, color = scheme.onSurface, style = type.titleSmall, fontWeight = FontWeight.Bold)
+                Text(detail, color = scheme.onSurfaceVariant, style = type.bodySmall)
+                if (below) figure()
             }
-            Text(NumberFormat.getNumberInstance(Locale.US).format(
-                position.quantityMicrounits / 1_000_000.0),
-                color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold)
+            if (!below) figure()
         }
+        if (!last) HorizontalDivider(color = scheme.outlineVariant)
     }
 }
 
+/** One plant for each holding, taller the more often it was bought. It is not a price. Decoration: the holdings are listed below. */
 @Composable
-private fun InvestmentBrandMark(label: String) {
-    val logo = investmentBrandDrawable(label)
-    Box(Modifier.size(52.dp).clip(RoundedCornerShape(12.dp))
-        .background(Color(0xFFFCF6F0)), contentAlignment = Alignment.Center) {
-        if (logo != null) {
-            Image(painterResource(logo), contentDescription = "${investmentCompanyName(label)} logo",
-                modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-        } else {
-            Text(investmentTicker(label), color = brown,
-                style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+private fun Shamba(positions: List<ObservedInvestmentPosition>, events: List<ObservedInvestmentEvent>) = Row(
+    Modifier.fillMaxWidth().clearAndSetSemantics {}.drawBehind {
+        val soil = 100.dp.toPx()
+        drawRect(PesaDesignTokens.shambaSoil, Offset(0f, soil), Size(size.width, size.height - soil))
+        drawRect(PesaDesignTokens.shambaFurrow, Offset(0f, soil), Size(size.width, 6.dp.toPx()))
+    }.horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 10.dp)) {
+    Image(painterResource(R.drawable.shamba_farmer), null, Modifier.size(84.dp, 100.dp))
+    positions.forEach { position ->
+        Column(Modifier.width(if (planLargeText()) 120.dp else 80.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Image(painterResource(when (timesBought(events, position.label)) {
+                0, 1 -> R.drawable.shamba_seedling
+                2 -> R.drawable.shamba_young
+                else -> R.drawable.shamba_maize
+            }), null, Modifier.size(60.dp, 100.dp))
+            Text(investmentCompanyName(position.label).removeSuffix(" Money Market Fund"), Modifier.padding(top = 12.dp), color = Color.White,
+                style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-    }
-}
-
-@Composable
-private fun InvestmentEventRow(event: ObservedInvestmentEvent) {
-    val locale = LocalConfiguration.current.locales[0]
-    Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(16.dp)) {
-        Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            InvestmentBrandMark(event.instrumentLabel)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(investmentEventTitle(event), color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
-                Text("${event.instrumentLabel} • ${SimpleDateFormat("d MMM yyyy", locale).format(Date(event.occurredAtEpochMs))}",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-            }
-            Text(event.valueMinor?.let(::formatKesAmount) ?: "Amount unknown",
-                color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodySmall)
-        }
-    }
-}
-
-@Composable
-private fun InvestmentNotice(message: String) {
-    Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(16.dp)) {
-        Text(message, Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant,
-            style = MaterialTheme.typography.bodyMedium)
     }
 }

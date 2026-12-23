@@ -1,5 +1,18 @@
 # PesaTrack Current State
 
+_23 December 2026: the Accounts pages (review branch)_
+
+Accounts and everything inside it now use the Wave design (owner approved the drawings, 23 December 2026):
+
+- **Accounts:** a street with M-Pesa as a kiosk, banks as buildings and savings as a jar, then the M-Pesa wallet with M-Shwari, KCB M-Pesa and Ziidi inside it. The total still comes from the same balance summary; a missing balance is never guessed.
+- **One account, add an account, put away:** the account number, what is inside M-Pesa, this month's money in and out, and the latest payments. Archiving is now called putting away; nothing is deleted.
+- **Account activity:** money moved between accounts only counts when both ends are confirmed as the person's own. Salary is listed but is not part of the moved total.
+- **Investments:** an order is never shown as bought, and no price is guessed.
+- **Debts:** a scale that leans only when both sides are fully known, the "Owed to me" list, a page for each person and one lender's page.
+- **New, approved by the owner:** a question about an everyday account with nothing seen for 90 days, and "Remind nicely", which opens the phone's own messages app with the words ready. PesaTrack sends nothing and needs no new permission.
+
+No change to the ledger, permissions or the database version. Phone acceptance pending.
+
 _23 December 2026: the six pages inside Plan (review branch)_
 
 Budgets, bills, savings goals, payday, salary and debts now use the Wave design (owner approved the drawings, 23 December 2026). Each opens on its one main figure, then a picture of it, then the list, with one main button at the bottom:
@@ -9,7 +22,7 @@ Budgets, bills, savings goals, payday, salary and debts now use the Wave design 
 - **Debts:** "I owe" and "Owed to me" share one page. An unknown debt is left out of the total and counted beside it. The "IMELIPWA" stamp needs a settled debt; an estimated zero only says that it looks finished.
 - **Budgets, bills and goals:** a bar for each budget, a month calendar, and a jar for each goal.
 
-One lender's page and the "Owed to me" list keep their current design. No change to the ledger, permissions or the database version. Phone acceptance pending.
+No change to the ledger, permissions or the database version. Phone acceptance pending.
 
 _23 December 2026: Plan in the Wave design (review branch)_
 

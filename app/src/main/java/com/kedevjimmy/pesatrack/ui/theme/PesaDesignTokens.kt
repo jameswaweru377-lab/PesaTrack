@@ -36,6 +36,18 @@ object PesaDesignTokens {
     val waveTrunk = androidx.compose.ui.graphics.Color(0xFF4A43A8)
     val waveSun = androidx.compose.ui.graphics.Color(0xFFFFC22E)
     val waveCoinEdge = androidx.compose.ui.graphics.Color(0xFFC98A00)
+    /** The street, wallet and scale on Accounts. */
+    val streetKerb = androidx.compose.ui.graphics.Color(0xFF4A43A8)
+    val streetGround = androidx.compose.ui.graphics.Color(0xFF211B78)
+    val shambaSoil = androidx.compose.ui.graphics.Color(0xFF5A3520)
+    val shambaFurrow = androidx.compose.ui.graphics.Color(0xFF7A4A2B)
+    val walletFront = androidx.compose.ui.graphics.Color(0xFF0A5E42)
+    val walletClasp = androidx.compose.ui.graphics.Color(0xFF0E7A56)
+    val walletStitch = androidx.compose.ui.graphics.Color(0xFF5BD6A4)
+    val walletMuted = androidx.compose.ui.graphics.Color(0xFFD5F5E8)
+    internal val walletCards = listOf(androidx.compose.ui.graphics.Color(0xFF12805B), androidx.compose.ui.graphics.Color(0xFF1A7DA3),
+        androidx.compose.ui.graphics.Color(0xFFB345B5), androidx.compose.ui.graphics.Color(0xFF6A5AF0))
+    val putAwayBox = androidx.compose.ui.graphics.Color(0xFF6C6A8C)
     /** Parts of one bar, after the main colour. */
     internal val waveParts = listOf(androidx.compose.ui.graphics.Color(0xFF2F9BE8),
         androidx.compose.ui.graphics.Color(0xFFD86BDA), androidx.compose.ui.graphics.Color(0xFFF2A33A))

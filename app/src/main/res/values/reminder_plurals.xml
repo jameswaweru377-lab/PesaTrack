@@ -56,4 +56,32 @@
         <item quantity="one">%d payment looks like salary</item>
         <item quantity="other">%d payments look like salary</item>
     </plurals>
+    <plurals name="acc_put_away_count">
+        <item quantity="one">%1$d account you stopped using</item>
+        <item quantity="other">%1$d accounts you stopped using</item>
+    </plurals>
+    <plurals name="inv_count">
+        <item quantity="one">%1$d investment</item>
+        <item quantity="other">%1$d investments</item>
+    </plurals>
+    <plurals name="inv_times">
+        <item quantity="one">Bought once</item>
+        <item quantity="other">Bought %1$d times</item>
+    </plurals>
+    <plurals name="inv_shares">
+        <item quantity="one">%1$s share</item>
+        <item quantity="other">%1$s shares</item>
+    </plurals>
+    <plurals name="inv_units">
+        <item quantity="one">%1$s unit</item>
+        <item quantity="other">%1$s units</item>
+    </plurals>
+    <plurals name="owed_people">
+        <item quantity="one">By %1$d person</item>
+        <item quantity="other">By %1$d people</item>
+    </plurals>
+    <plurals name="owed_unsure">
+        <item quantity="one">%1$d more needs checking.</item>
+        <item quantity="other">%1$d more need checking.</item>
+    </plurals>
 </resources>
