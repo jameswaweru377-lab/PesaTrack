@@ -1270,6 +1270,37 @@
         <item quantity="one">%1$d small charge, about %2$s bob</item>
         <item quantity="other">%1$d small charges, about %2$s bob each</item>
     </plurals>
+    <string name="bplan_title">New budget</string>
+    <string name="bplan_open">Share out a month</string>
+    <string name="bplan_open_line">What comes in, in 3 short steps</string>
+    <string name="bplan_step">Step %1$d of 3</string>
+    <string name="bplan_in">What comes in?</string>
+    <string name="bplan_every_month">The same limits every month, starting now</string>
+    <string name="bplan_last">Last month</string>
+    <string name="bplan_usual">Usual month</string>
+    <string name="bplan_tap_or_type">Tap a card, or type your own</string>
+    <string name="bplan_type">Type what comes in each month</string>
+    <string name="bplan_erase">Erase</string>
+    <string name="bplan_step_two">Step 2 of 3. Left to share out</string>
+    <string name="bplan_step_two_over">Step 2 of 3. More than comes in, by</string>
+    <string name="bplan_of">of %1$s. It moves as you slide.</string>
+    <string name="bplan_left_short">%1$s left</string>
+    <string name="bplan_over_short">%1$s too much</string>
+    <string name="bplan_last_amount">Last month %1$s</string>
+    <string name="bplan_last_none">Nothing last month</string>
+    <string name="bplan_add">Add a group</string>
+    <string name="bplan_own_period">Not here, because the limit follows its own dates: %1$s.</string>
+    <string name="bplan_all_have_jobs">Every shilling has a job</string>
+    <string name="bplan_check">Check it</string>
+    <string name="bplan_tight">%1$s took more than this last month: %2$s.</string>
+    <string name="bplan_tell">We will tell you when it is almost used up.</string>
+    <string name="bplan_saying" translatable="false">Mpango si matumizi</string>
+    <string name="bplan_saying_mean">A plan is not spending. Change it any time.</string>
+    <string name="bplan_next_share">Next: share it out</string>
+    <string name="bplan_next_check">Next: check it</string>
+    <string name="bplan_save">Save this budget</string>
+    <string name="bplan_saving">Saving…</string>
+    <string name="bplan_not_saved">The budget was not saved. Nothing changed. Try again.</string>
     <string name="slip_title">Payment slip</string>
     <string name="slip_line">One payment on one slip</string>
     <string name="slip_open_line">Print this payment on one slip</string>

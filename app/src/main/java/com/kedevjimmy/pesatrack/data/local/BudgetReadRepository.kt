@@ -52,18 +52,25 @@ class BudgetReadRepository(private val context: Context) {
     private val transactions = TransactionStore.get(context.applicationContext)
     private val categories = CategoryStore.get(context.applicationContext)
 
-    fun spendingByCategory(): Map<String, Long> = synchronized(CanonicalStoreLock.monitor) {
-        val start = java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH,1); set(java.util.Calendar.HOUR_OF_DAY,0); set(java.util.Calendar.MINUTE,0); set(java.util.Calendar.SECOND,0); set(java.util.Calendar.MILLISECOND,0) }
+    /** What each group took in one whole month, [monthsAgo] before this one. It leaves out any period a budget chose. */
+    fun monthSpending(monthsAgo: Int): Map<String, Long> = synchronized(CanonicalStoreLock.monitor) { calendarMonth(monthsAgo) }
+
+    private fun calendarMonth(monthsAgo: Int): Map<String, Long> {
+        val start = java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH,1); set(java.util.Calendar.HOUR_OF_DAY,0); set(java.util.Calendar.MINUTE,0); set(java.util.Calendar.SECOND,0); set(java.util.Calendar.MILLISECOND,0); add(java.util.Calendar.MONTH, -monthsAgo) }
         val end = (start.clone() as java.util.Calendar).apply { add(java.util.Calendar.MONTH,1) }
         val allocations = EverydayMoneyStore(context).allAllocations()
         val shares = PersonalReceivableStore(context).linkedShares()
-        val out = BudgetSpendingProjection.calculate(
+        return BudgetSpendingProjection.calculate(
             trustedRows = transactions.activitySnapshotBetween(start.timeInMillis, end.timeInMillis, System.currentTimeMillis(), performMaintenance = false).trustedTransactions,
             trustedOriginal = transactions::trustedRefundOriginal,
             canonicalCategoryId = categories::canonicalId,
             receivableLent = { shares[it]?.lentMinor ?: 0L },
             allocations = { allocations[it].orEmpty() }
-        ).toMutableMap()
+        )
+    }
+
+    fun spendingByCategory(): Map<String, Long> = synchronized(CanonicalStoreLock.monitor) {
+        val out = calendarMonth(0).toMutableMap()
         val repository = FlexibleBudgetRepository(context)
         val db = PesaTrackDatabase.get(context).readableDatabase
         db.rawQuery("SELECT category,limit_minor FROM category_budgets", null).use { c ->

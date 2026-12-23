@@ -46,11 +46,20 @@ class BudgetStore private constructor(private val context: Context) {
         }
     }
 
-    fun save(
-        categoryId: String,
-        limitMinor: Long
-    ) {
-        synchronized(CanonicalStoreLock.monitor) {
+    fun save(categoryId: String, limitMinor: Long) = saveAll(mapOf(categoryId to limitMinor))
+
+    /** Saves every limit or none of them. Budgets that are not in [limits] are left alone. */
+    fun saveAll(limits: Map<String, Long>) = synchronized(CanonicalStoreLock.monitor) {
+        val db = database.writableDatabase
+        db.beginTransaction()
+        try {
+            limits.forEach { (categoryId, limitMinor) -> write(categoryId, limitMinor) }
+            db.setTransactionSuccessful()
+        } finally { db.endTransaction() }
+        LedgerUpdateBus.notifyChanged()
+    }
+
+    private fun write(categoryId: String, limitMinor: Long) {
         require(limitMinor > 0L) {
             "Budget amount must be greater than zero."
         }
@@ -79,8 +88,6 @@ class BudgetStore private constructor(private val context: Context) {
             values,
             android.database.sqlite.SQLiteDatabase.CONFLICT_REPLACE
         )
-        LedgerUpdateBus.notifyChanged()
-    }
     }
 
     fun delete(categoryId: String) {
