@@ -61,6 +61,7 @@ import com.kedevjimmy.pesatrack.data.local.PaydaySnapshotStore
 import com.kedevjimmy.pesatrack.domain.model.AccountType
 import com.kedevjimmy.pesatrack.domain.model.MoneyAccount
 import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
+import com.kedevjimmy.pesatrack.domain.model.MpesaService
 import com.kedevjimmy.pesatrack.domain.model.checkedMoneySumOf
 import com.kedevjimmy.pesatrack.domain.rules.AccountDisplayPolicy
 import com.kedevjimmy.pesatrack.domain.rules.TrackedAccountGroup
@@ -291,7 +292,7 @@ fun AccountsScreen(
         if (mpesa != null) item(key = "accounts-wallet") {
             val invested = stringResource(R.string.acc_invested)
             val noBalance = stringResource(R.string.acc_no_balance)
-            val fund = extras.positions.filter { investmentTicker(it.label) == "ZIIDI" }.map { WalletCard("Ziidi", invested, onInvestments) }
+            val fund = extras.positions.filter { investmentTicker(it.label) == "ZIIDI" && inside.none { line -> line.name == MpesaService.ZIIDI.title } }.map { WalletCard("Ziidi", invested, onInvestments) }
             MpesaWallet(mpesa, fund + inside.reversed().map { line ->
                 WalletCard(shortAccountName(line.name), line.balanceMinor?.let { shownMoney(it, amountsHidden) } ?: noBalance) { open(line) }
             }, amountsHidden, { open(mpesa) }) { addBalance(mpesa) }

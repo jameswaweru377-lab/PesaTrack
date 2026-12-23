@@ -455,6 +455,44 @@ open class EmeraldRenderEvidenceTest {
         captureModes("43-account-mpesa")
         lower("44-account-mpesa-lower", label(R.string.acc_put_this_away))
     }
+    private fun service(name: String, add: com.kedevjimmy.pesatrack.domain.model.MpesaService?, wait: String) {
+        render { MpesaServicesScreen(PaddingValues(), add?.id, {}, {}, {}) }
+        ready(wait)
+        if (add != null) compose.waitUntil(20_000) {
+            compose.onAllNodes(hasText(context.getString(R.string.acc_add_named, add.title)) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        captureModes(name)
+    }
+    private fun addService(service: com.kedevjimmy.pesatrack.domain.model.MpesaService, amount: Long? = null) =
+        kotlinx.coroutines.runBlocking { com.kedevjimmy.pesatrack.ui.screens.saveMpesaService(context, service, true, amount) }
+    @Test fun servicesMpesaPage() {
+        val id = accountsFixture()
+        entry("invented-ziidi", id, 100_000, 2, "Ziidi", TransactionCategory.OTHER)
+        addService(com.kedevjimmy.pesatrack.domain.model.MpesaService.RATIBA)
+        render { AccountDetailsRedesignScreen(PaddingValues(), id, {}, {}, {}, {}) }
+        ready(label(R.string.acc_inside))
+        captureModes("120-services-mpesa")
+        lower("121-services-ask", label(R.string.svc_no))
+    }
+    @Test fun servicesMarket() {
+        accountsFixture()
+        service("122-services-market", null, label(R.string.svc_holds_money))
+        lower("123-services-market-lower", label(R.string.svc_other))
+    }
+    @Test fun servicesAddFund() = service("124-services-add-ziidi", com.kedevjimmy.pesatrack.domain.model.MpesaService.ZIIDI, label(R.string.acc_balance_now))
+    @Test fun servicesAddHelper() = service("125-services-add-ratiba", com.kedevjimmy.pesatrack.domain.model.MpesaService.RATIBA, context.getString(R.string.acc_add_named, "Ratiba"))
+    @Test fun servicesFundPage() {
+        val mpesa = accountsFixture()
+        addService(com.kedevjimmy.pesatrack.domain.model.MpesaService.ZIIDI, 1_404_000)
+        val ziidi = AccountStore.get(context).listAccounts(true).single { it.name == "Ziidi" }.id
+        entry("invented-in", mpesa, 300_000, 0, "Example in", TransactionCategory.OTHER)
+        entry("invented-out", mpesa, 100_000, 0, "Example out", TransactionCategory.OTHER)
+        sql("UPDATE transactions SET direction = 'TRANSFER', linked_account_id = '$ziidi' WHERE counterparty = 'Example in'")
+        sql("UPDATE transactions SET direction = 'TRANSFER', account_id = '$ziidi', linked_account_id = '$mpesa' WHERE counterparty = 'Example out'")
+        render { AccountDetailsRedesignScreen(PaddingValues(), ziidi, {}, {}, {}, {}) }
+        ready(label(R.string.svc_put_in))
+        captureModes("126-services-ziidi")
+        lower("127-services-ziidi-lower", label(R.string.saying_little))
+    }
     @Test fun accountsAddPage() {
         accountsFixture()
         render { FinancialInstitutionsRedesignScreen(PaddingValues(), {}) }
