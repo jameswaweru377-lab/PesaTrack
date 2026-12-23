@@ -10,6 +10,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.R
+import com.kedevjimmy.pesatrack.data.local.FinancialHealthEvidenceStore
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -47,6 +48,9 @@ internal fun WellnessPage(
             loading = false
         }
     }
+    var editing by remember { mutableStateOf(false) }
+    if (editing) FinancialHealthEvidenceDialog(remember(context) { FinancialHealthEvidenceStore(context) },
+        onDismiss = { editing = false }, onSaved = { editing = false; retry++ })
     val current = signals
     val snapshot = cache?.data?.takeIf { cache.revision == revision }
     val title = stringResource(if (routine) R.string.w_habits else R.string.home_wellness)
@@ -102,6 +106,7 @@ internal fun WellnessPage(
                         item { NextCheck(current, action) }
                         item {
                             ProfileRows(
+                                ProfileItem(Icons.Rounded.Savings, stringResource(R.string.well_amounts), stringResource(R.string.well_amounts_hint), { editing = true }),
                                 ProfileItem(Icons.Rounded.AccountBalanceWallet, stringResource(R.string.w_accounts), stringResource(R.string.w_account_hint), { action("accounts") }),
                                 ProfileItem(Icons.Rounded.CalendarMonth, stringResource(R.string.w_bills), stringResource(R.string.w_bill_hint), { action("bills") }),
                                 ProfileItem(Icons.Rounded.Eco, stringResource(R.string.w_habits), stringResource(R.string.w_routine_hint), { action("routine") })

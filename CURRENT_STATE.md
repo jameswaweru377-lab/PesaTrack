@@ -1,5 +1,17 @@
 # PesaTrack Current State
 
+_23 December 2026: Home with Shosho and the seven jars (review branch)_
+
+Home keeps the wave and the navy top, and everything under them is new (owner approved the drawing, 23 December 2026):
+
+- **Shosho:** a grandmother whose one line matches the real figures. She never praises a day when money is short, asks for the payday when it is missing, and closes her eyes while amounts are hidden.
+- **Seven jars:** one jerrican for each of the last seven days. With a confirmed payday, half a jar is one day's money, the dotted line marks it, and a day over twice that spills. Without one the days are compared with each other. Tapping a jar opens that day's payments. Home showed fourteen days before.
+- **Money left:** tapping it shows how it was worked out, including changing the money set aside.
+- **Where the month went:** one bar and one row for each group, "Not sorted" and fees. The rows always add up to the total; a refund bigger than its group gets its own row. The title still changes the month.
+- **Coming up and Latest:** the next two bills with their dates, payday, and the last three payments.
+
+Accounts, debts and money wellness left Home. They stay in Accounts and Profile, and the form for savings and monthly costs moved to Money wellness. Their Home switches in Appearance are gone. Money calculations, the database and permissions are unchanged. Phone acceptance pending.
+
 _23 December 2026: a slip for one payment (review branch)_
 
 A payment's page can print one payment on a slip: the amount, to or from whom, when, what for, the account and the fee, then a stamp for paid, received, moved or returned. A record still waiting for a check has no slip, and the message code is never on it. The slip and the month receipt share one printer. Nothing about the payment changes. Phone acceptance pending.

@@ -11,7 +11,6 @@ import com.kedevjimmy.pesatrack.domain.interpretation.*
 import com.kedevjimmy.pesatrack.domain.model.AccountType
 import com.kedevjimmy.pesatrack.ui.screens.AccountsScreen
 import com.kedevjimmy.pesatrack.ui.screens.DebtsScreen
-import com.kedevjimmy.pesatrack.ui.screens.HomeScreen
 import com.kedevjimmy.pesatrack.ui.theme.PesaTrackTheme
 import org.junit.*
 import org.junit.Assert.*
@@ -40,16 +39,6 @@ class EstimatedDebtSettlementUiTest {
         compose.onNodeWithText("KES 0").assertDoesNotExist()
     }
 
-    @Test fun homeRetainsZeroEstimateAsAnActiveDebtAwaitingConfirmation() {
-        seedEstimatedZero()
-        compose.setContent { PesaTrackTheme { HomeScreen(PaddingValues()) } }
-        waitFor("Account balances")
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("1 active debt account"))
-        compose.onNodeWithText("1 active debt account").assertExists()
-        compose.onNodeWithText("0 active debt accounts").assertDoesNotExist()
-        compose.onNodeWithText("None").assertDoesNotExist()
-    }
-
     @Test fun debtPageKeepsZeroEstimateOutOfSettledDebts() {
         seedEstimatedZero()
         compose.setContent { PesaTrackTheme { DebtsScreen(PaddingValues(), {}) } }
@@ -60,16 +49,6 @@ class EstimatedDebtSettlementUiTest {
         compose.onNodeWithText("Finished").assertDoesNotExist()
         compose.onNodeWithText("IMELIPWA").assertDoesNotExist()
         compose.onNodeWithText("You're clear here").assertDoesNotExist()
-    }
-
-    @Test fun untouchedSeedDoesNotInventActiveDebtOnHome() {
-        // Keep the schema's untouched Fuliza seed to check production eligibility.
-        PesaTrackDatabase.get(context).writableDatabase
-        compose.setContent { PesaTrackTheme { HomeScreen(PaddingValues()) } }
-        waitFor("Account balances")
-        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("0 active debt accounts"))
-        compose.onNodeWithText("0 active debt accounts").assertExists()
-        compose.onNodeWithText("1 active debt account").assertDoesNotExist()
     }
 
     private fun seedEstimatedZero() {
