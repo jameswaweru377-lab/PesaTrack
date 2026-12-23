@@ -141,7 +141,7 @@ internal class ReportsInsightsReader(private val context: Context) {
                 val recorded = ledger.trustedTransactions.isNotEmpty()
                 ReportMonth(bucket.startEpochMs, bucket.label,
                     if (recorded) RecordedOutflowPolicy.available(ledger.summary.spentMinor, ledger.summary.feesMinor) else null,
-                    if (recorded) groups(ledger).firstOrNull()?.first else null, bucket.endExclusiveEpochMs <= now)
+                    if (recorded) groups(ledger).firstOrNull()?.first else null, bucket.endExclusiveEpochMs <= now, ledger.summary.incomeMinor)
             }
         val annualAccounting = if (period == ReportPeriod.YEAR) {
             val year = Calendar.getInstance().apply { timeInMillis = selectedEpochMs }.get(Calendar.YEAR)

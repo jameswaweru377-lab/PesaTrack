@@ -3,7 +3,7 @@ package com.kedevjimmy.pesatrack.ui.screens
 import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
 
 /** One month in a 6 month or 1 year report. [totalMinor] counts fees, like the figure at the top; null means there are no records to add up. */
-internal data class ReportMonth(val startMs: Long, val label: String, val totalMinor: Long?, val biggest: String?, val finished: Boolean)
+internal data class ReportMonth(val startMs: Long, val label: String, val totalMinor: Long?, val biggest: String?, val finished: Boolean, val incomeMinor: Long = 0L)
 
 /** The average of finished months that have records. One month is not enough to call anything usual. */
 internal fun usualMonth(months: List<ReportMonth>): Long? {

@@ -24,6 +24,16 @@ internal object WaveStatusBar {
     var pages by mutableIntStateOf(0)
         private set
 
+    /** Pages that are a light colour even in dark mode. */
+    var lightPages by mutableIntStateOf(0)
+        private set
+
+    @Composable
+    fun DarkIcons() = DisposableEffect(Unit) {
+        lightPages++
+        onDispose { lightPages-- }
+    }
+
     /** Keeps the status bar icons white while this page is on screen. */
     @Composable
     fun LightIcons() = DisposableEffect(Unit) {

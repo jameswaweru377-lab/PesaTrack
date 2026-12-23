@@ -829,6 +829,70 @@ open class EmeraldRenderEvidenceTest {
         assertTrue(compose.onAllNodesWithText("1,240", substring = true).fetchSemanticsNodes().isEmpty())
         captureModes("87-payment-hidden")
     }
+    @Test fun moneyStory() {
+        fixture()
+        val store = EverydayMoneyStore(context)
+        val wallet = AccountStore.get(context).listAccounts().first().id
+        val month = { back: Int -> java.util.Calendar.getInstance(com.kedevjimmy.pesatrack.domain.rules.LedgerClock.zone).apply { set(java.util.Calendar.DAY_OF_MONTH, 2); add(java.util.Calendar.MONTH, -back) }.timeInMillis }
+        val last = month(1)
+        store.addEntry("story-in", wallet, 11800000L, last, "Example Employer", TransactionCategory.INCOME.name, true)
+        store.addEntry("story-rent", wallet, 2400000L, last + 1_000L, "Example Homes", TransactionCategory.RENT.name, false)
+        store.addEntry("story-food", wallet, 1900000L, last + 86_400_000L, "Example Market", TransactionCategory.GROCERIES.name, false)
+        store.addEntry("story-bus", wallet, 640000L, last + 3 * 86_400_000L, "Example Shuttle", TransactionCategory.TRANSPORT.name, false)
+        payment("Example Academy", "EXPENSE", "SHOPPING", wallet) { put("fee_minor", 10_800L); put("amount_minor", 4_800_000L); put("occurred_at_epoch_ms", last + 2 * 86_400_000L) }
+        // The file provider remembers its folder for the whole process, but every test here gets a new one.
+        (androidx.core.content.FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.get(null) as MutableMap<*, *>).clear()
+        val whole = mutableStateOf(true)
+        render { androidx.compose.runtime.key(whole.value) { MoneyStoryPage(whole.value, last) {} } }
+        val page = compose.onNodeWithTag("money-story")
+        fun on() { page.performTouchInput { click(percentOffset(.8f, .5f)) }; compose.waitForIdle() }
+        val stops = listOf(R.string.story_start, R.string.story_in_joke, R.string.story_out_joke, R.string.story_biggest_joke, R.string.rpt_chapati, R.string.story_busy, R.string.story_fees_joke, R.string.story_share)
+        stops.forEachIndexed { index, words ->
+            if (index > 0) on()
+            ready(label(words))
+            capture("${104 + index}-story")
+        }
+        // Back a page from the left side, and never past the end from the right.
+        page.performTouchInput { click(percentOffset(.1f, .3f)) }
+        ready(label(R.string.story_fees_joke))
+        on()
+        ready(label(R.string.story_share))
+        val share = compose.onNodeWithText(label(R.string.story_share))
+        compose.waitUntil(20_000) { runCatching { share.performScrollTo().assertIsEnabled() }.isSuccess }
+        // The paper was never drawn covered here, so nothing may be sent.
+        share.performClick()
+        ready(label(R.string.story_not_shared))
+        assertTrue(org.robolectric.Shadows.shadowOf(compose.activity).peekNextStartedActivity() == null)
+        share.performScrollTo()
+        compose.waitForIdle()
+        compose.mainClock.autoAdvance = false
+        share.performClick()
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        capture("111-story-shared")
+        assertTrue("Covered while its picture is taken", compose.onAllNodes(hasText("253,000", substring = true)).fetchSemanticsNodes().isEmpty())
+        repeat(3) { compose.mainClock.advanceTimeByFrame() }
+        compose.mainClock.autoAdvance = true
+        // Android's file provider cannot match Windows paths, so the last step is checked where paths use "/".
+        if (java.io.File.separatorChar == '/') {
+            compose.waitUntil(20_000) { org.robolectric.Shadows.shadowOf(compose.activity).peekNextStartedActivity() != null }
+            val sent = org.robolectric.Shadows.shadowOf(compose.activity).nextStartedActivity
+            @Suppress("DEPRECATION") val inside = sent.getParcelableExtra<android.content.Intent>(android.content.Intent.EXTRA_INTENT)!!
+            org.junit.Assert.assertEquals(android.content.Intent.ACTION_SEND, inside.action)
+            assertTrue(inside.extras!!.keySet().toString(), inside.extras!!.keySet() == setOf(android.content.Intent.EXTRA_STREAM))
+        } else ready(label(R.string.story_not_shared))
+        assertTrue(java.io.File(context.cacheDir, "shared/PesaTrack.png").length() > 0L)
+        compose.runOnIdle { whole.value = false }
+        ready(label(R.string.story_month_title))
+        capture("112-month-story")
+        on()
+        ready(label(R.string.story_out_joke))
+        // Amounts hidden from the top of the page are hidden on every page after it.
+        compose.onNodeWithContentDescription(label(R.string.plan_hide_amounts)).performClick()
+        on(); on()
+        ready(label(R.string.rpt_chapati))
+        capture("113-month-story-hidden")
+        assertTrue(compose.onAllNodes(hasText("24,000", substring = true) or hasText("48,000", substring = true)).fetchSemanticsNodes().isEmpty())
+    }
     @Test fun paymentSlip() {
         val id = payment("Sample Mart and General Supplies", "EXPENSE", "SHOPPING", sampleMpesa) { put("review_state", "USER_CLASSIFIED"); put("fee_minor", 2_300L); put("counterparty_phone", "0700000000") }
         render { TransactionDetailScreen(PaddingValues(), id, {}) }

@@ -56,6 +56,22 @@ object PesaDesignTokens {
     internal val walletCards = listOf(androidx.compose.ui.graphics.Color(0xFF12805B), androidx.compose.ui.graphics.Color(0xFF1A7DA3),
         androidx.compose.ui.graphics.Color(0xFFB345B5), androidx.compose.ui.graphics.Color(0xFF6A5AF0))
     val putAwayBox = androidx.compose.ui.graphics.Color(0xFF6C6A8C)
+    /** One page of a story: its colour, its ground, the line where they meet, and the ink. The same in light and dark. */
+    internal data class StoryColors(val sky: androidx.compose.ui.graphics.Color, val ground: androidx.compose.ui.graphics.Color,
+        val edge: androidx.compose.ui.graphics.Color, val ink: androidx.compose.ui.graphics.Color)
+    private val storyInk = androidx.compose.ui.graphics.Color(0xFF15133A)
+    internal val storyCover = StoryColors(waveHeader, waveHeader, waveHeader, waveOnHeader)
+    internal val storyIn = StoryColors(androidx.compose.ui.graphics.Color(0xFF39C28C), androidx.compose.ui.graphics.Color(0xFF2BA877), androidx.compose.ui.graphics.Color(0xFF1D8C61), storyInk)
+    internal val storyOut = StoryColors(androidx.compose.ui.graphics.Color(0xFFF0A2F2), androidx.compose.ui.graphics.Color(0xFFE58AE8), androidx.compose.ui.graphics.Color(0xFFC765CB), storyInk)
+    internal val storyBiggest = StoryColors(waveSun, androidx.compose.ui.graphics.Color(0xFFEDAE12), waveCoinEdge, storyInk)
+    internal val storyChapati = StoryColors(androidx.compose.ui.graphics.Color(0xFFBFE3FF), androidx.compose.ui.graphics.Color(0xFFBFE3FF), androidx.compose.ui.graphics.Color(0xFFBFE3FF), storyInk)
+    internal val storyBusy = StoryColors(waveOpening, waveOpening, androidx.compose.ui.graphics.Color(0xFFA59DF1), waveOnHeader)
+    internal val storyFees = StoryColors(waveHeader, waveHeaderDark, waveHeaderDark, waveOnHeader)
+    internal val storySlip = StoryColors(androidx.compose.ui.graphics.Color(0xFF62C6FF), androidx.compose.ui.graphics.Color(0xFF62C6FF), androidx.compose.ui.graphics.Color(0xFF62C6FF), storyInk)
+    /** Under the words the card stays dark enough for white. */
+    internal val storyCard = listOf(waveOpening, waveOpening, androidx.compose.ui.graphics.Color(0xFF7A5CF5), androidx.compose.ui.graphics.Color(0xFFF0A2F2))
+    val storyBuilding = androidx.compose.ui.graphics.Color(0xFF8E82FF)
+    val storyWindow = androidx.compose.ui.graphics.Color(0xFF8A5535)
     // The month receipt is white paper in both themes, like the one from a shop.
     val receiptPaper = androidx.compose.ui.graphics.Color(0xFFFFFFFF)
     val receiptInk = androidx.compose.ui.graphics.Color(0xFF15133A)

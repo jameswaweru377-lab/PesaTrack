@@ -212,7 +212,8 @@ class MainActivity : ComponentActivity() {
 
             androidx.compose.runtime.SideEffect {
                 val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
-                controller.isAppearanceLightStatusBars = !useDark && !navyHeader
+                val lightPage = com.kedevjimmy.pesatrack.ui.theme.WaveStatusBar.lightPages > 0 && !appLocked && !pinRecoveryAuthorized
+                controller.isAppearanceLightStatusBars = lightPage || !useDark && !navyHeader
                 controller.isAppearanceLightNavigationBars = !useDark && !showLaunchSplash
             }
             PesaTrackTheme(darkTheme = useDark) {

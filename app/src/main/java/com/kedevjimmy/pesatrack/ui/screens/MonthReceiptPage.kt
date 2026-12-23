@@ -147,7 +147,7 @@ internal fun ReceiptStamp(word: String, landed: () -> Float) = Box(Modifier.fill
 }
 
 @Composable
-private fun ReceiptLine(name: String, value: String, bold: Boolean = false) = Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
+internal fun ReceiptLine(name: String, value: String, bold: Boolean = false) = Row(Modifier.fillMaxWidth().padding(vertical = 3.dp),
     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
     val weight = if (bold) FontWeight.ExtraBold else FontWeight.SemiBold
     Text(name, Modifier.weight(1f), PesaDesignTokens.receiptInk, style = MaterialTheme.typography.bodyMedium, fontWeight = weight)
