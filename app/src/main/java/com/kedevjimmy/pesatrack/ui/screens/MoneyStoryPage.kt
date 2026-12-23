@@ -147,7 +147,7 @@ private class StoryWords(val label: String, val figure: String, val line: String
 @Composable
 private fun wordsOf(story: MoneyStory, page: StoryPage, count: Int, hidden: Boolean): StoryWords {
     val money = { minor: Long -> if (hidden) PLAN_MASK else KesMoneyFormat.amount(minor) }
-    val month = { ms: Long -> planDate(ms, "MMMM") }
+    val month = @Composable { ms: Long -> planDate(ms, "MMMM") }
     val year = planDate(story.startMs, "yyyy")
     return when (page) {
         StoryPage.COVER -> StoryWords(stringResource(if (story.ofYear) R.string.story_year_title else R.string.story_month_title), if (story.ofYear) year else month(story.startMs),
@@ -155,7 +155,7 @@ private fun wordsOf(story: MoneyStory, page: StoryPage, count: Int, hidden: Bool
                 stringResource(R.string.story_start_mean),
                 if (story.finished) null else stringResource(R.string.story_so_far, planDate(System.currentTimeMillis(), "d MMMM")),
                 story.recordsFromMs?.let { stringResource(R.string.story_from, month(it)) },
-                story.missingMs.takeIf { it.isNotEmpty() }?.let { pluralStringResource(R.plurals.story_missing, it.size, it.joinToString(transform = month)) }
+                story.missingMs.takeIf { it.isNotEmpty() }?.let { pluralStringResource(R.plurals.story_missing, it.size, it.map { at -> month(at) }.joinToString()) }
             ).joinToString(" "))
         StoryPage.MONEY_IN -> StoryWords(stringResource(R.string.rcp_in), money(story.incomeMinor), listOfNotNull(
             story.incomePlaces.takeIf { it > 0 }?.let { pluralStringResource(R.plurals.story_places, it, it) },
@@ -214,6 +214,7 @@ private fun wordsOf(story: MoneyStory, page: StoryPage, count: Int, hidden: Bool
 private const val FRIDAY = 4
 
 // 5 January 1970 was a Monday; noon keeps it on the same day in every zone.
+@Composable
 private fun weekdayName(day: Int, pattern: String = "EEEE") = planDate((4L + day) * 86_400_000L + 43_200_000L, pattern)
 private fun nextMonth(atMs: Long) = java.util.Calendar.getInstance(com.kedevjimmy.pesatrack.domain.rules.LedgerClock.zone).apply { timeInMillis = atMs; add(java.util.Calendar.MONTH, 1) }.timeInMillis
 
