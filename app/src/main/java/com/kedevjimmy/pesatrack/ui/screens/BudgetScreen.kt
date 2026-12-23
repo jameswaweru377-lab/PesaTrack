@@ -332,6 +332,12 @@ pendingBudgetRemoval?.let { candidate ->
         )
     }
 
+    var planning by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    if (planning) {
+        BudgetPlanPage(scaffoldPadding) { planning = false }
+        return
+    }
+
     val selectedCategory = selectedCategoryId
         ?.let(categoryStore::find)
 
@@ -429,6 +435,9 @@ pendingBudgetRemoval?.let { candidate ->
         else if (loading && uiData == null) item { Text(stringResource(R.string.budgets_loading)) }
         if (error != null && !showBudgetSheet && !showAddCategory) item {
             Text(error.orEmpty(), color = MaterialTheme.colorScheme.error)
+        }
+        if (uiData != null) item(key = "plan-month") {
+            ProfileRows(ProfileItem(Icons.Rounded.Paid, stringResource(R.string.bplan_open), stringResource(R.string.bplan_open_line), { planning = true }))
         }
         if (lines.any { it.todayShare != null }) item { BudgetsLegend(now, monthOnly = lines.all { it.period == null }) }
         // A short list shows what is over at a glance; a long one needs the filter.

@@ -829,6 +829,41 @@ open class EmeraldRenderEvidenceTest {
         assertTrue(compose.onAllNodesWithText("1,240", substring = true).fetchSemanticsNodes().isEmpty())
         captureModes("87-payment-hidden")
     }
+    @Test fun budgetInThreeSteps() {
+        fixture()
+        val store = EverydayMoneyStore(context)
+        val wallet = AccountStore.get(context).listAccounts().first().id
+        val month = { back: Int -> java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH, 2); add(java.util.Calendar.MONTH, -back) }.timeInMillis }
+        store.addEntry("plan-in-1", wallet, 8200000L, month(1), "Example Employer", TransactionCategory.INCOME.name, true)
+        store.addEntry("plan-in-2", wallet, 7700000L, month(2), "Example Employer", TransactionCategory.INCOME.name, true)
+        store.addEntry("plan-rent", wallet, 2400000L, month(1) + 1_000L, "Example Homes", TransactionCategory.RENT.name, false)
+        store.addEntry("plan-family", wallet, 1400000L, month(1) + 2_000L, "Example Person", TransactionCategory.FAMILY.name, false)
+        render { BudgetScreen(PaddingValues(), {}) }
+        ready(label(R.string.bplan_open))
+        compose.onNodeWithText(label(R.string.bplan_open)).performClick()
+        ready("79,500")
+        captureModes("114-budget-in")
+        compose.runOnIdle { dark.value = false }
+        compose.onNodeWithTag("budget-plan-1").performScrollToNode(hasContentDescription(label(R.string.bplan_erase)))
+        compose.onNodeWithContentDescription(label(R.string.bplan_erase)).performClick()
+        compose.onNodeWithTag("budget-plan-1").performScrollToNode(hasText("0"))
+        compose.onNodeWithText("0").performClick()
+        compose.onNodeWithText(label(R.string.bplan_next_share)).performClick()
+        ready(label(R.string.bplan_step_two))
+        captureModes("115-budget-share")
+        compose.runOnIdle { dark.value = false }
+        val rent = compose.onNodeWithContentDescription("Rent")
+        rent.performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.SetProgress) { it(2_112_000f) }
+        compose.onNodeWithText("21,000").assertExists()
+        compose.onNodeWithText(label(R.string.bplan_next_check)).performClick()
+        ready("Mpango si matumizi")
+        captureModes("116-budget-check")
+        compose.runOnIdle { dark.value = false }
+        org.junit.Assert.assertTrue("Nothing is saved before the last button", BudgetStore.get(context).list().none { it.categoryId == TransactionCategory.RENT.name })
+        compose.onNodeWithText(label(R.string.bplan_save)).performClick()
+        ready(label(R.string.bplan_open))
+        org.junit.Assert.assertEquals(2_100_000L, BudgetStore.get(context).list().single { it.categoryId == TransactionCategory.RENT.name }.baseLimitMinor)
+    }
     @Test fun moneyStory() {
         fixture()
         val store = EverydayMoneyStore(context)
