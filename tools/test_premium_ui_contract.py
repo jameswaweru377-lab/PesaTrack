@@ -177,8 +177,9 @@ class PremiumUiContractTest(unittest.TestCase):
         welcome = source(SCREENS / "PesaTrackWelcomePage.kt")
         for file in (splash, welcome):
             self.assertNotIn("onboarding_cafe_clean", file)
-        self.assertIn("PremiumVisualTokens.darkCanvas", splash)
-        self.assertIn("PesaLogoMark(size = 88.dp)", splash)
+        self.assertIn("waveRibbons(", splash)
+        self.assertIn('contentDescription = "PesaTrack"', splash)
+        self.assertNotIn("PremiumVisualTokens", splash)
         self.assertIn("stringResource(R.string.welcome_safe_spend_title)", welcome)
         self.assertIn("waveHeader(ribbons = true", welcome)
         self.assertIn("clearAndSetSemantics", welcome)

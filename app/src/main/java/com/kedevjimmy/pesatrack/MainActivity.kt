@@ -23,7 +23,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -34,7 +33,6 @@ import com.kedevjimmy.pesatrack.ingestion.FinancialRefreshCoordinator
 import com.kedevjimmy.pesatrack.ingestion.RecentSmsCatchUp
 import com.kedevjimmy.pesatrack.ui.PesaTrackApp
 import com.kedevjimmy.pesatrack.ui.screens.StartupSplashScreen
-import com.kedevjimmy.pesatrack.ui.screens.StartupSplashPolicy
 import com.kedevjimmy.pesatrack.ui.screens.AppLockScreen
 import com.kedevjimmy.pesatrack.ui.screens.MandatoryAppLockSetupScreen
 import com.kedevjimmy.pesatrack.ui.screens.SecureAppLockDialog
@@ -42,7 +40,6 @@ import com.kedevjimmy.pesatrack.ui.screens.LocalFinancialContentUnlocked
 import com.kedevjimmy.pesatrack.ui.theme.PesaTrackTheme
 import com.kedevjimmy.pesatrack.ui.theme.ThemeMode
 import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
-import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     private var salaryOpenRequest by mutableStateOf(0)
@@ -203,27 +200,23 @@ class MainActivity : ComponentActivity() {
             var securityConfigured by remember { mutableStateOf(appLockManager.isEnabled()) }
             var welcomeVisible by remember { mutableStateOf(!setupComplete) }
             var showLaunchSplash by remember {
-                mutableStateOf(StartupSplashPolicy.isVisibleAtColdStart(setupComplete))
-            }
-            LaunchedEffect(Unit) {
-                delay(StartupSplashPolicy.durationMs(setupComplete))
-                showLaunchSplash = false
+                mutableStateOf(true)
             }
 
             val useDark = themeMode == ThemeMode.DARK ||
                 themeMode == ThemeMode.SYSTEM && androidx.compose.foundation.isSystemInDarkTheme()
             // The lock screen covers a navy header, so it keeps its own dark icons.
-            val navyHeader = com.kedevjimmy.pesatrack.ui.theme.WaveStatusBar.pages > 0 &&
+            val navyHeader = showLaunchSplash || com.kedevjimmy.pesatrack.ui.theme.WaveStatusBar.pages > 0 &&
                 !appLocked && !pinRecoveryAuthorized
 
             androidx.compose.runtime.SideEffect {
                 val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
                 controller.isAppearanceLightStatusBars = !useDark && !navyHeader
-                controller.isAppearanceLightNavigationBars = !useDark
+                controller.isAppearanceLightNavigationBars = !useDark && !showLaunchSplash
             }
             PesaTrackTheme(darkTheme = useDark) {
                 if (showLaunchSplash) {
-                    StartupSplashScreen(darkTheme = useDark, returningUser = setupComplete)
+                    StartupSplashScreen(returningUser = setupComplete) { showLaunchSplash = false }
                 } else if (setupComplete && !securityConfigured) {
                     MandatoryAppLockSetupScreen(onSecured = {
                         securityConfigured = appLockManager.isEnabled()

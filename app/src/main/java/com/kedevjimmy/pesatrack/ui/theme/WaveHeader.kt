@@ -72,7 +72,7 @@ internal fun WaveCurveEdge() {
 }
 
 /** Drawn on a 390 by 300 board and stretched to the header. */
-private fun DrawScope.waveRibbons(strength: Float, fadeFrom: Float) = clipRect {
+internal fun DrawScope.waveRibbons(strength: Float, fadeFrom: Float) = clipRect {
     fun x(value: Float) = size.width * value / 390f
     fun y(value: Float) = size.height * value / 300f
     PesaDesignTokens.waveRibbons.forEachIndexed { index, (from, to) ->

@@ -1,8 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-/** The first-run café welcome stays intact; returning launches use a brief dark brand reveal. */
+/** How long the opening plays. Someone who opens the app every day waits less than someone seeing it for the first time. */
 internal object StartupSplashPolicy {
-    fun isVisibleAtColdStart(setupComplete: Boolean): Boolean = true
-
-    fun durationMs(setupComplete: Boolean): Long = if (setupComplete) 700L else 650L
+    fun durationMs(setupComplete: Boolean): Int = if (setupComplete) 1_300 else 2_000
 }

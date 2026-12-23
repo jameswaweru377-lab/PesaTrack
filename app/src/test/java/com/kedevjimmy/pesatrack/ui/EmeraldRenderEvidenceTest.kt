@@ -115,7 +115,7 @@ open class EmeraldRenderEvidenceTest {
         }
         compose.waitForIdle()
     }
-    private fun capture(name: String, overlay: Boolean = false) {
+    private fun capture(name: String, overlay: Boolean = false, colours: Int = 20) {
         compose.waitForIdle()
         val bitmap = compose.runOnIdle {
             // PixelCopy requests a hardware redraw that Robolectric cannot complete;
@@ -129,7 +129,7 @@ open class EmeraldRenderEvidenceTest {
         assertTrue("Nonempty rendering required", bitmap.width > 100 && bitmap.height > 100)
         val colors = HashSet<Int>()
         for (y in 0 until bitmap.height step 8) for (x in 0 until bitmap.width step 8) colors.add(bitmap.getPixel(x,y))
-        assertTrue("Screenshot must not be a blank surface: $name", colors.size > 20)
+        assertTrue("Screenshot must not be a blank surface: $name", colors.size > colours)
         val directory = File("build/emerald-visual-evidence").apply { mkdirs() }
         File(directory, "$name$evidenceSuffix.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
@@ -752,6 +752,12 @@ open class EmeraldRenderEvidenceTest {
         val shelf = statements(); val route = mutableStateOf<StatementRoute?>(StatementRoute.Lines("2026-09"))
         render { route.value.let { if (it is StatementRoute.Lines) StatementLinesPage(shelf, it, PaddingValues(), {}, {}) else StatementLinePage(shelf, shelf.lines.first { each -> each.outMinor > 0L }, 4L, PaddingValues(), {}, {}, {}) } }
         captureModes("91-lines"); compose.runOnIdle { route.value = null }; captureModes("92-line")
+    }
+    @Test fun openingFrames() {
+        val now = mutableStateOf(0f)
+        render { StartupOpening { now.value } }
+        listOf(12, 40, 58, 66, 70, 74, 80, 100).forEach { frame -> compose.runOnIdle { now.value = frame / 100f; dark.value = false }; // The first moments are a logo on one plain blue, so they hold few colours.
+            capture("93-opening-$frame-light", colours = 2); compose.runOnIdle { dark.value = true }; capture("93-opening-$frame-dark", colours = 2) }
     }
     @Test fun mainDestinationScreens() {
         fixture()
