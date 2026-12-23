@@ -256,7 +256,7 @@
     <string name="home_jars_compare">A fuller jar means you spent more that day.</string>
     <string name="home_jars_hidden">Jars are the same height while amounts are hidden.</string>
     <!-- What the finance manager says. -->
-    <string name="manager_hidden">My eyes are closed.\nI see nothing.</string>
+    <string name="manager_hidden">My eyes are closed. I see nothing.</string>
     <string name="manager_short">Not enough for bills.\nSlow down.</string>
     <string name="manager_balance">I can’t see your balance yet.</string>
     <string name="manager_paid">Today is payday!</string>

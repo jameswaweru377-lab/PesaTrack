@@ -87,7 +87,7 @@ class HomeWaveTest {
             compose.onNodeWithContentDescription(amount, substring = true).assertDoesNotExist()
         }
         compose.onNodeWithContentDescription("Saturday 2 Jan, amount hidden").assertExists()
-        compose.onNodeWithText("My eyes are closed.\nI see nothing.").assertExists()
+        compose.onNodeWithText("My eyes are closed. I see nothing.").assertExists()
     }
 
     @Test fun missingFiguresAreSaidNotGuessed() {
