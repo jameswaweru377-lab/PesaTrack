@@ -44,7 +44,9 @@ internal data class TransactionDetailSnapshot(
     val spendingGroups: List<String>,
     val categoryLabels: Map<String, String>,
     val people: List<ReceivablePerson>,
-    val receivableLinks: Map<Long, ReceivableActivityLink>
+    val receivableLinks: Map<Long, ReceivableActivityLink>,
+    /** The money went back to where it came from. */
+    val returned: Boolean
 ) {
     fun categoryLabel(id: String): String =
         categoryLabels[if (id == "LUNCH") "EATING_OUT" else id]
@@ -75,6 +77,7 @@ internal fun transactionDetailSnapshot(context: Context, id: Long): TransactionD
         spendingGroups = CategoryStore.get(context).activityCategories().filter { it.kind == CategoryKind.EXPENSE }.map { it.id },
         categoryLabels = CategoryStore.get(context).all().associate { it.id to it.label },
         people = PersonalReceivableStore(context).people(),
-        receivableLinks = loadReceivableActivityLinks(context)
+        receivableLinks = loadReceivableActivityLinks(context),
+        returned = id in ReversalAccountingReader.reversedTransactionIds(PesaTrackDatabase.get(context).readableDatabase)
     )
 }

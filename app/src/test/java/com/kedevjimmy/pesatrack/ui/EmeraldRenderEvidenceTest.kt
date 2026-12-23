@@ -45,6 +45,7 @@ import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
 import com.kedevjimmy.pesatrack.ui.screens.*
 import com.kedevjimmy.pesatrack.ui.theme.PesaTrackTheme
 import com.kedevjimmy.pesatrack.ui.theme.ThemeMode
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -584,6 +585,61 @@ open class EmeraldRenderEvidenceTest {
         ready("PESATRACK")
         captureModes("57-receipt")
     }
+    @Test fun reportMonths() {
+        fixture()
+        val store = EverydayMoneyStore(context)
+        val wallet = AccountStore.get(context).listAccounts().first().id
+        val now = System.currentTimeMillis()
+        val start = { back: Int -> java.util.Calendar.getInstance().apply { timeInMillis = now; set(java.util.Calendar.DAY_OF_MONTH, 1); add(java.util.Calendar.MONTH, -back) }.timeInMillis }
+        listOf(1 to 2600000L, 2 to 2900000L, 3 to 4400000L, 4 to 2100000L).forEach { (back, food) ->
+            store.addEntry("visual-rent-$back", wallet, 2400000L, start(back), "Example Homes", TransactionCategory.RENT.name, false)
+            store.addEntry("visual-food-$back", wallet, food, start(back) + 1_000L, "Example Market", TransactionCategory.GROCERIES.name, false)
+        }
+        listOf(Triple("Example Hardware", 1550000L, 1), Triple("Example Hardware", 240000L, 2), Triple("Example Clinic", 870000L, 2), Triple("Example Hotel", 720000L, 1)).forEachIndexed { i, (name, amount, back) ->
+            store.addEntry("visual-unsorted-$i", wallet, amount, start(back) + 5_000L * (i + 1), name, TransactionCategory.SHOPPING.name, false)
+        }
+        com.kedevjimmy.pesatrack.data.local.PesaTrackDatabase.get(context).writableDatabase.execSQL(
+            "UPDATE transactions SET category = 'UNCATEGORIZED', review_state = 'AUTO_CLASSIFIED' WHERE category = 'SHOPPING'")
+        render { ReportsInsightsScreen(PaddingValues(), {}) }
+        ready(label(R.string.rpt_chapati))
+        compose.onNodeWithContentDescription(label(R.string.rpt_earlier)).performClick()
+        ready(label(R.string.rpt_not_sorted_biggest))
+        captureModes("98-reports-month")
+        compose.runOnIdle { dark.value = false }
+        compose.onNode(hasScrollToNodeAction()).performScrollToIndex(1)
+        compose.onNodeWithText(label(R.string.stm_six)).performClick()
+        ready("Rent is the biggest")
+        captureModes("99-reports-six")
+        compose.runOnIdle { dark.value = false }
+        compose.onNode(hasScrollToNodeAction()).performScrollToIndex(1)
+        compose.onNodeWithText(label(R.string.stm_year)).performClick()
+        ready("Rent is the biggest")
+        capture("100-reports-year-light")
+        // A month opens from the list, and going back returns to the list.
+        val month = compose.onAllNodes(hasText("Rent is the biggest", substring = true) and hasClickAction()).onFirst()
+        month.performScrollTo().performClick()
+        ready(label(R.string.rpt_receipt))
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        ready("Rent is the biggest")
+
+        val waiting = hasText(label(R.string.rpt_not_sorted_biggest)) and hasClickAction()
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(waiting)
+        compose.onNode(waiting).performClick()
+        ready("Example Hardware")
+        captureModes("101-not-sorted")
+        compose.runOnIdle { dark.value = false }
+        compose.onNodeWithText(label(R.string.stm_start_one)).performClick()
+        ready(label(R.string.det_what_for))
+        captureModes("102-sort-name")
+        compose.runOnIdle { dark.value = false }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText("Groceries"))
+        compose.onNodeWithText("Groceries").performClick()
+        compose.onNode(hasText("Save as Groceries") and hasClickAction()).performClick()
+        ready("Example Clinic")
+        val saved = TransactionStore.get(context).transactionsBetween(0L, Long.MAX_VALUE).filter { it.counterparty == "Example Hardware" }
+        assertEquals(listOf("GROCERIES", "GROCERIES"), saved.map { it.category })
+        assertEquals(1790000L, saved.sumOf { it.amountMinor })
+    }
     private fun profilePage(page: String, shows: Int, name: String) {
         fixture()
         render { ProfileScreen(PaddingValues(), {}, themeMode = if (dark.value) ThemeMode.DARK else ThemeMode.LIGHT, initialPage = page) }
@@ -730,6 +786,21 @@ open class EmeraldRenderEvidenceTest {
         assertTrue(compose.onAllNodesWithText("Sample Mart", substring = true).fetchSemanticsNodes().isEmpty())
         assertTrue(compose.onAllNodesWithText("1,240", substring = true).fetchSemanticsNodes().isEmpty())
         captureModes("87-payment-hidden")
+    }
+    @Test fun paymentSlip() {
+        val id = payment("Sample Mart and General Supplies", "EXPENSE", "SHOPPING", sampleMpesa) { put("review_state", "USER_CLASSIFIED"); put("fee_minor", 2_300L); put("counterparty_phone", "0700000000") }
+        render { TransactionDetailScreen(PaddingValues(), id, {}) }
+        ready("Sample Mart")
+        val entry = hasText(label(R.string.slip_title)) and hasClickAction()
+        compose.onNodeWithTag("transaction-details-list").performScrollToNode(entry)
+        compose.onNode(entry).performClick()
+        ready(label(R.string.slip_paid))
+        compose.onNodeWithText(label(R.string.rcp_save)).assertIsEnabled()
+        assertTrue(compose.onAllNodes(hasText("SAMPLE", substring = false) or hasText("0700000000", substring = true)).fetchSemanticsNodes().isEmpty())
+        captureModes("103-payment-slip")
+        compose.runOnIdle { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        ready("Sample Mart")
+        compose.onNodeWithTag("transaction-details-list").assertExists()
     }
     @Test fun paymentInnerPages() {
         val id = payment("Sample Mart", "EXPENSE", "SHOPPING", sampleMpesa) { put("review_state", "USER_CLASSIFIED") }

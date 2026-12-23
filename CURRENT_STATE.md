@@ -4,6 +4,14 @@ _23 December 2026: M-Pesa services (review branch)_
 
 The M-Pesa page has "Add services" (owner approved the drawings, 23 December 2026). Ziidi, Ziidi Shariah, M-Shwari, KCB M-Pesa, Pochi la Biashara and Mali are saved as savings accounts, so they are never offered as money to spend. Fuliza and Faraja go to Debts and Ziidi Trader to Investments. Ratiba, Shiriki Pay, M-Pesa Go and Tunza Mapato are only listed and never add to a total. When payments name Ziidi the page asks whether it is theirs; nothing is added without a yes. How messages are read has not changed: moves to and from the new services are not recognised until real wordings are added, and the pages say so. No database change; the choices are settings that a backup keeps. Phone acceptance pending.
 
+_23 December 2026: a slip for one payment (review branch)_
+
+A payment's page can print one payment on a slip: the amount, to or from whom, when, what for, the account and the fee, then a stamp for paid, received, moved or returned. A record still waiting for a check has no slip, and the message code is never on it. The slip and the month receipt share one printer. Nothing about the payment changes. Phone acceptance pending.
+
+_23 December 2026: Reports by month, 6 months and 1 year (review branch)_
+
+Reports moves month by month with arrows. 6 months and 1 year show one bar a month and list every month beside the one before it; a month without records says so, and a month still running is not compared. Payments without a group are ranked by name from the biggest down, and one answer sorts every payment listed for that name. Names are matched by the rule that already remembers a group. Amounts are unchanged. One day and one week moved to the bottom of the page. Phone acceptance pending.
+
 _23 December 2026: the month receipt prints (review branch)_
 
 The month receipt slides out of a printer slot line by line, then a stamp lands on its own line: IMEFUNGWA for a finished month, BADO for one still running. Print again replays it, and a new message updates the figures without printing again. The picture can be saved only once the slip is complete. The figures are unchanged. Single payments have no slip yet. Phone acceptance pending.

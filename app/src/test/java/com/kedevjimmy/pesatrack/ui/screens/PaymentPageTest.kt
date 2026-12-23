@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import com.kedevjimmy.pesatrack.domain.model.AccountType
 import com.kedevjimmy.pesatrack.domain.model.MoneyAccount
@@ -35,6 +36,16 @@ class PaymentPageTest {
         assertFalse(needsGroup(row(review = "EXCLUDED", category = "UNCATEGORIZED"), PaymentKind.OUT, false))
         assertFalse(needsGroup(row("INCOME", review = "NEEDS_REVIEW"), PaymentKind.IN, false))
         assertFalse(needsGroup(row(review = "NEEDS_REVIEW", relation = "DEBT_REPAYMENT"), PaymentKind.OUT, false))
+    }
+
+    @Test fun aSlipIsStampedOnlyWithWhatIsKnown() {
+        assertEquals(R.string.slip_paid, slipStamp(row(), PaymentKind.OUT, false))
+        assertEquals(R.string.slip_received, slipStamp(row("INCOME", "RECEIVED"), PaymentKind.IN, false))
+        assertEquals(R.string.slip_moved, slipStamp(row("TRANSFER"), PaymentKind.MOVED, false))
+        assertEquals("Money that went back is never stamped as paid", R.string.slip_returned, slipStamp(row(), PaymentKind.OUT, true))
+        assertEquals(R.string.slip_returned, slipStamp(row("INCOME", "REVERSAL"), PaymentKind.IN, false))
+        assertEquals(null, slipStamp(row(review = "NEEDS_REVIEW"), PaymentKind.OUT, false))
+        assertEquals(null, slipStamp(row("NEUTRAL", "OTHER"), PaymentKind.OTHER, false))
     }
 
     @Test fun anUnknownAccountIsNeverDrawnAsARealOne() {

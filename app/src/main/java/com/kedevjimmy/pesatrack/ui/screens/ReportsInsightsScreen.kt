@@ -1,8 +1,8 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import android.app.DatePickerDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
@@ -15,9 +15,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Path
@@ -34,8 +37,8 @@ import com.kedevjimmy.pesatrack.ui.components.PesaCard
 import com.kedevjimmy.pesatrack.ui.components.SmallStatusPill
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.text.SimpleDateFormat
@@ -54,14 +57,22 @@ fun ReportsInsightsScreen(
     val context = LocalContext.current
     val errorMessage = stringResource(R.string.rpt_error)
     val revision by LedgerUpdateBus.state.collectAsState()
-    var period by remember { mutableStateOf(ReportPeriod.MONTH) }
-    var selectedEpochMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    val scope = rememberCoroutineScope()
+    var period by rememberSaveable { mutableStateOf(ReportPeriod.MONTH) }
+    var selectedEpochMs by rememberSaveable { mutableLongStateOf(System.currentTimeMillis()) }
+    // Where a month was opened from, so going back returns to that list.
+    var openedFrom by rememberSaveable { mutableStateOf<ReportPeriod?>(null) }
+    var openedFromMs by rememberSaveable { mutableLongStateOf(0L) }
+    var notSorted by rememberSaveable { mutableStateOf(false) }
+    var queue by remember { mutableStateOf<SortQueue?>(null) }
+    var sorting by remember { mutableStateOf(false) }
+    var sortMessage by remember { mutableStateOf<String?>(null) }
     var data by remember { mutableStateOf<ReportsInsightData?>(null) }
     var loadError by remember { mutableStateOf<String?>(null) }
     var retry by remember { mutableIntStateOf(0) }
     var reviewType by remember { mutableStateOf<ReportReviewType?>(null) }
     var expandedCategories by remember { mutableStateOf(false) }
-    var receiptMonth by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<Long?>(null) }
+    var receiptMonth by rememberSaveable { mutableStateOf<Long?>(null) }
 
     val overviewScroll = rememberLazyListState()
     val detailScroll = rememberLazyListState()
@@ -87,14 +98,13 @@ fun ReportsInsightsScreen(
     val amountsHidden = balanceMaskState().value
     val current = data
     val largest = remember(current) { reportLargestExpenses(current?.reviewCandidates.orEmpty()) }
-    val uncategorized = remember(current) { reportUncategorizedExpenses(current?.reviewCandidates.orEmpty()) }
+    val unsorted = remember(current) { current?.let { unsortedPayees(it.reviewCandidates) } }
     val broad = remember(current) { reportBroadCategoryExpenses(current?.reviewCandidates.orEmpty()) }
     if (reviewType != null) {
         ReportExpenseReviewSheet(
             type = reviewType ?: return,
             rows = when (reviewType) {
                 ReportReviewType.LARGEST -> largest
-                ReportReviewType.UNCATEGORIZED -> uncategorized
                 else -> broad
             },
             periodLabel = current?.range?.label.orEmpty(),
@@ -106,18 +116,82 @@ fun ReportsInsightsScreen(
         MonthReceiptPage(scaffoldPadding, { receiptMonth = null }, receiptMonth ?: return)
         return
     }
+    fun choose(next: ReportPeriod) { period = next; openedFrom = null }
+    val rowOfMonths = period == ReportPeriod.SIX_MONTHS || period == ReportPeriod.YEAR
+    val choices = @Composable {
+        WaveChoices(listOf(ReportPeriod.MONTH to stringResource(R.string.stm_month), ReportPeriod.SIX_MONTHS to stringResource(R.string.stm_six),
+            ReportPeriod.YEAR to stringResource(R.string.stm_year)), period, ::choose)
+    }
+    val sorter = queue
+    if (sorter != null) {
+        val failed = stringResource(R.string.rpt_sort_failed)
+        val forgotten = stringResource(R.string.rpt_not_remembered)
+        fun next(message: String?) {
+            sortMessage = message
+            queue = if (sorter.at < sorter.payees.lastIndex) sorter.copy(at = sorter.at + 1) else null
+        }
+        SortPayeePage(sorter, sorting, sortMessage, scaffoldPadding, { queue = null; sortMessage = null }, { next(null) }, onTransactionClick) { payee, group, remember ->
+            sorting = true
+            scope.launch {
+                try {
+                    val remembered = withContext(Dispatchers.IO) { TransactionCategoryDecisions(context.applicationContext).classifyTogether(payee.payments.map { it.id }, group, remember) }
+                    next(forgotten.takeIf { remember && !remembered })
+                } catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+                catch (_: Exception) { sortMessage = failed }
+                finally { sorting = false }
+            }
+        }
+        return
+    }
+    val range = remember(period, selectedEpochMs) { reportPeriodRange(period, selectedEpochMs) }
+    if (notSorted) {
+        NotSortedPage(unsorted, loadError != null, range.label, choices, scaffoldPadding, { notSorted = false }, { retry++ }) { at ->
+            sortMessage = null
+            queue = SortQueue(unsorted.orEmpty(), current?.spendingGroups.orEmpty(), at)
+        }
+        return
+    }
+    val step = { forward: Boolean -> reportStep(period, selectedEpochMs, forward, System.currentTimeMillis()) }
+    val goBack = {
+        val from = openedFrom
+        if (from == null) onBack() else { period = from; selectedEpochMs = openedFromMs; openedFrom = null }
+    }
+    BackHandler(enabled = openedFrom != null && !expandedCategories && reviewType == null, onBack = goBack)
     val total = current?.totalWithFees
+    val label = when {
+        expandedCategories -> stringResource(R.string.rpt_spent_in, range.label)
+        period == ReportPeriod.SIX_MONTHS -> stringResource(R.string.rpt_spent_six)
+        period == ReportPeriod.YEAR -> stringResource(R.string.rpt_spent_year, range.label)
+        else -> stringResource(R.string.rpt_spent)
+    }
     val head = when {
         current == null -> PlanPageHead("", "", stringResource(if (loadError == null) R.string.rpt_loading else R.string.rpt_error))
-        amountsHidden -> PlanPageHead(stringResource(R.string.rpt_spent_in, current.range.label), PLAN_MASK, stringResource(R.string.phase2_amounts_hidden))
-        else -> PlanPageHead(stringResource(R.string.rpt_spent_in, current.range.label), total?.let(KesMoneyFormat::amount) ?: stringResource(R.string.home_unavailable),
-            if (current.pdfContent.feesMinor > 0L) stringResource(R.string.rpt_fees_took, KesMoneyFormat.number(current.pdfContent.feesMinor))
-            else stringResource(R.string.rpt_no_fees))
+        amountsHidden -> PlanPageHead(label, PLAN_MASK, stringResource(R.string.phase2_amounts_hidden))
+        else -> PlanPageHead(label, total?.let(KesMoneyFormat::amount) ?: stringResource(R.string.home_unavailable), reportHeadLine(current, period))
     }
+    // Beside the title there is no room for arrows when the text is large.
+    val arrowsBelow = planLargeText()
+    val bars = current?.months.orEmpty().takeIf { rowOfMonths && !amountsHidden && it.any { month -> month.totalMinor != null } }.orEmpty()
     WavePage(stringResource(if (expandedCategories) R.string.rpt_categories else R.string.pro_reports), head, scaffoldPadding,
-        { if (expandedCategories) expandedCategories = false else onBack() }, null, {}, "reports-page",
+        { if (expandedCategories) expandedCategories = false else goBack() }, null, {}, "reports-page",
+        barActions = {
+            if (rowOfMonths && !arrowsBelow && !expandedCategories) {
+                HeaderArrow(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, R.string.rpt_earlier) { step(false)?.let { selectedEpochMs = it } }
+                HeaderArrow(Icons.AutoMirrored.Rounded.KeyboardArrowRight, R.string.rpt_later, step(true)?.let { { selectedEpochMs = it } })
+            }
+            HideAmountsButton()
+        },
         state = if (expandedCategories) detailScroll else overviewScroll,
-        scene = { ReportsPeriodSelector(period, current?.range?.label, selectedEpochMs, onPeriod = { period = it }, onDate = { selectedEpochMs = it }) }) {
+        scene = when {
+            expandedCategories -> null
+            !rowOfMonths || arrowsBelow -> ({
+                ReportPeriodArrows(range.label, selectedEpochMs, { step(false)?.let { selectedEpochMs = it } }, step(true)?.let { { selectedEpochMs = it } }) { selectedEpochMs = it }
+                if (bars.isNotEmpty()) MonthBars(bars)
+            })
+            bars.isEmpty() -> null
+            else -> ({ MonthBars(bars) })
+        }) {
+        if (!expandedCategories) item(key = "period") { choices() }
         if (loadError != null) {
             item {
                 Column {
@@ -131,8 +205,8 @@ fun ReportsInsightsScreen(
             item { ShowAmountsButton() }
         } else if (expandedCategories) {
             item { CategoryBreakdown(current, broad.size) { reviewType = ReportReviewType.BROAD } }
-            item { ReportsReviewActions(uncategorized.size,
-                { reviewType = ReportReviewType.LARGEST }, { reviewType = ReportReviewType.UNCATEGORIZED }) }
+            item { ReportsReviewActions(unsorted.orEmpty().sumOf { it.payments.size },
+                { reviewType = ReportReviewType.LARGEST }, { notSorted = true }) }
         } else {
             if (current.current.trustedTransactions.isEmpty()) item {
                 PesaCard {
@@ -144,14 +218,28 @@ fun ReportsInsightsScreen(
                     }
                 }
             }
+            if (rowOfMonths) item(key = "months") {
+                MonthList(current.months) { month ->
+                    openedFrom = period; openedFromMs = selectedEpochMs
+                    period = ReportPeriod.MONTH; selectedEpochMs = month.startMs
+                }
+            }
             if (current.spending.any { it.second > 0L }) item { ChapatiChart(current.spending) { expandedCategories = true } }
             else item { CategoryEntry(current.topCategory) { expandedCategories = true } }
             if (current.pdfContent.categoryDifferenceMinor != 0L) item {
                 Text(current.pdfContent.categoryNote, style = MaterialTheme.typography.bodySmall)
             }
             item {
-                ProfileRows(ProfileItem(Icons.Rounded.ReceiptLong, stringResource(R.string.rpt_receipt), stringResource(R.string.rpt_receipt_line),
-                    { receiptMonth = selectedEpochMs }))
+                val payments = unsorted.orEmpty().sumOf { it.payments.size }
+                val waiting = remember(unsorted) { com.kedevjimmy.pesatrack.domain.model.CheckedMoney.orNull {
+                    com.kedevjimmy.pesatrack.domain.model.CheckedMoney.sum(unsorted.orEmpty().asSequence().map { it.totalMinor }) } }
+                ProfileRows(*listOfNotNull(
+                    if (payments == 0) null else ProfileItem(Icons.Rounded.QuestionMark, stringResource(R.string.rpt_not_sorted_biggest),
+                        stringResource(R.string.rpt_in_period, pluralStringResource(R.plurals.stm_payments, payments, payments),
+                            waiting?.let(KesMoneyFormat::amount) ?: stringResource(R.string.home_unavailable)), { notSorted = true }),
+                    if (rowOfMonths) null else ProfileItem(Icons.Rounded.ReceiptLong, stringResource(R.string.rpt_receipt), stringResource(R.string.rpt_receipt_line),
+                        { receiptMonth = selectedEpochMs })
+                ).toTypedArray())
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 ReportExportButton(current.pdfContent, current.current.trustedTransactions)
             }
@@ -162,15 +250,18 @@ fun ReportsInsightsScreen(
                 current.merchantPayments.forEach { (name, amount) -> ReportAmount(name, amount) }
             }
             if (current.pace != null) item { EmeraldReportPaceCard(current.pace) }
-            else item { ReportsTrendCard(current.trend, period, current.spending,
-                hasReviewCandidates = broad.isNotEmpty(),
-                onReviewCategories = { reviewType = ReportReviewType.BROAD }) }
+            // Months have their own bars; a day and a week keep the line through seven days.
+            if (!rowOfMonths && period != ReportPeriod.MONTH) item { ReportsTrendCard(current.trend, current.spending,
+                hasReviewCandidates = broad.isNotEmpty(), onReviewCategories = { reviewType = ReportReviewType.BROAD }) }
             item { ReportsTopMetrics(current, onReviewClick) }
             if (period == ReportPeriod.YEAR) {
                 item { SharedAccountingReportCard(current.annualAccounting) }
             }
-            if (current.pace != null) item { ReportsTrendCard(current.trend, period, current.spending,
-                hasReviewCandidates = broad.isNotEmpty(), onReviewCategories = { reviewType = ReportReviewType.BROAD }) }
+            item {
+                ProfileRows(
+                    ProfileItem(Icons.Rounded.Today, stringResource(R.string.rpt_one_day), stringResource(R.string.rpt_one_day_line), { choose(ReportPeriod.DAY) }),
+                    ProfileItem(Icons.Rounded.DateRange, stringResource(R.string.rpt_one_week), stringResource(R.string.rpt_one_week_line), { choose(ReportPeriod.WEEK) }))
+            }
             item { ReportsPaycheckEntry(onPaycheckClick) }
             item {
                 Text("From trusted Activity entries. Imported statements remain separate " +
@@ -182,49 +273,26 @@ fun ReportsInsightsScreen(
     }
 }
 
+/** Under the figure: how the month compares, what a usual month costs, or what fees took. */
 @Composable
-private fun ReportsPeriodSelector(
-    selected: ReportPeriod,
-    label: String?,
-    selectedEpochMs: Long,
-    onPeriod: (ReportPeriod) -> Unit,
-    onDate: (Long) -> Unit
-) {
-    val context = LocalContext.current
-    val ink = PesaDesignTokens.waveOnHeader
-    Column(Modifier.padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(bottom = 12.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable {
-                val cal = Calendar.getInstance().apply { timeInMillis = selectedEpochMs }
-                DatePickerDialog(context, { _, year, month, day ->
-                    onDate(Calendar.getInstance().apply {
-                        clear()
-                        set(year, month, day)
-                    }.timeInMillis)
-                }, cal.get(Calendar.YEAR), cal.get(Calendar.MONTH), cal.get(Calendar.DAY_OF_MONTH))
-                    .apply { datePicker.maxDate = System.currentTimeMillis() }.show()
-            },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(Icons.Rounded.CalendarMonth, contentDescription = null,
-                tint = ink,
-                modifier = Modifier.size(24.dp))
-            Text(label ?: stringResource(R.string.rpt_period),
-                style = MaterialTheme.typography.bodyMedium,
-                color = ink)
-            Icon(Icons.Rounded.ExpandMore, contentDescription = null,
-                tint = ink)
-        }
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
-            ReportPeriod.entries.forEach { candidate ->
-                FilterChip(selected = candidate == selected, onClick = { onPeriod(candidate) },
-                    label = { Text(if (candidate == ReportPeriod.DAY) stringResource(R.string.phase2_day)
-                        else candidate.label) }, modifier = Modifier.heightIn(min = 48.dp),
-                    colors = FilterChipDefaults.filterChipColors(labelColor = ink, selectedContainerColor = ink, selectedLabelColor = PesaDesignTokens.waveHeader))
+private fun reportHeadLine(data: ReportsInsightData, period: ReportPeriod): String {
+    val usual = usualMonth(data.months)
+    val before = data.previous?.takeIf { it.trustedTransactions.isNotEmpty() }?.summary?.let { RecordedOutflowPolicy.available(it.spentMinor, it.feesMinor) }
+    val now = data.totalWithFees
+    val fees = data.pdfContent.feesMinor
+    return when {
+        usual != null -> stringResource(R.string.rpt_usual_month, KesMoneyFormat.number(usual))
+        period == ReportPeriod.MONTH && before != null && now != null -> {
+            val month = reportMonthName(data.range.previousStartEpochMs)
+            val sameDays = data.comparisonWindow.partial
+            when {
+                now == before -> stringResource(if (sameDays) R.string.rpt_same_so_far else R.string.rpt_same_as, month)
+                now < before -> stringResource(if (sameDays) R.string.rpt_less_so_far else R.string.rpt_less_than, KesMoneyFormat.number(before - now), month)
+                else -> stringResource(if (sameDays) R.string.rpt_more_so_far else R.string.rpt_more_than, KesMoneyFormat.number(now - before), month)
             }
         }
+        fees > 0L -> stringResource(R.string.rpt_fees_took, KesMoneyFormat.number(fees))
+        else -> stringResource(R.string.rpt_no_fees)
     }
 }
 
@@ -287,7 +355,6 @@ private fun ReportAmount(label: String, minor: Long) {
 @Composable
 private fun ReportsTrendCard(
     values: List<ReportTrendValue>,
-    period: ReportPeriod,
     spending: List<Pair<String, Long>>,
     hasReviewCandidates: Boolean,
     onReviewCategories: () -> Unit
@@ -299,11 +366,7 @@ private fun ReportsTrendCard(
                 Column(Modifier.padding(start = 12.dp)) {
                     Text(stringResource(R.string.rpt_trend), style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold)
-                    Text(when (period) {
-                        ReportPeriod.DAY, ReportPeriod.WEEK -> stringResource(R.string.rpt_daily)
-                        ReportPeriod.YEAR -> stringResource(R.string.rpt_monthly)
-                        else -> stringResource(R.string.rpt_months)
-                    }, style = MaterialTheme.typography.bodySmall,
+                    Text(stringResource(R.string.rpt_daily), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
@@ -444,7 +507,7 @@ internal fun reportsTrendAxisLabel(
     else -> String.format(locale, "%.0f", kes)
 }
 
-private enum class ReportReviewType { LARGEST, UNCATEGORIZED, BROAD }
+private enum class ReportReviewType { LARGEST, BROAD }
 
 @Composable
 private fun ReportsReviewActions(
@@ -458,7 +521,7 @@ private fun ReportsReviewActions(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             ReportsReviewTile(stringResource(R.string.rpt_largest_entries), Icons.Rounded.BarChart,
                 Modifier.weight(1f), onLargest)
-            ReportsReviewTile(stringResource(R.string.rpt_uncategorized), Icons.Rounded.Label,
+            ReportsReviewTile(stringResource(R.string.rpt_not_sorted), Icons.Rounded.Label,
                 Modifier.weight(1f), onUncategorized, uncategorizedCount)
         }
     }
@@ -504,7 +567,6 @@ private fun ReportExpenseReviewSheet(
 ) {
     val title = when (type) {
         ReportReviewType.LARGEST -> stringResource(R.string.rpt_largest_entries)
-        ReportReviewType.UNCATEGORIZED -> stringResource(R.string.rpt_uncategorized_entries)
         ReportReviewType.BROAD -> stringResource(R.string.rpt_broad)
     }
     ModalBottomSheet(onDismissRequest = onDismiss,

@@ -1,14 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import android.content.Context
-import android.graphics.Bitmap
-import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -22,13 +14,9 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.layer.drawLayer
-import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -43,14 +31,12 @@ import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The month on one slip. It is saved as a picture only where the person chooses; nothing is shared. */
 @Composable
 internal fun MonthReceiptPage(padding: PaddingValues, back: () -> Unit, startMs: Long) {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val revision by LedgerUpdateBus.state.collectAsState()
     var month by rememberSaveable { mutableLongStateOf(startMs) }
     var hide by rememberSaveable { mutableStateOf<Boolean?>(null) }
@@ -58,31 +44,9 @@ internal fun MonthReceiptPage(padding: PaddingValues, back: () -> Unit, startMs:
     var choosing by remember { mutableStateOf(false) }
     var failed by remember(month, revision.revision) { mutableStateOf(false) }
     var receipt by remember(month, revision.revision) { mutableStateOf<MonthReceipt?>(null) }
-    var message by remember { mutableStateOf<Int?>(null) }
-    var picture by remember { mutableStateOf<Bitmap?>(null) }
-    var printed by remember { mutableStateOf<Pair<Long, Int>?>(null) }
-    val layer = rememberGraphicsLayer()
-    val printing = remember { Animatable(0f) }
-    var prints by remember { mutableIntStateOf(0) }
-    val ready = receipt != null
-    // A new message only changes the figures; it does not print the slip again.
-    LaunchedEffect(month, prints, ready) {
-        printing.snapTo(0f)
-        if (!ready) return@LaunchedEffect
-        if (printed == month to prints) printing.snapTo(1f) else {
-            printed = month to prints
-            printing.animateTo(1f, tween(RECEIPT_PRINT_MS, easing = LinearEasing))
-        }
-    }
+    val printer = rememberSlipPrinter(month, receipt != null)
     val other = stringResource(R.string.rpt_ring_other)
     val refunds = stringResource(R.string.rcp_refunds)
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("image/png")) { uri ->
-        val slip = picture
-        picture = null
-        if (uri != null && slip != null) scope.launch {
-            message = if (withContext(Dispatchers.IO) { writeReceiptPicture(context, uri, slip) }) R.string.rcp_saved else R.string.rcp_not_saved
-        }
-    }
     LaunchedEffect(month, revision.revision) {
         try {
             receipt = withContext(Dispatchers.IO) { readMonthReceipt(context.applicationContext, month, other, refunds) }
@@ -100,7 +64,7 @@ internal fun MonthReceiptPage(padding: PaddingValues, back: () -> Unit, startMs:
             LazyColumn {
                 items(months) { start ->
                     Text(planDate(start, "MMMM yyyy"), Modifier.fillMaxWidth().clickable(role = Role.Button) {
-                        month = start; message = null; choosing = false
+                        month = start; choosing = false
                     }.heightIn(min = 48.dp).padding(vertical = 12.dp), style = MaterialTheme.typography.bodyLarge)
                 }
             }
@@ -108,50 +72,28 @@ internal fun MonthReceiptPage(padding: PaddingValues, back: () -> Unit, startMs:
     val shown = receipt
     val fileName = "PesaTrack-receipt-" + planDate(month, "yyyy-MM") + ".png"
     ProfilePage(stringResource(R.string.rcp_title, planDate(month, "MMMM")), padding, back,
-        PlanPageHead("", "", stringResource(R.string.rcp_line)), stringResource(R.string.rcp_save), {
-            scope.launch {
-                picture = layer.toImageBitmap().asAndroidBitmap()
-                save.launch(fileName)
-            }
-        }, actionEnabled = shown != null && !printing.isRunning && printing.value == 1f) {
+        PlanPageHead("", "", stringResource(R.string.rcp_line)), stringResource(R.string.rcp_save), { printer.save(fileName) }, actionEnabled = shown != null && printer.done) {
         item {
             when {
                 failed -> Text(stringResource(R.string.rpt_error), color = MaterialTheme.colorScheme.error)
                 shown == null -> LinearProgressIndicator(Modifier.fillMaxWidth())
-                else -> Box(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primaryContainer, MaterialTheme.shapes.large)
-                    .padding(horizontal = 14.dp, vertical = 18.dp), contentAlignment = Alignment.TopCenter) {
-                    Box(Modifier.widthIn(max = 376.dp)) {
-                        ReceiptPrinter({ printing.value }) {
-                            Box(Modifier.drawWithContent {
-                                layer.record { this@drawWithContent.drawContent() }
-                                drawLayer(layer)
-                            }) { ReceiptSlip(shown, hidden) { stampLanded(printing.value) } }
-                        }
-                    }
-                }
+                else -> PrintedSlip(printer) { stamp -> ReceiptSlip(shown, hidden, stamp) }
             }
         }
         if (shown != null) item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 TextButton({ hide = !hidden }) { Text(stringResource(if (hidden) R.string.plan_show_amounts else R.string.plan_hide_amounts)) }
-                TextButton({ prints++ }, enabled = !printing.isRunning) { Text(stringResource(R.string.rcp_again)) }
+                TextButton(printer::again, enabled = printer.done) { Text(stringResource(R.string.rcp_again)) }
                 TextButton({ choosing = true }) { Text(stringResource(R.string.rcp_other_month)) }
             }
         }
-        message?.let { item { Text(stringResource(it), color = MaterialTheme.colorScheme.onSurface) } }
+        printer.message?.let { item { Text(stringResource(it), color = MaterialTheme.colorScheme.onSurface) } }
         item { Text(stringResource(R.string.rcp_note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
     }
 }
 
-private fun writeReceiptPicture(context: Context, uri: Uri, picture: Bitmap): Boolean = try {
-    context.contentResolver.openOutputStream(uri)?.use { picture.compress(Bitmap.CompressFormat.PNG, 100, it) } ?: false
-} catch (_: Exception) {
-    android.util.Log.e("PesaTrackReceipt", "Could not save the receipt picture")
-    false
-}
-
 /** Torn along the bottom, like paper from a shop till. */
-private val TORN = GenericShape { size, _ ->
+internal val TORN = GenericShape { size, _ ->
     val teeth = 24
     val step = size.width / teeth
     val depth = step * 0.7f
@@ -192,7 +134,7 @@ internal fun ReceiptSlip(receipt: MonthReceipt, hidden: Boolean, stamp: () -> Fl
 
 /** Has its own line, so it never covers a figure. It starts large and lands. */
 @Composable
-private fun ReceiptStamp(word: String, landed: () -> Float) = Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
+internal fun ReceiptStamp(word: String, landed: () -> Float) = Box(Modifier.fillMaxWidth().padding(top = 16.dp), contentAlignment = Alignment.Center) {
     Text(word, Modifier.graphicsLayer {
         val now = landed()
         alpha = if (now > 0f) 1f else 0f
@@ -213,11 +155,11 @@ private fun ReceiptLine(name: String, value: String, bold: Boolean = false) = Ro
 }
 
 @Composable
-private fun ReceiptNote(text: String) = Text(text, Modifier.fillMaxWidth(), PesaDesignTokens.receiptMuted,
+internal fun ReceiptNote(text: String) = Text(text, Modifier.fillMaxWidth(), PesaDesignTokens.receiptMuted,
     style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
 
 @Composable
-private fun ReceiptRule() = Canvas(Modifier.fillMaxWidth().padding(vertical = 9.dp).height(2.dp)) {
+internal fun ReceiptRule() = Canvas(Modifier.fillMaxWidth().padding(vertical = 9.dp).height(2.dp)) {
     drawLine(PesaDesignTokens.receiptLine, Offset(0f, 1f), Offset(size.width, 1f), 2.dp.toPx(),
         pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx())))
 }
