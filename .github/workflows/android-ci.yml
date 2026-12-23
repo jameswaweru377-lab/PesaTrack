@@ -217,9 +217,7 @@ jobs:
 
 
   # Lint is the slowest single task, so it gets its own runner instead of holding up the tests.
-  # It runs on every pull request; the repeat run after merging skips it because the pull request passed it.
   lint:
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
@@ -322,8 +320,8 @@ jobs:
             ANDROID_TEST_SOURCE_SHA.txt
 
   publish:
-    needs: [build]
-    if: needs.build.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [build, lint]
+    if: needs.build.result == 'success' && needs.lint.result == 'success' && github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 35
     permissions:
