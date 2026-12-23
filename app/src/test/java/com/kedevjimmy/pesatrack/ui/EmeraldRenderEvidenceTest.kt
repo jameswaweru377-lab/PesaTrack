@@ -753,6 +753,17 @@ open class EmeraldRenderEvidenceTest {
         render { route.value.let { if (it is StatementRoute.Lines) StatementLinesPage(shelf, it, PaddingValues(), {}, {}) else StatementLinePage(shelf, shelf.lines.first { each -> each.outMinor > 0L }, 4L, PaddingValues(), {}, {}, {}) } }
         captureModes("91-lines"); compose.runOnIdle { route.value = null }; captureModes("92-line")
     }
+    @Test fun lockPage() {
+        render { AppLockKeypadSurface("12", 2, 4, false, null, false, true, true, false, {}, {}, {}, {}, {}, {}) }; captureModes("94-pin")
+    }
+    @Test fun lockPageWrongPin() {
+        render { AppLockKeypadSurface("", 0, 4, false, "That PIN is not correct.", false, false, true, true, {}, {}, {}, {}, {}, {}) }; captureModes("95-pin-wrong")
+    }
+    @Test fun unlockFrames() {
+        val now = mutableStateOf(0f)
+        render { SwirlPicture { now.value } }
+        listOf(6, 22, 34, 44, 54, 72, 86).forEach { frame -> compose.runOnIdle { now.value = frame / 100f }; capture("96-unlock-$frame-light", colours = 2) }
+    }
     @Test fun openingFrames() {
         val now = mutableStateOf(0f)
         render { StartupOpening { now.value } }

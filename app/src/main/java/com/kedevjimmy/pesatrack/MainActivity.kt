@@ -3,6 +3,7 @@ package com.kedevjimmy.pesatrack
 import android.os.Bundle
 import android.app.Activity
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.invisibleToUser
@@ -39,7 +40,7 @@ import com.kedevjimmy.pesatrack.ui.screens.SecureAppLockDialog
 import com.kedevjimmy.pesatrack.ui.screens.LocalFinancialContentUnlocked
 import com.kedevjimmy.pesatrack.ui.theme.PesaTrackTheme
 import com.kedevjimmy.pesatrack.ui.theme.ThemeMode
-import com.kedevjimmy.pesatrack.ui.theme.PremiumVisualTokens
+import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 
 class MainActivity : ComponentActivity() {
     private var salaryOpenRequest by mutableStateOf(0)
@@ -281,11 +282,15 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                         if (appLocked || pinRecoveryAuthorized) {
-                            androidx.compose.foundation.layout.Box(
-                                androidx.compose.ui.Modifier.matchParentSize()
-                                    .background(PremiumVisualTokens.darkCanvas)
-                            )
+                            // Hides the app and shows behind the system bars: navy above, the page's colour below.
+                            androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.matchParentSize()) {
+                                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth().weight(1f)
+                                    .background(if (useDark) PesaDesignTokens.waveHeaderDark else PesaDesignTokens.waveHeader))
+                                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth().weight(1f)
+                                    .background(androidx.compose.material3.MaterialTheme.colorScheme.background))
+                            }
                         }
+                        com.kedevjimmy.pesatrack.ui.screens.UnlockSwirl(appLocked || pinRecoveryAuthorized)
                         if (pinRecoveryAuthorized) {
                             SecureAppLockDialog {
                                 MandatoryAppLockSetupScreen(
