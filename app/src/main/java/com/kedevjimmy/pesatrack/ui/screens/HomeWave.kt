@@ -99,6 +99,12 @@ internal enum class ManagerLine(val words: Int, val face: ManagerFace) {
     OVER(R.string.manager_over, ManagerFace.WORRIED)
 }
 
+private val UNDER_LINES = intArrayOf(R.string.manager_under, R.string.manager_under_2, R.string.manager_under_3)
+
+/** One praise per Nairobi day, so it changes daily but not on every redraw. */
+internal fun underLine(dayStartMs: Long): Int =
+    UNDER_LINES[Math.floorMod(Math.floorDiv(dayStartMs + 3 * 3_600_000L, 86_400_000L), UNDER_LINES.size.toLong()).toInt()]
+
 /** Today is held against the daily amount when there is a payday, and otherwise against a usual day this week. */
 internal fun managerLine(data: HomeSafeHeroData, days: List<HomeDay>?, hidden: Boolean): ManagerLine {
     val today = days?.lastOrNull()?.spentMinor
@@ -133,7 +139,7 @@ internal fun HomeMoneyHero(
         val bubble = @Composable {
             // While the days are still being read he only says what does not depend on today.
             if (line == ManagerLine.DAY_UNKNOWN && days == null && !daysFailed) Spacer(Modifier.height(72.dp))
-            else ManagerBubble(line, today)
+            else ManagerBubble(line, today, days?.lastOrNull()?.startMs ?: 0L)
         }
         Column(Modifier.fillMaxWidth().padding(start = PesaDesignTokens.screenHorizontalPadding)) {
             if (large) bubble()
@@ -183,14 +189,14 @@ private fun HomeMoneyLeft(data: HomeSafeHeroData, hidden: Boolean, onOpen: () ->
                 data.perDayMinor == null -> null
                 data.daysToPayday == 1 -> stringResource(R.string.home_per_day, money(data.perDayMinor), stringResource(R.string.home_safe_one_day))
                 else -> stringResource(R.string.home_per_day_until, money(data.perDayMinor))
-            },
-            if (data.partial && !data.partialShort) stringResource(R.string.money_left_partial) else null
+            }
         ).forEach { Text(it, beside.padding(top = 4.dp), color = ink, style = type.bodyMedium, fontWeight = FontWeight.SemiBold) }
     }
 }
 
 @Composable
-private fun ManagerBubble(line: ManagerLine, todayMinor: Long?) {
+private fun ManagerBubble(line: ManagerLine, todayMinor: Long?, dayStartMs: Long) {
+    val words = if (line == ManagerLine.UNDER) underLine(dayStartMs) else line.words
     val paper = PesaDesignTokens.receiptPaper
     val large = LocalDensity.current.fontScale > 1.35f
     val today = todayMinor?.let(KesMoneyFormat::number).orEmpty()
@@ -205,7 +211,7 @@ private fun ManagerBubble(line: ManagerLine, todayMinor: Long?) {
             }, paper)
         }.padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.Center) {
         // The line without a number ignores the extra argument.
-        Text(stringResource(line.words, today), color = PesaDesignTokens.receiptInk,
+        Text(stringResource(words, today), color = PesaDesignTokens.receiptInk,
             style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
     }
 }

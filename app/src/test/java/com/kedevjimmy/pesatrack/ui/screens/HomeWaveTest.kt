@@ -66,6 +66,12 @@ class HomeWaveTest {
         assertEquals(days[4], tapped)
     }
 
+    @Test fun praiseChangesFromOneDayToTheNext() {
+        val start = days.last().startMs
+        assertEquals(3, (0..2).map { underLine(start + it * 86_400_000L) }.toSet().size)
+        assertEquals(underLine(start), underLine(start + 86_399_999L))
+    }
+
     @Test fun theWeekTotalIsTheSumOfTheSevenJars() {
         // 700 + 800 + 900 + 1,000 + 1,100 + 1,200 + 1,300.
         assertEquals(7, days.size)
@@ -95,7 +101,7 @@ class HomeWaveTest {
         show(known.copy(moneyLeftMinor = null, perDayMinor = null, daysToPayday = null, partial = true), week)
         // The money left and the week total.
         assertEquals(2, compose.onAllNodesWithText("Unavailable", useUnmergedTree = true).fetchSemanticsNodes().size)
-        compose.onNodeWithText("Some balances are missing or old, so they are left out.").assertExists()
+        compose.onNodeWithText("Some balances are missing or old, so they are left out.").assertDoesNotExist()
         compose.onNodeWithContentDescription("Sunday 27 Dec, spending unavailable").assertExists()
     }
 

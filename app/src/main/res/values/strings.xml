@@ -264,6 +264,8 @@
     <string name="manager_nothing">Nothing spent today.</string>
     <string name="manager_spent">%1$s spent today.</string>
     <string name="manager_under">Only %1$s today.\nKeep it up!</string>
+    <string name="manager_under_2">Just %1$s today.\nNice and steady!</string>
+    <string name="manager_under_3">%1$s so far today.\nWell done!</string>
     <string name="manager_over">%1$s today.\nSlow down a little.</string>
     <string name="home_month_where">Where %1$s went</string>
     <string name="home_change_month">Choose another month</string>
