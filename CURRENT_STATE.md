@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_25 December 2026: Home note removed, praise varies (review branch)_
+
+Home no longer says that missing or old balances are left out (owner asked, 25 December 2026). The sum is unchanged, Plan still says it, and the longer warning stays when bills are not covered. The finance manager's praise for a day inside the limit now changes daily between three lines. Phone acceptance pending.
+
 _23 December 2026: a finance manager on Home (review branch)_
 
 A finance manager in a red suit replaces Shosho on Home, in the small bar and in the sliding tip (owner approved the drawing, 23 December 2026). He speaks plain English in bold. The line asking for a payday is gone from Home; Plan still takes it. With a payday, today is held against the daily amount as before. Without one, it is held against the middle spending day of the six days before, and with nothing to compare he only says the amount. He never praises a day when money is short or nothing is left. Phone acceptance pending.
