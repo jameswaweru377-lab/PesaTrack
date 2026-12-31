@@ -12,11 +12,9 @@ class EntityEnrichmentPreferences private constructor(
                 Context.MODE_PRIVATE
             )
 
-    fun isOnlineLookupEnabled(): Boolean =
-        preferences.getBoolean(
-            KEY_ONLINE_LOOKUP_ENABLED,
-            false
-        )
+    // Online merchant lookup stays off, even when an older version saved it on. The app now has
+    // internet for GitHub updates only, so a saved preference must not reopen remote lookups.
+    fun isOnlineLookupEnabled(): Boolean = false
 
     fun setOnlineLookupEnabled(
         enabled: Boolean

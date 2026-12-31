@@ -55,7 +55,8 @@ approval in a PR that does nothing else.
 
 1. Errors shown on screen go through `domain.model.UserFacingError`. Never display `e.message`. **[CI]**
 2. No new permission, network access, telemetry, analytics or cloud processing without the owner's
-   written approval. The `INTERNET` permission stays removed. **[CI]** for manifest permissions.
+   written approval. `INTERNET` is allowed only for the GitHub update check in `update/AppUpdater.kt`
+   (owner approval, 31 December 2026); no other code may make network requests. **[CI]** for manifest permissions.
 3. No logging of amounts, balances, phone numbers, message bodies or names.
 4. Biometrics go through `security.StrongBiometrics`. Do not weaken the lock, FLAG_SECURE, the
    recent-apps protection or PIN rules.

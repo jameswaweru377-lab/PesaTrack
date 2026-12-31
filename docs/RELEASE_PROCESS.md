@@ -146,6 +146,10 @@ The workflow has repository read permission only. It does not automatically publ
 4. **Existing debug-install migration:** first compare the phone's installed certificate with the new signing certificate. If incompatible, **stop** and prepare a verified, encrypted local backup/restore and explicit user-approved one-time reinstallation. Never promise direct compatibility, never discard the user's data and never request personal statement contents or credentials to be uploaded.
 5. Ordinary sideloaded Android apps still require the user to approve installation; this policy does **not** promise silent/background self-updating.
 
+## In-app updates
+
+Profile > About > Check for updates, and a quiet check after each unlock on release builds, read the `ci-apk` release through GitHub's public API. The app takes the version from the release notes' "Android versionCode N" wording (kept by `tools/publish_rolling_apks.sh` and guarded by `tools/test_publish_rolling_apks.py`), downloads `PesaTrack-Update.apk` into its cache, checks the package name, a higher versionCode and the signing certificate against the installed app, then opens Android's installer. Android still asks the person to confirm each install. An installed build signed with another key is told the update cannot keep its data, and nothing is installed.
+
 ## Before a public Play release
 
 Complete `docs/PLAY_RELEASE_CHECKLIST.md`, including privacy-policy publication, restricted SMS permission declaration, Financial features declaration, Data safety, real-device acceptance and branch protection.

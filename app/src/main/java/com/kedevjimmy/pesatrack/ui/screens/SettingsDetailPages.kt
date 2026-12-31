@@ -64,7 +64,7 @@ internal fun openPhoneSetting(context: Context, intent: Intent): Boolean = try {
     false
 }
 
-/** What stays on this phone. The app has no internet permission, so nothing can leave it. */
+/** What stays on this phone. The app goes online only to fetch its own updates from GitHub. */
 @Composable
 internal fun PrivacyPage(padding: PaddingValues, back: () -> Unit, open: (String) -> Unit) {
     val context = LocalContext.current
