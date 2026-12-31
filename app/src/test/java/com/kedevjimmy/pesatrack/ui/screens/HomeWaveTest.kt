@@ -56,10 +56,9 @@ class HomeWaveTest {
         }
     }
 
-    @Test fun aTapOnAJarGivesThatDay() {
+    @Test fun aTapOnABarGivesThatDay() {
         show(known)
         compose.onNodeWithText("KES 3,100 a day until payday").assertExists()
-        compose.onNodeWithText("The dotted line is 3,100, what you have for each day.").assertExists()
         compose.onNodeWithText("Only 1,300 today.\nKeep it up!").assertExists()
         compose.onNodeWithContentDescription("Saturday 2 Jan, spent KES 1,300").assertExists()
         compose.onNodeWithContentDescription("Thursday 31 Dec, spent KES 1,100").performScrollTo().performClick()
@@ -102,6 +101,9 @@ class HomeWaveTest {
         // The money left and the week total.
         assertEquals(2, compose.onAllNodesWithText("Unavailable", useUnmergedTree = true).fetchSemanticsNodes().size)
         compose.onNodeWithText("Some balances are missing or old, so they are left out.").assertDoesNotExist()
+        // The warning is one tap away, behind the triangle.
+        compose.onNodeWithContentDescription("Some money may be missing").performClick()
+        compose.onNodeWithText("Some balances are missing or old, so they are left out.").assertExists()
         compose.onNodeWithContentDescription("Sunday 27 Dec, spending unavailable").assertExists()
     }
 
@@ -121,7 +123,10 @@ class HomeWaveTest {
 
     @Test fun homeNeverAsksForAPayday() {
         show(known.copy(perDayMinor = null, daysToPayday = null))
-        compose.onNodeWithText("A fuller jar means you spent more that day.").assertExists()
+        // What the bars mean is one tap away, not a line on the page.
+        compose.onNodeWithText("taller bar", substring = true).assertDoesNotExist()
+        compose.onNodeWithContentDescription("About these bars").performClick()
+        compose.onNodeWithText("taller bar", substring = true).assertExists()
         compose.onNodeWithText("payday", substring = true, ignoreCase = true).assertDoesNotExist()
         compose.onNodeWithText("a day until", substring = true).assertDoesNotExist()
         compose.onNodeWithText("1,300 today.\nSlow down a little.").assertExists()

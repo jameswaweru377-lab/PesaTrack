@@ -79,24 +79,27 @@ internal fun ReviewProgressSegments(progress: ReviewProgress) {
 
 private const val MAX_SEGMENTS = 10
 
-/** The transaction being asked about: avatar, name, amount, then date and similar count. */
+/** The payment being asked about: avatar, name, amount, the question, then date and similar count. */
 @Composable
-internal fun ReviewTransactionCard(item: StoredTransaction, label: String, similarCount: Int, moneyIn: Boolean) {
+internal fun ReviewTransactionCard(item: StoredTransaction, initialOf: String, name: String?, question: String,
+    similarCount: Int, moneyIn: Boolean) {
     val amount = KesMoneyFormat.signed(if (moneyIn) item.amountMinor else Math.negateExact(item.amountMinor))
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
         color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxWidth().padding(PesaDesignTokens.cardContentPadding),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Box(Modifier.size(PesaDesignTokens.regularWordmarkLogoSize)
                 .background(MaterialTheme.colorScheme.primary, CircleShape),
                 contentAlignment = Alignment.Center) {
-                Text(reviewInitial(label), color = MaterialTheme.colorScheme.onPrimary,
+                Text(reviewInitial(initialOf), color = MaterialTheme.colorScheme.onPrimary,
                     style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
             }
-            Text(label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
-                maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+            name?.let { Text(it, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
+                maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
             Text(amount, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
+            Text(question, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             Text(reviewCardFootnote(item, similarCount), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
         }
@@ -109,23 +112,29 @@ private fun reviewCardFootnote(item: StoredTransaction, similarCount: Int): Stri
     return if (similarCount > 1) stringResource(R.string.review_similar, time, similarCount) else time
 }
 
-/** A large answer tile: pastel icon tile above a bold label. */
+/** An answer tile: pastel icon above a bold label, or beside it when [beside] is set, to save height. */
 @Composable
 internal fun ReviewAnswerTile(
     label: String, icon: ImageVector, tint: Color, enabled: Boolean,
-    modifier: Modifier = Modifier, onClick: () -> Unit
+    modifier: Modifier = Modifier, beside: Boolean = false, onClick: () -> Unit
 ) {
     Surface(modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)
         .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
         color = MaterialTheme.colorScheme.surface) {
-        Column(Modifier.fillMaxWidth().padding(PesaDesignTokens.cardContentPadding),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SecondaryTile(icon, tint)
-            Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
+        val text = @Composable { modifierForText: Modifier ->
+            Text(label, modifierForText, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
                 color = if (enabled) MaterialTheme.colorScheme.onSurface
                     else MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (beside) Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SecondaryTile(icon, tint)
+            text(Modifier.weight(1f))
+        } else Column(Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            SecondaryTile(icon, tint)
+            text(Modifier)
         }
     }
 }
@@ -155,10 +164,12 @@ internal fun ReviewMoneyInAnswers(ownMoneyAllowed: Boolean, enabled: Boolean, on
             MoneyInAnswer.PAYING_ME_BACK -> stringResource(R.string.review_answer_paying_back) to
                 CategoryIconVisual(Icons.Rounded.VolunteerActivism, categoryIconVisual("Family").tint)
             MoneyInAnswer.OWN_MONEY -> stringResource(R.string.review_answer_own_money) to categoryIconVisual("Transfer")
+            MoneyInAnswer.OTHER -> stringResource(R.string.review_answer_other) to
+                CategoryIconVisual(Icons.Rounded.MoreHoriz, categoryIconVisual("Other").tint)
         }
         ReviewAnswerTile(label, visual.icon, visual.tint,
             enabled = enabled && (answer != MoneyInAnswer.OWN_MONEY || ownMoneyAllowed),
-            modifier = modifier) { onAnswer(answer) }
+            modifier = modifier, beside = true) { onAnswer(answer) }
     }
 }
 
@@ -175,7 +186,7 @@ internal fun ReviewSpendingAnswers(
             ReviewAnswerTile(category.label, visual.icon, visual.tint, enabled, modifier) { onCategory(category) }
         } else {
             ReviewAnswerTile(stringResource(R.string.review_more_categories), Icons.Rounded.MoreHoriz,
-                MaterialTheme.colorScheme.primary, enabled, modifier, onMore)
+                MaterialTheme.colorScheme.primary, enabled, modifier, onClick = onMore)
         }
     }
 }

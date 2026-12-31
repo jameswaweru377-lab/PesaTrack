@@ -31,7 +31,10 @@ class ReviewQuestionPolicyTest {
         assertNull(MoneyInAnswer.OWN_MONEY.categoryId)
         assertNull(MoneyInAnswer.PAYING_ME_BACK.categoryId)
         assertEquals(listOf(MoneyInAnswer.INCOME, MoneyInAnswer.LOAN_TO_ME, MoneyInAnswer.PAYING_ME_BACK,
-            MoneyInAnswer.OWN_MONEY), MoneyInAnswer.values().toList())
+            MoneyInAnswer.OWN_MONEY, MoneyInAnswer.OTHER), MoneyInAnswer.values().toList())
+        // "Other" money in must never turn into spending.
+        assertEquals("OTHER", MoneyInAnswer.OTHER.categoryId)
+        assertEquals(MoneyDirection.INCOME, MoneyInAnswer.OTHER.direction)
     }
 
     @Test

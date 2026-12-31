@@ -1055,6 +1055,23 @@ open class EmeraldRenderEvidenceTest {
     @Test fun lockPageWrongPin() {
         render { AppLockKeypadSurface("", 0, 4, false, "That PIN is not correct.", false, false, true, true, {}, {}, {}, {}, {}, {}) }; captureModes("95-pin-wrong")
     }
+    @Test fun reviewMoneyIn() {
+        payment("Example Sender", "INCOME", "UNCATEGORIZED", sampleMpesa) { put("review_state", "NEEDS_REVIEW") }
+        render { com.kedevjimmy.pesatrack.ui.screens.ReviewQuestionScreen(PaddingValues(), {}, {}, {}) }
+        ready(label(R.string.review_answer_other))
+        captureModes("130-review-money-in")
+    }
+    @Test fun activityBreakdownOpen() {
+        fixture()
+        render { PesaTrackApp(themeMode = if (dark.value) ThemeMode.DARK else ThemeMode.LIGHT,
+            onThemeModeChange = {}, setupComplete = true, onSetupComplete = {}) }
+        compose.onNode((hasText(label(R.string.nav_activity)) or hasContentDescription(label(R.string.nav_activity))) and hasClickAction()).performClick()
+        ready(label(R.string.activity_v2_show_breakdown))
+        compose.onNodeWithText(label(R.string.activity_v2_show_breakdown)).performClick()
+        ready(label(R.string.activity_v2_money_out))
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(label(R.string.activity_v2_money_out)))
+        captureModes("131-activity-breakdown")
+    }
     @Test fun openingFrames() {
         val now = mutableStateOf(0f)
         render { StartupOpening { now.value } }

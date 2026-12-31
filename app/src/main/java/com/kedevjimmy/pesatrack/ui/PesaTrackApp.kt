@@ -438,6 +438,7 @@ fun PesaTrackApp(
                             "transaction-detail/$id"
                         )
                     },
+                    onOpenReview = { navController.navigate("review") { launchSingleTop = true } },
                     onIdentityReviewClick = {
                         navController.navigate(
                             "identity-review"

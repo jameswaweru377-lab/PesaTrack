@@ -263,10 +263,8 @@ fun AccountsScreen(
             evidence.filter { it.quality == PaydayBalanceQuality.OBSERVED || it.quality == PaydayBalanceQuality.USER_ENTERED }
                 .mapNotNull { row -> row.referenceEpochMs?.let { row.accountId to it } }.toMap(), extras.stillUsed, System.currentTimeMillis())
     }
-    val savings = stringResource(R.string.acc_savings)
-    val stops = accountStreet(lines, sleepers.map { it.account.id }.toSet(), savings)
     WavePage(title, accountsHead(balanceSummary, evidence, accountsLoaded, amountsHidden), scaffoldPadding, null, null, {}, "accounts-page",
-        barActions = actions, scene = if (stops.isEmpty()) null else { -> AccountStreet(stops, amountsHidden, onAccountClick) }) {
+        barActions = actions) {
         if (accountsError) item {
             Column {
                 Text(stringResource(R.string.acc_failed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleSmall)
@@ -363,10 +361,11 @@ private fun accountsHead(summary: VerifiedAccountBalanceSummary, evidence: List<
         .mapNotNull(VerifiedAccountBalancePolicy::trustedAmount)) }
     val use = saved?.let { CheckedMoney.orNull { CheckedMoney.subtract(total, it) } }
     return PlanPageHead(label, if (hidden) PLAN_MASK else KesMoneyFormat.amount(total), when {
-        !summary.complete -> stringResource(R.string.acc_some_balances, summary.recordedCount, summary.accountCount)
+        !summary.complete -> ""
         hidden || use == null || saved == 0L -> stringResource(R.string.acc_every_balance)
         else -> stringResource(R.string.acc_to_use, KesMoneyFormat.number(use), KesMoneyFormat.number(saved))
-    })
+    }, warning = if (summary.complete) null
+        else stringResource(R.string.acc_some_balances, summary.recordedCount, summary.accountCount))
 }
 
 @Composable
