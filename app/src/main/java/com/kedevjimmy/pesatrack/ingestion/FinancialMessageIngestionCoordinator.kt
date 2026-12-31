@@ -624,6 +624,8 @@ class FinancialMessageIngestionCoordinator private constructor(
                             null
                         }
                     val shares = isMpesaDestination && isShareService(event.counterparty, event.counterpartyPhone)
+                    // A company that only lends sends a loan. It is money to pay back, not earned.
+                    val borrowed = isMpesaDestination && event.counterpartyPhone.isNullOrBlank() && FinancialProviderRegistry.isLenderPayee(event.counterparty)
 
                     val inserted =
                         transactionStore
@@ -671,7 +673,7 @@ class FinancialMessageIngestionCoordinator private constructor(
                                         ?.let {
                                             if (shares) MoneyDirection.TRANSFER else MoneyDirection.INCOME
                                         },
-                                categoryOverride = if (shares) TransactionCategory.INVESTMENT else null,
+                                categoryOverride = if (shares) TransactionCategory.INVESTMENT else if (borrowed) TransactionCategory.DEBT_LOAN else null,
                                 reviewStateOverride =
                                     effectiveAccountId
                                         ?.let {
@@ -1311,7 +1313,21 @@ class FinancialMessageIngestionCoordinator private constructor(
                     }
                     val debts = DebtStore.get(appContext)
                     // Earlier versions saved some repayments as a payment waiting for an answer.
-                    val held = interpretation.transactionCode?.let(transactionStore::findByTransactionCode)
+                    val code = interpretation.transactionCode
+                    // Fuliza takes its own back from money coming in; the person did not send a payment.
+                    if (code != null && event.fundingAccount?.providerKey == "SAFARICOM_MPESA" && event.liability.providerKey != "SAFARICOM_FULIZA" &&
+                        transactionStore.findByTransactionCode(code) == null) {
+                        if (transactionStore.insertInterpretedMoneyMovementIfNew(
+                            kind = CanonicalFinancialRecordKind.UNRESOLVED_MOVEMENT, transactionCode = code, amountMinor = event.amountMinor,
+                            counterparty = null, counterpartyPhone = null, feeMinor = 0L, balanceMinor = event.walletBalanceAfterMinor,
+                            occurredAtText = interpretation.occurredAtText, rawMessage = body, sourcePackage = sourcePackage,
+                            sourceKind = SOURCE_INTERPRETED_PREFIX + sourceKind, receivedAtEpochMs = receivedAtEpochMs,
+                            occurredAtEpochMs = occurredAtEpochMs, rebuildPayCycles = false, accountIdOverride = AccountStore.DEFAULT_MPESA_ID,
+                            directionOverride = MoneyDirection.TRANSFER, categoryOverride = TransactionCategory.DEBT_LOAN,
+                            reviewStateOverride = ReviewState.AUTO_CLASSIFIED, externalReferences = correlationReferences
+                        )) insertedTransactions += 1
+                    }
+                    val held = code?.let(transactionStore::findByTransactionCode)
                         ?.takeIf { it.amountMinor == event.amountMinor && it.type == "OTHER" }
                     if (held?.relationType != null && !debts.alreadyPostedRepayment(event, interpretation.transactionCode, fingerprint)) return@forEach
                     val open = held?.takeIf { it.relationType == null && it.ruleId == null &&

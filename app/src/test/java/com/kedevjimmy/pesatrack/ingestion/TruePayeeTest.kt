@@ -111,7 +111,7 @@ class TruePayeeTest {
     private fun notEarned() = store.activitySnapshot(at).summary.let { assertEquals(0L, it.incomeMinor + it.cashReceiptsMinor) }
 
     @Test fun sharesSoldAreAnInvestmentInEitherOrder() {
-        listOf(listOf(proceeds() to "MPESA", sold() to "ZIIDITRADER"), listOf(sold() to "ZIIDITRADER", proceeds() to "MPESA")).forEach { order ->
+        listOf(listOf(proceeds() to "MPESA", sold() to "ZIIDI"), listOf(sold() to "ZIIDI", proceeds() to "MPESA")).forEach { order ->
             setup()
             repeat(2) { order.forEach { (body, sender) -> receive(body, sender) } }
             row().let {
@@ -127,7 +127,7 @@ class TruePayeeTest {
 
     @Test fun severalSalesInADayEachKeepTheirOwnShare() {
         receive(proceeds()); receive(proceeds("TST77SHR02", "700.00"))
-        receive(sold(), "ZIIDITRADER"); receive(sold("TST77SHR02", "700.00", "10 KCB"), "ZIIDITRADER")
+        receive(sold(), "ZIIDI"); receive(sold("TST77SHR02", "700.00", "10 KCB"), "ZIIDI")
         assertEquals(setOf("Ziidi Trader - Equity shares sold", "Ziidi Trader - KCB Group shares sold"), rows().map { it.paymentDisplayName() }.toSet())
     }
 
@@ -137,12 +137,12 @@ class TruePayeeTest {
         receive(proceeds())
         row().let { assertEquals("TRANSFER", it.direction); assertEquals("INVESTMENT", it.category); assertNull(it.relationType) }
         notEarned()
-        receive(sold(), "ZIIDITRADER")
+        receive(sold(), "ZIIDI")
         assertEquals("INVESTMENT_SELL", row().relationType)
     }
 
     @Test fun aSaleOfAnotherAmountOrAPersonIsNotJoined() {
-        receive(proceeds()); receive(sold(amount = "1600.00"), "ZIIDITRADER")
+        receive(proceeds()); receive(sold(amount = "1600.00"), "ZIIDI")
         assertNull(row().relationType)
         setup()
         receive(proceeds().replace("ZIIDI TRADER ", "ZIIDI TRADERS SHOP 0712000001"))
@@ -159,7 +159,84 @@ class TruePayeeTest {
         repeat(2) { receive(repaid()) }
         assertEquals(80_000L, history("NCBA_MSHWARI_LOAN").single().amountMinor)
         assertEquals(120_000L, loan("NCBA_MSHWARI_LOAN")?.outstandingMinor)
+        shownAsOneRepayment()
+    }
+
+    private fun shownAsOneRepayment() {
+        row().let {
+            assertEquals("DEBT_REPAYMENT", it.relationType); assertEquals("TRANSFER", it.direction); assertEquals("AUTO_CLASSIFIED", it.reviewState)
+            assertEquals("M-Shwari Loan repayment", it.paymentDisplayName()); assertEquals(80_000L, it.amountMinor)
+        }
+        assertEquals(0L, store.activitySnapshot(at).summary.spentMinor)
+    }
+
+    /** Version 0.1.2899 kept a repayment in the loan's history only. */
+    @Test fun aRepaymentKeptOnlyInTheLoansHistoryAppearsInActivityWhenReadAgain() {
+        receive(repaid())
+        PesaTrackDatabase.get(context).writableDatabase.run {
+            execSQL("UPDATE debt_events SET linked_transaction_id = NULL"); execSQL("DELETE FROM transactions")
+        }
+        repeat(2) { receive(repaid()) }
+        shownAsOneRepayment()
+        assertEquals(1, history("NCBA_MSHWARI_LOAN").size)
+    }
+
+    @Test fun aRepaymentFromABankOrFulizaAddsNoActivityRow() {
+        receive("You have paid KES 1,000.00 towards your loan. Loan balance: KES 4,400.00.", "EQUITYBANK")
+        receive("TST77FLZ01 Confirmed. Ksh 100.00 from your M-PESA has been used to partially pay your outstanding Fuliza M-PESA. " +
+            "Your available Fuliza M-PESA limit is Ksh 900.00. M-PESA balance is Ksh0.00.")
         assertTrue(rows().isEmpty())
+    }
+
+    @Test fun payingALenderAndItsThankYouMessageAreOneRepayment() {
+        val thanks = "We have received your payment of KES 900.00. Your loan balance is KES 300.00."
+        listOf(listOf(paid("TALA") to "MPESA", thanks to "TALA"), listOf(thanks to "TALA", paid("TALA") to "MPESA")).forEach { order ->
+            setup()
+            repeat(2) { order.forEach { (body, sender) -> receive(body, sender) } }
+            assertEquals(1, history("TALA_LOAN").size)
+            assertEquals(30_000L, loan("TALA_LOAN")?.outstandingMinor)
+            assertEquals("DEBT_REPAYMENT", row().relationType)
+        }
+    }
+
+    /** Version 0.1.2899 saved the payment and the thank-you as two. */
+    @Test fun aRepaymentAlreadySavedTwiceBecomesOneWhenReadAgain() {
+        val thanks = "We have received your payment of KES 900.00. Your loan balance is KES 300.00."
+        receive(thanks, "TALA")
+        val db = PesaTrackDatabase.get(context).writableDatabase
+        db.execSQL("UPDATE debt_events SET occurred_at_epoch_ms = occurred_at_epoch_ms - 172800000")
+        receive(paid("TALA"))
+        db.execSQL("UPDATE debt_events SET occurred_at_epoch_ms = $at")
+        assertEquals(2, history("TALA_LOAN").size)
+        repeat(2) { receive(paid("TALA")); receive(thanks, "TALA") }
+        assertEquals(1, history("TALA_LOAN").size); assertEquals(30_000L, loan("TALA_LOAN")?.outstandingMinor)
+        assertEquals("DEBT_REPAYMENT", row().relationType)
+    }
+
+    @Test fun twoEqualPaymentsToALenderStayTwo() {
+        receive(paid("TALA")); receive(paid("TALA").replace("TST77LEN01", "TST77LEN02"))
+        receive("We have received your payment of KES 900.00. Your loan balance is KES 300.00.", "TALA")
+        assertEquals(2, history("TALA_LOAN").size); assertEquals(2, rows().size)
+    }
+
+    @Test fun aShortScanDoesNotShortenWhatIsReadAgainAfterAnUpdate() {
+        val day = 86_400_000L
+        AutomaticHistoryRepair.recordImport(context, at - 90 * day); AutomaticHistoryRepair.recordImport(context, at - 7 * day)
+        assertEquals(at - 90 * day, AutomaticHistoryRepair.startEpochMs(context, at))
+        AutomaticHistoryRepair.recordImport(context, 0L)
+        assertEquals("All, up to the limit", at - 200 * day, AutomaticHistoryRepair.startEpochMs(context, at))
+    }
+
+    @Test fun aLoanSentToMpesaIsNotEarned() {
+        val loan = "Your loan of KES 5,000.00 has been sent to your M-Pesa account. Repay KES 5,400.00 by 30/01/27."
+        val arrival = "TST77GOT01 Confirmed.You have received Ksh5,000.00 from TALA on 3/9/26 at 8:15 AM New M-PESA balance is Ksh5,820.00."
+        listOf(listOf(loan to "TALA", arrival to "MPESA"), listOf(arrival to "MPESA", loan to "TALA")).forEach { order ->
+            setup()
+            repeat(2) { order.forEach { (body, sender) -> receive(body, sender) } }
+            assertEquals(500_000L, history("TALA_LOAN").single().amountMinor)
+            assertEquals("DEBT_LOAN", row().category)
+            store.activitySnapshot(at).summary.let { assertEquals(0L, it.incomeMinor); assertEquals(0L, it.unresolvedCreditsMinor) }
+        }
     }
 
     /** The way versions before this one saved the same message. */

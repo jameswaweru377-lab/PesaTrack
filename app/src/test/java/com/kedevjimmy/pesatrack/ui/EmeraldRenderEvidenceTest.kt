@@ -776,6 +776,23 @@ open class EmeraldRenderEvidenceTest {
         captureModes("81-payment-end")
         com.kedevjimmy.pesatrack.data.local.TransactionAnnotationStore.get(context).saveNote(id, "")
     }
+    @Test fun scanMyMessages() {
+        render { com.kedevjimmy.pesatrack.ui.screens.HistoricalImportScreen(PaddingValues(), {}) }
+        ready(label(R.string.scan_how_far))
+        captureModes("123-scan-first")
+        compose.runOnIdle { dark.value = false }
+        val list = compose.onAllNodes(hasScrollToNodeAction()).onFirst()
+        list.performScrollToNode(hasText(label(R.string.scan_start)))
+        compose.onNodeWithText(label(R.string.scan_start)).assertIsNotEnabled()
+        list.performScrollToNode(hasText(label(R.string.scan_two_months)))
+        compose.onNodeWithText(label(R.string.scan_two_months)).performClick()
+        captureModes("123-scan-choose")
+        compose.runOnIdle { dark.value = false }
+        list.performScrollToNode(hasText(label(R.string.scan_all)))
+        compose.onNodeWithText(label(R.string.scan_all)).performClick()
+        compose.onNodeWithText(label(R.string.scan_two_months)).assertDoesNotExist()
+        captureModes("123-scan-all")
+    }
     @Test fun whatTheMoneyWasReallyFor() {
         val ids = listOf(
             payment("Notebuddy", "EXPENSE", "UNCATEGORIZED", sampleMpesa),

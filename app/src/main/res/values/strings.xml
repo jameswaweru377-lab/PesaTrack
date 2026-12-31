@@ -44,10 +44,10 @@
     <string name="capture_latest">Latest captured transaction</string>
     <string name="capture_amount">%1$s • %2$s</string>
     <string name="capture_gap">Some SMS history may be missing</string>
-    <string name="capture_gap_help">Automatic catch-up scans up to 14 days. Use Import history to check the full period since your last successful scan. Check battery and auto-start settings if this happens often.</string>
+    <string name="capture_gap_help">Automatic catch-up scans up to 14 days. Use Scan my messages to check the full period since your last successful scan. Check battery and auto-start settings if this happens often.</string>
     <string name="capture_access">SMS access is off, so a gap cannot be checked</string>
-    <string name="capture_access_help">Notification access appears to have been interrupted, and SMS access is currently off, so the automatic catch-up cannot confirm or cover any gap. Use Import history to grant SMS access and scan the affected period.</string>
-    <string name="capture_import_history">Open Import history</string>
+    <string name="capture_access_help">Notification access appears to have been interrupted, and SMS access is currently off, so the automatic catch-up cannot confirm or cover any gap. Use Scan my messages to grant SMS access and scan the affected period.</string>
+    <string name="capture_import_history">Open Scan my messages</string>
     <string name="capture_batch_retry">Some approved messages could not be read. Retry the import.</string>
     <string name="home_wellness">Money wellness</string>
     <string name="home_partial">Based on partial records</string>
@@ -1079,8 +1079,45 @@
     <string name="msg_brought">The messenger brought</string>
     <string name="msg_last">Last one %1$s</string>
     <string name="msg_reads">What PesaTrack reads</string>
-    <string name="msg_older">Older messages</string>
-    <string name="msg_older_line">Payments already on your phone</string>
+    <string name="msg_older">Scan my messages</string>
+    <string name="msg_older_line">All of them, or from a time you choose</string>
+    <string name="scan_title">Scan my messages</string>
+    <string name="scan_line">Payments already saved are never added twice.</string>
+    <string name="scan_before">PesaTrack looks at who sent each SMS first. It opens only messages from money senders and leaves the rest closed. Your messages stay on this phone.</string>
+    <string name="scan_agree">I agree to this use of my money messages</string>
+    <string name="scan_allow">Allow SMS access</string>
+    <string name="scan_denied">Your phone did not give access, so older messages cannot be read. New bank alerts can still come in.</string>
+    <string name="scan_how_far">How far back?</string>
+    <string name="scan_all">All messages</string>
+    <string name="scan_custom">Choose a time</string>
+    <string name="scan_all_line">Every money message still on this phone. This can take a few minutes.</string>
+    <string name="scan_custom_line">Only messages from this time until today.</string>
+    <string name="scan_week">1 week</string>
+    <string name="scan_two_weeks">2 weeks</string>
+    <string name="scan_month">1 month</string>
+    <string name="scan_two_months">2 months</string>
+    <string name="scan_three_months">3 months</string>
+    <string name="scan_six_months">6 months</string>
+    <string name="scan_year">1 year</string>
+    <string name="scan_start">Scan now</string>
+    <string name="scan_starting">Getting ready…</string>
+    <string name="scan_progress">Checked %1$d of %2$d</string>
+    <string name="scan_stop_line">You can stop. What was found so far is kept.</string>
+    <string name="scan_stop">Stop</string>
+    <string name="scan_stopping">Stopping…</string>
+    <string name="scan_stopped">Stopped early</string>
+    <string name="scan_done">Scan finished</string>
+    <string name="scan_new">New in Activity</string>
+    <string name="scan_new_other">New loan, savings and other records</string>
+    <string name="scan_read">Money messages read</string>
+    <string name="scan_skipped">Other messages, left alone</string>
+    <string name="scan_nothing_new">Nothing new to add. These messages were already saved, or only updated what was there.</string>
+    <string name="scan_nothing_found">No money messages were found in this time. Try a longer time.</string>
+    <string name="scan_which">Which messages are read?</string>
+    <string name="scan_which_line">Only messages from M-Pesa, banks, lenders and money apps PesaTrack knows, and any sender you add below. Personal messages are not opened.</string>
+    <string name="scan_not_saved">Your choice could not be saved. Please try again.</string>
+    <string name="scan_blocked">Your phone did not let PesaTrack read messages. Check SMS access and try again.</string>
+    <string name="scan_failed">The scan could not finish. What was found so far is kept.</string>
     <string name="msg_alerts">Bank app alerts</string>
     <string name="msg_alerts_line">New ones, as they arrive</string>
     <string name="msg_senders">Allowed senders</string>
@@ -1413,7 +1450,7 @@
     <string name="rcp_note">Saved debts, savings and transfers between your own accounts are not on the slip.</string>
     <string-array name="help_missing_steps">
         <item>Open Money messages and check what PesaTrack may read.</item>
-        <item>For older payments, tap Older messages. Bank app alerts only bring new ones.</item>
+        <item>For older payments, tap Scan my messages. Bank app alerts only bring new ones.</item>
         <item>In Activity, look at payments waiting for your answer. A copy may already be linked.</item>
     </string-array>
     <string-array name="help_balance_steps">
