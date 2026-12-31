@@ -1,5 +1,13 @@
 # PesaTrack Current State
 
+_31 December 2026: the manager thinks the spending on Home (owner approved the drawing)_
+
+The waves behind Money left are faded and the manager's comments are gone: a thought bubble shows what was spent today and in the last 7 days, and his face still follows the day. Add, Sort, Budgets and Reports sit right under the money block, above the bars. With no confirmed payday, a button asks for the salary or the payday, replacing the earlier rule that Home never asks. Presentation only. Not yet checked on the phone.
+
+_31 December 2026: Review sorts spending nobody has named (review branch)_
+
+Owner approved the drawing and asked for it to be built (31 December 2026). "Not sorted" is spending with no group, or "Other" picked by the app; it still counts as spending, and Home says how much of the month it is. Review now asks about it too, biggest first, shows the payment's own SMS (read on demand, never stored), and separates the answers into Spending and Not spending (own money, savings, investment, paying a loan, I lent it). Choosing savings, investment or a loan first shows Spent & fees before and after. "Do the same next time" appears only where the app can already learn the group. The label "Other" is not renamed elsewhere. Phone acceptance pending.
+
 _31 December 2026: Home without extra backgrounds (owner request after seeing PR 949)_
 
 The manager stands straight on the waves, at the same size, without a circle. The last seven days sit on the page with no card and less space above. The count on Sort is no longer cut off, and the next bill has more room around it. Phone acceptance pending.

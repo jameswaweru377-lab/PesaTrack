@@ -170,3 +170,23 @@ internal fun HomeUpcoming(
 @Composable
 internal fun phaseTwoCanvasColor(): androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.background
 
+
+/** How much of the month's spending has no name yet, and the way to name it. */
+@Composable
+internal fun HomeNotSorted(amountMinor: Long, count: Int, hidden: Boolean, onSort: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(onClick = onSort, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
+        color = scheme.surfaceVariant) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.home_unsorted_amount, if (hidden) "••••" else formatKesAmount(amountMinor)),
+                    color = scheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(pluralStringResource(R.plurals.home_unsorted_count, count, count), color = scheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall)
+            }
+            Text(stringResource(R.string.home_unsorted_sort), color = scheme.primary, style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.ExtraBold)
+        }
+    }
+}
