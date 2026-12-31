@@ -14,7 +14,9 @@ object FinancialSmsSenderPolicy {
         "ZENKA", "OKASH", "HUSTLERFUND", "HUSTLERFND", "KWAJAHAZI",
         // Exact sender aliases in the shipped Kenyan message packs.
         "DTBK", "PESALINK", "GLOBALPAY", "EVOPAY", "ETICA", "ETICALTD",
-        "SANLAM", "SANLAMUT"
+        "SANLAM", "SANLAMUT",
+        // Safaricom's own savings and shares. A sender name is cut at 11 letters.
+        "ZIIDI", "ZIIDITRADE", "ZIIDITRADER"
     )
     private val senderPunctuation = Regex("[^A-Z0-9]")
 

@@ -4,6 +4,14 @@ _31 December 2026: PesaTrack updates itself from GitHub (review branch)_
 
 Profile > About has Check for updates, and after each unlock a release build checks once on its own (owner request and approval of internet for this, 31 December 2026). When GitHub's `ci-apk` release has a higher versionCode, the app says a new update is available, downloads it with an "Updating your application…" bar, checks it is PesaTrack, newer and signed with the same key, then opens Android's installer, where the person taps Install. The app now holds internet and install-packages permissions for this only; requests go to GitHub and carry no personal data. Online merchant lookup stays off even if an older version saved it on. Money, the database and backups are unchanged. Phone acceptance pending.
 
+_31 December 2026: calmer pages and one-question Review (owner request from phone screenshots)_
+
+Home shows bars in place of jerricans, with smaller Add, Sort, Budgets and Reports. Long notes on Home, Accounts and Plan sit behind a yellow triangle (something may be missing) or an information icon. Accounts no longer draws the row of buildings; the owner will propose a replacement. Activity's breakdown is cards, and its Review chip and incoming-funds card open the one-question page. That page shows the question under the amount, has smaller answers, and offers "Other" for money in, which stays money in. Phone acceptance pending.
+
+_31 December 2026: what the money was really for (review branch)_
+
+A payment with M-Pesa's own card is named after the shop, for any shop, and the card's own notice is not a second payment. Shares sold on Ziidi Trader are an investment, joined to the message that names the share by their shared code, in either order. "Loan of ... repaid from M-PESA" is an M-Shwari repayment (owner confirmed the wording, 31 December 2026); this replaces the 16 December rule that held it for review. Paying a company that only lends, by paybill or till, is a repayment, with no balance made up. Reading messages again corrects saved records, keeps the person's own answers, and no longer undoes a record already joined to a loan or an investment. After an update the app reads back up to 200 days, never further than the person's own import. The Ziidi Trader sender name is not confirmed from a phone. Phone acceptance pending.
+
 _31 December 2026: the swirl is the opening, before the PIN (review branch)_
 
 The ribbons-into-the-P animation now plays when the app opens, and again when it has locked itself while away, always before the PIN page (owner request, 31 December 2026). It ends by settling into the header the PIN page starts with, without the green tick. A tap ends it. After the PIN or fingerprint the app goes straight to Home, with no animation. PIN and fingerprint checking are unchanged. Phone acceptance pending.
@@ -330,7 +338,7 @@ Match explicit category memory across ordinary and zero-width word spacing. Do n
 
 _16 December 2026 · Lender evidence #797_
 
-The coordinated import path holds new, ambiguous Branch wallet payments and receipts and the unnamed repayment shape for review. Explicit M-Shwari evidence and known Fuliza events retain their existing paths. Preserve the reported wallet amounts and charges. No estimate of excise duty or link by amount alone. Existing postings are not retroactively repaired. Test duplicate import, manual corrections and wallet balances on device. This is separate from #795, which tests the interpreter.
+The coordinated import path holds new, ambiguous Branch wallet payments and receipts and the unnamed repayment shape for review. (Since 31 December 2026 the unnamed repayment is an M-Shwari repayment; see the top.) Explicit M-Shwari evidence and known Fuliza events retain their existing paths. Preserve the reported wallet amounts and charges. No estimate of excise duty or link by amount alone. Existing postings are not retroactively repaired. Test duplicate import, manual corrections and wallet balances on device. This is separate from #795, which tests the interpreter.
 
 _15 December 2026 · Phone review #792_
 

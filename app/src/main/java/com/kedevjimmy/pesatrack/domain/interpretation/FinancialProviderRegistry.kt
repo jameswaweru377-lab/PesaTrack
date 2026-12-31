@@ -25,7 +25,9 @@ data class FinancialProviderAccountKnowledge(
     val nature: FinancialAccountNature,
     val aliases: Set<String>,
     val debtBehavior: DebtProductBehavior? = null,
-    val mobileMoney: Boolean = accountType == AccountType.MOBILE_WALLET
+    val mobileMoney: Boolean = accountType == AccountType.MOBILE_WALLET,
+    /** Names a company that only lends is paid under. A bank or an app that also saves has none: paying it can mean anything. */
+    val lenderPayees: Set<String> = emptySet()
 )
 
 data class FinancialMessageSourceProfile(
@@ -91,6 +93,7 @@ object FinancialProviderRegistry {
             canonicalName = "Tala Loan",
             accountType = AccountType.OTHER,
             ownershipHint = AccountOwnershipHint.UNKNOWN,
+            lenderPayees = setOf("TALA", "INVENTURE MOBILE"),
             nature = FinancialAccountNature.LIABILITY,
             aliases = setOf(
                 "TALA LOAN"
@@ -123,6 +126,7 @@ object FinancialProviderRegistry {
             canonicalName = "Zenka Loan",
             accountType = AccountType.OTHER,
             ownershipHint = AccountOwnershipHint.UNKNOWN,
+            lenderPayees = setOf("ZENKA", "ZENKA DIGITAL"),
             nature = FinancialAccountNature.LIABILITY,
             aliases = setOf(
                 "ZENKA LOAN"
@@ -139,6 +143,7 @@ object FinancialProviderRegistry {
             canonicalName = "OKash Loan",
             accountType = AccountType.OTHER,
             ownershipHint = AccountOwnershipHint.UNKNOWN,
+            lenderPayees = setOf("OKASH"),
             nature = FinancialAccountNature.LIABILITY,
             aliases = setOf(
                 "OKASH LOAN",
@@ -722,6 +727,12 @@ object FinancialProviderRegistry {
         return known.firstOrNull { it.accountType == AccountType.SAVINGS && (normalize(it.canonicalName) == name || name in it.aliases) }
             ?.let { referenceForProviderKey(it.providerKey) }
     }
+
+    fun lenderPayees(providerKey: String?): Set<String> = known.firstOrNull { it.providerKey == providerKey }?.lenderPayees.orEmpty()
+
+    /** The loans of every company that only lends. */
+    val lendersOnly: List<FinancialAccountReference>
+        get() = known.filter { it.lenderPayees.isNotEmpty() }.mapNotNull { referenceForProviderKey(it.providerKey) }
 
     fun referenceForProviderKey(
         providerKey: String

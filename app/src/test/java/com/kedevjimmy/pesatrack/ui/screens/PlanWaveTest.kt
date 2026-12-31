@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -131,7 +132,10 @@ class PlanWaveTest {
     @Test fun withoutAPaydayItAsksAndGivesNoDailyAmount() {
         var asked = false
         show(2_665_000L, planned = false) { asked = true }
+        compose.onNodeWithText("When is payday? Then we can say how much a day.").assertDoesNotExist()
+        compose.onNodeWithContentDescription("About your money left").performClick()
         compose.onNodeWithText("When is payday? Then we can say how much a day.").assertExists()
+        compose.onNodeWithText("Got it").performClick()
         compose.onNodeWithText("Unpaid bills").assertExists()
         assertTrue(compose.onAllNodesWithText("to payday", substring = true).fetchSemanticsNodes().isEmpty())
         compose.onNodeWithText("Tell us your payday").performScrollTo().performClick()

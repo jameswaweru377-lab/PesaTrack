@@ -477,7 +477,7 @@ class PremiumUiContractTest(unittest.TestCase):
         v2 = source(SCREENS / "HomeV2.kt")
         wave = source(SCREENS / "HomeWave.kt")
         self.assertIn("fun HomeMoneyHero(", wave)
-        self.assertIn("fun HomeJars(", wave)
+        self.assertIn("fun HomeBars(", wave)
         for text in (wave, v2, source(SCREENS / "HomeMonth.kt")):
             self.assertNotIn("Color(0x", text)
         self.assertIn("fun HomeQuickActions(", v2)

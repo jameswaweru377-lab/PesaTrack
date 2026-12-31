@@ -3,6 +3,7 @@ package com.kedevjimmy.pesatrack.ui.screens
 import androidx.compose.foundation.Canvas
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,6 +21,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -86,48 +88,60 @@ private fun HeaderTextButton(label: Int, onClick: () -> Unit) = TextButton(onCli
 }
 
 @Composable
+private fun BreakdownCard(content: @Composable ColumnScope.() -> Unit) = Surface(Modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = MaterialTheme.colorScheme.surface) {
+    Column(Modifier.fillMaxWidth().padding(PesaDesignTokens.cardContentPadding),
+        verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap), content = content)
+}
+
+/** The period before, with both running totals. */
+@Composable
 private fun ActivityV2Comparison(range: ActivityV2Data?, total: Long?) {
     if (range == null) return
-    val p = homeColors()
     val prior = range.previous?.summary?.let(::activityTickerMoneyOut)
-    Text(when {
-        range.snapshot == null && !range.failed -> stringResource(R.string.activity_v2_comparison_loading)
-        prior == null -> stringResource(R.string.activity_v2_no_comparison)
-        else -> stringResource(R.string.activity_v2_prior, activityKesLabel(prior))
-    },
-        style = MaterialTheme.typography.bodyMedium, color = p.muted)
-    val curve = range.curve?.takeIf { it.current.lastOrNull() == total && it.previous.lastOrNull() == prior }
-    if (curve != null) ActivityV2CurveChart(curve)
+    BreakdownCard {
+        if (prior != null) BreakdownLine(stringResource(R.string.activity_v2_before), activityKesLabel(prior))
+        else Text(stringResource(if (range.snapshot == null && !range.failed) R.string.activity_v2_comparison_loading
+            else R.string.activity_v2_no_comparison), style = MaterialTheme.typography.bodyMedium, color = homeColors().muted)
+        val curve = range.curve?.takeIf { it.current.lastOrNull() == total && it.previous.lastOrNull() == prior }
+        if (curve != null) ActivityV2CurveChart(curve)
+    }
 }
 
 @Composable
 private fun ActivityV2Breakdown(snapshot: ActivityLedgerSnapshot, balance: ActivityRecordedBalance?, showBalance: Boolean) {
-    val p = homeColors()
-    if (snapshot.summary.purchasesMinor > 0L) Text(
-        stringResource(R.string.activity_v2_excluded, activityKesLabel(snapshot.summary.purchasesMinor)),
-        style = MaterialTheme.typography.bodyMedium, color = p.muted)
-    Row(horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
-        ActivityV2Amount(stringResource(R.string.activity_v2_expenses), activityKesLabel(snapshot.summary.spentMinor),
-            Modifier.weight(1f))
-        ActivityV2Amount(stringResource(R.string.activity_v2_fees), activityKesLabel(snapshot.summary.feesMinor),
-            Modifier.weight(1f))
+    val summary = snapshot.summary
+    BreakdownCard {
+        BreakdownHeading(stringResource(R.string.activity_v2_money_out))
+        BreakdownLine(stringResource(R.string.activity_v2_expenses), activityKesLabel(summary.spentMinor))
+        BreakdownLine(stringResource(R.string.activity_v2_fees), activityKesLabel(summary.feesMinor))
+        if (summary.purchasesMinor > 0L) Text(stringResource(R.string.activity_v2_excluded, activityKesLabel(summary.purchasesMinor)),
+            style = MaterialTheme.typography.bodySmall, color = homeColors().muted)
     }
-    ActivityV2Amount(stringResource(R.string.activity_v2_income), activityKesLabel(snapshot.summary.incomeMinor),
-        Modifier.fillMaxWidth())
-    if (snapshot.summary.unresolvedCreditsMinor > 0L) Text(
-        stringResource(R.string.activity_v2_unclassified, activityKesLabel(snapshot.summary.unresolvedCreditsMinor)),
-        style = MaterialTheme.typography.bodyMedium, color = p.muted)
-    if (showBalance) ActivityV2Amount(
-        stringResource(if (balance?.partial == true) R.string.activity_v2_partial_balance else R.string.activity_v2_balance),
-        if (balanceMaskState().value) "••••" else balance?.amountMinor?.let(::activityKesLabel)
-            ?: stringResource(R.string.activity_v2_unavailable), Modifier.fillMaxWidth())
+    BreakdownCard {
+        BreakdownHeading(stringResource(R.string.activity_v2_income))
+        BreakdownLine(stringResource(R.string.activity_v2_income_sorted), activityKesLabel(summary.incomeMinor))
+        if (summary.unresolvedCreditsMinor > 0L) BreakdownLine(stringResource(R.string.activity_v2_unsorted),
+            activityKesLabel(summary.unresolvedCreditsMinor))
+    }
+    if (showBalance) BreakdownCard {
+        BreakdownLine(stringResource(if (balance?.partial == true) R.string.activity_v2_partial_balance else R.string.activity_v2_balance),
+            if (balanceMaskState().value) "••••" else balance?.amountMinor?.let(::activityKesLabel)
+                ?: stringResource(R.string.activity_v2_unavailable))
+    }
 }
 
 @Composable
-private fun ActivityV2Amount(label: String, value: String, modifier: Modifier) {
+private fun BreakdownHeading(title: String) = Text(title, Modifier.semantics { heading() },
+    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+
+/** A name on the left and its amount on the right; large text puts the amount underneath. */
+@Composable
+private fun BreakdownLine(label: String, value: String) {
     val p = homeColors()
-    Column(modifier) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, color = p.muted)
+    @OptIn(ExperimentalLayoutApi::class)
+    FlowRow(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, Modifier.padding(end = 12.dp), style = MaterialTheme.typography.bodyMedium, color = p.muted)
         Text(value, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = p.ink)
     }
 }

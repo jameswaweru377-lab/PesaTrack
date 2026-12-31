@@ -358,6 +358,12 @@ class TransactionStore private constructor(context: Context) {
             val protectedMirror =
                 existingFingerprint.evidenceSource ==
                     "owned_mirror_transfer"
+            // Already joined to a loan or an investment. Its own message alone knows less than that.
+            val joinedCategory = when (existingFingerprint.relationType) {
+                RELATION_DEBT_REPAYMENT -> TransactionCategory.DEBT_LOAN
+                RELATION_INVESTMENT_BUY, RELATION_INVESTMENT_SELL -> TransactionCategory.INVESTMENT
+                else -> null
+            }
             val safeOwnTransferRefresh =
                 useOwnTransfer &&
                     !preservesUserDecision &&
@@ -426,8 +432,13 @@ class TransactionStore private constructor(context: Context) {
                         }
                     }
 
+                    if (joinedCategory != null && !preservesUserDecision) {
+                        put("direction", MoneyDirection.TRANSFER.name)
+                        put("category", joinedCategory.name)
+                    }
+
                     val safeSemanticOverride =
-                        matchedRule == null &&
+                        matchedRule == null && joinedCategory == null &&
                             (
                                 directionOverride != null ||
                                 categoryOverride != null ||
@@ -1093,6 +1104,18 @@ class TransactionStore private constructor(context: Context) {
                 "id = ? AND evidence_source IS NULL AND evidence_label IS NULL",
                 arrayOf(row.id.toString())) == 1
         }
+
+    /** A payment saved under what it went through gets the name of who was paid. Its amount, group and answers stay. */
+    internal fun namePaidThrough(code: String?, minor: Long, payee: String): Boolean = synchronized(CanonicalStoreLock.monitor) {
+        val row = code?.let(::findByTransactionCode) ?: return@synchronized false
+        if (row.amountMinor != minor || row.type !in setOf("SENT_MONEY", "PAY_BILL") || row.accountId != AccountStore.DEFAULT_MPESA_ID ||
+            row.relationType != null) return@synchronized false
+        val values = ContentValues().apply {
+            put("type", MpesaTransactionType.BUY_GOODS.name)
+            put("counterparty", payee)
+        }
+        database.writableDatabase.update("transactions", values, "id = ?", arrayOf(row.id.toString())) == 1
+    }
 
     fun findByTransactionCode(
         transactionCode: String
@@ -3788,9 +3811,13 @@ class TransactionStore private constructor(context: Context) {
                 SemanticInvestmentAction.SELL ->
                     MoneyDirection.INCOME
             }
+        // Money already known to come from or go to the share service, but not yet for which share.
+        val knownInvestment = current.direction == MoneyDirection.TRANSFER.name && current.linkedAccountId == null &&
+            current.category == TransactionCategory.INVESTMENT.name &&
+            (current.type == MpesaTransactionType.RECEIVED.name) == (action == SemanticInvestmentAction.SELL)
         if (
             current.direction !=
-                expectedDirection.name
+                expectedDirection.name && !knownInvestment
         ) {
             return false
         }

@@ -25,26 +25,6 @@ internal fun isMpesaWallet(name: String, type: AccountType): Boolean =
 /** Accounts that are opened from the M-Pesa menu. */
 internal fun isInsideMpesa(name: String): Boolean = MpesaService.holding(name) != null
 
-internal enum class StreetKind { KIOSK, TOWER, HOUSE, JAR }
-internal data class StreetStop(val kind: StreetKind, val name: String, val balanceMinor: Long?, val accountId: String?, val asleep: Boolean)
-
-/** M-Pesa first, then the others by balance, then one jar for all savings. The jar has an amount only when every saving does. */
-internal fun accountStreet(lines: List<AccountDisplayLine>, asleep: Set<String>, savingsName: String): List<StreetStop> {
-    // Cash is in the pocket, not in a building.
-    val (savings, everyday) = lines.filter { it.type != AccountType.CASH }.partition { it.type == AccountType.SAVINGS || isInsideMpesa(it.name) }
-    val (mpesa, others) = everyday.partition { isMpesaWallet(it.name, it.type) }
-    val sorted = others.sortedByDescending { it.balanceMinor ?: Long.MIN_VALUE }
-    return mpesa.map { StreetStop(StreetKind.KIOSK, shortAccountName(it.name), it.balanceMinor, it.accountId, false) } +
-        sorted.mapIndexed { index, line ->
-            val sleeping = line.accountId in asleep
-            StreetStop(if (index == 0 && !sleeping) StreetKind.TOWER else StreetKind.HOUSE, shortAccountName(line.name), line.balanceMinor,
-                line.accountId, sleeping)
-        } + if (savings.isEmpty()) emptyList() else listOf(StreetStop(StreetKind.JAR, savingsName,
-            if (savings.any { it.balanceMinor == null }) null
-            else CheckedMoney.orNull { CheckedMoney.sum(savings.asSequence().map { it.balanceMinor ?: 0L }) },
-            savings.singleOrNull()?.accountId, false))
-}
-
 /** When the month of [atMs] began in Nairobi. Calendar, because java.time is missing on Android 7. */
 internal fun nairobiMonthStart(atMs: Long): Long = Calendar.getInstance(LedgerClock.zone).apply {
     timeInMillis = atMs

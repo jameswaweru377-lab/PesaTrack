@@ -410,7 +410,9 @@ data class LiabilityPaymentCandidate(
     val displayName: String,
     val providerKey: String,
     val outstandingMinor: Long,
-    val hasObservedOutstanding: Boolean
+    val hasObservedOutstanding: Boolean,
+    /** Set only for a company that does nothing but lend. */
+    val lenderPayees: Set<String> = emptySet()
 )
 
 data class LiabilityPaymentMatch(
@@ -452,7 +454,8 @@ object LiabilityPaymentLinkPolicy {
                 // SAFARICOM_FULIZA must not turn a Safaricom airtime purchase
                 // into a proposed repayment.
                 val identity = identityTokens(candidate.displayName)
-                val exactIdentity = identity.isNotEmpty() && identity == counterpartyTokens
+                val onlyLends = candidate.lenderPayees.any { identityTokens(it) == counterpartyTokens }
+                val exactIdentity = onlyLends || identity.isNotEmpty() && identity == counterpartyTokens
                 if (!exactIdentity) return@mapNotNull null
 
                 val amountFitsObservedDebt =
@@ -466,7 +469,7 @@ object LiabilityPaymentLinkPolicy {
                         candidate.debtAccountId,
                     confidence =
                         if (
-                            exactIdentity &&
+                            onlyLends || exactIdentity &&
                             amountFitsObservedDebt
                         ) {
                             RepaymentChainConfidence.HIGH
@@ -475,6 +478,8 @@ object LiabilityPaymentLinkPolicy {
                         },
                     reason =
                         when {
+                            onlyLends ->
+                                "The company paid only lends money, so this payment repaid its loan."
                             exactIdentity &&
                                 amountFitsObservedDebt ->
                                 "Counterparty identity exactly matched one known liability and the payment did not exceed its observed outstanding balance."

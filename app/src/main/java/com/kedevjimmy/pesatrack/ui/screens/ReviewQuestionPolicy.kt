@@ -26,7 +26,9 @@ internal enum class MoneyInAnswer(val categoryId: String?, val direction: MoneyD
     INCOME(TransactionCategory.INCOME.name),
     LOAN_TO_ME(TransactionCategory.DEBT_LOAN.name, MoneyDirection.INCOME),
     PAYING_ME_BACK(null),
-    OWN_MONEY(null)
+    OWN_MONEY(null),
+    /** Money that arrived and is none of the above. It stays money in, so it counts there. */
+    OTHER(TransactionCategory.OTHER.name, MoneyDirection.INCOME)
 }
 
 /** Why a typed repayment amount can't be saved. */
@@ -68,7 +70,7 @@ internal val repaymentLeftoverAnswers = listOf(MoneyInAnswer.INCOME, MoneyInAnsw
 internal fun repaymentSaveCategory(leftover: MoneyInAnswer?): Pair<String, MoneyDirection> = when (leftover) {
     null, MoneyInAnswer.INCOME -> TransactionCategory.INCOME.name to MoneyDirection.INCOME
     MoneyInAnswer.LOAN_TO_ME -> TransactionCategory.DEBT_LOAN.name to MoneyDirection.INCOME
-    MoneyInAnswer.PAYING_ME_BACK, MoneyInAnswer.OWN_MONEY ->
+    MoneyInAnswer.PAYING_ME_BACK, MoneyInAnswer.OWN_MONEY, MoneyInAnswer.OTHER ->
         throw IllegalArgumentException("Choose income or a loan for the rest of this payment.")
 }
 

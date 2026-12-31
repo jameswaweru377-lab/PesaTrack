@@ -776,6 +776,32 @@ open class EmeraldRenderEvidenceTest {
         captureModes("81-payment-end")
         com.kedevjimmy.pesatrack.data.local.TransactionAnnotationStore.get(context).saveNote(id, "")
     }
+    @Test fun whatTheMoneyWasReallyFor() {
+        val ids = listOf(
+            payment("Notebuddy", "EXPENSE", "UNCATEGORIZED", sampleMpesa),
+            payment("ZIIDI TRADER", "TRANSFER", "INVESTMENT", sampleMpesa) { put("type", "RECEIVED"); put("relation_type", "INVESTMENT_SELL")
+                put("evidence_label", "Investment sale • EQTY"); put("evidence_source", "investment_shared_reference"); put("evidence_confidence", "HIGH") },
+            payment("", "TRANSFER", "DEBT_LOAN", sampleMpesa) { put("type", "OTHER"); putNull("counterparty"); put("relation_type", "DEBT_REPAYMENT")
+                put("evidence_label", "Debt repayment • M-Shwari Loan"); put("evidence_source", "liability_payment_match"); put("evidence_confidence", "HIGH") })
+        val rows = ids.map { requireNotNull(TransactionStore.get(context).getById(it)) }
+        val open = mutableStateOf<Long?>(null)
+        render {
+            open.value?.let { TransactionDetailScreen(PaddingValues(), it, {}) } ?: androidx.compose.foundation.layout.Column {
+                rows.forEach { com.kedevjimmy.pesatrack.ui.screens.BrownActivityRow(it, com.kedevjimmy.pesatrack.ui.screens.ActivityGroupPosition.MIDDLE, null, "M-Pesa") {} }
+            }
+        }
+        ready("Ziidi Trader - Equity shares sold")
+        captureModes("122-real-names")
+        compose.runOnIdle { dark.value = false; open.value = ids[1] }
+        ready("Shares sold")
+        compose.onNode(hasText(context.getString(R.string.det_got, "1,240")) and hasAnySibling(hasText("M-Pesa")), useUnmergedTree = true).assertExists()
+        captureModes("122-shares-sold")
+        compose.runOnIdle { dark.value = false; open.value = ids[2] }
+        ready("Loan repayment")
+        compose.onNodeWithText(label(R.string.det_still_yours), useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText(label(R.string.det_loan_less), useUnmergedTree = true).assertExists()
+        captureModes("122-loan-repaid")
+    }
     @Test fun paymentNeedsAnswer() = paymentPage(payment("Sample Mart", "EXPENSE", "UNCATEGORIZED", sampleMpesa) {
         put("review_state", "NEEDS_REVIEW"); put("balance_minor", 815_000L) }, "82-payment-question", label(R.string.det_what_for))
     @Test fun paymentAnswerIsSavedWithoutChangingMoney() {
@@ -1028,6 +1054,23 @@ open class EmeraldRenderEvidenceTest {
     }
     @Test fun lockPageWrongPin() {
         render { AppLockKeypadSurface("", 0, 4, false, "That PIN is not correct.", false, false, true, true, {}, {}, {}, {}, {}, {}) }; captureModes("95-pin-wrong")
+    }
+    @Test fun reviewMoneyIn() {
+        payment("Example Sender", "INCOME", "UNCATEGORIZED", sampleMpesa) { put("review_state", "NEEDS_REVIEW") }
+        render { com.kedevjimmy.pesatrack.ui.screens.ReviewQuestionScreen(PaddingValues(), {}, {}, {}) }
+        ready(label(R.string.review_answer_other))
+        captureModes("130-review-money-in")
+    }
+    @Test fun activityBreakdownOpen() {
+        fixture()
+        render { PesaTrackApp(themeMode = if (dark.value) ThemeMode.DARK else ThemeMode.LIGHT,
+            onThemeModeChange = {}, setupComplete = true, onSetupComplete = {}) }
+        compose.onNode((hasText(label(R.string.nav_activity)) or hasContentDescription(label(R.string.nav_activity))) and hasClickAction()).performClick()
+        ready(label(R.string.activity_v2_show_breakdown))
+        compose.onNodeWithText(label(R.string.activity_v2_show_breakdown)).performClick()
+        ready(label(R.string.activity_v2_money_out))
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(label(R.string.activity_v2_money_out)))
+        captureModes("131-activity-breakdown")
     }
     @Test fun openingFrames() {
         val now = mutableStateOf(0f)
