@@ -23,6 +23,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
@@ -83,17 +84,18 @@ internal fun HomeQuickActions(
     val across = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f) 2 else 4
     Column(verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
         actions.chunked(across).forEach { line ->
-            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
                 line.forEach { action ->
-                    Surface(onClick = action.onClick, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 56.dp),
-                        shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = scheme.surfaceVariant) {
-                        Column(Modifier.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
-                            Box {
+                    Surface(onClick = action.onClick, modifier = Modifier.weight(1f),
+                        shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = Color.Transparent) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Box(Modifier.size(PesaDesignTokens.minimumTouchTarget).background(scheme.surfaceVariant, CircleShape),
+                                contentAlignment = Alignment.Center) {
                                 Icon(action.icon, null, Modifier.size(22.dp), tint = scheme.primary)
                                 if (action.badge > 0) {
                                     val waiting = pluralStringResource(R.plurals.home_to_sort, action.badge, action.badge)
-                                    Box(Modifier.align(Alignment.TopEnd).offset(x = 16.dp, y = (-6).dp)
+                                    Box(Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp)
                                         .defaultMinSize(minWidth = 20.dp, minHeight = 20.dp)
                                         .background(PesaDesignTokens.waveSun, CircleShape).padding(horizontal = 4.dp)
                                         .clearAndSetSemantics { contentDescription = waiting },
@@ -108,6 +110,26 @@ internal fun HomeQuickActions(
                     }
                 }
             }
+        }
+    }
+}
+
+/** The next thing due, high on the page. */
+@Composable
+internal fun HomeNextDue(item: ReferenceUpcomingEntry, hidden: Boolean, onOpen: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(onClick = onOpen, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
+        color = scheme.surfaceVariant) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            CategoryMark(categoryIconVisual(if (item.isSalary) "Income" else item.title))
+            Column(Modifier.weight(1f)) {
+                Text(item.title, color = scheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(if (item.isSalary) item.whenText else stringResource(R.string.home_next_bill, item.whenText),
+                    color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+            }
+            Text(if (hidden) HOME_MASK else item.amount, color = scheme.onSurface,
+                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         }
     }
 }
