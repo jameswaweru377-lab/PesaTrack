@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_31 December 2026: update check says why it failed (review branch)_
+
+When Check for updates fails, PesaTrack now says why: GitHub limiting checks from the network (it allows 60 an hour per network, and a mobile network's address is often shared by many phones), another GitHub error with its code, a secure-connection problem, or no connection. The app keeps GitHub's last answer and asks only whether it changed, which GitHub does not count against that limit. No permission, money, database or backup change. Phone acceptance pending.
+
 _31 December 2026: tidier Home (owner approved the drawing)_
 
 The money left, now a little smaller, sits on the waves with "a day" and "days to payday" under it and the manager's head and shoulders beside his line. The last seven days and their total share one card, with today's amount written. The four actions are round. The next bill has its own card, and later bills and payday stay further down. "Where December went" shows three rows until "See everything". Phone acceptance pending.
