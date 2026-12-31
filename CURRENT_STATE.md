@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_31 December 2026: the swirl is the opening, before the PIN (review branch)_
+
+The ribbons-into-the-P animation now plays when the app opens, and again when it has locked itself while away, always before the PIN page (owner request, 31 December 2026). It ends by settling into the header the PIN page starts with, without the green tick. A tap ends it. After the PIN or fingerprint the app goes straight to Home, with no animation. PIN and fingerprint checking are unchanged. Phone acceptance pending.
+
 _25 December 2026: Home note removed, praise varies (review branch)_
 
 Home no longer says that missing or old balances are left out (owner asked, 25 December 2026). The sum is unchanged, Plan still says it, and the longer warning stays when bills are not covered. The finance manager's praise for a day inside the limit now changes daily between three lines. Phone acceptance pending.

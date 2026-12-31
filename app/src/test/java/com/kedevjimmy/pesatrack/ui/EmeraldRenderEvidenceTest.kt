@@ -1029,18 +1029,10 @@ open class EmeraldRenderEvidenceTest {
     @Test fun lockPageWrongPin() {
         render { AppLockKeypadSurface("", 0, 4, false, "That PIN is not correct.", false, false, true, true, {}, {}, {}, {}, {}, {}) }; captureModes("95-pin-wrong")
     }
-    @Test fun unlockFrames() {
-        val now = mutableStateOf(0f)
-        render { SwirlPicture { now.value } }
-        listOf(2, 14, 20, 24, 28, 32, 36, 40, 44, 48, 53, 62, 72, 80, 90, 95).forEach { frame ->
-            compose.runOnIdle { now.value = frame / 100f; dark.value = false }; capture("96-unlock-$frame-light", colours = 2)
-            compose.runOnIdle { dark.value = true }; capture("96-unlock-$frame-dark", colours = 2)
-        }
-    }
     @Test fun openingFrames() {
         val now = mutableStateOf(0f)
         render { StartupOpening { now.value } }
-        listOf(12, 40, 58, 66, 70, 74, 80, 100).forEach { frame -> compose.runOnIdle { now.value = frame / 100f; dark.value = false }; // The first moments are a logo on one plain blue, so they hold few colours.
+        listOf(4, 12, 20, 28, 36, 44, 52, 62, 72, 80, 88, 100).forEach { frame -> compose.runOnIdle { now.value = frame / 100f; dark.value = false }; // The first moments are one plain blue, so they hold few colours.
             capture("93-opening-$frame-light", colours = 2); compose.runOnIdle { dark.value = true }; capture("93-opening-$frame-dark", colours = 2) }
     }
     @Test fun slimHeader() {

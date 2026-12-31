@@ -95,7 +95,7 @@ internal fun AppLockKeypadSurface(
 
 /** The lock has its own window. Its bars sit on the navy behind it, so nothing may darken that navy. */
 @Composable
-private fun LockWindowBars() {
+internal fun LockWindowBars() {
     val view = LocalView.current
     val dark = isWaveDark()
     SideEffect {

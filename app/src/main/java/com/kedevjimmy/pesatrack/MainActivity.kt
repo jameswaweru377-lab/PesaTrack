@@ -57,6 +57,8 @@ class MainActivity : ComponentActivity() {
     private lateinit var appLockManager:
         AppLockManager
     private var appLocked by mutableStateOf(false)
+    /** The app locked again while it was away, so the opening plays in front of the PIN page. */
+    private var relockOpening by mutableStateOf(false)
     private var biometricCancellation: CancellationSignal? = null
     /** Ephemeral: device credential authorization is lost when leaving the activity. */
     private var pinRecoveryAuthorized by mutableStateOf(false)
@@ -218,7 +220,7 @@ class MainActivity : ComponentActivity() {
             }
             PesaTrackTheme(darkTheme = useDark) {
                 if (showLaunchSplash) {
-                    StartupSplashScreen(returningUser = setupComplete) { showLaunchSplash = false }
+                    StartupSplashScreen { showLaunchSplash = false }
                 } else if (setupComplete && !securityConfigured) {
                     MandatoryAppLockSetupScreen(onSecured = {
                         securityConfigured = appLockManager.isEnabled()
@@ -291,7 +293,6 @@ class MainActivity : ComponentActivity() {
                                     .background(androidx.compose.material3.MaterialTheme.colorScheme.background))
                             }
                         }
-                        com.kedevjimmy.pesatrack.ui.screens.UnlockSwirl(appLocked || pinRecoveryAuthorized)
                         if (pinRecoveryAuthorized) {
                             SecureAppLockDialog {
                                 MandatoryAppLockSetupScreen(
@@ -305,7 +306,11 @@ class MainActivity : ComponentActivity() {
                             }
                         } else if (appLocked && appLockManager.isEnabled()) {
                             SecureAppLockDialog {
-                    AppLockScreen(
+                    // Inside the lock's own window, so nothing of the app can sit on top of the opening.
+                    if (relockOpening) {
+                        com.kedevjimmy.pesatrack.ui.screens.LockWindowBars()
+                        StartupSplashScreen { relockOpening = false }
+                    } else AppLockScreen(
                         biometricAvailable =
                             canUseBiometrics(),
                         storedPinLength = appLockManager.storedPinLength(),
@@ -352,6 +357,7 @@ class MainActivity : ComponentActivity() {
             appLockManager
                 .shouldRequireUnlock()
         ) {
+            if (!appLocked) relockOpening = true
             appLocked = true
         }
         updateSecureWindowState()
