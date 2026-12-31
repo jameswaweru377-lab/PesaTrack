@@ -518,7 +518,7 @@
     <string name="emerald_quick_title">Plan your month</string>
     <string name="emerald_profile_next">Continue</string>
     <string name="emerald_sms_title">Let your messages do the typing</string>
-    <string name="emerald_sms_privacy_body">PesaTrack has no internet access, so your messages can\'t leave this phone.</string>
+    <string name="emerald_sms_privacy_body">PesaTrack goes online only to check GitHub for app updates, so your messages never leave this phone.</string>
     <string name="emerald_accounts_protected">Savings and protected balances</string>
     <string name="emerald_quick_log_help">Record actual money in or out. A withdrawal is a transfer, not another expense.</string>
     <string name="emerald_quick_log_close">Close Quick Log</string>
@@ -1185,6 +1185,26 @@
     <string name="abt_licences">Licences</string>
     <string name="abt_licences_line">The tools that help us build</string>
     <string name="abt_licences_text">PesaTrack uses Kotlin, AndroidX, Jetpack Compose and other open-source libraries. Their licence notices are available with the source code.</string>
+    <string name="upd_check">Check for updates</string>
+    <string name="upd_check_line">Get the latest PesaTrack from GitHub</string>
+    <string name="upd_checking">Checking for updates…</string>
+    <string name="upd_latest_title">You\'re up to date</string>
+    <string name="upd_latest">You have the latest version of PesaTrack.</string>
+    <string name="upd_found_title">New update available</string>
+    <string name="upd_found">PesaTrack %1$s is ready. Your records stay on this phone.</string>
+    <string name="upd_now">Update now</string>
+    <string name="upd_later">Later</string>
+    <string name="upd_updating">Updating</string>
+    <string name="upd_updating_line">Updating your application…</string>
+    <string name="upd_ready_title">Ready to install</string>
+    <string name="upd_ready">Tap Install, then confirm on the next screen.</string>
+    <string name="upd_allow">Allow PesaTrack to install updates on the next screen, then come back and tap Install.</string>
+    <string name="upd_install">Install</string>
+    <string name="upd_open_settings">Open settings</string>
+    <string name="upd_failed_title">Update didn\'t finish</string>
+    <string name="upd_failed">PesaTrack couldn\'t reach GitHub. Check your connection and try again.</string>
+    <string name="upd_retry">Try again</string>
+    <string name="upd_close">Close</string>
     <string name="abt_made">Made with care in Kenya, for everyday money.</string>
     <string name="help_search">What is the problem?</string>
     <string name="help_often">People often ask</string>
@@ -1442,7 +1462,7 @@
         <item>Read the preview. Save only when the account and amounts are right.</item>
     </string-array>
     <string-array name="help_private_steps">
-        <item>Everything is kept on this phone. The app cannot use the internet.</item>
+        <item>Everything is kept on this phone. The app goes online only to check GitHub for its own updates.</item>
         <item>Reading messages and showing reminders are two separate choices.</item>
         <item>Files you save, such as backups and reports, are yours to look after.</item>
     </string-array>

@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_31 December 2026: PesaTrack updates itself from GitHub (review branch)_
+
+Profile > About has Check for updates, and after each unlock a release build checks once on its own (owner request and approval of internet for this, 31 December 2026). When GitHub's `ci-apk` release has a higher versionCode, the app says a new update is available, downloads it with an "Updating your application…" bar, checks it is PesaTrack, newer and signed with the same key, then opens Android's installer, where the person taps Install. The app now holds internet and install-packages permissions for this only; requests go to GitHub and carry no personal data. Online merchant lookup stays off even if an older version saved it on. Money, the database and backups are unchanged. Phone acceptance pending.
+
 _31 December 2026: calmer pages and one-question Review (owner request from phone screenshots)_
 
 Home shows bars in place of jerricans, with smaller Add, Sort, Budgets and Reports. Long notes on Home, Accounts and Plan sit behind a yellow triangle (something may be missing) or an information icon. Accounts no longer draws the row of buildings; the owner will propose a replacement. Activity's breakdown is cards, and its Review chip and incoming-funds card open the one-question page. That page shows the question under the amount, has smaller answers, and offers "Other" for money in, which stays money in. Phone acceptance pending.

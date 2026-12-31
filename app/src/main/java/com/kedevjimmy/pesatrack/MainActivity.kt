@@ -240,6 +240,9 @@ class MainActivity : ComponentActivity() {
                             )
                         ) {
                             CompositionLocalProvider(LocalFinancialContentUnlocked provides (!appLocked && !pinRecoveryAuthorized)) {
+                            com.kedevjimmy.pesatrack.ui.screens.AppUpdateOnLaunch(
+                                enabled = setupComplete && !appLocked && !pinRecoveryAuthorized
+                            )
                             PesaTrackApp(
                     salaryOpenRequest = if (appLocked || pinRecoveryAuthorized) 0 else salaryOpenRequest,
                     billsOpenRequest = if (appLocked || pinRecoveryAuthorized) 0 else billsOpenRequest,

@@ -124,6 +124,11 @@ else:
         self.assertNotEqual(old, self.apk.read_bytes())
         return old
 
+    def test_release_notes_keep_the_wording_the_app_update_check_reads(self):
+        # AppUpdateRelease.kt reads "(version X, Android versionCode N)" from these notes.
+        script = PUBLISH.read_text()
+        self.assertIn("(version ${PESATRACK_VERSION_NAME}, Android versionCode ${new_version})", script)
+
     def test_publishes_exactly_two_identical_assets_and_prunes_history(self):
         (self.release / "PesaTrack-debug-old.apk").write_text("old")
         (self.release / "PesaTrack-debug.apk").write_text("old")

@@ -20,7 +20,7 @@ Please allow time for the maintainer to investigate and coordinate a fix before 
 
 - The ordinary transaction and saved-statement databases use **Android app-private SQLite storage**. The mandatory app PIN (set during onboarding) and optional biometric unlock control UI access; **they are not database encryption**. A compromised, rooted, or unlocked device and unsafe exports can expose data.
 - User-selected backup files are separately **passphrase-encrypted**. Keep the passphrase and exported backups secure; local app deletion does not delete copies stored elsewhere.
-- The app removes Android's `INTERNET` permission. Online merchant lookup is disabled and cannot be re-enabled from saved preferences; financial-message bodies are interpreted on the device only.
+- The app holds Android's `INTERNET` permission only so it can check PesaTrack's public `ci-apk` GitHub release and download the signed update APK (owner approval, 31 December 2026). Those requests go to GitHub hosts only and carry no financial data, identifiers or message text. Online merchant lookup stays disabled and cannot be re-enabled from saved preferences; financial-message bodies are interpreted on the device only. The app also holds `REQUEST_INSTALL_PACKAGES` so Android's installer can open the downloaded update; the person confirms every install.
 - Financial importers must refuse incomplete, unsupported, or unreconciled evidence rather than silently creating transactions.
 - Security checks and dependency alerts are useful safeguards, not proof that the application or any dependency is vulnerability-free. See [security scanning](docs/SECURITY_SCANNING.md).
 

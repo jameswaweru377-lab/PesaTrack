@@ -70,7 +70,7 @@ Find payments searches saved name/phone evidence locally for explicit review.
 - **Local-first:** the on-device SQLite data is the source of truth for personal financial records.
 - **Optional access:** historical SMS and financial-notification access depend on the permissions you choose to grant.
 - **Sender-first SMS privacy:** when importing history, PesaTrack checks message sender information without requesting personal message bodies, then reads only recognised or explicitly approved financial senders. Messages from an unknown sender stay unread until you approve its sender name in Import History. Promotional messages from a financial sender can still be checked but are not accepted as financial transactions without actual evidence.
-- **Offline processing:** the app does not request internet permission or perform online merchant lookup; financial message interpretation stays on-device.
+- **Offline processing:** financial message interpretation stays on-device and there is no online merchant lookup. The app goes online only to check GitHub for its own updates and download them.
 - **Your exports:** backups are passphrase-encrypted; exported reports and files need the same care as other financial documents.
 
 An app-lock PIN protects access to the app's interface; it **does not encrypt the ordinary local databases**. See the [security policy](SECURITY.md) and [pre-release privacy-policy source](docs/PRIVACY_POLICY.md) for details.
