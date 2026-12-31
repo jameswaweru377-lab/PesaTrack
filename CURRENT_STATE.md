@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_31 December 2026: shares paid for with "paid to" are an investment (review branch)_
+
+The owner reported that Ziidi Trader records stayed uncategorized after the update. Running the 0.1.2899 predecessor on invented messages and re-reading its database showed one cause: M-Pesa writes "paid to NAME." and the saved name keeps the full stop, so it did not match Ziidi Trader. The match now ignores it, for new messages and when old ones are read again. Card payments renamed correctly in the same trial; the owner still sees "M-Pesa card", which is not yet explained. Phone acceptance pending.
+
 _31 December 2026: loans in any words, and a scan you choose (review branch)_
 
 A loan repaid from M-Pesa is now in Activity as well as in the loan's history, as moved money and never spending (owner request, 31 December 2026). Fuliza taking its own money back stays out of Activity. One rule reads loans received and repaid from any lender by what the sentence says; offers, limits, reminders, refusals and failed payments are not loans. Paying a lender and its thank-you message within 24 hours are one repayment. Money from a company that only lends is a loan, not income. Profile, Money messages has Scan my messages: all of them, or 1 week up to 1 year, with nothing added twice. A short scan no longer shortens what is read again after an update. The owner confirmed that Ziidi Trader's messages come from ZIIDI and card notices from GLOBALPAY; both were already read. Loan wordings are invented, not taken from real messages. Phone acceptance pending.
