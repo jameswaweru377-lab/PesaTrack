@@ -193,7 +193,43 @@ object DebtCandidateExtractor {
                     !isConditional(body, match.range.first)
             }
 
-    internal fun statesLoanRepayment(body: String): Boolean = loanRepaidMatch(body) != null
+    internal fun statesLoanRepayment(body: String): Boolean = loanRepaidMatch(body) != null || LoanWording.repaid(body) != null
+
+    private fun paidInAnyWords(message: NormalizedFinancialMessage): DebtRepaymentCandidate? {
+        val body = message.body
+        val stated = LoanWording.repaid(body) ?: return null
+        // M-Pesa's own messages name someone else's loan or none at all.
+        val lender = stated.name?.value?.trim() ?: lenderFromSender(message.title) ?: return null
+        val owed = LoanWording.owed(body)
+        val owedMinor = owed?.value?.let(::amountToMinor)
+        return DebtRepaymentCandidate(
+            amountMinor = amountToMinor(stated.amount.value), amountSpan = stated.amount.range.toSpan(),
+            fundingAccountLabel = null, fundingAccountSpan = null,
+            liabilityLabel = lender, liabilitySpan = stated.name?.range?.toSpan(),
+            completion = when {
+                owedMinor == 0L -> DebtCompletion.FULL
+                owedMinor != null -> DebtCompletion.PARTIAL
+                loanSettledRegex.findAll(body).any { !isConditional(body, it.range.first) } -> DebtCompletion.FULL
+                else -> DebtCompletion.UNKNOWN
+            },
+            outstandingAfterMinor = owedMinor, outstandingSpan = owed?.range?.toSpan(),
+            availableCreditAfterMinor = null, availableCreditSpan = null, ruleId = "debt.repayment.any_words"
+        )
+    }
+
+    private fun receivedInAnyWords(message: NormalizedFinancialMessage): DebtDrawdownCandidate? {
+        val stated = LoanWording.received(message.body) ?: return null
+        val lender = stated.name?.value?.trim() ?: lenderFromSender(message.title) ?: return null
+        val owed = LoanWording.owed(message.body)
+        return DebtDrawdownCandidate(
+            amountMinor = amountToMinor(stated.amount.value), amountSpan = stated.amount.range.toSpan(),
+            liabilityLabel = lender, liabilitySpan = (stated.name ?: stated.amount).range.toSpan(),
+            outstandingAfterMinor = owed?.value?.let(::amountToMinor), outstandingSpan = owed?.range?.toSpan(),
+            availableCreditAfterMinor = null, availableCreditSpan = null,
+            // Fees may already be taken off, so what is owed is not worked out from this.
+            amountIsNetProceeds = true, ruleId = "debt.drawdown.any_words"
+        )
+    }
 
     private fun loanRepaid(message: NormalizedFinancialMessage): DebtRepaymentCandidate? {
         val body = message.body
@@ -368,7 +404,7 @@ object DebtCandidateExtractor {
         val senderScopedBalanceMatch =
             senderScopedLoanBalanceRegex.find(body)
         val genericRepaymentMatch =
-            genericLoanRepaymentRegexes
+            (genericLoanRepaymentRegexes
                 .asSequence()
                 .mapNotNull { it.find(body) }
                 .firstOrNull()
@@ -383,7 +419,8 @@ object DebtCandidateExtractor {
                                 "loan",
                                 ignoreCase = true
                             )
-                    }
+                    })
+                    ?.takeUnless { LoanWording.isNotDone(body, it.range.first) }
 
         if (genericRepaymentMatch != null) {
             val amount =
@@ -395,6 +432,7 @@ object DebtCandidateExtractor {
                     ?: senderScopedBalanceMatch
                         ?.groups
                         ?.get(1)
+                    ?: LoanWording.owed(body)
             val outstandingMinor =
                 outstandingGroup
                     ?.value
@@ -492,9 +530,11 @@ object DebtCandidateExtractor {
         loanRepaid(message)?.let {
             return DebtMessageCandidates(drawdown = null, repayment = it)
         }
+        paidInAnyWords(message)?.let { return DebtMessageCandidates(drawdown = null, repayment = it) }
 
+        // Approved is not yet received.
         val senderScopedDisbursement =
-            senderScopedLoanDisbursementRegex.find(body)
+            senderScopedLoanDisbursementRegex.find(body)?.takeIf { LoanWording.saysHandedOver(body) }
         if (senderScopedDisbursement != null) {
             val loanWord =
                 senderScopedDisbursement.groups[1]
@@ -713,7 +753,7 @@ object DebtCandidateExtractor {
                     "debt.drawdown.outstanding"
             )
         } else {
-            null
+            receivedInAnyWords(message)
         }
 
         return DebtMessageCandidates(

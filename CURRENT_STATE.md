@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_31 December 2026: loans in any words, and a scan you choose (review branch)_
+
+A loan repaid from M-Pesa is now in Activity as well as in the loan's history, as moved money and never spending (owner request, 31 December 2026). Fuliza taking its own money back stays out of Activity. One rule reads loans received and repaid from any lender by what the sentence says; offers, limits, reminders, refusals and failed payments are not loans. Paying a lender and its thank-you message within 24 hours are one repayment. Money from a company that only lends is a loan, not income. Profile, Money messages has Scan my messages: all of them, or 1 week up to 1 year, with nothing added twice. A short scan no longer shortens what is read again after an update. The owner confirmed that Ziidi Trader's messages come from ZIIDI and card notices from GLOBALPAY; both were already read. Loan wordings are invented, not taken from real messages. Phone acceptance pending.
+
 _31 December 2026: PesaTrack updates itself from GitHub (review branch)_
 
 Profile > About has Check for updates, and after each unlock a release build checks once on its own (owner request and approval of internet for this, 31 December 2026). When GitHub's `ci-apk` release has a higher versionCode, the app says a new update is available, downloads it with an "Updating your application…" bar, checks it is PesaTrack, newer and signed with the same key, then opens Android's installer, where the person taps Install. The app now holds internet and install-packages permissions for this only; requests go to GitHub and carry no personal data. Online merchant lookup stays off even if an older version saved it on. Money, the database and backups are unchanged. Phone acceptance pending.
@@ -10,7 +14,7 @@ Home shows bars in place of jerricans, with smaller Add, Sort, Budgets and Repor
 
 _31 December 2026: what the money was really for (review branch)_
 
-A payment with M-Pesa's own card is named after the shop, for any shop, and the card's own notice is not a second payment. Shares sold on Ziidi Trader are an investment, joined to the message that names the share by their shared code, in either order. "Loan of ... repaid from M-PESA" is an M-Shwari repayment (owner confirmed the wording, 31 December 2026); this replaces the 16 December rule that held it for review. Paying a company that only lends, by paybill or till, is a repayment, with no balance made up. Reading messages again corrects saved records, keeps the person's own answers, and no longer undoes a record already joined to a loan or an investment. After an update the app reads back up to 200 days, never further than the person's own import. The Ziidi Trader sender name is not confirmed from a phone. Phone acceptance pending.
+A payment with M-Pesa's own card is named after the shop, for any shop, and the card's own notice is not a second payment. Shares sold on Ziidi Trader are an investment, joined to the message that names the share by their shared code, in either order. "Loan of ... repaid from M-PESA" is an M-Shwari repayment (owner confirmed the wording, 31 December 2026); this replaces the 16 December rule that held it for review. Paying a company that only lends, by paybill or till, is a repayment, with no balance made up. Reading messages again corrects saved records, keeps the person's own answers, and no longer undoes a record already joined to a loan or an investment. After an update the app reads back up to 200 days, never further than the person's own import. The owner confirmed the sender name ZIIDI the same day. Phone acceptance pending.
 
 _31 December 2026: the swirl is the opening, before the PIN (review branch)_
 

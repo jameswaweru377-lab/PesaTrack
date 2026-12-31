@@ -67,7 +67,10 @@ class LenderReviewTest {
             "Savings Account. New M-Shwari balance is Ksh45.00. Transaction cost Ksh0.00"
         assertEquals(1, ingest(body).insertedFinancialEvents)
         assertEquals(0, ingest(body).insertedFinancialEvents)
-        assertNull(TransactionStore.get(context).findByTransactionCode("TST45LRP01"))
+        // Also shown in Activity (owner request, 31 December 2026), as a repayment and never as spending.
+        TransactionStore.get(context).findByTransactionCode("TST45LRP01")!!.let {
+            assertEquals("DEBT_REPAYMENT", it.relationType); assertEquals("TRANSFER", it.direction); assertEquals(150_000L, it.amountMinor)
+        }
         PesaTrackDatabase.get(context).readableDatabase.rawQuery(
             "SELECT COUNT(*), SUM(amount_minor), MAX(outstanding_after_minor) FROM debt_events", null
         ).use {

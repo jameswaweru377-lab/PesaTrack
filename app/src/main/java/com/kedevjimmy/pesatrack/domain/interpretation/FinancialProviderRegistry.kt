@@ -730,6 +730,8 @@ object FinancialProviderRegistry {
 
     fun lenderPayees(providerKey: String?): Set<String> = known.firstOrNull { it.providerKey == providerKey }?.lenderPayees.orEmpty()
 
+    fun isLenderPayee(name: String?): Boolean = name != null && known.any { lender -> lender.lenderPayees.any { it.equals(name.trim(), true) } }
+
     /** The loans of every company that only lends. */
     val lendersOnly: List<FinancialAccountReference>
         get() = known.filter { it.lenderPayees.isNotEmpty() }.mapNotNull { referenceForProviderKey(it.providerKey) }

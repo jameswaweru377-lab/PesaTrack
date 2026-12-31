@@ -30,8 +30,10 @@ object AutomaticHistoryRepair {
     private const val REPAIRED_UPDATE = "repaired_update"
 
     fun recordImport(context: Context, sinceEpochMs: Long) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putLong(IMPORTED_SINCE, sinceEpochMs).apply()
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        // Scanning one week later on does not take back the longer time already allowed. All history starts at 0.
+        val since = minOf(sinceEpochMs.coerceAtLeast(1L), prefs.getLong(IMPORTED_SINCE, Long.MAX_VALUE).takeIf { it > 0L } ?: Long.MAX_VALUE)
+        prefs.edit().putLong(IMPORTED_SINCE, since).apply()
     }
 
     fun scheduleIfAllowed(context: Context) {

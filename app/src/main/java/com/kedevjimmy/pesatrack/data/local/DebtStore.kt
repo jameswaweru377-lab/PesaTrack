@@ -267,6 +267,27 @@ class DebtStore private constructor(context: Context) {
     private fun repaymentKey(event: DebtRepaymentEventFact, code: String?, fingerprint: String) =
         debtEventKey(debtEventPrefix(event.liability, "repayment"), code, fingerprint)
 
+    /**
+     * A payment and the lender's thank-you for it carry no shared code. The same lender and amount within a day,
+     * one known from the payment and the other only from a message, are one repayment.
+     */
+    private fun twinRepaymentKey(key: String, debtId: String, amountMinor: Long, at: Long, isPayment: Boolean): String? {
+        val db = database.writableDatabase
+        val own = "event_key = ? AND linked_transaction_id IS NULL AND funding_link_user_decision IS NULL AND balance_link_user_decision IS NULL"
+        val saved = db.rawQuery("SELECT 1 FROM debt_events WHERE event_key = ?", arrayOf(key)).use { it.moveToFirst() }
+        // Version 0.1.2899 could save both. The message's copy gives way to the payment's.
+        val savedTwice = saved && !isPayment && db.rawQuery("SELECT 1 FROM debt_events WHERE $own", arrayOf(key)).use { it.moveToFirst() }
+        if (saved && !savedTwice) return null
+        val twin = db.rawQuery(
+            "SELECT event_key FROM debt_events WHERE debt_account_id = ? AND event_type = 'REPAYMENT' AND amount_minor = ? " +
+                "AND linked_transaction_id IS ${if (isPayment) "NULL" else "NOT NULL"} AND ABS(occurred_at_epoch_ms - ?) <= $TWIN_WINDOW_MS " +
+                "ORDER BY ABS(occurred_at_epoch_ms - ?), id LIMIT 1",
+            arrayOf(debtId, amountMinor.toString(), at.toString(), at.toString())
+        ).use { if (it.moveToFirst()) it.getString(0) else null }
+        if (savedTwice && twin != null) db.delete("debt_events", own, arrayOf(key))
+        return twin
+    }
+
     internal fun alreadyPostedRepayment(
         event: DebtRepaymentEventFact, code: String?, fingerprint: String
     ): Boolean = synchronized(CanonicalStoreLock.monitor) {
@@ -307,7 +328,9 @@ class DebtStore private constructor(context: Context) {
                 }
 
         val insert = insertEvent(
-            eventKey = repaymentKey(event, transactionCode, messageFingerprint),
+            eventKey = repaymentKey(event, transactionCode, messageFingerprint).let { key ->
+                twinRepaymentKey(key, identity.id, event.amountMinor, occurredAtEpochMs, linkedTransactionIdOverride != null) ?: key
+            },
             debtAccountId = identity.id,
             type = DebtEventType.REPAYMENT,
             amountMinor = event.amountMinor,
@@ -2367,6 +2390,7 @@ class DebtStore private constructor(context: Context) {
                         linkedTransactionId
                     )
                 }
+                if (outstandingAfterMinor != null) put("outstanding_after_minor", outstandingAfterMinor)
                 if (walletBalanceAfterMinor != null) {
                     put(
                         "wallet_balance_after_minor",
@@ -2391,7 +2415,7 @@ class DebtStore private constructor(context: Context) {
                         availableCreditAfterMinor
                     )
                 }
-                if (repaymentCompletion != null) {
+                if (repaymentCompletion != null && repaymentCompletion != DebtCompletion.UNKNOWN) {
                     put(
                         "repayment_completion",
                         repaymentCompletion.name
@@ -2952,6 +2976,7 @@ class DebtStore private constructor(context: Context) {
     )
 
     companion object {
+        private const val TWIN_WINDOW_MS = 24L * 60L * 60L * 1_000L
         private const val REPAYMENT_LINK_WINDOW_MS =
             10L * 60L * 1000L
         private const val DRAW_DOWN_LINK_WINDOW_MS =
