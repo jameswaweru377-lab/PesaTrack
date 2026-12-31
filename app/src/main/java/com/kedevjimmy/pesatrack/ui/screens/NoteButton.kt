@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -40,11 +41,12 @@ import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun NoteButton(title: String, lines: List<String>, warning: Boolean, modifier: Modifier = Modifier) {
+internal fun NoteButton(title: String, lines: List<String>, warning: Boolean, modifier: Modifier = Modifier,
+    tint: Color = PesaDesignTokens.waveOnHeaderMuted) {
     var open by remember { mutableStateOf(false) }
     val icon = if (warning) Icons.Rounded.Warning else Icons.Outlined.Info
     IconButton({ open = true }, modifier.size(PesaDesignTokens.minimumTouchTarget)) {
-        Icon(icon, title, Modifier.size(20.dp), tint = if (warning) PesaDesignTokens.waveSun else PesaDesignTokens.waveOnHeaderMuted)
+        Icon(icon, title, Modifier.size(20.dp), tint = if (warning) PesaDesignTokens.waveSun else tint)
     }
     if (open) ModalBottomSheet(onDismissRequest = { open = false }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding()

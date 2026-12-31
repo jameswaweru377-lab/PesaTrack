@@ -58,7 +58,8 @@ class HomeWaveTest {
 
     @Test fun aTapOnABarGivesThatDay() {
         show(known)
-        compose.onNodeWithText("KES 3,100 a day until payday").assertExists()
+        compose.onNodeWithText("KES 3,100 a day").assertExists()
+        compose.onNodeWithText("days to payday", substring = true).assertExists()
         compose.onNodeWithText("Only 1,300 today.\nKeep it up!").assertExists()
         compose.onNodeWithContentDescription("Saturday 2 Jan, spent KES 1,300").assertExists()
         compose.onNodeWithContentDescription("Thursday 31 Dec, spent KES 1,100").performScrollTo().performClick()

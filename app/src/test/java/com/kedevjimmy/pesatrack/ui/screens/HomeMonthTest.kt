@@ -65,6 +65,8 @@ class HomeMonthTest {
         var opened = false
         val month = month(mapOf("RENT" to 1_750_000L, "OTHER" to 150_000L), 1_935_000L, fees = 35_000L)
         compose.setContent { PesaTrackTheme { Column { HomeMonthSection("December", 1_935_000L, month, hidden) { opened = true } } } }
+        compose.onNodeWithText("Fees", useUnmergedTree = true).assertDoesNotExist()
+        compose.onNodeWithText("See everything").performClick()
         listOf("KES 19,350", "17,500", "1,500", "350", "rent", "Not sorted", "Fees").forEach {
             compose.onNodeWithText(it, useUnmergedTree = true).assertExists()
         }

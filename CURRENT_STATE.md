@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_31 December 2026: tidier Home (owner approved the drawing)_
+
+The money left, now a little smaller, sits on the waves with "a day" and "days to payday" under it and the manager's head and shoulders beside his line. The last seven days and their total share one card, with today's amount written. The four actions are round. The next bill has its own card, and later bills and payday stay further down. "Where December went" shows three rows until "See everything". Phone acceptance pending.
+
 _31 December 2026: loans in any words, and a scan you choose (review branch)_
 
 A loan repaid from M-Pesa is now in Activity as well as in the loan's history, as moved money and never spending (owner request, 31 December 2026). Fuliza taking its own money back stays out of Activity. One rule reads loans received and repaid from any lender by what the sentence says; offers, limits, reminders, refusals and failed payments are not loans. Paying a lender and its thank-you message within 24 hours are one repayment. Money from a company that only lends is a loan, not income. Profile, Money messages has Scan my messages: all of them, or 1 week up to 1 year, with nothing added twice. A short scan no longer shortens what is read again after an update. The owner confirmed that Ziidi Trader's messages come from ZIIDI and card notices from GLOBALPAY; both were already read. Loan wordings are invented, not taken from real messages. Phone acceptance pending.

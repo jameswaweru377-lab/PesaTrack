@@ -259,9 +259,10 @@ open class EmeraldRenderEvidenceTest {
                 HomeMoneyHero(data, week, false, hidden, {}, {})
                 androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 16.dp)) {
                     HomeQuickActions(3, {}, {}, {}, {})
+                    com.kedevjimmy.pesatrack.ui.screens.HomeNextDue(
+                        ReferenceUpcomingEntry("Home Wi-Fi", "Mon 28 December", "KES 2,500", false), hidden) {}
                     HomeMonthSection("December", 4_055_000L, month, hidden) {}
-                    HomeUpcoming(hidden, listOf(ReferenceUpcomingEntry("Home Wi-Fi", "Mon 28 December", "KES 2,500", false),
-                        ReferenceUpcomingEntry("Water", "Wed 30 December", "KES 1,200", false),
+                    HomeUpcoming(hidden, listOf(ReferenceUpcomingEntry("Water", "Wed 30 December", "KES 1,200", false),
                         ReferenceUpcomingEntry("Payday", "Sat 9 January, 17 days to go", "KES 65,000", true)), {}, {}, {})
                 }
             }
@@ -1206,7 +1207,8 @@ open class EmeraldRenderEvidenceTest {
                 compose.onNode(hasContentDescription(homeDayName(System.currentTimeMillis() - 60_000, java.util.Locale.getDefault()), substring = true)).performScrollTo().performClick()
                 ready("Example supermarket")
                 captureModes("01-home-day", overlay = true)
-                compose.onNodeWithText("Example supermarket").performClick()
+                // The day's list lies over Home, which can show the same payment.
+                compose.onAllNodesWithText("Example supermarket").onLast().performClick()
                 compose.waitUntil(20_000) { compose.onAllNodesWithText(label(R.string.home_spent)).fetchSemanticsNodes().isEmpty() }
                 compose.runOnIdle { dark.value = false; compose.activity.onBackPressedDispatcher.onBackPressed() }
             }

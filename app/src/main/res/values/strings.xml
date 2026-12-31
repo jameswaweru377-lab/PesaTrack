@@ -251,7 +251,6 @@
     <string name="home_short_by">Short by</string>
     <string name="home_see_accounts">See your accounts</string>
     <string name="home_spent">Spent</string>
-    <string name="home_per_day_until">%1$s a day until payday</string>
     <!-- What the finance manager says. -->
     <string name="manager_hidden">My eyes are closed. I see nothing.</string>
     <string name="manager_short">Not enough for bills.\nSlow down.</string>
@@ -313,7 +312,7 @@
     <string name="home_safe_days">%1$d days to payday</string>
     <string name="home_safe_one_day">1 day to payday</string>
     <string name="home_per_day">%1$s a day. %2$s.</string>
-    <string name="home_week_spent">spent in the last 7 days</string>
+    <string name="home_week_spent">Last 7 days</string>
     <string name="home_day_fees">%1$s of it was fees.</string>
     <string name="home_day_desc">%1$s, spent %2$s</string>
     <string name="home_day_hidden_desc">%1$s, amount hidden</string>
@@ -2027,4 +2026,12 @@
     <string name="activity_v2_money_out">Money out</string>
     <string name="activity_v2_income_sorted">Sorted</string>
     <string name="activity_v2_unsorted">Not sorted yet</string>
+    <string name="home_pill_per_day">%1$s a day</string>
+    <plurals name="home_days_to_payday">
+        <item quantity="one">%d day to payday</item>
+        <item quantity="other">%d days to payday</item>
+    </plurals>
+    <string name="home_next_bill">Next bill, %1$s</string>
+    <string name="home_month_all">See everything</string>
+    <string name="home_month_less">Show less</string>
 </resources>
