@@ -47,7 +47,7 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertIn("0xFF059669", themes)
         self.assertGreaterEqual(contrast_ratio("06140E", "059669"), 4.5)
         home = source(SCREENS / "HomeScreen.kt")
-        order = [home.index(f'item(key = "{key}")') for key in ("brown-money-hero", "home-actions", "home-month", "home-upcoming", "brown-recent")]
+        order = [home.index(f'item(key = "{key}")') for key in ("brown-money-hero", "home-month", "home-upcoming", "brown-recent")]
         self.assertEqual(order, sorted(order))
         shell = source(COMPONENTS / "AppScaffold.kt")
         modal = shell[shell.index("if (toolsOpen)"):]
@@ -457,7 +457,7 @@ class PremiumUiContractTest(unittest.TestCase):
 
     def test_v2_home_follows_approved_layout_with_existing_figures(self):
         screen = source(SCREENS / "HomeScreen.kt")
-        for key in ("brown-money-hero", "home-actions", "home-upcoming"):
+        for key in ("brown-money-hero", "home-upcoming"):
             self.assertIn(key, screen)
         # Home and Plan share one money-left figure (owner decision, 22 December 2026).
         plan = source(SCREENS / "PlanScreen.kt")
@@ -473,6 +473,8 @@ class PremiumUiContractTest(unittest.TestCase):
             self.assertIn(key, screen)
         self.assertIn("HomeMoneyLeftSheet(", screen)
         self.assertIn("HomeDaySheet(", screen)
+        # The four buttons sit inside the money block, above the week.
+        self.assertIn("HomeQuickActions(", screen)
         self.assertIn("FinancialHealthEvidenceDialog(", source(SCREENS / "WellnessPage.kt"))
         v2 = source(SCREENS / "HomeV2.kt")
         wave = source(SCREENS / "HomeWave.kt")

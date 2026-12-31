@@ -15,6 +15,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import kotlin.math.roundToInt
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
@@ -81,24 +91,18 @@ internal const val HOME_MASK = "••••••"
 
 internal enum class ManagerFace { HAPPY, WORRIED, EYES_CLOSED }
 
-/** What the finance manager says. Fixed lines picked by the figures; he never praises a day when money is short. */
-internal enum class ManagerLine(val words: Int, val face: ManagerFace) {
-    HIDDEN(R.string.manager_hidden, ManagerFace.EYES_CLOSED),
-    SHORT(R.string.manager_short, ManagerFace.WORRIED),
-    NO_BALANCE(R.string.manager_balance, ManagerFace.HAPPY),
-    PAYDAY_TODAY(R.string.manager_paid, ManagerFace.HAPPY),
-    DAY_UNKNOWN(R.string.manager_unknown, ManagerFace.HAPPY),
-    NOTHING_SPENT(R.string.manager_nothing, ManagerFace.HAPPY),
-    SPENT(R.string.manager_spent, ManagerFace.HAPPY),
-    UNDER(R.string.manager_under, ManagerFace.HAPPY),
-    OVER(R.string.manager_over, ManagerFace.WORRIED)
+/** How the figures stand. It only picks the manager's face. */
+internal enum class ManagerLine(val face: ManagerFace) {
+    HIDDEN(ManagerFace.EYES_CLOSED),
+    SHORT(ManagerFace.WORRIED),
+    NO_BALANCE(ManagerFace.HAPPY),
+    PAYDAY_TODAY(ManagerFace.HAPPY),
+    DAY_UNKNOWN(ManagerFace.HAPPY),
+    NOTHING_SPENT(ManagerFace.HAPPY),
+    SPENT(ManagerFace.HAPPY),
+    UNDER(ManagerFace.HAPPY),
+    OVER(ManagerFace.WORRIED)
 }
-
-private val UNDER_LINES = intArrayOf(R.string.manager_under, R.string.manager_under_2, R.string.manager_under_3)
-
-/** One praise per Nairobi day, so it changes daily but not on every redraw. */
-internal fun underLine(dayStartMs: Long): Int =
-    UNDER_LINES[Math.floorMod(Math.floorDiv(dayStartMs + 3 * 3_600_000L, 86_400_000L), UNDER_LINES.size.toLong()).toInt()]
 
 /** Today is held against the daily amount when there is a payday, and otherwise against a usual day this week. */
 internal fun managerLine(data: HomeSafeHeroData, days: List<HomeDay>?, hidden: Boolean): ManagerLine {
@@ -118,34 +122,38 @@ internal fun managerLine(data: HomeSafeHeroData, days: List<HomeDay>?, hidden: B
     }
 }
 
-/** Money left and the manager's line over the waves, then the last seven days on their own card. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Money left and the manager's thought over faint waves, then the [actions] and the last seven days. */
 @Composable
 internal fun HomeMoneyHero(
     data: HomeSafeHeroData, days: List<HomeDay>?, daysFailed: Boolean, hidden: Boolean,
-    onOpen: () -> Unit, onDay: (HomeDay) -> Unit
-) = Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    onOpen: () -> Unit, onDay: (HomeDay) -> Unit, hasSalary: Boolean = false, onSalary: () -> Unit = {},
+    actions: @Composable () -> Unit = {}
+) = Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     val corner = PesaDesignTokens.heroRadius
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = corner, bottomEnd = corner))
-        .waveHeader(ribbons = true)) {
-        HomeMoneyLeft(data, hidden, onOpen)
-        val line = managerLine(data, days, hidden)
-        Row(Modifier.fillMaxWidth().padding(horizontal = PesaDesignTokens.screenHorizontalPadding),
-            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-            ManagerHead(line.face)
-            // While the days are still being read he only says what does not depend on today.
-            if (line == ManagerLine.DAY_UNKNOWN && days == null && !daysFailed) Spacer(Modifier.weight(1f))
-            else ManagerBubble(line, days?.lastOrNull()?.spentMinor, days?.lastOrNull()?.startMs ?: 0L,
-                Modifier.weight(1f).padding(bottom = 16.dp))
+        .waveHeader(ribbons = true, strength = 0.35f)) {
+        HomeMoneyLeft(data, hidden, onOpen, hasSalary, onSalary)
+        val thinking = days != null || daysFailed
+        Row(Modifier.fillMaxWidth().padding(horizontal = PesaDesignTokens.screenHorizontalPadding)
+            // Small dots from his head to the bubble, so the figures read as his thought.
+            .drawBehind {
+                if (thinking) listOf(Triple(74, 66, 3), Triple(87, 77, 5), Triple(103, 85, 7)).forEach { (x, up, radius) ->
+                    drawCircle(PesaDesignTokens.thought, radius.dp.toPx(), Offset(x.dp.toPx(), size.height - up.dp.toPx()))
+                }
+            },
+            horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Bottom) {
+            ManagerHead(managerLine(data, days, hidden).face)
+            if (thinking) ThoughtBubble(days, hidden, Modifier.weight(1f, fill = false).padding(bottom = 18.dp))
         }
     }
+    Box(Modifier.padding(horizontal = PesaDesignTokens.screenHorizontalPadding)) { actions() }
     HomeWeekCard(days, daysFailed, hidden, onDay)
 }
 
 /** What is left, per day, and anything that makes the figure less certain. Opens how it was worked out. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun HomeMoneyLeft(data: HomeSafeHeroData, hidden: Boolean, onOpen: () -> Unit) {
+private fun HomeMoneyLeft(data: HomeSafeHeroData, hidden: Boolean, onOpen: () -> Unit, hasSalary: Boolean, onSalary: () -> Unit) {
     val ink = PesaDesignTokens.waveOnHeader
     val type = MaterialTheme.typography
     val money = { minor: Long -> if (hidden) HOME_MASK else KesMoneyFormat.amount(minor) }
@@ -169,6 +177,11 @@ private fun HomeMoneyLeft(data: HomeSafeHeroData, hidden: Boolean, onOpen: () ->
                 HomePill(pluralStringResource(R.plurals.home_days_to_payday, data.daysToPayday, data.daysToPayday))
             }
         }
+        // Without a confirmed payday there is no daily amount to give.
+        else if (!data.partialShort && data.daysToPayday == null) Box(Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)
+            .clickable(role = Role.Button, onClick = onSalary), contentAlignment = Alignment.CenterStart) {
+            HomePill(stringResource(if (hasSalary) R.string.home_confirm_payday else R.string.home_add_salary))
+        }
     }
 }
 
@@ -184,17 +197,46 @@ private fun ManagerHead(face: ManagerFace) =
         Manager(face, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true), 96.dp)
     }
 
-@Composable
-private fun ManagerBubble(line: ManagerLine, todayMinor: Long?, dayStartMs: Long, modifier: Modifier) {
-    val words = if (line == ManagerLine.UNDER) underLine(dayStartMs) else line.words
-    val round = PesaDesignTokens.innerRadius
-    Box(modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)
-        .background(PesaDesignTokens.receiptPaper, RoundedCornerShape(4.dp, round, round, round))
-        .padding(horizontal = 14.dp, vertical = 10.dp), contentAlignment = Alignment.CenterStart) {
-        // The line without a number ignores the extra argument.
-        Text(stringResource(words, todayMinor?.let(KesMoneyFormat::number).orEmpty()), color = PesaDesignTokens.receiptInk,
-            style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.ExtraBold)
+/** A rounded top and straight sides over a puffy edge. */
+private object ThoughtShape : Shape {
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline = with(density) {
+        val corner = 22.dp.toPx()
+        val depth = 10.dp.toPx()
+        val base = size.height - depth
+        val puffs = (size.width / 48.dp.toPx()).roundToInt().coerceAtLeast(3)
+        val step = size.width / puffs
+        Outline.Generic(Path().apply {
+            arcTo(Rect(0f, 0f, corner * 2, corner * 2), 180f, 90f, true)
+            arcTo(Rect(size.width - corner * 2, 0f, size.width, corner * 2), 270f, 90f, false)
+            lineTo(size.width, base)
+            for (puff in puffs downTo 1) arcTo(Rect((puff - 1) * step, base - depth, puff * step, base + depth), 0f, 180f, false)
+            close()
+        })
     }
+}
+
+/** What went out today and in the last seven days. */
+@Composable
+private fun ThoughtBubble(days: List<HomeDay>?, hidden: Boolean, modifier: Modifier) {
+    val unknown = stringResource(R.string.money_left_unknown)
+    val shown = { minor: Long? -> if (minor == null) unknown else if (hidden) HOME_MASK else KesMoneyFormat.number(minor) }
+    Column(modifier.width(IntrinsicSize.Max).background(PesaDesignTokens.thought, ThoughtShape)
+        .semantics(mergeDescendants = true) {}.padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 20.dp)) {
+        ThoughtLine(stringResource(R.string.home_thought_today, shown(days?.lastOrNull()?.spentMinor)), shown(days?.lastOrNull()?.spentMinor))
+        HorizontalDivider(Modifier.padding(vertical = 6.dp), color = PesaDesignTokens.thoughtLine)
+        ThoughtLine(stringResource(R.string.home_thought_week, shown(days?.let(::homeWeekSpent))), shown(days?.let(::homeWeekSpent)))
+    }
+}
+
+/** [line] with its [amount] written larger. */
+@Composable
+private fun ThoughtLine(line: String, amount: String) {
+    val big = MaterialTheme.typography.titleMedium.toSpanStyle().copy(fontWeight = FontWeight.ExtraBold)
+    Text(buildAnnotatedString {
+        append(line)
+        val at = line.indexOf(amount)
+        if (at >= 0) addStyle(big, at, at + amount.length)
+    }, color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.bodySmall)
 }
 
 /** The week's total and its bars together. */
@@ -209,13 +251,6 @@ private fun HomeWeekCard(days: List<HomeDay>?, failed: Boolean, hidden: Boolean,
                 NoteButton(stringResource(R.string.note_bars_title), listOf(stringResource(
                     if (hidden) R.string.home_bars_hidden else R.string.home_bars_compare)), warning = false,
                     modifier = Modifier.wrapContentSize(unbounded = true), tint = scheme.onSurfaceVariant)
-                Spacer(Modifier.weight(1f))
-                Text(when {
-                    days == null && !failed -> ""
-                    week == null -> stringResource(R.string.money_left_unknown)
-                    hidden -> HOME_MASK
-                    else -> KesMoneyFormat.amount(week)
-                }, color = scheme.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.ExtraBold)
             }
             if (days != null) HomeBars(days, hidden, onDay)
             else if (!failed) Spacer(Modifier.height(96.dp))

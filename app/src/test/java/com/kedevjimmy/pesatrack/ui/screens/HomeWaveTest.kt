@@ -60,16 +60,10 @@ class HomeWaveTest {
         show(known)
         compose.onNodeWithText("KES 3,100 a day").assertExists()
         compose.onNodeWithText("days to payday", substring = true).assertExists()
-        compose.onNodeWithText("Only 1,300 today.\nKeep it up!").assertExists()
+        compose.onNodeWithText("1,300 today", substring = true).assertExists()
         compose.onNodeWithContentDescription("Saturday 2 Jan, spent KES 1,300").assertExists()
         compose.onNodeWithContentDescription("Thursday 31 Dec, spent KES 1,100").performScrollTo().performClick()
         assertEquals(days[4], tapped)
-    }
-
-    @Test fun praiseChangesFromOneDayToTheNext() {
-        val start = days.last().startMs
-        assertEquals(3, (0..2).map { underLine(start + it * 86_400_000L) }.toSet().size)
-        assertEquals(underLine(start), underLine(start + 86_399_999L))
     }
 
     @Test fun theWeekTotalIsTheSumOfTheSevenJars() {
@@ -77,7 +71,7 @@ class HomeWaveTest {
         assertEquals(7, days.size)
         assertEquals(700_000L, homeWeekSpent(days))
         show(known)
-        compose.onNodeWithText("KES 7,000", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("7,000 in the last 7 days", useUnmergedTree = true).assertExists()
     }
 
     @Test fun aWeekWithAnUnknownOrHugeDayHasNoTotal() {
@@ -93,14 +87,15 @@ class HomeWaveTest {
             compose.onNodeWithContentDescription(amount, substring = true).assertDoesNotExist()
         }
         compose.onNodeWithContentDescription("Saturday 2 Jan, amount hidden").assertExists()
-        compose.onNodeWithText("My eyes are closed. I see nothing.").assertExists()
+        compose.onNodeWithText("•••••• today", substring = true).assertExists()
     }
 
     @Test fun missingFiguresAreSaidNotGuessed() {
         val week = listOf(days.first().copy(spentMinor = null)) + days.drop(1)
         show(known.copy(moneyLeftMinor = null, perDayMinor = null, daysToPayday = null, partial = true), week)
-        // The money left and the week total.
-        assertEquals(2, compose.onAllNodesWithText("Unavailable", useUnmergedTree = true).fetchSemanticsNodes().size)
+        // The money left, and the week total in the bubble.
+        compose.onNodeWithText("Unavailable", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Unavailable in the last 7 days", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Some balances are missing or old, so they are left out.").assertDoesNotExist()
         // The warning is one tap away, behind the triangle.
         compose.onNodeWithContentDescription("Some money may be missing").performClick()
@@ -111,7 +106,7 @@ class HomeWaveTest {
     @Test fun daysThatCannotBeReadAreNotShownAsZero() {
         show(known, week = null, failed = true)
         compose.onNodeWithText("Daily spending is unavailable right now.").assertExists()
-        compose.onNodeWithText("I can’t add up today yet.").assertExists()
+        compose.onNodeWithText("Unavailable today", substring = true).assertExists()
         compose.onNodeWithText("0").assertDoesNotExist()
     }
 
@@ -119,18 +114,17 @@ class HomeWaveTest {
         show(known.copy(moneyLeftMinor = 0L, perDayMinor = 0L, shortfallMinor = 90_000L))
         compose.onNodeWithText("KES 900 short", substring = true).assertExists()
         compose.onNodeWithText("a day until payday", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("Not enough for bills.\nSlow down.").assertExists()
     }
 
-    @Test fun homeNeverAsksForAPayday() {
+    @Test fun withoutAPaydayHomeAsksForTheSalary() {
         show(known.copy(perDayMinor = null, daysToPayday = null))
         // What the bars mean is one tap away, not a line on the page.
         compose.onNodeWithText("taller bar", substring = true).assertDoesNotExist()
         compose.onNodeWithContentDescription("About these bars").performClick()
         compose.onNodeWithText("taller bar", substring = true).assertExists()
-        compose.onNodeWithText("payday", substring = true, ignoreCase = true).assertDoesNotExist()
+        compose.onNodeWithText("Add salary to see how much a day").assertExists()
         compose.onNodeWithText("a day until", substring = true).assertDoesNotExist()
-        compose.onNodeWithText("1,300 today.\nSlow down a little.").assertExists()
+        compose.onNodeWithText("Slow down", substring = true).assertDoesNotExist()
     }
 
     /** The days before today, then today. */

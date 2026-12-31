@@ -256,10 +256,9 @@ open class EmeraldRenderEvidenceTest {
             "OTHER" to 150_000L), { it }, 4_055_000L, 35_000L)
         render {
             androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
-                HomeMoneyHero(data, week, false, hidden, {}, {})
+                HomeMoneyHero(data, week, false, hidden, {}, {}) { HomeQuickActions(3, {}, {}, {}, {}) }
                 androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 16.dp).padding(top = 10.dp),
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-                    HomeQuickActions(3, {}, {}, {}, {})
                     com.kedevjimmy.pesatrack.ui.screens.HomeNextDue(
                         ReferenceUpcomingEntry("Home Wi-Fi", "Mon 28 December", "KES 2,500", false), hidden) {}
                     HomeMonthSection("December", 4_055_000L, month, hidden) {}
@@ -1129,7 +1128,7 @@ open class EmeraldRenderEvidenceTest {
         repeat(12) { payment("Example Duka ${it + 1}", "EXPENSE", "SHOPPING", wallet) { put("fingerprint", "slim-$it"); put("transaction_code", "SLIM$it") } }
         render { PesaTrackApp(themeMode = if (dark.value) ThemeMode.DARK else ThemeMode.LIGHT,
             onThemeModeChange = {}, setupComplete = true, onSetupComplete = {}) }
-        ready("Groceries")
+        ready(label(R.string.home_safe_title))
         val top = label(R.string.home_safe_title) + ", "
         fun slim(start: String) = compose.onAllNodes(hasContentDescription(start, substring = true) and hasClickAction()).fetchSemanticsNodes()
         val home = compose.onAllNodes(hasScrollToNodeAction()).onFirst()
