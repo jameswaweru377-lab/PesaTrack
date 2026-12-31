@@ -4,6 +4,22 @@ _31 December 2026: update check says why it failed (review branch)_
 
 When Check for updates fails, PesaTrack now says why: GitHub limiting checks from the network (it allows 60 an hour per network, and a mobile network's address is often shared by many phones), another GitHub error with its code, a secure-connection problem, or no connection. The app keeps GitHub's last answer and asks only whether it changed, which GitHub does not count against that limit. No permission, money, database or backup change. Phone acceptance pending.
 
+_31 December 2026: the manager thinks the spending on Home (owner approved the drawing)_
+
+The waves behind Money left are faded and the manager's comments are gone: a thought bubble shows what was spent today and in the last 7 days, and his face still follows the day. Add, Sort, Budgets and Reports sit right under the money block, above the bars. With no confirmed payday, a button asks for the salary or the payday, replacing the earlier rule that Home never asks. Presentation only. Not yet checked on the phone.
+
+_31 December 2026: Review sorts spending nobody has named (review branch)_
+
+Owner approved the drawing and asked for it to be built (31 December 2026). "Not sorted" is spending with no group, or "Other" picked by the app; it still counts as spending, and Home says how much of the month it is. Review now asks about it too, biggest first, shows the payment's own SMS (read on demand, never stored), and separates the answers into Spending and Not spending (own money, savings, investment, paying a loan, I lent it). Choosing savings, investment or a loan first shows Spent & fees before and after. "Do the same next time" appears only where the app can already learn the group. The label "Other" is not renamed elsewhere. Phone acceptance pending.
+
+_31 December 2026: Home without extra backgrounds (owner request after seeing PR 949)_
+
+The manager stands straight on the waves, at the same size, without a circle. The last seven days sit on the page with no card and less space above. The count on Sort is no longer cut off, and the next bill has more room around it. Phone acceptance pending.
+
+_31 December 2026: shares paid for with "paid to" are an investment (review branch)_
+
+The owner reported that Ziidi Trader records stayed uncategorized after the update. Running the 0.1.2899 predecessor on invented messages and re-reading its database showed one cause: M-Pesa writes "paid to NAME." and the saved name keeps the full stop, so it did not match Ziidi Trader. The match now ignores it, for new messages and when old ones are read again. Card payments renamed correctly in the same trial; the owner still sees "M-Pesa card", which is not yet explained. Phone acceptance pending.
+
 _31 December 2026: tidier Home (owner approved the drawing)_
 
 The money left, now a little smaller, sits on the waves with "a day" and "days to payday" under it and the manager's head and shoulders beside his line. The last seven days and their total share one card, with today's amount written. The four actions are round. The next bill has its own card, and later bills and payday stay further down. "Where December went" shows three rows until "See everything". Phone acceptance pending.

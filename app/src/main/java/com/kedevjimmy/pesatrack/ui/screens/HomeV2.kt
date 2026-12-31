@@ -88,7 +88,7 @@ internal fun HomeQuickActions(
                 line.forEach { action ->
                     Surface(onClick = action.onClick, modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = Color.Transparent) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally,
+                        Column(Modifier.padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Box(Modifier.size(PesaDesignTokens.minimumTouchTarget).background(scheme.surfaceVariant, CircleShape),
                                 contentAlignment = Alignment.Center) {
@@ -118,8 +118,9 @@ internal fun HomeQuickActions(
 @Composable
 internal fun HomeNextDue(item: ReferenceUpcomingEntry, hidden: Boolean, onOpen: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Surface(onClick = onOpen, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
-        color = scheme.surfaceVariant) {
+    // More room above and below than between other sections, so it does not crowd the buttons or the month.
+    Surface(onClick = onOpen, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+        shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = scheme.surfaceVariant) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             CategoryMark(categoryIconVisual(if (item.isSalary) "Income" else item.title))
@@ -169,3 +170,23 @@ internal fun HomeUpcoming(
 @Composable
 internal fun phaseTwoCanvasColor(): androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.background
 
+
+/** How much of the month's spending has no name yet, and the way to name it. */
+@Composable
+internal fun HomeNotSorted(amountMinor: Long, count: Int, hidden: Boolean, onSort: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(onClick = onSort, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
+        color = scheme.surfaceVariant) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.home_unsorted_amount, if (hidden) "••••" else formatKesAmount(amountMinor)),
+                    color = scheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(pluralStringResource(R.plurals.home_unsorted_count, count, count), color = scheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall)
+            }
+            Text(stringResource(R.string.home_unsorted_sort), color = scheme.primary, style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.ExtraBold)
+        }
+    }
+}

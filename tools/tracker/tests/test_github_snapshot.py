@@ -204,6 +204,48 @@ class GitHubSnapshotTest(unittest.TestCase):
         self.assertFalse(snapshot["truncated"])
         self.assertFalse(reconcile(snapshot)["incomplete"])
 
+    def test_long_closed_history_is_trimmed_without_blocking_or_dropping_open_prs(self):
+        def pull(number, state, closed_at=None):
+            return {"number": number, "state": state, "body": "Tracks #123",
+                    "closed_at": closed_at, "head": {"sha": "a" * 40},
+                    "base": {"sha": "b" * 40}}
+
+        class Busy(FakeGitHub):
+            def __call__(self, url, headers, timeout):
+                parsed = urlparse(url)
+                if parsed.path.endswith("/issues"):
+                    return [{"number": 123, "title": "Invented", "state": "open",
+                             "body": "PR: #1000"}]
+                if parsed.path.endswith("/pulls"):
+                    if parse_qs(parsed.query)["state"] == ["open"]:
+                        return [pull(n, "open") for n in range(1, 71)]
+                    # Oldest close first: trimming must go by close time, not API order.
+                    return ([pull(1000, "closed", "2026-01-01T00:00:00Z")]
+                            + [pull(n, "closed", f"2026-11-01T00:00:{n - 2000:02d}Z")
+                               for n in range(2000, 2050)])
+                if parsed.path.endswith("/files"):
+                    return []
+                return super().__call__(url, headers, timeout)
+
+        snapshot = fetch_snapshot("invented", "test-org/test-repo", opener=Busy())
+        numbers = {p["number"] for p in snapshot["prs"]}
+        self.assertEqual(set(range(1, 71)) | {1000} | set(range(2010, 2050)), numbers)
+        self.assertTrue(snapshot["historical_window_limited"])
+        self.assertFalse(snapshot["truncated"])
+
+    def test_open_pr_list_reaching_the_page_cap_still_fails_closed(self):
+        class TooManyOpen(FakeGitHub):
+            def __call__(self, url, headers, timeout):
+                parsed = urlparse(url)
+                if parsed.path.endswith("/pulls"):
+                    if parse_qs(parsed.query)["state"] == ["closed"]:
+                        return []
+                    return [{"number": n, "state": "open", "body": ""} for n in range(100)]
+                return super().__call__(url, headers, timeout)
+
+        snapshot = fetch_snapshot("", "test-org/test-repo", opener=TooManyOpen(), max_pages=1)
+        self.assertTrue(snapshot["truncated"])
+
     def test_invalid_repository_does_not_become_http_request(self):
         for repository in ("", "https://evil.com/org/repo", "../../etc/passwd", "one-name"):
             with self.subTest(repository=repository):

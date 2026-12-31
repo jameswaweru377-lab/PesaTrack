@@ -252,17 +252,6 @@
     <string name="home_see_accounts">See your accounts</string>
     <string name="home_spent">Spent</string>
     <!-- What the finance manager says. -->
-    <string name="manager_hidden">My eyes are closed. I see nothing.</string>
-    <string name="manager_short">Not enough for bills.\nSlow down.</string>
-    <string name="manager_balance">I can’t see your balance yet.</string>
-    <string name="manager_paid">Today is payday!</string>
-    <string name="manager_unknown">I can’t add up today yet.</string>
-    <string name="manager_nothing">Nothing spent today.</string>
-    <string name="manager_spent">%1$s spent today.</string>
-    <string name="manager_under">Only %1$s today.\nKeep it up!</string>
-    <string name="manager_under_2">Just %1$s today.\nNice and steady!</string>
-    <string name="manager_under_3">%1$s so far today.\nWell done!</string>
-    <string name="manager_over">%1$s today.\nSlow down a little.</string>
     <string name="home_month_where">Where %1$s went</string>
     <string name="home_change_month">Choose another month</string>
     <string name="home_month_nothing">Nothing spent yet.</string>
@@ -464,6 +453,26 @@
     <string name="review_show_skipped">Ask me about those now</string>
     <string name="review_other_checks">See other checks in Activity</string>
     <string name="review_done">Done</string>
+    <string name="review_message">The message from %1$s</string>
+    <string name="review_spending">Spending</string>
+    <string name="review_not_spending">Not spending</string>
+    <string name="review_answer_savings">Savings</string>
+    <string name="review_answer_investment">Investment</string>
+    <string name="review_answer_paying_loan">Paying a loan</string>
+    <string name="review_answer_lent">I lent it</string>
+    <string name="review_save_as">Save as %1$s?</string>
+    <string name="review_not_spending_line">This will not count as spending.</string>
+    <string name="review_spent_month">Spent &amp; fees in %1$s</string>
+    <string name="review_spent_change">%1$s → %2$s</string>
+    <string name="review_spent_same">%1$s, no change</string>
+    <string name="review_same_next_time">Do the same for %1$s next time</string>
+    <string name="review_cannot_lend">This payment already has a split or a loan record, or cannot be lent money.</string>
+    <string name="home_unsorted_amount">%1$s not sorted</string>
+    <plurals name="home_unsorted_count">
+        <item quantity="one">%1$d payment, counted above</item>
+        <item quantity="other">%1$d payments, counted above</item>
+    </plurals>
+    <string name="home_unsorted_sort">Sort</string>
     <string name="review_answer_paying_back">Paying me back</string>
     <string name="review_repay_title">Who is paying you back?</string>
     <string name="review_repay_owes">%1$s owes %2$s</string>
@@ -2037,4 +2046,8 @@
     <string name="home_next_bill">Next bill, %1$s</string>
     <string name="home_month_all">See everything</string>
     <string name="home_month_less">Show less</string>
+    <string name="home_thought_today">%1$s today</string>
+    <string name="home_thought_week">%1$s in the last 7 days</string>
+    <string name="home_add_salary">Add salary to see how much a day</string>
+    <string name="home_confirm_payday">Confirm your payday to see how much a day</string>
 </resources>

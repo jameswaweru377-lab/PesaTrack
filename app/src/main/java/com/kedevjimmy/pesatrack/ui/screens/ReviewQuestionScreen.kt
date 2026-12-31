@@ -35,6 +35,8 @@ import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.AccountStore
 import com.kedevjimmy.pesatrack.data.local.CategoryKind
 import com.kedevjimmy.pesatrack.data.local.CategoryStore
+import com.kedevjimmy.pesatrack.data.local.EverydayMoneyStore
+import com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore
 import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
 import com.kedevjimmy.pesatrack.data.local.OwnedTransferReviewStore
 import com.kedevjimmy.pesatrack.data.local.PesaCategory
@@ -47,6 +49,8 @@ import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.data.local.isUnansweredGap
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.domain.model.UserFacingError
+import com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidence
+import com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidenceReader
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -60,7 +64,7 @@ private data class ReviewQueue(val groups: List<ReviewGroup> = emptyList(), val 
 
 /** The transaction shown for the current group, with what the answers need to know about it. */
 private data class ReviewItem(val transaction: StoredTransaction, val suggestedCategoryId: String?,
-    val confirmedTransfer: Boolean, val accountName: String?)
+    val confirmedTransfer: Boolean, val accountName: String?, val message: TransactionMessageEvidence? = null)
 
 /** Waiting for "only this one" or "remember for matches" on a spending category. */
 private data class PendingMemory(val item: StoredTransaction, val categoryId: String,
@@ -77,7 +81,9 @@ fun ReviewQuestionScreen(
     scaffoldPadding: PaddingValues,
     onBack: () -> Unit,
     onTransactionClick: (Long) -> Unit,
-    onOtherChecks: () -> Unit
+    onOtherChecks: () -> Unit,
+    readMessage: (Context, StoredTransaction) -> TransactionMessageEvidence? =
+        { from, payment -> TransactionMessageEvidenceReader(from).read(payment).message }
 ) {
     val context = LocalContext.current
     val store = remember { TransactionStore.get(context) }
@@ -91,7 +97,7 @@ fun ReviewQuestionScreen(
     LaunchedEffect(ledger.revision, reload) {
         queue = try {
             ReviewQueue(withContext(Dispatchers.IO) {
-                store.activityReviewOverview(performMaintenance = false).reviewGroups
+                store.reviewQuestions()
             }, loaded = true)
         } catch (cancelled: CancellationException) { throw cancelled
         } catch (_: Exception) { ReviewQueue(loaded = true, failed = true) }
@@ -103,6 +109,12 @@ fun ReviewQuestionScreen(
         item = try { withContext(Dispatchers.IO) { loadReviewItem(context, store, id) } }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { null }
+        // The question shows at once; the message joins it when it has been found.
+        val shown = item ?: return@LaunchedEffect
+        val message = try { withContext(Dispatchers.IO) { readMessage(context, shown.transaction) } }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { null }
+        item = shown.copy(message = message)
     }
     val progress = if (queue.loaded && !queue.failed && group != null)
         reviewProgress(answered, queue.groups, skipped) else null
@@ -155,6 +167,8 @@ private class ReviewAnswerActions(
     var confirmOwnMoney by mutableStateOf(false)
     var chooserOpen by mutableStateOf(false)
     var repaymentOpen by mutableStateOf(false)
+    var notSpending by mutableStateOf<Pair<NotSpendingAnswer, SpentChange>?>(null)
+    var lending by mutableStateOf<List<ReceivablePerson>?>(null)
 
     fun save(work: suspend () -> Unit) {
         if (busy) return
@@ -197,6 +211,43 @@ private class ReviewAnswerActions(
         }
     }
 
+    private fun prepare(work: suspend () -> Unit) {
+        if (busy) return
+        busy = true; error = null
+        scope.launch {
+            try { work() }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (failure: Exception) { error = UserFacingError.message(failure, saveError) }
+            finally { busy = false }
+        }
+    }
+
+    fun answerNotSpending(answer: NotSpendingAnswer, store: TransactionStore, context: Context, cannotLend: String) {
+        when (answer) {
+            NotSpendingAnswer.OWN_MONEY -> confirmOwnMoney = true
+            NotSpendingAnswer.LENT -> prepare {
+                // The same checks as Transaction Details: one payment holds one split or one loan.
+                lending = withContext(Dispatchers.IO) {
+                    val records = PersonalReceivableStore(context)
+                    check(canMakePersonalDebtLink(transaction) && EverydayMoneyStore(context).allocations(transaction.id).isEmpty() &&
+                        records.eventForTransaction(transaction.id) == null) { cannotLend }
+                    records.people()
+                }
+            }
+            else -> prepare {
+                notSpending = answer to checkNotNull(withContext(Dispatchers.IO) { readSpentChange(store, transaction) })
+            }
+        }
+    }
+
+    fun saveNotSpending(answer: NotSpendingAnswer, remember: Boolean) = save {
+        val categoryId = checkNotNull(answer.categoryId)
+        withContext(Dispatchers.IO) {
+            if (remember) learning.remember(transaction.id, categoryId) else decisions.classifyOnly(transaction, categoryId)
+        }
+        notSpending = null
+    }
+
     fun onlyThis(pending: PendingMemory) = save {
         withContext(Dispatchers.IO) { decisions.classifyOnly(pending.item, pending.categoryId) }
         pendingMemory = null
@@ -233,10 +284,12 @@ private fun ReviewQuestion(
         ReviewAnswerActions(scope, categoryStore, TransactionCategoryDecisions(context),
             RememberCategoryRepository(context), current.transaction, saveError, onSaved)
     }
+    val cannotLend = stringResource(R.string.review_cannot_lend)
     ReviewQuestionBody(current, group, categoryStore, actions.busy, actions.error,
         onMoneyIn = actions::answerMoneyIn,
         onCategory = { actions.chooseCategory(it.id) },
         onMore = { actions.chooserOpen = true },
+        onNotSpending = { actions.answerNotSpending(it, TransactionStore.get(context), context, cannotLend) },
         onAskLater = onAskLater, onOpenDetails = onOpenDetails)
     ReviewAnswerDialogs(actions, categoryStore, current.confirmedTransfer)
 }
@@ -244,6 +297,21 @@ private fun ReviewQuestion(
 @Composable
 private fun ReviewAnswerDialogs(actions: ReviewAnswerActions, categoryStore: CategoryStore, confirmedTransfer: Boolean) {
     val transaction = actions.transaction
+    actions.notSpending?.let { (answer, change) ->
+        val categoryId = answer.categoryId.orEmpty()
+        NotSpendingSheet(answer, change,
+            rememberFor = (transaction.counterparty ?: transaction.counterpartyPhone)?.takeIf {
+                offersCategoryMemory(transaction, categoryId, categoryStore.directionFor(categoryId, MoneyDirection.EXPENSE))
+            },
+            busy = actions.busy, error = actions.error,
+            onDismiss = { actions.notSpending = null },
+            onSave = { remember -> actions.saveNotSpending(answer, remember) })
+    }
+    actions.lending?.let { people ->
+        ReceivableEntryDialog(people = people, initialPersonId = null, kind = PersonalReceivableStore.LENT,
+            linkedTransaction = transaction, onDismiss = { actions.lending = null },
+            onSaved = { actions.lending = null; actions.save { LedgerUpdateBus.notifyChanged() } })
+    }
     actions.pendingMemory?.let { pending ->
         CategoryMemoryDialog(
             preview = pending.preview,
@@ -286,7 +354,7 @@ private fun ReviewAnswerDialogs(actions: ReviewAnswerActions, categoryStore: Cat
 private fun ReviewQuestionBody(
     current: ReviewItem, group: ReviewGroup, categoryStore: CategoryStore, busy: Boolean, error: String?,
     onMoneyIn: (MoneyInAnswer) -> Unit, onCategory: (PesaCategory) -> Unit, onMore: () -> Unit,
-    onAskLater: () -> Unit, onOpenDetails: () -> Unit
+    onNotSpending: (NotSpendingAnswer) -> Unit, onAskLater: () -> Unit, onOpenDetails: () -> Unit
 ) {
     val transaction = current.transaction
     val kind = reviewQuestionKind(transaction.direction)
@@ -300,6 +368,7 @@ private fun ReviewQuestionBody(
     // Without a message there is no name to show; the question says what happened.
     ReviewTransactionCard(transaction, group.label, if (unseen) null else group.label, question,
         group.transactionCount, kind == ReviewQuestionKind.MONEY_IN)
+    current.message?.let { ReviewMessageCard(it) }
     when (kind) {
         ReviewQuestionKind.MONEY_IN -> ReviewMoneyInAnswers(
             ownMoneyAllowed = canMarkOwnTransfer(transaction) && !current.confirmedTransfer,
@@ -310,7 +379,12 @@ private fun ReviewQuestionBody(
                 val ids = spendingTileIds(current.suggestedCategoryId, spending.map { it.id })
                 ids.mapNotNull { id -> spending.firstOrNull { it.id == id } }
             }
+            ReviewGroupHeading(R.string.review_spending)
             ReviewSpendingAnswers(categories, enabled = !busy, onCategory = onCategory, onMore = onMore)
+            ReviewGroupHeading(R.string.review_not_spending)
+            ReviewNotSpendingAnswers(NotSpendingAnswer.values().filter {
+                it != NotSpendingAnswer.OWN_MONEY || (canMarkOwnTransfer(transaction) && !current.confirmedTransfer)
+            }, enabled = !busy, onAnswer = onNotSpending)
         }
         ReviewQuestionKind.OTHER -> Button(onClick = onMore, enabled = !busy,
             modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.review_choose_category)) }
@@ -324,6 +398,14 @@ private fun ReviewQuestionBody(
 
 @Composable
 private fun OwnMoneyConfirmDialog(transaction: StoredTransaction, busy: Boolean, error: String?, onDismiss: () -> Unit, onConfirm: (String?) -> Unit) {
+    val context = LocalContext.current
+    var change by remember { mutableStateOf<SpentChange?>(null) }
+    LaunchedEffect(transaction.id) {
+        if (transaction.direction != MoneyDirection.EXPENSE.name) return@LaunchedEffect
+        change = try { withContext(Dispatchers.IO) { readSpentChange(TransactionStore.get(context), transaction) } }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { null }
+    }
     val source = rememberOwnMoneySource(transaction)
     val prompt = transactionCorrectionPrompt(TransactionCorrectionAction.MARK_OWN_TRANSFER)
     AlertDialog(
@@ -332,6 +414,7 @@ private fun OwnMoneyConfirmDialog(transaction: StoredTransaction, busy: Boolean,
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(prompt.explanation)
+                change?.let { SpentChangeLines(it) }
                 OwnMoneySourceChoice(source, busy)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }

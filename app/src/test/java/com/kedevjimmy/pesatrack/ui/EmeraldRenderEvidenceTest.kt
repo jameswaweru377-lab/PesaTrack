@@ -256,9 +256,9 @@ open class EmeraldRenderEvidenceTest {
             "OTHER" to 150_000L), { it }, 4_055_000L, 35_000L)
         render {
             androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
-                HomeMoneyHero(data, week, false, hidden, {}, {})
-                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 16.dp)) {
-                    HomeQuickActions(3, {}, {}, {}, {})
+                HomeMoneyHero(data, week, false, hidden, {}, {}) { HomeQuickActions(3, {}, {}, {}, {}) }
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 16.dp).padding(top = 10.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
                     com.kedevjimmy.pesatrack.ui.screens.HomeNextDue(
                         ReferenceUpcomingEntry("Home Wi-Fi", "Mon 28 December", "KES 2,500", false), hidden) {}
                     HomeMonthSection("December", 4_055_000L, month, hidden) {}
@@ -1073,6 +1073,30 @@ open class EmeraldRenderEvidenceTest {
     @Test fun lockPageWrongPin() {
         render { AppLockKeypadSurface("", 0, 4, false, "That PIN is not correct.", false, false, true, true, {}, {}, {}, {}, {}, {}) }; captureModes("95-pin-wrong")
     }
+    @Test fun reviewSortsSpending() {
+        val id = payment("Example Shop", "EXPENSE", "UNCATEGORIZED", sampleMpesa)
+        val text = "TST00XXX01 Confirmed. Ksh1,240.00 paid to EXAMPLE SHOP. New M-PESA balance is Ksh1,720.00."
+        render {
+            com.kedevjimmy.pesatrack.ui.screens.ReviewQuestionScreen(PaddingValues(), {}, {}, {},
+                readMessage = { _, _ -> com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidence("MPESA", text, 0L, "TST00XXX01", emptyList()) })
+        }
+        ready(text)
+        captureModes("140-review-message")
+        compose.runOnIdle { dark.value = false }
+        compose.onNodeWithText(label(R.string.review_answer_savings)).performScrollTo().performClick()
+        ready(label(R.string.review_not_spending_line))
+        captureModes("141-review-not-spending", overlay = true)
+        fun row() = com.kedevjimmy.pesatrack.data.local.TransactionStore.get(context).getById(id)!!
+        assertEquals("Nothing is saved before Save", "EXPENSE", row().direction)
+        compose.onNodeWithText(label(R.string.review_repay_save)).performClick()
+        compose.waitUntil(20_000) { row().category == "SAVINGS" }
+        assertEquals("TRANSFER", row().direction)
+    }
+    @Test fun homeShowsWhatIsNotSorted() {
+        render { com.kedevjimmy.pesatrack.ui.screens.HomeNotSorted(540_000L, 4, false, {}) }
+        ready(label(R.string.home_unsorted_sort))
+        captureModes("142-home-not-sorted")
+    }
     @Test fun reviewMoneyIn() {
         payment("Example Sender", "INCOME", "UNCATEGORIZED", sampleMpesa) { put("review_state", "NEEDS_REVIEW") }
         render { com.kedevjimmy.pesatrack.ui.screens.ReviewQuestionScreen(PaddingValues(), {}, {}, {}) }
@@ -1096,13 +1120,15 @@ open class EmeraldRenderEvidenceTest {
         listOf(4, 12, 20, 28, 36, 44, 52, 62, 72, 80, 88, 100).forEach { frame -> compose.runOnIdle { now.value = frame / 100f; dark.value = false }; // The first moments are one plain blue, so they hold few colours.
             capture("93-opening-$frame-light", colours = 2); compose.runOnIdle { dark.value = true }; capture("93-opening-$frame-dark", colours = 2) }
     }
+    // A short screen, so Home still scrolls far enough with its amounts hidden.
+    @org.robolectric.annotation.Config(qualifiers = "+h560dp")
     @Test fun slimHeader() {
         fixture()
         val wallet = AccountStore.get(context).listAccounts().first().id
         repeat(12) { payment("Example Duka ${it + 1}", "EXPENSE", "SHOPPING", wallet) { put("fingerprint", "slim-$it"); put("transaction_code", "SLIM$it") } }
         render { PesaTrackApp(themeMode = if (dark.value) ThemeMode.DARK else ThemeMode.LIGHT,
             onThemeModeChange = {}, setupComplete = true, onSetupComplete = {}) }
-        ready("Groceries")
+        ready(label(R.string.home_safe_title))
         val top = label(R.string.home_safe_title) + ", "
         fun slim(start: String) = compose.onAllNodes(hasContentDescription(start, substring = true) and hasClickAction()).fetchSemanticsNodes()
         val home = compose.onAllNodes(hasScrollToNodeAction()).onFirst()
@@ -1115,6 +1141,8 @@ open class EmeraldRenderEvidenceTest {
         captureModes("117-home-slim")
         compose.runOnIdle { dark.value = false }
         compose.onNodeWithContentDescription(label(R.string.hero_hide_balances)).performClick()
+        // Hidden amounts make Home shorter, which can bring the big figure back on screen.
+        home.performTouchInput { swipeUp() }
         compose.waitUntil(20_000) { slim(top + HOME_MASK).size == 1 }
         capture("117-home-slim-hidden-light")
         compose.onNodeWithContentDescription(label(R.string.hero_show_balances)).performClick()
