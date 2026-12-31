@@ -5,11 +5,16 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +42,9 @@ import com.kedevjimmy.pesatrack.ui.theme.isWaveDark
 
 /** Groups named on Home before the rest are added together. */
 private const val NAMED_GROUPS = 4
+
+/** Rows on the card before the person asks for the rest. */
+private const val SHORT_ROWS = 3
 
 /** Payments in these groups still wait for the person to sort them. */
 internal val UNSORTED_GROUPS = setOf("OTHER", "UNCATEGORIZED")
@@ -93,7 +101,9 @@ internal fun readHomeMonth(context: Context, snapshot: ActivityLedgerSnapshot): 
 internal fun HomeMonthSection(monthName: String, totalMinor: Long?, month: HomeMonth?, hidden: Boolean, onMonth: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
-    Column {
+    var all by rememberSaveable(monthName) { mutableStateOf(false) }
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = scheme.surfaceVariant) {
+    Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
         PlanPageHeadingRow(stringResource(R.string.home_month_where, monthName), onMonth) {
             Text(when {
                 totalMinor == null -> stringResource(R.string.money_left_unknown)
@@ -116,11 +126,16 @@ internal fun HomeMonthSection(monthName: String, totalMinor: Long?, month: HomeM
                 Triple(stringResource(R.string.home_not_sorted), month.unsortedMinor, scheme.onSurfaceVariant).takeIf { month.unsortedMinor > 0L })
         if (parts.isNotEmpty()) MonthBar(parts.map { it.second to it.third })
         Column(Modifier.padding(top = 8.dp)) {
-            parts.forEach { (name, amount, color) -> MonthRow(name, KesMoneyFormat.number(amount), color) }
-            if (month.feesMinor != 0L) MonthRow(stringResource(R.string.home_fees), KesMoneyFormat.number(month.feesMinor), null)
-            if (month.adjustmentMinor != 0L) MonthRow(stringResource(R.string.home_month_adjustment),
+            val more = parts.size > SHORT_ROWS || month.feesMinor != 0L || month.adjustmentMinor != 0L
+            (if (all) parts else parts.take(SHORT_ROWS)).forEach { (name, amount, color) -> MonthRow(name, KesMoneyFormat.number(amount), color) }
+            if (all && month.feesMinor != 0L) MonthRow(stringResource(R.string.home_fees), KesMoneyFormat.number(month.feesMinor), null)
+            if (all && month.adjustmentMinor != 0L) MonthRow(stringResource(R.string.home_month_adjustment),
                 KesMoneyFormat.number(month.adjustmentMinor), null)
+            if (more) TextButton({ all = !all }, Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)) {
+                Text(stringResource(if (all) R.string.home_month_less else R.string.home_month_all))
+            }
         }
+    }
     }
 }
 
@@ -128,7 +143,7 @@ internal fun HomeMonthSection(monthName: String, totalMinor: Long?, month: HomeM
 @Composable
 private fun MonthBar(parts: List<Pair<Long, Color>>) {
     val total = parts.sumOf { it.first.toDouble() }
-    Row(Modifier.fillMaxWidth().height(26.dp).clip(MaterialTheme.shapes.medium), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+    Row(Modifier.fillMaxWidth().height(12.dp).clip(MaterialTheme.shapes.medium), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         parts.forEach { (amount, color) ->
             Box(Modifier.weight((amount / total).toFloat().coerceAtLeast(.015f)).fillMaxHeight().background(color))
         }
@@ -137,7 +152,7 @@ private fun MonthBar(parts: List<Pair<Long, Color>>) {
 
 @Composable
 private fun MonthRow(name: String, amount: String, color: Color?) =
-    Row(Modifier.fillMaxWidth().padding(vertical = 7.dp).semantics(mergeDescendants = true) {},
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         val ink = if (color == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface
         Box(Modifier.size(12.dp).background(color ?: Color.Transparent, MaterialTheme.shapes.extraSmall))

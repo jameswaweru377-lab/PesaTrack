@@ -1143,7 +1143,7 @@ fun HomeScreen(
             .sageAppBackground(phaseTwoCanvasColor()),
         contentPadding = PaddingValues(start = PesaDesignTokens.screenHorizontalPadding,
             end = PesaDesignTokens.screenHorizontalPadding, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         if (homeError) item(key = "reference-error") {
             Text("Showing the most recently saved money data.",
@@ -1168,13 +1168,20 @@ fun HomeScreen(
                 onBudgets = onBudgetClick, onInsights = onReportsClick
             )
         }
+        val showUpcoming = HomeSection.UPCOMING.name !in hiddenSections
+        val nextDue = upcomingReferenceItems.firstOrNull().takeIf { showUpcoming }
+        if (nextDue != null) item(key = "home-next") {
+            HomeNextDue(nextDue, balancesHidden, if (nextDue.isSalary) onSalaryClick else onBillsClick)
+        }
         if (HomeSection.MONTH.name !in hiddenSections) item(key = "home-month") {
             val sameYear = selectedCalendar.get(Calendar.YEAR) == Calendar.getInstance().get(Calendar.YEAR)
             HomeMonthSection(planDate(selectedCalendar.timeInMillis, if (sameYear) "MMMM" else "MMMM yyyy"),
                 selectedSpending, homeMonth, balancesHidden) { showHomeMonthPicker = true }
         }
-        if (HomeSection.UPCOMING.name !in hiddenSections) item(key = "home-upcoming") {
-            HomeUpcoming(balancesHidden, upcomingReferenceItems, onPlanClick, onBillsClick, onSalaryClick)
+        // The first one is already on its card above.
+        val later = upcomingReferenceItems.drop(1)
+        if (showUpcoming && (later.isNotEmpty() || upcomingReferenceItems.isEmpty())) item(key = "home-upcoming") {
+            HomeUpcoming(balancesHidden, later, onPlanClick, onBillsClick, onSalaryClick)
         }
         if (HomeSection.RECENT.name !in hiddenSections) item(key = "brown-recent") {
             BrownHomeRecent(recentCanonicalTransactions, onTransactionClick, onActivityClick, balancesHidden)
