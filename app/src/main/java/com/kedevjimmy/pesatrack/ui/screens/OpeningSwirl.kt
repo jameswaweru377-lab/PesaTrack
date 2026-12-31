@@ -1,23 +1,5 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.awaitEachGesture
-import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -27,103 +9,21 @@ import androidx.compose.ui.graphics.PathMeasure
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.TextLayoutResult
-import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
-import com.kedevjimmy.pesatrack.ui.theme.isWaveDark
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.hypot
 import kotlin.math.min
 import kotlin.math.pow
-import kotlin.math.roundToInt
 import kotlin.math.sin
 
-internal const val UNLOCK_SWIRL_MS = 2_900
-/** When the page under it starts to show. A tap goes straight to here. */
-internal const val UNLOCK_LIFT_MS = 2_420
 private const val TURN = 2f * PI.toFloat()
 
-/**
- * Plays once each time [locked] turns from true to false. Only a picture over a page that is already unlocked: it
- * decides nothing about the lock. Until the page shows, a touch skips ahead instead of reaching what is hidden.
- */
-@Composable
-internal fun UnlockSwirl(locked: Boolean) {
-    var wasLocked by remember { mutableStateOf(locked) }
-    if (locked) SideEffect { wasLocked = true }
-    if (!wasLocked || locked) return
-    val progress = remember { Animatable(0f) }
-    var skipped by remember { mutableStateOf(false) }
-    LaunchedEffect(skipped) {
-        val lift = UNLOCK_LIFT_MS / UNLOCK_SWIRL_MS.toFloat()
-        if (skipped && progress.value < lift) progress.snapTo(lift)
-        progress.animateTo(1f, tween(((1f - progress.value) * UNLOCK_SWIRL_MS).roundToInt(), easing = LinearEasing))
-        wasLocked = false
-    }
-    SwirlPicture(Modifier.pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume(); skipped = true } }) { progress.value }
-}
-
-/**
- * The PIN page's sheet falls, its ribbons bend round a ring and wind into it, and the circle they make unwinds into
- * the logo. Then a wave lifts it all off the page.
- */
-@Composable
-internal fun SwirlPicture(modifier: Modifier = Modifier, progress: () -> Float) {
-    val density = LocalDensity.current
-    val dark = isWaveDark()
-    val navy = if (dark) PesaDesignTokens.waveHeaderDark else PesaDesignTokens.waveHeader
-    val page = MaterialTheme.colorScheme.background
-    val name = rememberTextMeasurer().measure("PesaTrack", MaterialTheme.typography.headlineLarge.copy(
-        color = PesaDesignTokens.waveOnHeader, fontWeight = FontWeight.Bold, fontSize = with(density) { 27.dp.toSp() }))
-    val pieces = rememberWaveMark()
-    val logo = remember { TwistedLogo(pieces) }
-    val ribbons = remember { SwirlRibbons() }
-    val statusBar = WindowInsets.statusBars.getTop(density).toFloat()
-    Canvas(modifier.fillMaxSize().testTag("unlock-swirl").clearAndSetSemantics {}) {
-        val now = progress() * UNLOCK_SWIRL_MS / 1000f
-        // Drawn on a board 390 wide on a phone; wider screens get a wider board, not a giant ring.
-        val unit = min(size.width / 390f, size.height / 700f)
-        val board = Size(size.width / unit, size.height / unit)
-        val middle = Offset(board.width / 2f, board.height * 0.44f)
-        withTransform({ scale(unit, unit, Offset.Zero) }) {
-            val lift = quick(part(now, UNLOCK_LIFT_MS / 1000f, UNLOCK_SWIRL_MS / 1000f - 0.02f))
-            val swell = sin(PI.toFloat() * lift)
-            val edge = lerp(board.height + 40f, -190f, lift)
-            val curtain = curtain(board, edge, 80f * swell + 20f)
-            if (lift > 0f) {
-                val (blue, pink) = PesaDesignTokens.waveRibbons.drop(1)
-                drawPath(curtain(board, edge + 92f * swell, 80f * swell + 20f), Brush.horizontalGradient(listOf(pink.second, pink.first), 0f, board.width))
-                drawPath(curtain(board, edge + 46f * swell, 80f * swell + 20f), Brush.horizontalGradient(listOf(blue.second, blue.first), 0f, board.width))
-            }
-            clipPath(curtain) {
-                drawRect(navy, size = board)
-                withTransform({ translate(0f, -150f * lift) }) {
-                    ribbons.run { draw(now, board, middle, statusBar / unit, if (dark) 0.62f else 1f) }
-                    fallingSheet(now, board, statusBar / unit + PIN_HEADER - 30f, page)
-                    ring(now, middle, navy)
-                    logo.run { draw(now, middle, navy) }
-                    nameUnder(now, middle, name, unit)
-                }
-            }
-        }
-    }
-}
-
-private fun part(now: Float, from: Float, to: Float) = ((now - from) / (to - from)).coerceIn(0f, 1f)
-private fun soft(t: Float) = t * t * (3f - 2f * t)
+internal fun part(now: Float, from: Float, to: Float) = ((now - from) / (to - from)).coerceIn(0f, 1f)
+internal fun soft(t: Float) = t * t * (3f - 2f * t)
 private fun slowing(t: Float) = 1f - (1f - t).pow(3)
 private fun quick(t: Float) = if (t < 0.5f) 2f * t * t else 1f - (2f - 2f * t).pow(2) / 2f
 private fun firm(t: Float) = if (t < 0.5f) 4f * t * t * t else 1f - (2f - 2f * t).pow(3) / 2f
@@ -132,77 +32,17 @@ private fun cubic(a: Float, b: Float, c: Float, d: Float, t: Float): Float {
     return u * u * u * a + 3f * u * u * t * b + 3f * u * t * t * c + t * t * t * d
 }
 
-/** Everything above a waving edge. */
-private fun curtain(board: Size, y: Float, wave: Float) = Path().apply {
-    fun x(value: Float) = board.width * value / 390f
-    moveTo(x(-5f), -400f)
-    lineTo(x(-5f), y + wave * 0.4f)
-    cubicTo(x(90f), y + wave, x(150f), y + wave * 0.9f, x(215f), y + wave * 0.3f)
-    cubicTo(x(290f), y - wave * 0.4f, x(340f), y - wave * 0.3f, x(395f), y + wave * 0.1f)
-    lineTo(x(395f), -400f)
-    close()
-}
-
-private fun DrawScope.fallingSheet(now: Float, board: Size, start: Float, page: Color) {
-    val fall = part(now, 0.3f, 0.86f).let { it * it * (2.2f - 1.2f * it) }
-    if (fall >= 1f) return
-    val y = lerp(start, board.height + 190f, fall)
-    val bend = lerp(14f, 95f, sin(PI.toFloat() * (fall * 1.1f).coerceAtMost(1f)))
-    val band = 58f * sin(PI.toFloat() * fall * 0.9f)
-    fun x(value: Float) = board.width * value / 390f
-    fun sheet(top: Float) = Path().apply {
-        moveTo(x(-5f), top + bend * 0.55f)
-        cubicTo(x(90f), top - bend * 0.1f, x(150f), top - bend * 0.6f, x(215f), top - bend * 0.6f)
-        cubicTo(x(290f), top - bend * 0.6f, x(340f), top, x(395f), top + bend * 0.35f)
-        lineTo(x(395f), board.height + 400f)
-        lineTo(x(-5f), board.height + 400f)
-        close()
-    }
-    val (blue, pink) = PesaDesignTokens.waveRibbons.drop(1)
-    drawPath(sheet(y - 2f * band), Brush.horizontalGradient(listOf(blue.first, blue.second), 0f, board.width))
-    drawPath(sheet(y - band), Brush.horizontalGradient(listOf(pink.second, pink.first), 0f, board.width))
-    drawPath(sheet(y), page)
-}
-
-private fun DrawScope.ring(now: Float, middle: Offset, navy: Color) {
+internal fun DrawScope.ring(now: Float, middle: Offset) {
     val gone = part(now, 1.2f, 1.5f)
-    if (gone >= 1f) return
-    val drawn = firm(part(now, 0f, 0.26f))
+    val drawn = firm(part(now, 0.45f, 0.75f))
+    if (gone >= 1f || drawn <= 0f) return
     val radius = lerp(34f, 30f, gone)
-    val colour = lerp(PesaDesignTokens.unlockRing, PesaDesignTokens.waveRibbons[1].second, part(now, 0.95f, 1.2f))
-    val stroke = Stroke(4f, cap = StrokeCap.Round)
-    drawCircle(navy, radius + 4f, middle, alpha = drawn * (1f - firm(part(now, 0.7f, 0.95f))))
-    drawArc(colour, -90f, 360f * drawn, false, middle - Offset(radius, radius), Size(radius * 2, radius * 2), alpha = 1f - gone, style = stroke)
-    val on = firm(part(now, 0.16f, 0.4f)) * TICK_LENGTH
-    val off = firm(part(now, 0.66f, 0.86f)) * TICK_LENGTH
-    if (on <= off) return
-    drawPath(Path().apply {
-        val from = middle + tick(off)
-        moveTo(from.x, from.y)
-        if (off < TICK_SHORT && on > TICK_SHORT) (middle + tick(TICK_SHORT)).let { lineTo(it.x, it.y) }
-        (middle + tick(on)).let { lineTo(it.x, it.y) }
-    }, colour, style = stroke)
-}
-
-private const val TICK_SHORT = 13.5f
-private const val TICK_LENGTH = 42.7f
-private fun tick(along: Float) = if (along < TICK_SHORT) lerpOffset(Offset(-13f, 1f), Offset(-4f, 11f), along / TICK_SHORT)
-    else lerpOffset(Offset(-4f, 11f), Offset(14f, -12f), (along - TICK_SHORT) / (TICK_LENGTH - TICK_SHORT))
-private fun lerpOffset(a: Offset, b: Offset, t: Float) = Offset(lerp(a.x, b.x, t), lerp(a.y, b.y, t))
-
-/** The name appears from its first letter to its last. */
-private fun DrawScope.nameUnder(now: Float, middle: Offset, name: TextLayoutResult, unit: Float) {
-    val shown = part(now, 1.95f, 2.3f)
-    if (shown <= 0f) return
-    val width = name.size.width.toFloat()
-    val front = shown * width * 1.4f
-    withTransform({ translate(middle.x - width / unit / 2f, middle.y + 82f - name.size.height / unit / 2f); scale(1f / unit, 1f / unit, Offset.Zero) }) {
-        drawText(name, Brush.horizontalGradient(listOf(PesaDesignTokens.waveOnHeader, PesaDesignTokens.waveOnHeader.copy(alpha = 0f)), front - width * 0.4f, front))
-    }
+    drawArc(PesaDesignTokens.waveRibbons[1].second, -90f, 360f * drawn, false, middle - Offset(radius, radius), Size(radius * 2, radius * 2),
+        alpha = 1f - gone, style = Stroke(4f, cap = StrokeCap.Round))
 }
 
 /** The logo as points round its middle, so it can start as a small twisted circle and unwind into its own shape. */
-private class TwistedLogo(pieces: List<Path>) {
+internal class TwistedLogo(pieces: List<Path>) {
     private val angles: List<FloatArray>
     private val reaches: List<FloatArray>
     /** How far the logo reaches in each direction. */
@@ -259,14 +99,14 @@ private class TwistedLogo(pieces: List<Path>) {
     private companion object { const val OUTLINE = 150; const val DIRECTIONS = 72 }
 }
 
-/** The PIN page's header, from the status bar down, before its ribbons start to grow. */
+/** The header's height, from the status bar down, before its ribbons start to grow. */
 private const val PIN_HEADER = 190f
 
 /**
  * The header's three ribbons and three thin ones between them. Each follows one line from the left edge, off the right
  * edge, back round the ring and into its middle. That line tightens while the ribbon's front and end run along it.
  */
-private class SwirlRibbons {
+internal class SwirlRibbons {
     private val x = FloatArray(STEPS + 1)
     private val y = FloatArray(STEPS + 1)
     private val wide = FloatArray(STEPS + 1)

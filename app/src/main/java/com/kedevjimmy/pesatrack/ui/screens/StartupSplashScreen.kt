@@ -5,6 +5,8 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
@@ -13,18 +15,21 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -38,64 +43,74 @@ import androidx.compose.ui.util.lerp
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import com.kedevjimmy.pesatrack.ui.theme.isWaveDark
 import com.kedevjimmy.pesatrack.ui.theme.waveRibbons
+import kotlin.math.min
 
-/** Plays the opening once, then calls [onDone]. A phone with animations turned off goes straight on. */
+internal const val OPENING_MS = 2_550
+/** The swirl has its own clock, in seconds. The opening joins it here, and the logo starts to settle at [SETTLE]. */
+private const val START = 0.45f
+private const val SETTLE = 2.3f
+
+/**
+ * Plays the opening once, then calls [onDone]. A tap ends it. A phone with animations turned off goes straight on.
+ * It comes before the PIN page and decides nothing about the lock.
+ */
 @Composable
-fun StartupSplashScreen(returningUser: Boolean, onDone: () -> Unit) {
+fun StartupSplashScreen(onDone: () -> Unit) {
     val progress = remember { Animatable(0f) }
     val done by rememberUpdatedState(onDone)
-    LaunchedEffect(Unit) {
-        progress.animateTo(1f, tween(StartupSplashPolicy.durationMs(returningUser), easing = LinearEasing))
+    var skipped by remember { mutableStateOf(false) }
+    LaunchedEffect(skipped) {
+        if (!skipped) progress.animateTo(1f, tween(OPENING_MS, easing = LinearEasing))
         done()
     }
-    StartupOpening { progress.value }
+    StartupOpening(Modifier.pointerInput(Unit) { awaitEachGesture { awaitFirstDown().consume(); skipped = true } }) { progress.value }
 }
 
 /**
- * The logo comes together, its name slides out, then navy and the ribbons sweep over and settle into the header the
- * next page starts with. Nothing of the person's money is on it.
+ * The header's ribbons bend round a ring and wind into it, the circle they make unwinds into the logo, and the logo
+ * settles into the header the next page starts with. Nothing of the person's money is on it.
  */
 @Composable
-internal fun StartupOpening(progress: () -> Float) {
+internal fun StartupOpening(modifier: Modifier = Modifier, progress: () -> Float) {
     val density = LocalDensity.current
     val name = rememberTextMeasurer().measure("PesaTrack", MaterialTheme.typography.headlineLarge.copy(
-        color = PesaDesignTokens.waveOnHeader, fontWeight = FontWeight.Bold, fontSize = with(density) { 34.dp.toSp() }))
+        color = PesaDesignTokens.waveOnHeader, fontWeight = FontWeight.Bold, fontSize = with(density) { 27.dp.toSp() }))
     val pieces = rememberWaveMark()
+    val logo = remember { TwistedLogo(pieces) }
+    val ribbons = remember { SwirlRibbons() }
     val navy = if (isWaveDark()) PesaDesignTokens.waveHeaderDark else PesaDesignTokens.waveHeader
     val strength = if (isWaveDark()) 0.62f else 1f
     val page = MaterialTheme.colorScheme.background
     val statusBar = WindowInsets.statusBars.getTop(density).toFloat()
-    Canvas(Modifier.fillMaxSize().semantics { contentDescription = "PesaTrack" }) {
-        val now = progress()
+    Canvas(modifier.fillMaxSize().semantics { contentDescription = "PesaTrack" }) {
+        val now = lerp(START, SETTLE + 0.7f, progress())
+        // Drawn on a board 390 wide on a phone; wider screens get a wider board, not a giant ring.
+        val unit = min(size.width / 390f, size.height / 700f)
+        val board = Size(size.width / unit, size.height / unit)
+        val middle = Offset(board.width / 2f, board.height * 0.44f)
+        val settle = openingPart(now, SETTLE, SETTLE + 0.7f)
+        drawRect(navy)
+        withTransform({ scale(unit, unit, Offset.Zero) }) {
+            ribbons.run { draw(now, board, middle, statusBar / unit, strength) }
+            ring(now, middle)
+            if (now < SETTLE) logo.run { draw(now, middle, navy) }
+        }
         val headerHeight = 300.dp.toPx()
-        drawRect(PesaDesignTokens.waveOpening)
-        navySweep(openingPart(now, 0.5f, 0.78f), navy)
-        val settle = openingPart(now, 0.55f, 0.94f)
         // Three pages wide while they pour in from the top right corner, so their left end is never on screen.
         if (settle > 0f) withTransform({
             translate(top = lerp(-size.height * 1.5f, 0f, settle))
             rotate(lerp(-30f, 0f, settle), Offset(size.width, 0f))
         }) { inset(size.width * lerp(-2.4f, 0f, settle), 0f, 0f, size.height - lerp(size.height * 1.5f, headerHeight, settle)) { waveRibbons(strength, 0f) } }
-        risingPage(openingPart(now, 0.62f, 0.96f), headerHeight - 14.dp.toPx(), page)
-        logo(now, settle, statusBar, name, pieces)
+        risingPage(settle, headerHeight - 14.dp.toPx(), page)
+        mark(now, settle, middle * unit, unit, statusBar, name, pieces)
+        // The phone's own start screen is this blue; fade from it rather than jump.
+        val start = 1f - openingPart(now, START, START + 0.25f)
+        if (start > 0f) drawRect(PesaDesignTokens.waveOpening, alpha = start)
     }
 }
 
 /** How far a step that runs from [from] to [to] has come. */
 internal fun openingPart(now: Float, from: Float, to: Float) = FastOutSlowInEasing.transform(((now - from) / (to - from)).coerceIn(0f, 1f))
-
-private fun DrawScope.navySweep(sweep: Float, navy: Color) {
-    if (sweep <= 0f) return
-    val foot = size.width * lerp(-0.1f, 2.3f, sweep)
-    val top = foot - size.width
-    drawPath(Path().apply {
-        moveTo(-size.width * 2, 0f)
-        lineTo(top, 0f)
-        cubicTo(top + size.width * 0.1f, size.height * 0.4f, foot - size.width * 0.5f, size.height * 0.6f, foot, size.height)
-        lineTo(-size.width * 2, size.height)
-        close()
-    }, navy)
-}
 
 private fun DrawScope.risingPage(rise: Float, headerHeight: Float, page: Color) {
     if (rise <= 0f) return
@@ -113,30 +128,31 @@ private fun DrawScope.risingPage(rise: Float, headerHeight: Float, page: Color) 
     }, page)
 }
 
-private fun DrawScope.logo(now: Float, settle: Float, statusBar: Float, name: TextLayoutResult, pieces: List<Path>) {
-    val join = openingPart(now, 0f, 0.3f)
-    val spell = openingPart(now, 0.26f, 0.46f)
-    val mark = 64.dp.toPx()
-    val gap = 10.dp.toPx()
-    val shown = (gap + name.size.width) * spell
-    val scale = lerp(1f, 0.62f, settle)
-    val x = lerp((size.width - mark - shown) / 2f, 16.dp.toPx(), settle)
-    val y = lerp((size.height - mark) / 2f, statusBar + 12.dp.toPx(), settle)
+/**
+ * The name appears under the finished logo from its first letter to its last; then both move to the header, side by
+ * side. [middle] is where the ring is, in pixels, and [unit] the size of one step of the swirl's board.
+ */
+private fun DrawScope.mark(now: Float, settle: Float, middle: Offset, unit: Float, statusBar: Float, name: TextLayoutResult, pieces: List<Path>) {
+    val shown = part(now, 1.95f, SETTLE)
+    if (shown <= 0f) return
+    val endSize = 64.dp.toPx() * 0.62f
+    val end = Offset(16.dp.toPx(), statusBar + 12.dp.toPx())
+    if (now >= SETTLE) {
+        // The twisted logo is exactly this once unwound: 1.12 board steps for each of the logo's own, round (46, 47).
+        val from = middle - Offset(46f, 47f) * (1.12f * unit)
+        val scale = lerp(1.12f * unit, endSize / LOGO_BOARD, settle)
+        withTransform({ translate(lerp(from.x, end.x, settle), lerp(from.y, end.y, settle)); scale(scale, scale, Offset.Zero) }) {
+            pieces.forEachIndexed { index, piece -> drawPath(piece, PesaDesignTokens.openingLogo[index]) }
+        }
+    }
+    val width = name.size.width.toFloat()
+    val height = name.size.height.toFloat()
+    val scale = lerp(1f, 0.78f, settle)
+    val x = lerp(middle.x - width / 2f, end.x + endSize + 6.dp.toPx(), settle)
+    val y = lerp(middle.y + 82f * unit - height / 2f, end.y + (endSize - height * scale) / 2f, settle)
+    val front = shown * width * 1.4f
     withTransform({ translate(x, y); scale(scale, scale, Offset.Zero) }) {
-        withTransform({
-            scale(mark / LOGO_BOARD, mark / LOGO_BOARD, Offset.Zero)
-            rotate(lerp(-70f, 0f, join), Offset(LOGO_BOARD / 2, LOGO_BOARD / 2))
-        }) {
-            pieces.forEachIndexed { index, piece ->
-                val (fromX, fromY) = logoStarts[index]
-                withTransform({ translate(fromX * (1f - join), fromY * (1f - join)) }) {
-                    drawPath(piece, PesaDesignTokens.openingLogo[index], alpha = (join * 1.6f).coerceAtMost(1f))
-                }
-            }
-        }
-        if (spell > 0f) clipRect(left = mark, top = 0f, right = mark + shown, bottom = mark) {
-            drawText(name, topLeft = Offset(mark + gap, (mark - name.size.height) / 2f), alpha = spell)
-        }
+        drawText(name, Brush.horizontalGradient(listOf(PesaDesignTokens.waveOnHeader, PesaDesignTokens.waveOnHeader.copy(alpha = 0f)), front - width * 0.4f, front))
     }
 }
 
@@ -154,11 +170,10 @@ internal fun WaveMark(size: Dp) {
 @Composable
 internal fun rememberWaveMark(): List<Path> = remember { logoPieces.map { PathParser().parsePathString(it).toPath() } }
 
-/** The three parts of ic_pesatrack_home_mark, on its 100 by 100 board, and where each one flies in from. */
+/** The three parts of ic_pesatrack_home_mark, on its 100 by 100 board. */
 private const val LOGO_BOARD = 100f
 private val logoPieces = listOf(
     "M14,38 L14,31 C14,19 23,12 35,12 L61,12 C74,12 83,21 83,35 L83,38 Z",
     "M14,39 C23,48 32,56 42,64 L42,80 C42,84 40,86 36,86 L21,86 C17,86 14,83 14,79 Z",
     "M42,64 C42,51 54,43 83,39 C83,55 72,64 55,64 Z"
 )
-private val logoStarts = listOf(60f to -90f, -110f to 50f, 110f to 80f)
