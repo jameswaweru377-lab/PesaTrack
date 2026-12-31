@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_31 December 2026: Home without extra backgrounds (owner request after seeing PR 949)_
+
+The manager stands straight on the waves, at the same size, without a circle. The last seven days sit on the page with no card and less space above. The count on Sort is no longer cut off, and the next bill has more room around it. Phone acceptance pending.
+
 _31 December 2026: shares paid for with "paid to" are an investment (review branch)_
 
 The owner reported that Ziidi Trader records stayed uncategorized after the update. Running the 0.1.2899 predecessor on invented messages and re-reading its database showed one cause: M-Pesa writes "paid to NAME." and the saved name keeps the full stop, so it did not match Ziidi Trader. The match now ignores it, for new messages and when old ones are read again. Card payments renamed correctly in the same trial; the owner still sees "M-Pesa card", which is not yet explained. Phone acceptance pending.
