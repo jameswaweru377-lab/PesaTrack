@@ -50,11 +50,11 @@ internal fun isWaveDark(): Boolean = MaterialTheme.colorScheme.background == Pre
  * width when it is 0. They are left out at large text sizes where text needs the width.
  */
 @Composable
-internal fun Modifier.waveHeader(ribbons: Boolean = false, fadeFrom: Float = 0.45f): Modifier {
+internal fun Modifier.waveHeader(ribbons: Boolean = false, fadeFrom: Float = 0.45f, strength: Float = 1f): Modifier {
     val dark = isWaveDark()
     val drawRibbons = ribbons && LocalDensity.current.fontScale <= 1.35f
     return background(if (dark) PesaDesignTokens.waveHeaderDark else PesaDesignTokens.waveHeader)
-        .drawBehind { if (drawRibbons) waveRibbons(if (dark) 0.62f else 1f, fadeFrom) }
+        .drawBehind { if (drawRibbons) waveRibbons(strength * if (dark) 0.62f else 1f, fadeFrom) }
 }
 
 /** The page's rounded top edge, laid over the bottom of the header. */

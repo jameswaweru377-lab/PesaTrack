@@ -1153,20 +1153,19 @@ fun HomeScreen(
         item(key = "brown-money-hero") {
             Box(Modifier.edgeToEdge(PesaDesignTokens.screenHorizontalPadding)) {
                 HomeMoneyHero(moneyData, homeDays, homeDaysFailed, balancesHidden, onOpen = { showMoneyLeft = true },
-                    onDay = { pickedDayMs = it.startMs })
+                    onDay = { pickedDayMs = it.startMs }, hasSalary = salaryRule != null, onSalary = onSalaryClick) {
+                    val unsorted = activitySnapshot.trustedTransactions.count {
+                        it.reviewState != ReviewState.EXCLUDED.name &&
+                            it.reviewState != ReviewState.NEEDS_REVIEW.name &&
+                            categoryStore.canonicalId(it.category) in UNSORTED_GROUPS
+                    }
+                    HomeQuickActions(
+                        pendingReview = unsorted + activitySnapshot.summary.needsReviewCount,
+                        onAdd = LocalAppAddDestination.current ?: { addingEntry = true }, onReview = onAttentionClick,
+                        onBudgets = onBudgetClick, onInsights = onReportsClick
+                    )
+                }
             }
-        }
-        item(key = "home-actions") {
-            val unsorted = activitySnapshot.trustedTransactions.count {
-                it.reviewState != ReviewState.EXCLUDED.name &&
-                    it.reviewState != ReviewState.NEEDS_REVIEW.name &&
-                    categoryStore.canonicalId(it.category) in UNSORTED_GROUPS
-            }
-            HomeQuickActions(
-                pendingReview = unsorted + activitySnapshot.summary.needsReviewCount,
-                onAdd = LocalAppAddDestination.current ?: { addingEntry = true }, onReview = onAttentionClick,
-                onBudgets = onBudgetClick, onInsights = onReportsClick
-            )
         }
         val showUpcoming = HomeSection.UPCOMING.name !in hiddenSections
         val nextDue = upcomingReferenceItems.firstOrNull().takeIf { showUpcoming }
