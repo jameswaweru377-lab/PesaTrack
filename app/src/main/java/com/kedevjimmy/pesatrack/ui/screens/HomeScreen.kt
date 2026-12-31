@@ -1,5 +1,7 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.data.local.isNotSorted
+
 import com.kedevjimmy.pesatrack.data.local.isLivingExpense
 import com.kedevjimmy.pesatrack.ui.components.LocalAppAddDestination
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
@@ -1158,9 +1160,7 @@ fun HomeScreen(
         }
         item(key = "home-actions") {
             val unsorted = activitySnapshot.trustedTransactions.count {
-                it.reviewState != ReviewState.EXCLUDED.name &&
-                    it.reviewState != ReviewState.NEEDS_REVIEW.name &&
-                    categoryStore.canonicalId(it.category) in UNSORTED_GROUPS
+                it.reviewState != ReviewState.NEEDS_REVIEW.name && it.isNotSorted()
             }
             HomeQuickActions(
                 pendingReview = unsorted + activitySnapshot.summary.needsReviewCount,
@@ -1177,6 +1177,11 @@ fun HomeScreen(
             val sameYear = selectedCalendar.get(Calendar.YEAR) == Calendar.getInstance().get(Calendar.YEAR)
             HomeMonthSection(planDate(selectedCalendar.timeInMillis, if (sameYear) "MMMM" else "MMMM yyyy"),
                 selectedSpending, homeMonth, balancesHidden) { showHomeMonthPicker = true }
+        }
+        val notSorted = chosenActivity?.trustedTransactions.orEmpty().filter { it.isNotSorted() }
+            .map { it.amountMinor - (receivableShares[it.id]?.lentMinor ?: 0L) }.filter { it > 0L }
+        if (HomeSection.MONTH.name !in hiddenSections && notSorted.isNotEmpty()) item(key = "home-not-sorted") {
+            HomeNotSorted(notSorted.sum(), notSorted.size, balancesHidden, onAttentionClick)
         }
         // The first one is already on its card above.
         val later = upcomingReferenceItems.drop(1)

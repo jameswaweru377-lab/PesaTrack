@@ -1771,15 +1771,32 @@ class TransactionStore private constructor(context: Context) {
             }
         }
 
+    /** What Review asks about, biggest first: rows that need an answer and spending nobody has named. */
+    fun reviewQuestions(): List<ReviewGroup> = synchronized(CanonicalStoreLock.monitor) {
+        val lent = PersonalReceivableStore(appContext).linkedShares()
+        val unnamed = database.readableDatabase.rawQuery(
+            BASE_SELECT + " WHERE direction = 'EXPENSE' AND category IN ('UNCATEGORIZED', 'OTHER') AND review_state = 'AUTO_CLASSIFIED'", null
+        ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.toStoredTransaction()) } }
+            .filter { it.isNotSorted() && it.id !in lent.keys }
+        val asked = (reviewAttentionTransactions().filter { it.needsAnswer() } + unnamed).distinctBy { it.id }
+        groupForReview(asked) { items -> items.maxBy(StoredTransaction::amountMinor) }
+            .sortedByDescending { group -> asked.first { it.id == group.representativeTransactionId }.amountMinor }
+    }
+
+    private fun StoredTransaction.needsAnswer(): Boolean =
+        reviewState == ReviewState.NEEDS_REVIEW.name || isUnansweredGap || cycleCandidateReason != null
+
     private fun buildReviewGroups(
         transactions: List<StoredTransaction>
     ): List<ReviewGroup> =
+        groupForReview(transactions.filter { it.needsAnswer() }) { items -> items.maxBy(StoredTransaction::occurredAtEpochMs) }
+            .sortedByDescending(ReviewGroup::latestEpochMs)
+
+    private fun groupForReview(
+        transactions: List<StoredTransaction>,
+        representative: (List<StoredTransaction>) -> StoredTransaction
+    ): List<ReviewGroup> =
         transactions
-            .filter { item ->
-                item.reviewState == ReviewState.NEEDS_REVIEW.name ||
-                    item.isUnansweredGap ||
-                    item.cycleCandidateReason != null
-            }
             .groupBy { item ->
                 ReviewTriagePolicy.identityKey(
                     item.counterparty,
@@ -1787,7 +1804,7 @@ class TransactionStore private constructor(context: Context) {
                 ) ?: "transaction:${item.id}"
             }
             .map { (key, items) ->
-                val latest = items.maxBy(StoredTransaction::occurredAtEpochMs)
+                val latest = representative(items)
                 ReviewGroup(
                     key = key,
                     label = latest.counterparty
@@ -1798,10 +1815,9 @@ class TransactionStore private constructor(context: Context) {
                     representativeTransactionId = latest.id,
                     transactionCount = items.size,
                     totalMinor = items.checkedMoneySumOf(StoredTransaction::amountMinor),
-                    latestEpochMs = latest.occurredAtEpochMs
+                    latestEpochMs = items.maxOf(StoredTransaction::occurredAtEpochMs)
                 )
             }
-            .sortedByDescending(ReviewGroup::latestEpochMs)
 
     fun reapplyCounterpartyRules(rules: List<SmartRule>) {
         synchronized(CanonicalStoreLock.monitor) {

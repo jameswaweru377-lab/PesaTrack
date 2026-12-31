@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_31 December 2026: Review sorts spending nobody has named (review branch)_
+
+Owner approved the drawing and asked for it to be built (31 December 2026). "Not sorted" is spending with no group, or "Other" picked by the app; it still counts as spending, and Home says how much of the month it is. Review now asks about it too, biggest first, shows the payment's own SMS (read on demand, never stored), and separates the answers into Spending and Not spending (own money, savings, investment, paying a loan, I lent it). Choosing savings, investment or a loan first shows Spent & fees before and after. "Do the same next time" appears only where the app can already learn the group. The label "Other" is not renamed elsewhere. Phone acceptance pending.
+
 _31 December 2026: Home without extra backgrounds (owner request after seeing PR 949)_
 
 The manager stands straight on the waves, at the same size, without a circle. The last seven days sit on the page with no card and less space above. The count on Sort is no longer cut off, and the next bill has more room around it. Phone acceptance pending.
