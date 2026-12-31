@@ -134,7 +134,7 @@ class FinancialMessageIngestionCoordinator private constructor(
 
     /** Money to or from the service that trades shares changes what is owned; it is neither spent nor earned. */
     private fun isShareService(counterparty: String?, phone: String?): Boolean = phone.isNullOrBlank() &&
-        MpesaService.entries.any { it.kind == MpesaServiceKind.SHARES && it.title.equals(counterparty?.substringBefore(" for account ")?.trim(), true) }
+        MpesaService.entries.any { it.kind == MpesaServiceKind.SHARES && it.title.equals(counterparty?.substringBefore(" for account ")?.trim()?.trimEnd('.'), true) }
 
     private fun ingestMovement(
         title: String?, body: String, sourcePackage: String?, sourceKind: String,

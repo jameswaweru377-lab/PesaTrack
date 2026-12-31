@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_31 December 2026: shares paid for with "paid to" are an investment (review branch)_
+
+The owner reported that Ziidi Trader records stayed uncategorized after the update. Running the 0.1.2899 predecessor on invented messages and re-reading its database showed one cause: M-Pesa writes "paid to NAME." and the saved name keeps the full stop, so it did not match Ziidi Trader. The match now ignores it, for new messages and when old ones are read again. Card payments renamed correctly in the same trial; the owner still sees "M-Pesa card", which is not yet explained. Phone acceptance pending.
+
 _31 December 2026: tidier Home (owner approved the drawing)_
 
 The money left, now a little smaller, sits on the waves with "a day" and "days to payday" under it and the manager's head and shoulders beside his line. The last seven days and their total share one card, with today's amount written. The four actions are round. The next bill has its own card, and later bills and payday stay further down. "Where December went" shows three rows until "See everything". Phone acceptance pending.

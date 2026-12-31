@@ -110,6 +110,16 @@ class TruePayeeTest {
         "You have successfully sold $what shares valued at KES $amount via transaction code $code."
     private fun notEarned() = store.activitySnapshot(at).summary.let { assertEquals(0L, it.incomeMinor + it.cashReceiptsMinor) }
 
+    /** M-Pesa ends "paid to NAME." with a full stop, and the saved name keeps it. */
+    @Test fun sharesPaidForAreAnInvestmentNewOrReadAgain() {
+        val bought = "TST77SHB01 Confirmed. Ksh800.00 paid to ZIIDI TRADER. on 3/9/26 at 8:15 AM New M-PESA balance is Ksh1,720.00. " +
+            "Transaction cost, Ksh0.00."
+        fun invested() = row().let { assertEquals("INVESTMENT", it.category); assertEquals("TRANSFER", it.direction) }
+        receive(bought); invested()
+        update(row().id, "category" to "UNCATEGORIZED", "direction" to "EXPENSE")
+        receive(bought); invested()
+    }
+
     @Test fun sharesSoldAreAnInvestmentInEitherOrder() {
         listOf(listOf(proceeds() to "MPESA", sold() to "ZIIDI"), listOf(sold() to "ZIIDI", proceeds() to "MPESA")).forEach { order ->
             setup()
