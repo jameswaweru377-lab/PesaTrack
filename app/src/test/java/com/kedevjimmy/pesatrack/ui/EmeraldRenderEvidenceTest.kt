@@ -1074,6 +1074,30 @@ open class EmeraldRenderEvidenceTest {
     @Test fun lockPageWrongPin() {
         render { AppLockKeypadSurface("", 0, 4, false, "That PIN is not correct.", false, false, true, true, {}, {}, {}, {}, {}, {}) }; captureModes("95-pin-wrong")
     }
+    @Test fun reviewSortsSpending() {
+        val id = payment("Example Shop", "EXPENSE", "UNCATEGORIZED", sampleMpesa)
+        val text = "TST00XXX01 Confirmed. Ksh1,240.00 paid to EXAMPLE SHOP. New M-PESA balance is Ksh1,720.00."
+        render {
+            com.kedevjimmy.pesatrack.ui.screens.ReviewQuestionScreen(PaddingValues(), {}, {}, {},
+                readMessage = { _, _ -> com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidence("MPESA", text, 0L, "TST00XXX01", emptyList()) })
+        }
+        ready(text)
+        captureModes("140-review-message")
+        compose.runOnIdle { dark.value = false }
+        compose.onNodeWithText(label(R.string.review_answer_savings)).performScrollTo().performClick()
+        ready(label(R.string.review_not_spending_line))
+        captureModes("141-review-not-spending", overlay = true)
+        fun row() = com.kedevjimmy.pesatrack.data.local.TransactionStore.get(context).getById(id)!!
+        assertEquals("Nothing is saved before Save", "EXPENSE", row().direction)
+        compose.onNodeWithText(label(R.string.review_repay_save)).performClick()
+        compose.waitUntil(20_000) { row().category == "SAVINGS" }
+        assertEquals("TRANSFER", row().direction)
+    }
+    @Test fun homeShowsWhatIsNotSorted() {
+        render { com.kedevjimmy.pesatrack.ui.screens.HomeNotSorted(540_000L, 4, false, {}) }
+        ready(label(R.string.home_unsorted_sort))
+        captureModes("142-home-not-sorted")
+    }
     @Test fun reviewMoneyIn() {
         payment("Example Sender", "INCOME", "UNCATEGORIZED", sampleMpesa) { put("review_state", "NEEDS_REVIEW") }
         render { com.kedevjimmy.pesatrack.ui.screens.ReviewQuestionScreen(PaddingValues(), {}, {}, {}) }

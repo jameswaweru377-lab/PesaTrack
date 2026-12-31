@@ -464,6 +464,26 @@
     <string name="review_show_skipped">Ask me about those now</string>
     <string name="review_other_checks">See other checks in Activity</string>
     <string name="review_done">Done</string>
+    <string name="review_message">The message from %1$s</string>
+    <string name="review_spending">Spending</string>
+    <string name="review_not_spending">Not spending</string>
+    <string name="review_answer_savings">Savings</string>
+    <string name="review_answer_investment">Investment</string>
+    <string name="review_answer_paying_loan">Paying a loan</string>
+    <string name="review_answer_lent">I lent it</string>
+    <string name="review_save_as">Save as %1$s?</string>
+    <string name="review_not_spending_line">This will not count as spending.</string>
+    <string name="review_spent_month">Spent &amp; fees in %1$s</string>
+    <string name="review_spent_change">%1$s → %2$s</string>
+    <string name="review_spent_same">%1$s, no change</string>
+    <string name="review_same_next_time">Do the same for %1$s next time</string>
+    <string name="review_cannot_lend">This payment already has a split or a loan record, or cannot be lent money.</string>
+    <string name="home_unsorted_amount">%1$s not sorted</string>
+    <plurals name="home_unsorted_count">
+        <item quantity="one">%1$d payment, counted above</item>
+        <item quantity="other">%1$d payments, counted above</item>
+    </plurals>
+    <string name="home_unsorted_sort">Sort</string>
     <string name="review_answer_paying_back">Paying me back</string>
     <string name="review_repay_title">Who is paying you back?</string>
     <string name="review_repay_owes">%1$s owes %2$s</string>
