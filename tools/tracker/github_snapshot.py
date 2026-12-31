@@ -14,6 +14,8 @@ from .models import issue_pr_refs, task_refs
 
 REPOSITORY_PATTERN = re.compile(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+\Z")
 BASE_URL = "https://api.github.com"
+# Each PR costs two API requests, so unlinked closed history needs a bound.
+CLOSED_HISTORY_LIMIT = 40
 SNAPSHOT_FIELDS = {"repository", "main_sha", "issues", "prs", "checks",
                    "historical_window_limited", "truncated", "checked_at"}
 
@@ -153,16 +155,20 @@ def fetch_snapshot(token: str, repository: str, *, opener=None, max_pages: int =
     relevant_closed = [pull for pull in recent_closed
                        if task_refs(pull.get("body")) & tracked
                        or pull.get("number") in explicitly_linked_prs]
-    candidates = (open_pulls + relevant_closed)[:60]
+    # Open and Issue-linked PRs are always kept. Older unlinked history is
+    # trimmed by close time and reported like the closed-page window below.
+    unlinked = sorted((pull for pull in relevant_closed
+                       if pull.get("number") not in explicitly_linked_prs),
+                      key=lambda pull: pull.get("closed_at") or "", reverse=True)
+    linked = [pull for pull in relevant_closed
+              if pull.get("number") in explicitly_linked_prs]
+    candidates = open_pulls + linked + unlinked[:CLOSED_HISTORY_LIMIT]
     # Historical PRs eventually fall outside the bounded recent-PR pages.
     # Fetch only explicit references (never guessed references) with a strict cap.
     recent_numbers = {pull.get("number") for pull in candidates}
     missing_historical = sorted(explicitly_linked_prs - recent_numbers)
     incomplete_historical = len(missing_historical) > 20
     for number in missing_historical[:20]:
-        if len(candidates) >= 60:
-            incomplete_historical = True
-            break
         try:
             pull = get(f"pulls/{number}")
         except RuntimeError:
@@ -210,7 +216,8 @@ def fetch_snapshot(token: str, repository: str, *, opener=None, max_pages: int =
                 "run_id": run.get("id"), "run_attempt": run.get("run_attempt"),
             })
 
-    closed_history_capped = len(recent_closed) >= max_pages * 100
+    closed_history_capped = (len(recent_closed) >= max_pages * 100
+                             or len(unlinked) > CLOSED_HISTORY_LIMIT)
     return {
         "checked_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "repository": repository,
@@ -219,7 +226,7 @@ def fetch_snapshot(token: str, repository: str, *, opener=None, max_pages: int =
         # The Project planner separately protects existing stronger evidence
         # against downgrades when old unlinked PRs fall beyond this window.
         "historical_window_limited": closed_history_capped,
-        "truncated": (incomplete_historical or len(candidates) == 60
+        "truncated": (incomplete_historical
                       or len(open_pulls) >= max_pages * 100
                       or len(issues) >= max_pages * 100),
     }
