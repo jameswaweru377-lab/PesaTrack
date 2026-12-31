@@ -33,7 +33,8 @@ import com.kedevjimmy.pesatrack.ui.theme.isWaveDark
 import com.kedevjimmy.pesatrack.ui.theme.waveHeader
 
 /** The navy top of a page inside Plan: what the figure is, the figure, and one line about it. */
-internal data class PlanPageHead(val label: String, val figure: String, val line: String)
+/** [warning] is something that makes [figure] less certain; it sits behind a triangle beside [label]. */
+internal data class PlanPageHead(val label: String, val figure: String, val line: String, val warning: String? = null)
 
 /** Every page inside Plan shares this frame: navy top, white sheet and one main button. */
 @Composable
@@ -68,7 +69,10 @@ internal fun WavePage(
                         beside?.invoke()
                         Column(Modifier.weight(1f)) {
                             if (head.figure.isNotEmpty()) {
-                                Text(head.label, color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.titleSmall)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text(head.label, color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.titleSmall)
+                                    head.warning?.let { NoteButton(stringResource(R.string.note_partial_title), listOf(it), warning = true) }
+                                }
                                 Text(head.figure, color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.displayLarge)
                             }
                             if (head.line.isNotEmpty()) Text(head.line, Modifier.fillMaxWidth(if (planLargeText()) 1f else 0.8f),

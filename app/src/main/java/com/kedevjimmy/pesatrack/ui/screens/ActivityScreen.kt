@@ -237,6 +237,8 @@ fun ActivityScreen(
     scaffoldPadding: PaddingValues,
     onTransactionClick: (Long) -> Unit = {},
     onIdentityReviewClick: () -> Unit = {},
+    /** Null where Review itself sent the person here. */
+    onOpenReview: (() -> Unit)? = null,
     onSalaryClick: () -> Unit = {},
     onPaycheckClick: () -> Unit = {},
     onStatementsClick: (() -> Unit)? = null,
@@ -935,13 +937,16 @@ fun ActivityScreen(
                         selectedFilter = "All"; selectedGlobalQueue = null
                         selectedFinancialSource = null
                     },
-                    onShowUnresolved = {
+                    onShowUnresolved = unresolved@{
+                        if (onOpenReview != null && globalOverview.reviewGroups.isNotEmpty()) { onOpenReview(); return@unresolved }
                         payCycleMode = false
                         searchQuery = ""; showSearch = false; showExtraFilters = false
                         selectedFilter = "Unresolved Credits"; selectedGlobalQueue = null
                         selectedFinancialSource = null
                     },
-                    onShowReview = {
+                    onShowReview = review@{
+                        // Questions are asked one at a time on their own page; other checks stay in the list here.
+                        if (onOpenReview != null && globalOverview.reviewGroups.isNotEmpty()) { onOpenReview(); return@review }
                         searchQuery = ""; showSearch = false
                         selectedFilter = "Needs Review"; selectedGlobalQueue = "Attention"
                         selectedFinancialSource = null

@@ -46,18 +46,6 @@ class AccountsWaveTest {
         assertFalse(isMpesaWallet("M-Pesa savings", AccountType.SAVINGS))
     }
 
-    @Test fun theStreetPutsMpesaFirstAndNeverTotalsAnUnknownSaving() {
-        val lines = listOf(line("Small Bank", AccountType.BANK, 100), line("Big Bank", AccountType.BANK, 900),
-            line("M-Shwari", AccountType.SAVINGS, 50), line("M-Pesa", AccountType.MOBILE_WALLET, 10),
-            line("Cash", AccountType.CASH, 5_000))
-        val stops = accountStreet(lines, setOf("Small Bank"), "Savings")
-        assertEquals(listOf(StreetKind.KIOSK, StreetKind.TOWER, StreetKind.HOUSE, StreetKind.JAR), stops.map { it.kind })
-        assertEquals(listOf(false, false, true, false), stops.map { it.asleep })
-        assertEquals(50L, stops.last().balanceMinor)
-        assertNull(accountStreet(lines + line("KCB M-Pesa", AccountType.SAVINGS, null), emptySet(), "Savings").last().balanceMinor)
-        assertTrue(accountStreet(emptyList(), emptySet(), "Savings").isEmpty())
-    }
-
     @Test fun aMoveNeedsBothEndsToBeTheirs() {
         val owned = setOf("wallet", "bank")
         val moves = accountMoves(listOf(

@@ -85,12 +85,12 @@ internal fun HomeQuickActions(
         actions.chunked(across).forEach { line ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
                 line.forEach { action ->
-                    Surface(onClick = action.onClick, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 74.dp),
+                    Surface(onClick = action.onClick, modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 56.dp),
                         shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = scheme.surfaceVariant) {
-                        Column(Modifier.padding(vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterVertically)) {
+                        Column(Modifier.padding(vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
                             Box {
-                                Icon(action.icon, null, Modifier.size(24.dp), tint = scheme.primary)
+                                Icon(action.icon, null, Modifier.size(22.dp), tint = scheme.primary)
                                 if (action.badge > 0) {
                                     val waiting = pluralStringResource(R.plurals.home_to_sort, action.badge, action.badge)
                                     Box(Modifier.align(Alignment.TopEnd).offset(x = 16.dp, y = (-6).dp)

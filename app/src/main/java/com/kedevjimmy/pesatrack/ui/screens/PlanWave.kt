@@ -95,14 +95,22 @@ internal fun PlanWaveHero(
         Column(Modifier.fillMaxWidth().waveHeader(ribbons = true)
             .clickable(role = Role.Button, onClickLabel = stringResource(R.string.plan_open_breakdown), onClick = onDetails)
             .padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(top = 4.dp, bottom = 12.dp)) {
-            Text(stringResource(R.string.home_safe_title), color = pale, style = type.titleSmall)
+            val partial = left.partial || left.everydayMinor == null
+            val notes = listOfNotNull(
+                if (partial) stringResource(if (left.partialShort) R.string.money_left_partial_short else R.string.money_left_partial) else null,
+                if (left.daysToPayday == null) stringResource(R.string.plan_when_payday) else null)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.home_safe_title), color = pale, style = type.titleSmall)
+                if (notes.isNotEmpty()) NoteButton(stringResource(if (partial) R.string.note_partial_title else R.string.note_payday_title),
+                    notes, warning = partial)
+            }
             Text(left.leftMinor?.let(money) ?: stringResource(R.string.money_left_unknown), color = ink, style = type.displayLarge)
             val beside = Modifier.fillMaxWidth(if (planLargeText()) 1f else 0.8f).padding(top = 4.dp)
             val short = left.statedShortfallMinor
             val days = left.daysToPayday
             val line = when {
                 short != null -> stringResource(R.string.money_left_short, money(short))
-                days == null -> stringResource(R.string.plan_when_payday)
+                days == null -> null
                 else -> {
                     val payday = when (days) {
                         0 -> stringResource(R.string.money_left_payday_today)
@@ -112,9 +120,7 @@ internal fun PlanWaveHero(
                     left.perDayMinor?.let { stringResource(R.string.home_per_day, money(it), payday) } ?: payday
                 }
             }
-            Text(line, beside, color = pale, style = type.bodyMedium)
-            if (left.partial || left.everydayMinor == null) Text(stringResource(if (left.partialShort)
-                R.string.money_left_partial_short else R.string.money_left_partial), beside, color = ink, style = type.bodySmall)
+            line?.let { Text(it, beside, color = pale, style = type.bodyMedium) }
         }
         PlanRoadScene(road)
         Row(Modifier.fillMaxWidth().padding(horizontal = PesaDesignTokens.screenHorizontalPadding, vertical = 6.dp)) {

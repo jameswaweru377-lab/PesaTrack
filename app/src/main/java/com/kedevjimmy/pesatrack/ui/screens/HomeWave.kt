@@ -16,17 +16,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.scale
-import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -50,6 +43,7 @@ import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
 import com.kedevjimmy.pesatrack.domain.rules.LedgerClock
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import com.kedevjimmy.pesatrack.ui.theme.WaveSheetEdge
+import com.kedevjimmy.pesatrack.ui.theme.isWaveDark
 import com.kedevjimmy.pesatrack.ui.theme.waveHeader
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -123,13 +117,13 @@ internal fun managerLine(data: HomeSafeHeroData, days: List<HomeDay>?, hidden: B
     }
 }
 
-/** Money left, the finance manager, and one jar for each of the last seven days. */
+/** Money left, the finance manager, and one bar for each of the last seven days. */
 @Composable
 internal fun HomeMoneyHero(
     data: HomeSafeHeroData, days: List<HomeDay>?, daysFailed: Boolean, hidden: Boolean,
     onOpen: () -> Unit, onDay: (HomeDay) -> Unit
 ) = Box(Modifier.fillMaxWidth().waveHeader()) {
-    // The ribbons stay beside the money, clear of the jars.
+    // The ribbons stay beside the money, clear of the bars.
     Box(Modifier.fillMaxWidth().height(PesaDesignTokens.homeRibbonHeight).waveHeader(ribbons = true))
     Column(Modifier.fillMaxWidth()) {
         HomeMoneyLeft(data, hidden, onOpen)
@@ -148,21 +142,18 @@ internal fun HomeMoneyHero(
                     if (!large) bubble()
                     HomeWeekTotal(days, daysFailed, hidden)
                 }
-                // He leans on the jars like a desk: they hide his legs, and his left side reaches past his place in the row.
                 Box(Modifier.size(108.dp, 136.dp)) {
                     Manager(line.face, Modifier.wrapContentSize(Alignment.TopEnd, unbounded = true))
                 }
             }
         }
-        if (days != null) HomeJars(days, data.dailyMinor, hidden, onDay)
+        // A counter the manager stands behind, so only his top half shows.
+        if (days != null) HomeBars(days, hidden, onDay)
         else if (!daysFailed) Spacer(Modifier.height(150.dp))
-        Text(when {
-            daysFailed -> stringResource(R.string.home_days_unavailable)
-            hidden -> stringResource(R.string.home_jars_hidden)
-            data.dailyMinor != null -> stringResource(R.string.home_jars_line, KesMoneyFormat.number(data.dailyMinor!!))
-            else -> stringResource(R.string.home_jars_compare)
-        }, Modifier.padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(top = 10.dp, bottom = 18.dp),
+        if (daysFailed) Text(stringResource(R.string.home_days_unavailable),
+            Modifier.padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(top = 10.dp),
             color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.bodySmall)
+        Spacer(Modifier.height(12.dp))
         WaveSheetEdge()
     }
 }
@@ -178,12 +169,16 @@ private fun HomeMoneyLeft(data: HomeSafeHeroData, hidden: Boolean, onOpen: () ->
     Column(Modifier.fillMaxWidth()
         .clickable(role = Role.Button, onClickLabel = stringResource(R.string.home_how), onClick = onOpen)
         .padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(top = 14.dp, bottom = 12.dp)) {
-        Text(stringResource(R.string.home_safe_title), color = PesaDesignTokens.waveOnHeaderMuted, style = type.titleSmall)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.home_safe_title), color = PesaDesignTokens.waveOnHeaderMuted, style = type.titleSmall)
+            if (data.partial || data.partialShort) NoteButton(stringResource(R.string.note_partial_title), listOf(stringResource(
+                if (data.partialShort) R.string.money_left_partial_short else R.string.money_left_partial)), warning = true)
+        }
         Text(data.moneyLeftMinor?.let(money) ?: stringResource(R.string.money_left_unknown), color = ink, style = type.displayLarge)
         listOfNotNull(
             when {
                 data.shortfallMinor != null -> stringResource(R.string.money_left_short, money(data.shortfallMinor))
-                data.partialShort -> stringResource(R.string.money_left_partial_short)
+                data.partialShort -> null
                 data.daysToPayday == null -> null
                 data.daysToPayday == 0 -> stringResource(R.string.money_left_payday_today)
                 data.perDayMinor == null -> null
@@ -219,14 +214,20 @@ private fun ManagerBubble(line: ManagerLine, todayMinor: Long?, dayStartMs: Long
 @Composable
 private fun HomeWeekTotal(days: List<HomeDay>?, failed: Boolean, hidden: Boolean) {
     val week = days?.let(::homeWeekSpent)
-    Column(Modifier.padding(top = 12.dp, bottom = 18.dp).semantics(mergeDescendants = true) {}) {
-        Text(when {
-            days == null && !failed -> ""
-            week == null -> stringResource(R.string.money_left_unknown)
-            hidden -> HOME_MASK
-            else -> KesMoneyFormat.amount(week)
-        }, color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
-        Text(stringResource(R.string.home_week_spent), color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.bodySmall)
+    Column(Modifier.padding(top = 4.dp)) {
+        Column(Modifier.semantics(mergeDescendants = true) {}) {
+            Text(when {
+                days == null && !failed -> ""
+                week == null -> stringResource(R.string.money_left_unknown)
+                hidden -> HOME_MASK
+                else -> KesMoneyFormat.amount(week)
+            }, color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.ExtraBold)
+        }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.home_week_spent), color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.bodySmall)
+            NoteButton(stringResource(R.string.note_bars_title), listOf(stringResource(
+                if (hidden) R.string.home_bars_hidden else R.string.home_bars_compare)), warning = false)
+        }
     }
 }
 
@@ -238,84 +239,45 @@ internal fun Manager(face: ManagerFace, modifier: Modifier, width: Dp = 148.dp) 
         if (face == ManagerFace.EYES_CLOSED) Image(painterResource(R.drawable.home_manager_eyes_closed), null, Modifier.fillMaxSize())
     }
 
-/** One jerrican on a 48 by 66 board, and the water that runs over it. */
-private const val CAN = "M5,14q0,-5 5,-5h9l3,-6h10q4,0 4,4v5q5,1 5,6v43q0,5 -5,5H10q-5,0 -5,-5z"
-private const val SPILL = "M1,62q-5,-24 6,-52M45,62q5,-24 -5,-50"
-private const val CAN_WIDTH = 48f
-private const val CAN_BASE = 62f
-private const val CAN_HOLDS = 48f
-
-/** Tap a jar for that day's payments. The jars share the width; long amounts or large text make the row slide. */
+/** Tap a bar for that day's payments. The days share the width; long amounts or large text make the row slide. */
 @Composable
-private fun HomeJars(days: List<HomeDay>, dailyMinor: Long?, hidden: Boolean, onDay: (HomeDay) -> Unit) {
+private fun HomeBars(days: List<HomeDay>, hidden: Boolean, onDay: (HomeDay) -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
-    val jars = remember(days, dailyMinor, hidden) { homeJars(days.map { it.spentMinor }, dailyMinor, hidden) }
     val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
     val amounts = days.map { day -> if (day.spentMinor == null) "?" else if (hidden) "•••" else KesMoneyFormat.number(day.spentMinor) }
     val measurer = rememberTextMeasurer()
     val widest = with(LocalDensity.current) { amounts.maxOf { measurer.measure(it, style).size.width }.toDp() } + 6.dp
     val today = stringResource(R.string.home_today)
-    BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val slot = maxOf(maxWidth / days.size, widest, PesaDesignTokens.minimumTouchTarget)
-        // A start past the end is pulled back to the end, so today is on screen first.
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState(Int.MAX_VALUE)).drawWithContent {
-            val base = 66.dp.toPx()
-            drawRect(PesaDesignTokens.streetGround, Offset(0f, base), Size(size.width, size.height - base))
-            drawRect(PesaDesignTokens.streetKerb, Offset(0f, base - 1.dp.toPx()), Size(size.width, 4.dp.toPx()))
-            drawContent()
-            if (dailyMinor != null && !hidden) {
-                val line = (CAN_BASE - CAN_HOLDS / 2).dp.toPx()
-                drawLine(PesaDesignTokens.waveOnHeader, Offset(6.dp.toPx(), line), Offset(size.width - 6.dp.toPx(), line), 2.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(3.dp.toPx(), 5.dp.toPx())))
-            }
-        }) {
-            days.forEachIndexed { index, day ->
-                val isToday = index == days.lastIndex
-                val name = homeDayName(day.startMs, locale)
-                val description = when {
-                    day.spentMinor == null -> stringResource(R.string.home_day_unknown_desc, name)
-                    hidden -> stringResource(R.string.home_day_hidden_desc, name)
-                    else -> stringResource(R.string.home_day_desc, name, KesMoneyFormat.amount(day.spentMinor))
-                }
-                Column(Modifier.width(slot).clickable(role = Role.Button) { onDay(day) }
-                    .clearAndSetSemantics { contentDescription = description }.padding(bottom = 10.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box {
-                        if (index == HEN_ON) Image(painterResource(R.drawable.home_hen), null,
-                            Modifier.align(Alignment.TopCenter).offset(x = (-6).dp, y = (-27).dp).size(34.dp, 35.dp))
-                        Jerrican(jars[index], isToday)
+    val peak = days.maxOf { it.spentMinor ?: 0L }.coerceAtLeast(1L)
+    Box(Modifier.fillMaxWidth().background(if (isWaveDark()) PesaDesignTokens.waveHeaderDark else PesaDesignTokens.waveHeader)) {
+        Box(Modifier.fillMaxWidth().height(3.dp).background(PesaDesignTokens.streetKerb))
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp)) {
+            val slot = maxOf(maxWidth / days.size, widest, PesaDesignTokens.minimumTouchTarget)
+            // A start past the end is pulled back to the end, so today is on screen first.
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState(Int.MAX_VALUE))) {
+                days.forEachIndexed { index, day ->
+                    val isToday = index == days.lastIndex
+                    val name = homeDayName(day.startMs, locale)
+                    val description = when {
+                        day.spentMinor == null -> stringResource(R.string.home_day_unknown_desc, name)
+                        hidden -> stringResource(R.string.home_day_hidden_desc, name)
+                        else -> stringResource(R.string.home_day_desc, name, KesMoneyFormat.amount(day.spentMinor))
                     }
-                    Text(amounts[index], Modifier.padding(top = 8.dp), color = PesaDesignTokens.waveOnHeader, maxLines = 1, style = style)
-                    Text(if (isToday) today else homeDayName(day.startMs, locale, "EEE"), maxLines = 1,
-                        color = if (isToday) PesaDesignTokens.waveSun else PesaDesignTokens.waveOnHeaderMuted,
-                        style = MaterialTheme.typography.labelMedium)
-                }
-            }
-        }
-    }
-}
-
-private const val HEN_ON = 4
-
-@Composable
-private fun Jerrican(jar: HomeJar, today: Boolean) {
-    val can = remember { PathParser().parsePathString(CAN).toPath() }
-    val spill = remember { PathParser().parsePathString(SPILL).toPath() }
-    Canvas(Modifier.size(48.dp, 66.dp)) {
-        scale(size.width / CAN_WIDTH, size.width / CAN_WIDTH, Offset.Zero) {
-            drawPath(can, PesaDesignTokens.waveSun)
-            // A day with spending always shows a little water.
-            val water = if (jar.fill > 0f) (CAN_HOLDS * jar.fill).coerceAtLeast(3f) else 0f
-            if (water > 0f) clipPath(can) {
-                drawRect(if (today) PesaDesignTokens.towerLight else PesaDesignTokens.homeWater,
-                    Offset(0f, CAN_BASE - water), Size(CAN_WIDTH, water + 4f))
-            }
-            drawPath(can, if (today) PesaDesignTokens.waveOnHeader else PesaDesignTokens.waveCoinEdge, style = Stroke(if (today) 3f else 2f))
-            drawLine(PesaDesignTokens.waveCoinEdge, Offset(12f, 16f), Offset(22f, 16f), 3f, StrokeCap.Round)
-            if (jar.spills) {
-                drawPath(spill, PesaDesignTokens.homeSplash, style = Stroke(4f, cap = StrokeCap.Round))
-                listOf(Triple(10f, -5f, 3f), Triple(22f, -9f, 3.5f), Triple(40f, -6f, 2.5f)).forEach { (x, y, radius) ->
-                    drawCircle(PesaDesignTokens.homeSplash, radius, Offset(x, y))
+                    val share = if (hidden) 0.5f else ((day.spentMinor ?: 0L).toDouble() / peak).toFloat().coerceIn(0f, 1f)
+                    val color = if (isToday) PesaDesignTokens.waveHeaderBarNow else PesaDesignTokens.waveHeaderBar
+                    Column(Modifier.width(slot).clickable(role = Role.Button) { onDay(day) }
+                        .clearAndSetSemantics { contentDescription = description },
+                        horizontalAlignment = Alignment.CenterHorizontally) {
+                        Canvas(Modifier.fillMaxWidth().padding(horizontal = 4.dp).height(64.dp)) {
+                            val height = (size.height * share).coerceAtLeast(4.dp.toPx())
+                            drawRoundRect(color, Offset(0f, size.height - height), Size(size.width, height),
+                                CornerRadius(PesaDesignTokens.barRadius.toPx()))
+                        }
+                        Text(amounts[index], Modifier.padding(top = 6.dp), color = PesaDesignTokens.waveOnHeader, maxLines = 1, style = style)
+                        Text(if (isToday) today else homeDayName(day.startMs, locale, "EEE"), maxLines = 1,
+                            color = if (isToday) PesaDesignTokens.waveSun else PesaDesignTokens.waveOnHeaderMuted,
+                            style = MaterialTheme.typography.labelMedium)
+                    }
                 }
             }
         }

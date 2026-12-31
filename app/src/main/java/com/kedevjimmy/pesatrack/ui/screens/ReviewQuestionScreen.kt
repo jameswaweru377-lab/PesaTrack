@@ -110,7 +110,7 @@ fun ReviewQuestionScreen(
     Column(Modifier.fillMaxSize().padding(scaffoldPadding)
         .padding(horizontal = PesaDesignTokens.screenHorizontalPadding)
         .verticalScroll(rememberScrollState()),
-        verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
+        verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
         ReviewTopBar(progress, onBack)
         progress?.let { ReviewProgressSegments(it) }
         val current = item
@@ -290,15 +290,16 @@ private fun ReviewQuestionBody(
 ) {
     val transaction = current.transaction
     val kind = reviewQuestionKind(transaction.direction)
-    ReviewTransactionCard(transaction, group.label, group.transactionCount, kind == ReviewQuestionKind.MONEY_IN)
-    Text(if (transaction.isUnansweredGap && current.accountName != null)
-        stringResource(R.string.review_question_unseen, formatKesAmount(transaction.amountMinor), current.accountName)
+    val unseen = transaction.isUnansweredGap && current.accountName != null
+    val question = if (unseen) stringResource(R.string.review_question_unseen, formatKesAmount(transaction.amountMinor), current.accountName!!)
     else stringResource(when (kind) {
         ReviewQuestionKind.MONEY_IN -> R.string.review_question_money_in
         ReviewQuestionKind.MONEY_OUT -> R.string.review_question_money_out
         ReviewQuestionKind.OTHER -> R.string.review_question_other
-    }), Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
-        fontWeight = FontWeight.ExtraBold)
+    })
+    // Without a message there is no name to show; the question says what happened.
+    ReviewTransactionCard(transaction, group.label, if (unseen) null else group.label, question,
+        group.transactionCount, kind == ReviewQuestionKind.MONEY_IN)
     when (kind) {
         ReviewQuestionKind.MONEY_IN -> ReviewMoneyInAnswers(
             ownMoneyAllowed = canMarkOwnTransfer(transaction) && !current.confirmedTransfer,

@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_31 December 2026: calmer pages and one-question Review (owner request from phone screenshots)_
+
+Home shows bars in place of jerricans, with smaller Add, Sort, Budgets and Reports. Long notes on Home, Accounts and Plan sit behind a yellow triangle (something may be missing) or an information icon. Accounts no longer draws the row of buildings; the owner will propose a replacement. Activity's breakdown is cards, and its Review chip and incoming-funds card open the one-question page. That page shows the question under the amount, has smaller answers, and offers "Other" for money in, which stays money in. Phone acceptance pending.
+
 _31 December 2026: what the money was really for (review branch)_
 
 A payment with M-Pesa's own card is named after the shop, for any shop, and the card's own notice is not a second payment. Shares sold on Ziidi Trader are an investment, joined to the message that names the share by their shared code, in either order. "Loan of ... repaid from M-PESA" is an M-Shwari repayment (owner confirmed the wording, 31 December 2026); this replaces the 16 December rule that held it for review. Paying a company that only lends, by paybill or till, is a repayment, with no balance made up. Reading messages again corrects saved records, keeps the person's own answers, and no longer undoes a record already joined to a loan or an investment. After an update the app reads back up to 200 days, never further than the person's own import. The Ziidi Trader sender name is not confirmed from a phone. Phone acceptance pending.

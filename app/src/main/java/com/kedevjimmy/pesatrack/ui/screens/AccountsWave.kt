@@ -1,12 +1,9 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -30,15 +27,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.PaydayBalanceQuality
@@ -80,51 +72,6 @@ internal fun accountKind(type: AccountType): String = stringResource(when (type)
 })
 
 internal fun shownMoney(minor: Long, hidden: Boolean): String = if (hidden) PLAN_MASK else KesMoneyFormat.number(minor)
-
-/** Every account as a building. Decoration: the same accounts and amounts are listed below it. */
-@Composable
-internal fun AccountStreet(stops: List<StreetStop>, hidden: Boolean, onOpen: (String) -> Unit) {
-    val large = planLargeText()
-    val scrolls = large || stops.size > 4
-    val noBalance = stringResource(R.string.acc_no_balance)
-    val notAll = stringResource(R.string.acc_not_sure)
-    Box(Modifier.fillMaxWidth().clearAndSetSemantics {}.drawBehind {
-        val ground = STREET_HEIGHT.dp.toPx()
-        drawRect(PesaDesignTokens.streetGround, Offset(0f, ground), Size(size.width, size.height - ground))
-        drawRect(PesaDesignTokens.streetKerb, Offset(0f, ground), Size(size.width, 6.dp.toPx()))
-    }) {
-        Row((if (scrolls) Modifier.horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth())
-            .padding(horizontal = PesaDesignTokens.compactGap)) {
-            stops.forEach { stop ->
-                Column((if (scrolls) Modifier.width(if (large) 128.dp else 92.dp) else Modifier.weight(1f))
-                    .clickable(enabled = stop.accountId != null) { stop.accountId?.let(onOpen) },
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.fillMaxWidth().height(STREET_HEIGHT.dp)) {
-                        Image(painterResource(when {
-                            stop.kind == StreetKind.KIOSK -> R.drawable.accounts_kiosk
-                            stop.kind == StreetKind.JAR -> R.drawable.accounts_jar
-                            stop.asleep -> R.drawable.accounts_house_asleep
-                            stop.kind == StreetKind.TOWER -> R.drawable.accounts_tower
-                            else -> R.drawable.accounts_house
-                        }), null, Modifier.fillMaxSize(), Alignment.BottomCenter, ContentScale.Fit)
-                        // Drawn at one size, like the art it sits on.
-                        val art = with(LocalDensity.current) { 10.dp.toSp() }
-                        if (stop.kind == StreetKind.KIOSK) Text("M-PESA", Modifier.align(Alignment.TopCenter).padding(top = 24.dp),
-                            color = Color.White, fontSize = art, lineHeight = art, fontWeight = FontWeight.ExtraBold)
-                        if (stop.asleep) Text("z Z", Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = 6.dp),
-                            color = PesaDesignTokens.waveBar, fontSize = art * 1.5f, lineHeight = art * 1.5f, fontWeight = FontWeight.ExtraBold)
-                    }
-                    Text(stop.name, Modifier.padding(top = 12.dp, start = 2.dp, end = 2.dp), color = PesaDesignTokens.waveOnHeader,
-                        style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(stop.balanceMinor?.let { shownMoney(it, hidden) } ?: if (stop.kind == StreetKind.JAR && stop.accountId == null) notAll else noBalance, Modifier.padding(bottom = 10.dp),
-                        color = PesaDesignTokens.waveBar, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
-    }
-}
-
-private const val STREET_HEIGHT = 106
 
 /** One card tucked into the M-Pesa wallet. */
 internal data class WalletCard(val name: String, val value: String, val onOpen: () -> Unit)
