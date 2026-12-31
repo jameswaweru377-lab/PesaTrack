@@ -46,6 +46,7 @@ https://support.google.com/googleplay/android-developer/answer/13849271
 - [ ] Publish the privacy policy at a stable public HTTPS URL and enter that URL in Play Console and the store listing where required.
 - [ ] Complete Play Console Data safety using the behavior of the release build, not assumptions from old documentation.
 - [ ] Verify every SDK/dependency against the Data safety answers.
+- [ ] Turn off the GitHub self-update (`update/AppUpdater.kt`) and remove `REQUEST_INSTALL_PACKAGES` for the Play build: Play does not allow apps to update themselves from outside Play. Declare the GitHub update check in Data safety if it stays in any build.
 - [ ] Capture screenshots/video of the prominent SMS disclosure for review evidence.
 
 ## Release engineering

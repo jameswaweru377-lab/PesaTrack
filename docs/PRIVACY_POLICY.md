@@ -47,7 +47,11 @@ The Android `POST_NOTIFICATIONS` prompt shown after the first scan only controls
 
 ## Offline merchant identification
 
-Online merchant/entity lookup is disabled. PesaTrack does not request Android internet permission. Business names are identified using local rules and saved evidence.
+Online merchant/entity lookup is disabled. Business names are identified using local rules and saved evidence.
+
+## App updates
+
+PesaTrack uses Android's internet permission only to check for its own updates. When the app opens, and when you tap Check for updates in Profile > About, it asks GitHub for the latest PesaTrack release and, if you choose Update now, downloads the signed APK from GitHub. These requests go to GitHub only. They contain no SMS text, transaction, amount, balance, account number, phone number, name or other personal data. Like any website, GitHub can see your phone's IP address and that a PesaTrack update was checked. Android shows its own installer, and nothing is installed until you confirm.
 
 Previous versions offered optional online merchant lookup. That control is removed and previously saved preferences cannot re-enable remote requests.
 

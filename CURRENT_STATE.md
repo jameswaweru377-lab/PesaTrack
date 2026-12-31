@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_31 December 2026: PesaTrack updates itself from GitHub (review branch)_
+
+Profile > About has Check for updates, and after each unlock a release build checks once on its own (owner request and approval of internet for this, 31 December 2026). When GitHub's `ci-apk` release has a higher versionCode, the app says a new update is available, downloads it with an "Updating your application…" bar, checks it is PesaTrack, newer and signed with the same key, then opens Android's installer, where the person taps Install. The app now holds internet and install-packages permissions for this only; requests go to GitHub and carry no personal data. Online merchant lookup stays off even if an older version saved it on. Money, the database and backups are unchanged. Phone acceptance pending.
+
 _31 December 2026: the swirl is the opening, before the PIN (review branch)_
 
 The ribbons-into-the-P animation now plays when the app opens, and again when it has locked itself while away, always before the PIN page (owner request, 31 December 2026). It ends by settling into the header the PIN page starts with, without the green tick. A tap ends it. After the PIN or fingerprint the app goes straight to Home, with no animation. PIN and fingerprint checking are unchanged. Phone acceptance pending.
