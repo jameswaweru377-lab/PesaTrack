@@ -257,7 +257,8 @@ open class EmeraldRenderEvidenceTest {
         render {
             androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
                 HomeMoneyHero(data, week, false, hidden, {}, {})
-                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 16.dp)) {
+                androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 16.dp).padding(top = 10.dp),
+                    verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
                     HomeQuickActions(3, {}, {}, {}, {})
                     com.kedevjimmy.pesatrack.ui.screens.HomeNextDue(
                         ReferenceUpcomingEntry("Home Wi-Fi", "Mon 28 December", "KES 2,500", false), hidden) {}
@@ -1096,6 +1097,8 @@ open class EmeraldRenderEvidenceTest {
         listOf(4, 12, 20, 28, 36, 44, 52, 62, 72, 80, 88, 100).forEach { frame -> compose.runOnIdle { now.value = frame / 100f; dark.value = false }; // The first moments are one plain blue, so they hold few colours.
             capture("93-opening-$frame-light", colours = 2); compose.runOnIdle { dark.value = true }; capture("93-opening-$frame-dark", colours = 2) }
     }
+    // A short screen, so Home still scrolls far enough with its amounts hidden.
+    @org.robolectric.annotation.Config(qualifiers = "+h560dp")
     @Test fun slimHeader() {
         fixture()
         val wallet = AccountStore.get(context).listAccounts().first().id
@@ -1115,6 +1118,8 @@ open class EmeraldRenderEvidenceTest {
         captureModes("117-home-slim")
         compose.runOnIdle { dark.value = false }
         compose.onNodeWithContentDescription(label(R.string.hero_hide_balances)).performClick()
+        // Hidden amounts make Home shorter, which can bring the big figure back on screen.
+        home.performTouchInput { swipeUp() }
         compose.waitUntil(20_000) { slim(top + HOME_MASK).size == 1 }
         capture("117-home-slim-hidden-light")
         compose.onNodeWithContentDescription(label(R.string.hero_show_balances)).performClick()

@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -126,15 +127,16 @@ internal fun HomeMoneyHero(
 ) = Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
     val corner = PesaDesignTokens.heroRadius
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = corner, bottomEnd = corner))
-        .waveHeader(ribbons = true).padding(bottom = 16.dp)) {
+        .waveHeader(ribbons = true)) {
         HomeMoneyLeft(data, hidden, onOpen)
         val line = managerLine(data, days, hidden)
         Row(Modifier.fillMaxWidth().padding(horizontal = PesaDesignTokens.screenHorizontalPadding),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
             ManagerHead(line.face)
             // While the days are still being read he only says what does not depend on today.
             if (line == ManagerLine.DAY_UNKNOWN && days == null && !daysFailed) Spacer(Modifier.weight(1f))
-            else ManagerBubble(line, days?.lastOrNull()?.spentMinor, days?.lastOrNull()?.startMs ?: 0L, Modifier.weight(1f))
+            else ManagerBubble(line, days?.lastOrNull()?.spentMinor, days?.lastOrNull()?.startMs ?: 0L,
+                Modifier.weight(1f).padding(bottom = 16.dp))
         }
     }
     HomeWeekCard(days, daysFailed, hidden, onDay)
@@ -175,11 +177,11 @@ private fun HomePill(text: String) = Text(text,
     Modifier.background(PesaDesignTokens.waveHeaderBar, CircleShape).padding(horizontal = 12.dp, vertical = 5.dp),
     color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.labelMedium)
 
-/** The manager's head and shoulders, cut from his full drawing. */
+/** The manager's head and shoulders, with whatever he holds up, straight on the waves. */
 @Composable
 private fun ManagerHead(face: ManagerFace) =
-    Box(Modifier.size(64.dp).clip(CircleShape).background(PesaDesignTokens.waveHeaderBar).clearAndSetSemantics {}) {
-        Manager(face, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).offset((-25).dp, (-1).dp), 96.dp)
+    Box(Modifier.size(96.dp, 76.dp).clipToBounds().clearAndSetSemantics {}) {
+        Manager(face, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true), 96.dp)
     }
 
 @Composable
@@ -200,14 +202,13 @@ private fun ManagerBubble(line: ManagerLine, todayMinor: Long?, dayStartMs: Long
 private fun HomeWeekCard(days: List<HomeDay>?, failed: Boolean, hidden: Boolean, onDay: (HomeDay) -> Unit) {
     val scheme = MaterialTheme.colorScheme
     val week = days?.let(::homeWeekSpent)
-    Surface(Modifier.fillMaxWidth().padding(horizontal = PesaDesignTokens.screenHorizontalPadding),
-        shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = scheme.surfaceVariant) {
-        Column(Modifier.padding(vertical = 8.dp)) {
-            Row(Modifier.fillMaxWidth().padding(start = 14.dp, end = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+    Column(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = PesaDesignTokens.screenHorizontalPadding).height(28.dp),
+                verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.home_week_spent), color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
                 NoteButton(stringResource(R.string.note_bars_title), listOf(stringResource(
                     if (hidden) R.string.home_bars_hidden else R.string.home_bars_compare)), warning = false,
-                    tint = scheme.onSurfaceVariant)
+                    modifier = Modifier.wrapContentSize(unbounded = true), tint = scheme.onSurfaceVariant)
                 Spacer(Modifier.weight(1f))
                 Text(when {
                     days == null && !failed -> ""
@@ -220,7 +221,6 @@ private fun HomeWeekCard(days: List<HomeDay>?, failed: Boolean, hidden: Boolean,
             else if (!failed) Spacer(Modifier.height(96.dp))
             if (failed) Text(stringResource(R.string.home_days_unavailable), Modifier.padding(horizontal = 14.dp),
                 color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-        }
     }
 }
 
