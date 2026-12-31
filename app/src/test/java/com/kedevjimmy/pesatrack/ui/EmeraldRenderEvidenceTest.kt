@@ -887,7 +887,7 @@ open class EmeraldRenderEvidenceTest {
         fixture()
         val store = EverydayMoneyStore(context)
         val wallet = AccountStore.get(context).listAccounts().first().id
-        val month = { back: Int -> java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH, 2); add(java.util.Calendar.MONTH, -back) }.timeInMillis }
+        val month = { back: Int -> java.util.Calendar.getInstance(com.kedevjimmy.pesatrack.domain.rules.LedgerClock.zone).apply { set(java.util.Calendar.DAY_OF_MONTH, 2); add(java.util.Calendar.MONTH, -back) }.timeInMillis }
         store.addEntry("plan-in-1", wallet, 8200000L, month(1), "Example Employer", TransactionCategory.INCOME.name, true)
         store.addEntry("plan-in-2", wallet, 7700000L, month(2), "Example Employer", TransactionCategory.INCOME.name, true)
         store.addEntry("plan-rent", wallet, 2400000L, month(1) + 1_000L, "Example Homes", TransactionCategory.RENT.name, false)
