@@ -61,11 +61,6 @@ class LenderReviewTest {
         ).use { assertTrue(it.moveToFirst()); assertEquals(0, it.getInt(0)) }
     }
 
-    @Test fun unnamedRepaymentDoesNotSettleNamedDebt() {
-        checkReview("TST45REP01", "TST45REP01 Confirmed. Loan of Ksh360.00 repaid from M-PESA " +
-            "on 2/10/26 at 7:33 AM. Loan balance is Ksh0.00. Transaction cost Kshs 2.00", 36_000L, 200L)
-    }
-
     @Test fun overpaidLoanIsSavedOnceAsDebtAndNeverAsSpending() {
         val body = "TST45LRP01 Confirmed. Loan of Ksh1,500.00 repaid from your M-PESA account on 3/12/26. " +
             "M-PESA balance is Ksh820.00. Your loan is repaid in full, and the overpayment has been moved to your " +

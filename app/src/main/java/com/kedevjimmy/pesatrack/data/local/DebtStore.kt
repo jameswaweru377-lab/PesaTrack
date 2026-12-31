@@ -392,6 +392,15 @@ class DebtStore private constructor(context: Context) {
     }
     }
 
+    private fun DebtAccountSnapshot.asPaymentCandidate(toBusiness: Boolean) = LiabilityPaymentCandidate(
+        debtAccountId = id,
+        displayName = name,
+        providerKey = providerKey,
+        outstandingMinor = outstandingMinor,
+        hasObservedOutstanding = balanceQuality == DebtBalanceQuality.OBSERVED && observedAtEpochMs != null,
+        lenderPayees = if (toBusiness) FinancialProviderRegistry.lenderPayees(providerKey) else emptySet()
+    )
+
     fun liabilityPaymentMatches(
         counterparty: String?,
         amountMinor: Long
@@ -400,22 +409,7 @@ class DebtStore private constructor(context: Context) {
             counterparty = counterparty,
             amountMinor = amountMinor,
             candidates =
-                accounts().map { account ->
-                    LiabilityPaymentCandidate(
-                        debtAccountId = account.id,
-                        displayName = account.name,
-                        providerKey =
-                            account.providerKey,
-                        outstandingMinor =
-                            account.outstandingMinor,
-                        hasObservedOutstanding =
-                            account.balanceQuality ==
-                                DebtBalanceQuality
-                                    .OBSERVED &&
-                                account.observedAtEpochMs !=
-                                null
-                    )
-                }
+                accounts().map { it.asPaymentCandidate(true) }
         )
     }
 
@@ -439,6 +433,17 @@ class DebtStore private constructor(context: Context) {
                 transactionId
             ) ?: return false
 
+        // Someone can share a lender's name, but only a business has a paybill or a till.
+        val toBusiness = TransactionStore.get(appContext).getById(transactionId)?.type in setOf("PAY_BILL", "BUY_GOODS")
+        if (toBusiness) FinancialProviderRegistry.lendersOnly.forEach { lender ->
+            val identity = debtAccountIdentity(lender)
+            val paid = LiabilityPaymentCandidate(identity.id, identity.name, identity.providerKey, 0L, false,
+                FinancialProviderRegistry.lenderPayees(identity.providerKey))
+            if (LiabilityPaymentLinkPolicy.chooseAutomatic(payment.counterparty, payment.amountMinor, listOf(paid)) != null) {
+                ensureAccount(identity.id, identity.providerKey, identity.name)
+            }
+        }
+
         val match =
             LiabilityPaymentLinkPolicy
                 .chooseAutomatic(
@@ -447,25 +452,7 @@ class DebtStore private constructor(context: Context) {
                     amountMinor =
                         payment.amountMinor,
                     candidates =
-                        accounts().map { account ->
-                            LiabilityPaymentCandidate(
-                                debtAccountId =
-                                    account.id,
-                                displayName =
-                                    account.name,
-                                providerKey =
-                                    account.providerKey,
-                                outstandingMinor =
-                                    account.outstandingMinor,
-                                hasObservedOutstanding =
-                                    account.balanceQuality ==
-                                        DebtBalanceQuality
-                                            .OBSERVED &&
-                                        account
-                                            .observedAtEpochMs !=
-                                            null
-                            )
-                        }
+                        accounts().map { it.asPaymentCandidate(toBusiness) }
                 ) ?: return false
 
         return recordPaymentAsRepayment(

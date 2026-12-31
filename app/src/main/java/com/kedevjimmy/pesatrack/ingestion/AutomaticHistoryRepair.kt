@@ -13,7 +13,7 @@ import com.kedevjimmy.pesatrack.data.local.PesaTrackDatabase
 import kotlin.math.max
 
 object AutomaticHistoryRepairPolicy {
-    private const val MAX_HISTORY_MS = 100L * 24L * 60L * 60L * 1_000L
+    private const val MAX_HISTORY_MS = 200L * 24L * 60L * 60L * 1_000L
 
     // Never widen a previous import. Old installations use only their captured SMS range.
     fun startEpochMs(importedSince: Long?, earliestCapturedSms: Long?, now: Long): Long? {

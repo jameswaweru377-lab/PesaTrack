@@ -531,7 +531,10 @@ fun TransactionDetailScreen(
     var unsureAccount by remember(transactionId) { mutableStateOf(false) }
     val askAccount = detail.canChooseAccount && detail.ownAccounts.isNotEmpty() && kind != PaymentKind.OTHER && !unsureAccount
     // Of a matched pair, the record of the money arriving is saved under the account it reached.
-    val arrival = kind == PaymentKind.MOVED && current.direction == MoneyDirection.INCOME.name && detail.linkedAccount == null
+    // Money from sold shares also arrives, though it is not income.
+    val arrival = kind == PaymentKind.MOVED && detail.linkedAccount == null &&
+        (current.direction == MoneyDirection.INCOME.name || current.type == "RECEIVED")
+    val repaysLoan = current.relationType == TransactionStore.RELATION_DEBT_REPAYMENT
     val incoming = kind == PaymentKind.IN || arrival
     val accountStop = PaymentStop(accountPlace(detail.account), detail.account?.let { shortAccountName(it.name) }
         ?: stringResource(if (askAccount) R.string.det_which_stop else R.string.det_other_account),
@@ -551,7 +554,11 @@ fun TransactionDetailScreen(
         PaymentKind.OUT -> if (asking) stringResource(R.string.det_where) else name?.let { stringResource(R.string.det_you_paid, it) } ?: stringResource(R.string.det_you_paid_unknown)
         PaymentKind.IN -> name?.let { stringResource(R.string.det_sent_you, it) } ?: stringResource(R.string.det_sent_you_unknown)
         PaymentKind.MOVED -> if (detail.account != null && detail.linkedAccount != null) stringResource(R.string.det_from_to, from.name, to.name)
-            else stringResource(R.string.det_moved_label)
+            else when (current.relationType) {
+                TransactionStore.RELATION_DEBT_REPAYMENT -> stringResource(R.string.det_loan_label)
+                TransactionStore.RELATION_INVESTMENT_SELL, TransactionStore.RELATION_INVESTMENT_BUY -> transactionFactsKind(current.type, current.relationType)
+                else -> stringResource(R.string.det_moved_label)
+            }
         PaymentKind.OTHER -> name ?: transactionFactsKind(current.type, current.relationType)
     }, KesMoneyFormat.amount(current.amountMinor),
         if (asking && name != null) stringResource(R.string.det_to_when, name, day, time) else stringResource(R.string.det_when, day, time))
@@ -621,7 +628,8 @@ fun TransactionDetailScreen(
         if (kind == PaymentKind.MOVED) item(key = "still-yours") {
             SoftCard {
                 Icon(Icons.Rounded.Check, null, tint = planGood())
-                CardWords(stringResource(R.string.det_still_yours), stringResource(R.string.det_still_yours_line))
+                CardWords(stringResource(if (repaysLoan) R.string.det_loan_less else R.string.det_still_yours),
+                    stringResource(if (repaysLoan) R.string.det_loan_less_line else R.string.det_still_yours_line))
             }
         }
         if (asking) item(key = "group-question") {

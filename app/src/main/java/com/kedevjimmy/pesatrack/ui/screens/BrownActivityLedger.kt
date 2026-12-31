@@ -27,6 +27,7 @@ import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.domain.model.ReviewState
+import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -112,6 +113,8 @@ internal fun BrownActivityRow(
                     refund -> "Refund"
                     debtLink?.active == true && debtLink.kind == "LENT" -> "Money lent"
                     debtLink?.active == true && debtLink.kind == "REPAID" -> "Repayment"
+                    item.relationType == TransactionStore.RELATION_DEBT_REPAYMENT || item.category == TransactionCategory.INVESTMENT.name ->
+                        categories.labelFor(categoryId)
                     direction == MoneyDirection.TRANSFER -> "Transfer"
                     else -> categories.labelFor(categoryId)
                 }

@@ -121,7 +121,8 @@ class InvestmentStore private constructor(
                         )
                     }
                 }
-                combined.values.filter { it.quantityMicrounits != 0L }
+                // Fewer than none means the shares were bought before the first message we read.
+        combined.values.filter { it.quantityMicrounits > 0L }
             }
         }
 

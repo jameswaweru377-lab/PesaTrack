@@ -5,7 +5,7 @@ import org.junit.Test
 
 class AutomaticHistoryRepairPolicyTest {
     private val day = 86_400_000L
-    private val now = 200L * day
+    private val now = 300L * day
 
     @Test fun noPreviousImportDoesNotAuthorizeAnInboxScan() {
         assertNull(AutomaticHistoryRepairPolicy.startEpochMs(null, null, now))

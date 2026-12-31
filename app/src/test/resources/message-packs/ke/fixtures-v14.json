@@ -40,5 +40,47 @@
       "OUTSTANDING": "74.50",
       "FEE": "0.00"
     }
+  },
+  {
+    "id": "mpesa_card_payment_a",
+    "title": "MPESA",
+    "body": "TSTV14C001 Confirmed. Ksh410.00 sent to M-PESA CARD for account Google Notebuddy by Samp 555-0100000  US on 4/10/26 at 8:15 AM New M-PESA balance is Ksh950.00. Transaction cost, Ksh0.00.",
+    "templateId": "ke.mpesa.wallet.card-payment",
+    "expectedFields": {
+      "TRANSACTION_CODE": "TSTV14C001",
+      "AMOUNT": "410.00",
+      "PAYMENT_RAIL": "M-PESA CARD",
+      "COUNTERPARTY": "Google Notebuddy by Samp 555-0100000  US",
+      "BALANCE": "950.00",
+      "FEE": "0.00"
+    }
+  },
+  {
+    "id": "mpesa_card_payment_b",
+    "title": "MPESA",
+    "body": "TSTV14C002 Confirmed. Ksh1,275.50 paid to M-PESA GLOBALPAY for account SAMPLEFLIX.COM 866-555-0100 US on 9/11/26 at 8:15 AM New M-PESA balance is Ksh3,300.00. Transaction cost, Ksh0.00.",
+    "templateId": "ke.mpesa.wallet.card-payment",
+    "expectedFields": {
+      "TRANSACTION_CODE": "TSTV14C002",
+      "AMOUNT": "1,275.50",
+      "PAYMENT_RAIL": "M-PESA GLOBALPAY",
+      "COUNTERPARTY": "SAMPLEFLIX.COM 866-555-0100 US",
+      "BALANCE": "3,300.00",
+      "FEE": "0.00"
+    }
+  },
+  {
+    "id": "mpesa_card_payment_c",
+    "title": "MPESA",
+    "body": "TSTV14C003 Confirmed. Ksh88.00 sent to M-PESA VISA CARD for account PAYPAL *SAMPLETUNES SE on 21/11/26 at 8:15 AM New M-PESA balance is Ksh612.40. Transaction cost, Ksh0.00.",
+    "templateId": "ke.mpesa.wallet.card-payment",
+    "expectedFields": {
+      "TRANSACTION_CODE": "TSTV14C003",
+      "AMOUNT": "88.00",
+      "PAYMENT_RAIL": "M-PESA VISA CARD",
+      "COUNTERPARTY": "PAYPAL *SAMPLETUNES SE",
+      "BALANCE": "612.40",
+      "FEE": "0.00"
+    }
   }
 ]
