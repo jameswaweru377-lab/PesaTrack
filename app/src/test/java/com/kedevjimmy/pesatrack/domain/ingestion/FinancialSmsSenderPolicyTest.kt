@@ -8,14 +8,14 @@ import org.junit.Test
 class FinancialSmsSenderPolicyTest {
     @Test fun recognisesFinancialInstitutionSenderWithoutReadingBody() {
         listOf("M-PESA", "Safaricom", "EQUITY", "Co-op Bank", "I&M", "TALA", "Branch", "M-Shwari",
-            "HUSTLER FND", "DTBK", "PESALINK", "GLOBALPAY", "EVOPAY", "ETICA", "SANLAM_UT")
+            "HUSTLER FND", "DTBK", "PESALINK", "GLOBALPAY", "EVOPAY", "ETICA", "SANLAM_UT", "Ziidi", "ZIIDI TRADER", "Ziidi_Trade")
             .forEach { sender ->
                 assertTrue("Expected recognised financial sender $sender", FinancialSmsSenderPolicy.isTrusted(sender))
             }
     }
 
     @Test fun doesNotTrustPersonalNumbersOrPartialBrandMatches() {
-        listOf(null, "", "0712340000", "+254712340000", "254712340000", "EQUITY-HELP", "My Equity Friend", "BRANCHING", "TALAPROMO", "12345")
+        listOf(null, "", "0712340000", "+254712340000", "254712340000", "EQUITY-HELP", "My Equity Friend", "BRANCHING", "TALAPROMO", "ZIIDIPROMO", "12345")
             .forEach { sender ->
                 assertFalse("Unexpected trusted sender $sender", FinancialSmsSenderPolicy.isTrusted(sender))
             }

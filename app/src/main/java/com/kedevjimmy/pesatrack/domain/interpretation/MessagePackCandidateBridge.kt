@@ -5,6 +5,9 @@ import java.math.BigDecimal
 import java.math.RoundingMode
 
 object MessagePackCandidateBridge {
+    /** A format with this field names what the payment went through, such as the wallet's own card. */
+    const val PAYMENT_RAIL = "PAYMENT_RAIL"
+
     fun enrich(
         candidates: FinancialMessageCandidates,
         match: MessagePackMatch?,
@@ -49,9 +52,11 @@ object MessagePackCandidateBridge {
                 message = message
             )
 
+        // The general reading takes the way it was paid for the one who was paid.
+        val paidThrough = match.fieldValue(PAYMENT_RAIL) != null
         if (
             debtEnriched.actions
-                .isNotEmpty()
+                .isNotEmpty() && !paidThrough
         ) {
             return debtEnriched
         }
@@ -125,7 +130,7 @@ object MessagePackCandidateBridge {
 
         return debtEnriched.copy(
             actions =
-                debtEnriched.actions +
+                if (paidThrough) listOf(action) else debtEnriched.actions +
                     action
         )
     }
@@ -664,7 +669,7 @@ object MessagePackCandidateBridge {
         val partySpan =
             spanForValue(
                 body = message.body,
-                value = partyValue
+                value = partyValue.replace(Regex("""\s+"""), " ")
             ) ?: return null
 
         val accountReference =
@@ -677,7 +682,7 @@ object MessagePackCandidateBridge {
             amountMinor = amountMinor,
             amountSpan = amountSpan,
             partyLabel =
-                partyValue.trim(),
+                if (match.fieldValue(PAYMENT_RAIL) != null) CardMerchantName.of(partyValue) else partyValue.trim(),
             partySpan = partySpan,
             partyPhone = null,
             accountReference =

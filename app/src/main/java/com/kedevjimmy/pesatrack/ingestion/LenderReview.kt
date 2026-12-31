@@ -2,7 +2,6 @@ package com.kedevjimmy.pesatrack.ingestion
 
 import android.content.Context
 import com.kedevjimmy.pesatrack.data.local.AccountStore
-import com.kedevjimmy.pesatrack.data.local.DebtStore
 import com.kedevjimmy.pesatrack.data.local.FinancialUnderstandingStore
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.domain.interpretation.*
@@ -17,16 +16,13 @@ internal object LenderReview {
         "BRANCH MICROFINANCE BANK LTD", "BRANCH MICROFINANCE BANK"
     )
     private val spaces = Regex("\\s+")
-    private val namedProduct = Regex("""(?i)\bm[ -]?shwari\b""")
 
     private data class Candidate(
         val amount: Long, val fee: Long, val direction: MoneyDirection,
         val party: String? = null, val phone: String? = null
     )
 
-    private fun candidate(
-        event: FinancialEventFact, message: FinancialMessageInterpretation, body: String
-    ): Candidate? {
+    private fun candidate(event: FinancialEventFact): Candidate? {
         val value = when (event) {
             is PaymentEventFact -> {
                 if (event.source.providerKey != "SAFARICOM_MPESA") return null
@@ -37,14 +33,6 @@ internal object LenderReview {
                 if (event.destination.providerKey != "SAFARICOM_MPESA") return null
                 Candidate(event.amountMinor, event.feeMinor, MoneyDirection.INCOME,
                     event.counterparty, event.counterpartyPhone)
-            }
-            is DebtRepaymentEventFact -> {
-                val evidence = message.parseProvenance
-                if (evidence.templateId != "ke.mshwari.loan.repaid-from-mpesa" ||
-                    namedProduct.containsMatchIn(body)) return null
-                val fee = evidence.extractedFields.firstOrNull { it.field == "FEE" }
-                    ?.let { MessagePackCandidateBridge.amountToMinor(it.value) } ?: 0L
-                return Candidate(event.amountMinor, fee, MoneyDirection.EXPENSE)
             }
             else -> return null
         }
@@ -59,12 +47,10 @@ internal object LenderReview {
         rebuild: Boolean, references: Set<String>
     ): FinancialMessageIngestionResult? {
         val event = message.events.singleOrNull() ?: return null
-        val pending = candidate(event, message, body) ?: return null
+        val pending = candidate(event) ?: return null
         val code = message.transactionCode
         val store = TransactionStore.get(context)
-        // Do not reinterpret previously posted debt or overwrite a confirmed wallet entry on replay.
-        if (event is DebtRepaymentEventFact &&
-            DebtStore.get(context).alreadyPostedRepayment(event, code, fingerprint)) return unchanged()
+        // Do not overwrite a confirmed wallet entry on replay.
         val previous = code?.let(store::findByTransactionCode)
         if (previous != null && previous.amountMinor == pending.amount &&
             previous.accountId == AccountStore.DEFAULT_MPESA_ID && previous.occurredAtEpochMs == occurred) return unchanged()

@@ -1521,6 +1521,9 @@
     <string name="det_copy">Copy payment code</string>
     <string name="det_still_yours">Still yours</string>
     <string name="det_still_yours_line">This money stayed with you, so it is not counted as spending or income.</string>
+    <string name="det_loan_label">You paid back a loan</string>
+    <string name="det_loan_less">You owe less now</string>
+    <string name="det_loan_less_line">Paying back a loan is not counted as spending.</string>
     <string name="det_two_pockets">Two pockets paid for this</string>
     <string name="det_own_part">Your own money</string>
     <string name="det_fuliza_part">Fuliza</string>

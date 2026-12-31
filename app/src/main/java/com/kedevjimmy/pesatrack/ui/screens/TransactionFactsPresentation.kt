@@ -14,6 +14,9 @@ internal fun transactionFactsPayee(counterparty: String?): String =
 internal fun transactionFactsKind(type: String, relationType: String?): String {
     if (relationType == "REFUND") return "Refund"
     if (relationType == "OWN_ACCOUNT_TRANSFER") return "Own-account transfer"
+    if (relationType == "INVESTMENT_SELL") return "Shares sold"
+    if (relationType == "INVESTMENT_BUY") return "Shares bought"
+    if (relationType == "DEBT_REPAYMENT") return "Loan repayment"
     return when (type.uppercase(Locale.ROOT)) {
         "SEND_MONEY" -> "Money sent"
         "BUY_GOODS" -> "Buy goods payment"
@@ -42,7 +45,7 @@ internal fun transactionFactsChannel(accountLabel: String, sourceKind: String): 
 
 /** Where a record was read. Covers every name the app saves, such as "historical_sms" and "statement_import". */
 internal fun transactionSourceLabel(sourceKind: String): String {
-    val kind = sourceKind.trim().lowercase(Locale.ROOT)
+    val kind = sourceKind.trim().lowercase(Locale.ROOT).removePrefix("interpreted_")
     return when {
         kind == "sms" || kind.endsWith("_sms") || kind == "historical_financial_message" -> "SMS record"
         kind == "notification" || kind.endsWith("_notification") -> "Notification"

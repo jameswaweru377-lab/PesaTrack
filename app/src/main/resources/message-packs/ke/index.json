@@ -5,6 +5,7 @@
     "mpesa/wallet/send-money/template.json",
     "mpesa/wallet/receive-money/template.json",
     "mpesa/wallet/paybill/template.json",
+    "mpesa/wallet/card-payment/template.json",
     "mshwari/savings/to-mpesa/template.json",
     "mshwari/savings/from-mpesa/template.json",
     "mshwari/lock-savings/deposit/template.json",

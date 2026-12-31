@@ -1,5 +1,8 @@
 package com.kedevjimmy.pesatrack.ingestion
 
+import com.kedevjimmy.pesatrack.domain.interpretation.MessagePackCandidateBridge
+import com.kedevjimmy.pesatrack.domain.model.MpesaServiceKind
+import com.kedevjimmy.pesatrack.domain.model.MpesaService
 import com.kedevjimmy.pesatrack.data.local.CanonicalStoreLock
 import android.content.Context
 import com.kedevjimmy.pesatrack.data.local.AccountStore
@@ -128,6 +131,10 @@ class FinancialMessageIngestionCoordinator private constructor(
         }.getOrDefault(false)
         return if (labelled) result.copy(changed = true) else result
     }
+
+    /** Money to or from the service that trades shares changes what is owned; it is neither spent nor earned. */
+    private fun isShareService(counterparty: String?, phone: String?): Boolean = phone.isNullOrBlank() &&
+        MpesaService.entries.any { it.kind == MpesaServiceKind.SHARES && it.title.equals(counterparty?.substringBefore(" for account ")?.trim(), true) }
 
     private fun ingestMovement(
         title: String?, body: String, sourcePackage: String?, sourceKind: String,
@@ -491,6 +498,10 @@ class FinancialMessageIngestionCoordinator private constructor(
                             body = body,
                             rules = rules.filter { !it.startsPayCycle && it.preset != com.kedevjimmy.pesatrack.domain.model.RulePreset.SALARY }
                         )
+                    if (interpretation.parseProvenance.extractedFields.any { it.field == MessagePackCandidateBridge.PAYMENT_RAIL }) {
+                        changed = transactionStore.namePaidThrough(interpretation.transactionCode, event.amountMinor, event.counterparty) || changed
+                    }
+                    val shares = isShareService(event.counterparty, event.counterpartyPhone)
 
                     val inserted =
                         transactionStore
@@ -530,6 +541,8 @@ class FinancialMessageIngestionCoordinator private constructor(
                                     rebuildPayCycles,
                                 accountIdOverride =
                                     sourceAccountId,
+                                directionOverride = if (shares) MoneyDirection.TRANSFER else null,
+                                categoryOverride = if (shares) TransactionCategory.INVESTMENT else null,
                                 reviewStateOverride =
                                     ReviewState
                                         .AUTO_CLASSIFIED,
@@ -610,6 +623,7 @@ class FinancialMessageIngestionCoordinator private constructor(
                         } else {
                             null
                         }
+                    val shares = isMpesaDestination && isShareService(event.counterparty, event.counterpartyPhone)
 
                     val inserted =
                         transactionStore
@@ -655,8 +669,9 @@ class FinancialMessageIngestionCoordinator private constructor(
                                 directionOverride =
                                     effectiveAccountId
                                         ?.let {
-                                            MoneyDirection.INCOME
+                                            if (shares) MoneyDirection.TRANSFER else MoneyDirection.INCOME
                                         },
+                                categoryOverride = if (shares) TransactionCategory.INVESTMENT else null,
                                 reviewStateOverride =
                                     effectiveAccountId
                                         ?.let {
@@ -1294,8 +1309,15 @@ class FinancialMessageIngestionCoordinator private constructor(
                                 occurredAtEpochMs
                         )
                     }
+                    val debts = DebtStore.get(appContext)
+                    // Earlier versions saved some repayments as a payment waiting for an answer.
+                    val held = interpretation.transactionCode?.let(transactionStore::findByTransactionCode)
+                        ?.takeIf { it.amountMinor == event.amountMinor && it.type == "OTHER" }
+                    if (held?.relationType != null && !debts.alreadyPostedRepayment(event, interpretation.transactionCode, fingerprint)) return@forEach
+                    val open = held?.takeIf { it.relationType == null && it.ruleId == null &&
+                        it.reviewState != ReviewState.USER_CLASSIFIED.name && it.reviewState != ReviewState.EXCLUDED.name }
                     val result =
-                        DebtStore.get(appContext)
+                        debts
                             .recordRepayment(
                                 event = event,
                                 transactionCode =
@@ -1309,8 +1331,10 @@ class FinancialMessageIngestionCoordinator private constructor(
                                     SOURCE_INTERPRETED_PREFIX +
                                         sourceKind,
                                 occurredAtEpochMs =
-                                    occurredAtEpochMs
+                                    occurredAtEpochMs,
+                                linkedTransactionIdOverride = open?.id
                             )
+                    open?.let { transactionStore.markDebtRepayment(it.id, result.eventId, event.liability.displayName, userConfirmed = false) }
                     if (result.inserted) {
                         insertedFinancialEvents += 1
                     }

@@ -98,7 +98,7 @@ class OwnSavingsProductLedgerTest {
     }
 
     @Test fun otherNamesAreNotYourSavings() {
-        listOf("ZIIDI TRADER", "ZIIDI SHARIAH", "ZIIDIANA SHOP", "MALI SAMPLE", "ZIIDI 0712000001", "AMINA SAMPLE 0712000001").forEach { name ->
+        listOf("ZIIDI SHARIAH", "ZIIDIANA SHOP", "MALI SAMPLE", "ZIIDI 0712000001", "AMINA SAMPLE 0712000001").forEach { name ->
             setup()
             own("SAFARICOM_ZIIDI")
             own("SAFARICOM_MALI")
