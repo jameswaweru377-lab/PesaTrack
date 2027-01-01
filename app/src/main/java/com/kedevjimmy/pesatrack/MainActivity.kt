@@ -370,6 +370,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        PesaTrackApplication.useKenyanTime()
         captureForeground = true
         if (::appLockManager.isInitialized) updateSecureWindowState()
     }

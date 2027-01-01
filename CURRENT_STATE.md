@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: dates follow Kenyan time everywhere (audit finding M5; owner asked for it; review branch)_
+
+On a phone set to another time zone, a payment near midnight could land in the wrong day or month. Message times and planning months are now always read in Kenyan time, and `LedgerClock` makes Kenyan time the default for the whole app at start, on return to the app and when the phone's zone changes, so Activity, Plan and Reports agree. Times on screen are Kenyan. Reminders still keep to the hours where the phone is. Payments already saved are not changed, and one saved on another time zone is not saved twice when it is read again. Nothing changes on a phone set to Kenyan time. Replaces the idea in PR 770.
+
 _1 January 2027: sort payments by name (owner approved the drawing; review branch)_
 
 The Sort button now opens a list of who was paid, most payments first. One answer files every payment to that name, remembers it if "Do the same next time" is on, and can be undone. A business name with a clear word, such as "Petrol" or "Pharmacy", gets a suggested group that is never applied by itself. Money in and other special cases are still asked one at a time, and "Sort one by one" is there for a name that is not always the same thing. Loan and Gift are answered one at a time, so they are not on the list sheet. Not yet checked on a phone.

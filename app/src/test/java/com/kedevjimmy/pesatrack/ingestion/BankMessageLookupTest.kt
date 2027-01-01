@@ -79,9 +79,22 @@ class BankMessageLookupTest {
         val first = rows().minByOrNull { it.receivedAtEpochMs }!!
         assertNull("The fault: a bank payment has no code of its own", first.transactionCode)
         assertEquals("EXPENSE", first.direction)
-        assertEquals("The time in the message", "18:15:44", java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(first.occurredAtEpochMs))
+        assertEquals("The time in the message", "18:15:44", java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).apply { timeZone = com.kedevjimmy.pesatrack.domain.rules.LedgerClock.zone }.format(first.occurredAtEpochMs))
         assertEquals(equity, read(first).message?.body)
         assertEquals("Same person and amount a minute later stays apart", listOf(equity), inReview(first))
+    }
+
+    @Test fun aPaymentSavedInAnotherTimeZoneIsNotSavedAgain() {
+        receive("Equity Bank", equity)
+        val saved = rows().single()
+        assertEquals("In Kenyan time", Instant.parse("2026-09-03T15:15:44Z").toEpochMilli(), saved.occurredAtEpochMs)
+        // As the version before this one saved it on a phone set to UTC: three hours later, recognised by that time.
+        PesaTrackDatabase.get(context).writableDatabase.update("transactions", ContentValues().apply {
+            put("occurred_at_epoch_ms", 1_788_459_344_000L)
+            put("fingerprint", "a85b1450f62f5f66332a5af7afb71b46723aca76e30531ea1d20e0a8a2deeea7")
+        }, "id = ?", arrayOf(saved.id.toString()))
+        receive("Equity Bank", equity)
+        assertEquals("Read again after the update", saved.id, rows().single().id)
     }
 
     @Test fun otherBanksShowTheirMessagesToo() {

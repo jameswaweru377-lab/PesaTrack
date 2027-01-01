@@ -1,6 +1,6 @@
 # Plan: fix ledger dates to Nairobi time
 
-Status: **proposed, not started.** Owner decision on 13 December 2026: leave the behaviour as it is for now and plan it separately, because it changes stored numbers.
+Status: **step 1 built on 1 January 2027**, for the whole app, on the owner's go-ahead. Reminder hours stay on the phone's own time. Steps 2 and 3 (changing saved months) were left out on purpose: a planning month can carry a rule's offset or the person's own choice, and rows saved on Kenyan time are already right.
 
 ## Problem
 
