@@ -46,7 +46,8 @@ internal object AppUpdater {
                 cached ?: throw IOException("No saved release for a 304 answer")
             } else {
                 connection.inputStream.bufferedReader().use { it.readText() }.also { body ->
-                    connection.getHeaderField("ETag")?.let { tag ->
+                    // An answer that cannot be read is asked for again, not reused until the next release.
+                    connection.getHeaderField("ETag")?.takeIf { AppUpdateRelease.parse(body) != null }?.let { tag ->
                         cache.edit().putString("etag", tag).putString("release", body).apply()
                     }
                 }

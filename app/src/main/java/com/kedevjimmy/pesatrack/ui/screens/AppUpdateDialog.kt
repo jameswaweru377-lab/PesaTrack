@@ -49,7 +49,8 @@ internal sealed interface AppUpdateState {
 }
 
 /** Checks GitHub for a newer PesaTrack, downloads it in the app and opens Android's installer. */
-internal class AppUpdateFlow(private val context: Context, private val scope: CoroutineScope) {
+internal class AppUpdateFlow(private val context: Context, private val scope: CoroutineScope,
+    private val newest: suspend () -> AppRelease? = { AppUpdater.newerRelease(context) }) {
     var state by mutableStateOf<AppUpdateState>(AppUpdateState.Idle)
         private set
     private var job: Job? = null
@@ -61,7 +62,7 @@ internal class AppUpdateFlow(private val context: Context, private val scope: Co
         if (!quiet) state = AppUpdateState.Checking
         job = scope.launch {
             state = try {
-                AppUpdater.newerRelease(context)?.let { AppUpdateState.Available(it) }
+                newest()?.let { AppUpdateState.Available(it) }
                     ?: if (quiet) AppUpdateState.Idle else AppUpdateState.UpToDate
             } catch (error: CancellationException) {
                 throw error
