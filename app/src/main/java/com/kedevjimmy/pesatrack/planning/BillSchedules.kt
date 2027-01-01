@@ -297,7 +297,7 @@ class BillSchedules(private val context: Context) {
 
     fun notifyDue() {
         if (!prefs.getBoolean("reminders_allowed", true)) return
-        if (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) !in 8..20) return
+        if (LedgerClock.phoneHour() !in 8..20) return
         if (!PhoneNotificationChannels.canPost(context)) return
 
         val manager =
