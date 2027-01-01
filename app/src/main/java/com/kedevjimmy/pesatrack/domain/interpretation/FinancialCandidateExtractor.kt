@@ -590,9 +590,11 @@ object FinancialCandidateExtractor {
                 }
                 .toList(),
             balances = buildList {
+                val agentCashBalance =
+                    AgentCashGrammar.balance(body)
+                        .takeIf { AgentCashGrammar.wasRead(cashMovements) }
                 addAll(
-                    balanceRegex
-                        .findAll(body)
+                    (agentCashBalance?.let { sequenceOf(it) } ?: balanceRegex.findAll(body))
                         .mapNotNull { match ->
                             balanceCandidate(
                                 match = match,
@@ -751,6 +753,7 @@ object FinancialCandidateExtractor {
         ) {
             return null
         }
+        AgentCashGrammar.withdrawal(body)?.let { return it }
         val existing =
             cashWithdrawalRegex
                 .find(body)
@@ -866,6 +869,7 @@ object FinancialCandidateExtractor {
             return null
         }
 
+        AgentCashGrammar.deposit(body)?.let { return it }
         val existing =
             cashDepositRegex
                 .find(body)

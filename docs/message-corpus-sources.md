@@ -29,6 +29,12 @@ Primary source:
 
 The Phase 2 templates for merchant payment, reversal, external account transfer, cash withdrawal, cash deposit, airtime, M-Shwari savings movement and Lock Savings release are authored from these sanitized fixtures.
 
+### M-Pesa cash at an agent
+
+- Withdrawal, "Withdraw Ksh… from 123456 - agent": wording confirmed by the owner on their phone, 1 January 2027; no message was shared.
+- Deposit, "Give Ksh… cash to agent": **PUBLIC_MESSAGE_SAMPLE** only, from the samples in the public projects `Victor-Wambua/mpesa-ledger` and `nimrod-o/mpesa-analyzer`. Not yet confirmed by the owner.
+- Every test message is invented (`AgentCashLedgerTest`).
+
 ### KCB M-PESA product model
 
 Evidence class: **OFFICIAL_PRODUCT_RULE**
