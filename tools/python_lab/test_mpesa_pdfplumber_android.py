@@ -50,6 +50,39 @@ def draw_pdf(wrong_total=False, encrypted=False):
     return output.getvalue()
 
 
+def draw_long_pdf(ending=None, repeat_headings=True, drop_last_page=False):
+    """Two invented pages of four payments each, then an optional page with only text."""
+    output = io.BytesIO()
+    c = canvas.Canvas(output, pagesize=(1000, 700))
+
+    def table(xs, top, body, height):
+        ys = [700-top-i*height for i in range(len(body)+1)]
+        for x in xs:
+            c.line(x, ys[0], x, ys[-1])
+        for y, row in zip(ys, body + [[]]):
+            c.line(xs[0], y, xs[-1], y)
+            for x, value in zip(xs, row):
+                c.drawString(x+5, y-15, value)
+
+    c.setFont("Helvetica", 9)
+    table([45, 300, 425, 565], 45,
+          [["Transaction Type", "Paid In", "Paid Out"], ["Received", "0.00", "0.00"], ["Sent", "0.00", "80.00"],
+           ["Pay Bill", "0.00", "0.00"], ["TOTAL", "0.00", "80.00"]], 27)
+    headings = ["Receipt No.", "Completion Time", "Details", "Transaction Status", "Paid In", "Withdrawn", "Balance"]
+    for page in range(1 if drop_last_page else 2):
+        rows = [[f"QAB000000{8-n}", f"2026-12-01 1{8-n}:00:00", "Merchant Payment", "Completed", "-", "-10.00",
+                 f"{20+10*n}.00"] for n in range(page*4, page*4+4)]
+        table([45, 145, 300, 545, 668, 754, 843, 965], 245,
+              ([headings] if page == 0 or repeat_headings else []) + rows, 43)
+        c.showPage()
+        c.setFont("Helvetica", 9)
+    if ending:
+        c.drawString(45, 600, ending)
+        c.showPage()
+    c.save()
+    return output.getvalue()
+
+
 class OfflineMpesaPdfTest(unittest.TestCase):
     def test_real_encrypted_pdf_requires_password_then_opens_with_correct_password(self):
         from mpesa_pdf_engine import inspect_pdf
@@ -190,6 +223,76 @@ class OfflineMpesaPdfTest(unittest.TestCase):
         self.assertEqual("QAB1234568",result["lines"][2]["reference"])
         self.assertEqual(-10000,-result["lines"][1]["withdrawnMinor"])
         self.assertEqual(10000,result["lines"][2]["paidInMinor"])
+
+    def test_closing_note_page_without_payments_is_allowed(self):
+        result = extract_bytes(draw_long_pdf(ending="Disclaimer: invented closing note"))
+        self.assertEqual(8, len(result["lines"]))
+
+    def test_last_page_that_names_a_receipt_outside_the_table_is_refused(self):
+        with self.assertRaisesRegex(ValueError, "physical_seven_column_table_not_unique"):
+            extract_bytes(draw_long_pdf(ending="QAB0000099 invented payment outside a table"))
+
+    def test_headings_may_be_printed_on_the_first_page_only(self):
+        self.assertEqual(8, len(extract_bytes(draw_long_pdf(repeat_headings=False))["lines"]))
+
+    def test_rows_missing_from_a_page_are_refused(self):
+        with self.assertRaisesRegex(ValueError, "detailed_totals_mismatch"):
+            extract_bytes(draw_long_pdf(ending="Disclaimer", drop_last_page=True))
+
+    def test_every_refusal_code_reaches_the_phone(self):
+        import inspect as source
+        import re
+        import mpesa_pdf_engine
+        import mpesa_wallet_reconcile
+
+        allowed = source.getsource(mpesa_pdf_engine.inspect_pdf)
+        for code in re.findall(r"ValueError\(['\"](\w+)['\"]\)",
+                               source.getsource(mpesa_pdf_engine) + source.getsource(mpesa_wallet_reconcile)):
+            self.assertIn(code, allowed)
+
+
+def wallet(moves, start="1000"):
+    """Oldest first: (description, amount, printed balance or None, same receipt as before)."""
+    from datetime import timedelta
+    balance, number, rows = Decimal(start), 0, []
+    for description, amount, printed, same in moves:
+        number += not same
+        balance += Decimal(amount)
+        rows.append({"receipt": f"R{number}", "when": datetime(2026, 12, 1) + timedelta(minutes=number),
+                     "delta": Decimal(amount), "balance": balance if printed is None else Decimal(printed),
+                     "description": description})
+    return rows[::-1]
+
+
+class WalletProofTest(unittest.TestCase):
+    BUY = ("Merchant Payment", "-50", None, False)
+
+    def fuliza(self, how):
+        return [("OverDraft of Credit Party", "100", "100", False), (how, "-100", "0", True)]
+
+    def test_any_kind_of_fuliza_spending_is_checked_beside_the_wallet(self):
+        for how in ("Merchant Payment Fuliza M-Pesa", "Customer Transfer Fuliza MPesa"):
+            self.assertEqual(1, reconcile(wallet([self.BUY, *self.fuliza(how), self.BUY]))["fuliza_separately_checked"])
+
+    def test_fuliza_twice_in_a_row_and_at_either_end(self):
+        pair = self.fuliza("Fuliza Merchant Payment")
+        for moves in ([self.BUY, *pair, *pair, self.BUY], [self.BUY, *pair], [*pair, self.BUY]):
+            result = reconcile(wallet(moves))
+            self.assertEqual(len(moves) - moves.count(self.BUY), 2 * result["fuliza_separately_checked"])
+            self.assertEqual(100000, result["derived_opening_minor"])
+
+    def test_fuliza_cannot_hide_a_break_in_the_wallet(self):
+        with self.assertRaises(ValueError):
+            reconcile(wallet([self.BUY, *self.fuliza("Fuliza Merchant Payment"),
+                              ("Merchant Payment", "-50", "700", False), self.BUY]))
+
+    def test_zero_lines_follow_their_balance_not_their_name(self):
+        zero = ("KCB M-PESA Loan Request", "0", None, False)
+        for moves in ([self.BUY, zero, self.BUY], [self.BUY, zero], [zero, self.BUY]):
+            self.assertEqual(1, reconcile(wallet(moves))["source_informational_rows"])
+        for moves in ([self.BUY, (zero[0], "0", "1", False), self.BUY], [self.BUY, (zero[0], "0", "1", False)]):
+            with self.assertRaisesRegex(ValueError, "informational_balance_mismatch"):
+                reconcile(wallet(moves))
 
 
 if __name__=="__main__":

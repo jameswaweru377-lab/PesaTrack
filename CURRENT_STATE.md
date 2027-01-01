@@ -4,6 +4,10 @@ _31 December 2026: update check says why it failed (review branch)_
 
 When Check for updates fails, PesaTrack now says why: GitHub limiting checks from the network (it allows 60 an hour per network, and a mobile network's address is often shared by many phones), another GitHub error with its code, a secure-connection problem, or no connection. The app keeps GitHub's last answer and asks only whether it changed, which GitHub does not count against that limit. No permission, money, database or backup change. Phone acceptance pending.
 
+_1 January 2027: M-Pesa statement PDFs refused over harmless lines (owner reported it; review branch)_
+
+The M-Pesa PDF reader turned a whole statement away when it ended with a page of notes only, printed its headings on the first page only, had a zero-shilling line with a name it did not know, or used Fuliza for anything but Pay Bill, twice in a row, or at the start or end. Those are now read. Every payment must still add up to the printed totals and the balances must still follow on, or nothing is saved. A refusal now says why in plain words, with a short code. Checked with invented statements only, on a computer and on an Android 15 emulator; the owner's own statement has not been tried. Phone acceptance pending.
+
 _1 January 2027: what PesaTrack has learnt (owner approved the drawing; review branch)_
 
 Profile, Money messages has a new row that opens a list of every name the app remembers a spending group for, under its group, with how many payments it sorted and a search. Tapping a name shows those payments, and offers "Change group" and "Forget". A new group applies to new payments only, unless the person picks the ones it sorted too; payments sorted by hand or split never move. Forgetting leaves old payments in Activity as they are. Both can be undone for a few seconds. Saved statements are grouped by what is remembered at the time, so they follow a change straight away, and the page says so when there are any. Bill names are kept elsewhere and are not listed. No stored data format changes. Phone acceptance pending.
