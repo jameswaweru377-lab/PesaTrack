@@ -967,8 +967,8 @@
     <string name="find_next_back">Next: what they sent</string>
     <string name="find_failed">Your payments could not be read. Close this and try again.</string>
     <string name="find_not_saved">That was not saved. Nothing has changed.</string>
-    <string name="find_statements">Only in your PDF statements</string>
-    <string name="find_statements_line">Add one to Activity first. Then you can tick it above.</string>
+    <string name="find_statements">From your PDF statements</string>
+    <string name="find_statements_line">If a payment is not in the list, add it to Activity first. Then you can tick it.</string>
     <string name="find_add">Add to Activity</string>
     <string name="find_unverified">This statement did not add up, so it cannot be added.</string>
     <string name="find_more">Show more</string>

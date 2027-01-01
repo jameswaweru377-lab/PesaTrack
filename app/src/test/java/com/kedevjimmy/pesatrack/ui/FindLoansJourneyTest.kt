@@ -30,7 +30,7 @@ class FindLoansJourneyTest {
     private val store get() = PersonalReceivableStore(context)
     @Before fun setup() {
         context = RuntimeEnvironment.getApplication()
-        PesaTrackDatabase.resetForTests(); context.deleteDatabase("pesatrack.db")
+        PesaTrackDatabase.resetForTests(); context.deleteDatabase("pesatrack.db"); context.deleteDatabase("pesatrack_statement_activity.db")
     }
     @After fun cleanup() { PesaTrackDatabase.resetForTests(); context.deleteDatabase("pesatrack.db") }
 
@@ -159,6 +159,23 @@ class FindLoansJourneyTest {
         start()
         tick(loan).performClick().assertIsOn().performClick().assertIsOff()
         compose.onNodeWithText(text(R.string.find_gift)).assertDoesNotExist()
+    }
+
+    @Test fun aPaymentOnlyInAStatementIsAddedOnceAndIsNotALoanYet() {
+        StatementSamples(context).saveMpesa(listOf(9))
+        open("")
+        wait(text(R.string.find_who))
+        compose.onNodeWithTag("history-query").performTextInput("Asha Sample")
+        wait("Customer Transfer to - ASHA SAMPLE")
+        press(text(R.string.find_add))
+        wait(text(R.string.find_add_title))
+        compose.onAllNodes(hasText(text(R.string.find_add)) and hasClickAction()).onLast().performClick()
+        wait(text(R.string.find_added))
+        db.rawQuery("SELECT amount_minor, direction, review_state FROM transactions", null).use {
+            assertEquals(1, it.count); it.moveToFirst()
+            assertEquals(listOf("470000", "EXPENSE", "NEEDS_REVIEW"), (0..2).map(it::getString))
+        }
+        assertTrue(store.people().isEmpty())
     }
 
     @Test fun anotherPersonWithTheNameCanBeKeptApart() {

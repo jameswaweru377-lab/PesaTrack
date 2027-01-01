@@ -58,6 +58,8 @@ internal fun ReceivableHistoryReview(
     val archive = remember { StatementActivityStore(context) }
     val revision by LedgerUpdateBus.state.collectAsState()
     val failed = stringResource(R.string.find_failed)
+    val notSaved = stringResource(R.string.find_not_saved)
+    val notAdded = stringResource(R.string.find_not_added)
 
     var step by remember { mutableStateOf(LoanStep.PEOPLE) }
     var people by remember { mutableStateOf<List<LoanPerson>?>(null) }
@@ -125,7 +127,7 @@ internal fun ReceivableHistoryReview(
                 opened = true
                 val owner = list.firstOrNull { it.id == initialPersonId }
                 val wanted = owner?.name ?: initialName
-                LoanPeoplePolicy.forSaved(found, wanted, owner?.phone ?: initialPhone)?.let { open(it.key, ownerOf(it)) } ?: run { query = wanted }
+                LoanPeoplePolicy.forSaved(found, wanted, owner?.phone ?: initialPhone)?.takeIf { query.isEmpty() }?.let { open(it.key, ownerOf(it)) } ?: run { if (query.isEmpty()) query = wanted }
             }
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { people = people.orEmpty(); error = failed }
@@ -174,7 +176,7 @@ internal fun ReceivableHistoryReview(
                     journal.confirmHistory(personId, name, saved?.phone ?: person?.phone, choices.selections(shown), shown.filter { it.row.id in choices.gifts }.map { it.row })
                 })
             } catch (cancelled: CancellationException) { throw cancelled }
-            catch (failure: Exception) { error = UserFacingError.message(failure, context.getString(R.string.find_not_saved)) }
+            catch (failure: Exception) { error = UserFacingError.message(failure, notSaved) }
             finally { busy = false }
         }
     }
@@ -234,7 +236,9 @@ internal fun ReceivableHistoryReview(
                         { step = if (it) LoanStep.SENT else LoanStep.BACK }, ::choose,
                         onSeen = { row -> if (row.id !in messages && readMessage != null) messages[row.id] = withContext(Dispatchers.IO) { readMessage(row) } },
                         onOpen = { openId = it.row.id }, onFilter = { filtering = true }, onNext = { if (last) check() else step = LoanStep.BACK }, onBack = ::back) {
-                        statementLines(statements.filter { (it.signedMinor < 0L) == sent }, notice, statementsNext != null, more) { adding = it }
+                        val here = rows.orEmpty().mapNotNullTo(mutableSetOf()) { it.row.transactionCode }
+                        // One that is ticked above is not offered a second time.
+                        statementLines(statements.filter { (it.signedMinor < 0L) == sent && it.reference !in here }, notice, statementsNext != null, more) { adding = it }
                     }
                 }
                 LoanStep.CHECK -> totals?.let { sums ->
@@ -266,7 +270,7 @@ internal fun ReceivableHistoryReview(
                     try {
                         notice = if (withContext(Dispatchers.IO) { EverydayMoneyStore(context).importVerifiedReceivableMovement(line) } == 1) added else already
                     } catch (cancelled: CancellationException) { throw cancelled }
-                    catch (failure: Exception) { notice = UserFacingError.message(failure, context.getString(R.string.find_not_added)) }
+                    catch (failure: Exception) { notice = UserFacingError.message(failure, notAdded) }
                     finally { busy = false; adding = null }
                 }
             }
