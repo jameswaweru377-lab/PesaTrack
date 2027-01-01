@@ -50,6 +50,16 @@ class AppUpdateReleaseTest {
     }
 
     @Test
+    fun recognisesGitHubsUsedUpLimit() {
+        assertTrue(AppUpdateRelease.isRateLimited(429, null))
+        assertTrue(AppUpdateRelease.isRateLimited(403, "0"))
+        assertFalse(AppUpdateRelease.isRateLimited(403, "12"))
+        assertFalse(AppUpdateRelease.isRateLimited(403, null))
+        assertFalse(AppUpdateRelease.isRateLimited(404, "0"))
+        assertFalse(AppUpdateRelease.isRateLimited(500, null))
+    }
+
+    @Test
     fun keepsRequestsOnGitHub() {
         assertTrue(AppUpdateRelease.isGitHubHost("api.github.com"))
         assertTrue(AppUpdateRelease.isGitHubHost("github.com"))

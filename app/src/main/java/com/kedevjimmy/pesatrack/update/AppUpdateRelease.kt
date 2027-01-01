@@ -39,6 +39,10 @@ internal object AppUpdateRelease {
     fun newerThan(release: AppRelease?, installedVersionCode: Long): AppRelease? =
         release?.takeIf { it.versionCode > installedVersionCode }
 
+    /** GitHub signals a used-up limit with 429, or with 403 and no requests remaining. */
+    fun isRateLimited(status: Int, remaining: String?): Boolean =
+        status == 429 || status == 403 && remaining?.trim() == "0"
+
     /** Requests and their redirects must stay on GitHub's own hosts. */
     fun isGitHubHost(host: String?): Boolean {
         val name = host?.lowercase() ?: return false
