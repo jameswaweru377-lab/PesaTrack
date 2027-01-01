@@ -62,7 +62,7 @@ object HomeBalanceReviewNotification {
         if (!BalanceReviewReminderPolicy.shouldPost(
                 signature, postedSignature,
                 state.getLong("shown_at", 0L), now, preferences.lastBanner(),
-                Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+                com.kedevjimmy.pesatrack.domain.rules.LedgerClock.phoneHour()
             )) return
 
         PhoneNotificationChannels.ensure(
