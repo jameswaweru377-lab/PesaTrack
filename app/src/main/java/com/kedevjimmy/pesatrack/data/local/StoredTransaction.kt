@@ -71,7 +71,8 @@ data class ReviewGroup(
     val representativeTransactionId: Long,
     val transactionCount: Int,
     val totalMinor: Long,
-    val latestEpochMs: Long
+    val latestEpochMs: Long,
+    val ids: List<Long> = emptyList()
 )
 
 data class ActivityLedgerSnapshot(
