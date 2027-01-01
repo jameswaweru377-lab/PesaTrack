@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: the buttons on the Payment page no longer move as it opens (found behind a test that timed out now and then; review branch)_
+
+The page drew its buttons, then checked whether the payment can be split, and added Split in front of the others. A tap at that moment could open another button's window or do nothing. The check is now part of the page's first read, so every button is there from the start. Which payments can be split has not changed. Not yet checked on a phone.
+
 _1 January 2027: what PesaTrack has learnt (owner approved the drawing; review branch)_
 
 Profile, Money messages has a new row that opens a list of every name the app remembers a spending group for, under its group, with how many payments it sorted and a search. Tapping a name shows those payments, and offers "Change group" and "Forget". A new group applies to new payments only, unless the person picks the ones it sorted too; payments sorted by hand or split never move. Forgetting leaves old payments in Activity as they are. Both can be undone for a few seconds. Saved statements are grouped by what is remembered at the time, so they follow a change straight away, and the page says so when there are any. Bill names are kept elsewhere and are not listed. No stored data format changes. Phone acceptance pending.
