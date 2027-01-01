@@ -7,24 +7,29 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountBalanceWallet
 import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.CallSplit
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Sms
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Undo
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -42,6 +47,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -68,6 +74,7 @@ import com.kedevjimmy.pesatrack.domain.model.ReviewState
 import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
 import com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidenceReader
 import com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidenceResult
+import com.kedevjimmy.pesatrack.ui.theme.CategoryIconPalette
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -464,11 +471,9 @@ fun TransactionDetailScreen(
         mutableStateOf<DetailRead<List<StoredTransaction>>>(DetailRead.Loading)
     }
     var merchantRetry by remember(current?.id) { mutableStateOf(0) }
-    var allMerchant by remember(transactionId) { mutableStateOf(false) }
     LaunchedEffect(current?.id, ledgerUpdateState.revision, reload, merchantRetry) {
         val row = current ?: return@LaunchedEffect
-        merchantRead = readDetail { store.recent(250).filter {
-            it.id != row.id && it.occurredAtEpochMs <= row.occurredAtEpochMs && sameMerchant(row, it) }.take(12) }
+        merchantRead = readDetail { store.earlierInSameDirection(row).filter { sameMerchant(row, it) } }
     }
     val canSplit = current?.let { !confirmedTransfer && canMakePersonalDebtLink(it) } == true
     var splitAvailable by remember(current?.id, ledgerUpdateState.revision, canSplit) {
@@ -490,7 +495,7 @@ fun TransactionDetailScreen(
             false
         }
     }
-    var spending by remember(current?.id, current?.category) { mutableStateOf<GroupSpending?>(null) }
+    var spending by remember(current?.id, current?.category) { mutableStateOf<Long?>(null) }
     LaunchedEffect(current?.id, current?.category, ledgerUpdateState.revision) {
         val row = current ?: return@LaunchedEffect
         spending = try { withContext(Dispatchers.IO) { groupSpending(context, row) } }
@@ -519,12 +524,12 @@ fun TransactionDetailScreen(
     }
 
     val kind = paymentKind(current, confirmedTransfer)
-    val money = { minor: Long -> KesMoneyFormat.number(minor) }
     val name = current.paymentDisplayName()?.takeIf(String::isNotBlank) ?: current.evidenceLabel?.takeIf(String::isNotBlank)
+    val sameYear = planDate(current.occurredAtEpochMs, "yyyy") == planDate(System.currentTimeMillis(), "yyyy")
     val day = when (planDate(current.occurredAtEpochMs, "yyyyMMdd")) {
         planDate(System.currentTimeMillis(), "yyyyMMdd") -> stringResource(R.string.pro_today)
         planDate(System.currentTimeMillis() - 86_400_000L, "yyyyMMdd") -> stringResource(R.string.det_yesterday)
-        else -> planDate(current.occurredAtEpochMs, "d MMMM yyyy")
+        else -> planDate(current.occurredAtEpochMs, if (sameYear) "EEE d MMMM" else "d MMMM yyyy")
     }
     val time = planDate(current.occurredAtEpochMs, "h:mm a")
     val asking = needsGroup(current, kind, confirmedTransfer || receivableLinks[current.id] != null)
@@ -536,39 +541,31 @@ fun TransactionDetailScreen(
         (current.direction == MoneyDirection.INCOME.name || current.type == "RECEIVED")
     val repaysLoan = current.relationType == TransactionStore.RELATION_DEBT_REPAYMENT
     val incoming = kind == PaymentKind.IN || arrival
-    val accountStop = PaymentStop(accountPlace(detail.account), detail.account?.let { shortAccountName(it.name) }
-        ?: stringResource(if (askAccount) R.string.det_which_stop else R.string.det_other_account),
-        when {
-            askAccount -> stringResource(R.string.det_tap_below)
-            kind == PaymentKind.MOVED -> stringResource(if (arrival) R.string.det_got else R.string.det_sent, money(current.amountMinor))
-            detail.account == null -> ""
-            else -> current.balanceMinor?.let { stringResource(if (kind == PaymentKind.IN) R.string.det_now else R.string.det_left, money(it)) }.orEmpty()
-        })
-    val otherLine = stringResource(if (incoming) R.string.det_sent else R.string.det_got, money(current.amountMinor))
-    val otherStop = detail.linkedAccount?.let { PaymentStop(accountPlace(it), shortAccountName(it.name), otherLine) }
-        ?: if (kind == PaymentKind.MOVED) PaymentStop(PaymentPlace.BANK, name ?: stringResource(R.string.det_other_account), otherLine)
-        else otherPlace(current.type).let { PaymentStop(it, name ?: stringResource(if (it == PaymentPlace.PERSON) R.string.det_someone else R.string.det_the_shop), otherLine) }
-    val from = if (incoming) otherStop else accountStop
-    val to = if (incoming) accountStop else otherStop
-    val head = PlanPageHead(when (kind) {
-        PaymentKind.OUT -> if (asking) stringResource(R.string.det_where) else name?.let { stringResource(R.string.det_you_paid, it) } ?: stringResource(R.string.det_you_paid_unknown)
-        PaymentKind.IN -> name?.let { stringResource(R.string.det_sent_you, it) } ?: stringResource(R.string.det_sent_you_unknown)
-        PaymentKind.MOVED -> if (detail.account != null && detail.linkedAccount != null) stringResource(R.string.det_from_to, from.name, to.name)
+    val here = detail.account?.let { shortAccountName(it.name) }
+    val there = detail.linkedAccount?.let { shortAccountName(it.name) }
+    val who = when (kind) {
+        PaymentKind.OUT -> name?.let { stringResource(R.string.det_to, it) } ?: stringResource(R.string.det_you_paid_unknown)
+        PaymentKind.IN -> name?.let { stringResource(R.string.det_from, it) } ?: stringResource(R.string.det_sent_you_unknown)
+        PaymentKind.MOVED -> if (here != null && there != null) stringResource(R.string.det_from_to, here, there)
             else when (current.relationType) {
                 TransactionStore.RELATION_DEBT_REPAYMENT -> stringResource(R.string.det_loan_label)
                 TransactionStore.RELATION_INVESTMENT_SELL, TransactionStore.RELATION_INVESTMENT_BUY -> transactionFactsKind(current.type, current.relationType)
                 else -> stringResource(R.string.det_moved_label)
             }
         PaymentKind.OTHER -> name ?: transactionFactsKind(current.type, current.relationType)
-    }, KesMoneyFormat.amount(current.amountMinor),
-        if (asking && name != null) stringResource(R.string.det_to_when, name, day, time) else stringResource(R.string.det_when, day, time))
+    }
+    val whenLine = when {
+        here != null && kind == PaymentKind.OUT -> stringResource(R.string.det_when_from, day, time, here)
+        here != null && kind == PaymentKind.IN -> stringResource(R.string.det_when_into, day, time, here)
+        else -> stringResource(R.string.det_when, day, time)
+    }
 
     val suggestedId = learningSuggestion?.takeIf { it.action == PersonalLearningAction.SUGGEST }?.categoryId
     var chosenGroup by remember(transactionId, suggestedId) { mutableStateOf(suggestedId) }
     var rememberGroup by remember(transactionId) { mutableStateOf(true) }
     val groups = spendingTileIds(suggestedId, detail.spendingGroups).map { it to detail.categoryLabel(it) }
     val canSplitNow = canSplit && splitAvailable && receivableLinks[current.id] == null
-    var codeShown by remember(transactionId) { mutableStateOf(false) }
+    var panel by remember(transactionId) { mutableStateOf<PaymentPanel?>(null) }
     val clipboard = LocalClipboardManager.current
     val portions = transactionDetailFulizaPortions(current.amountMinor, current.fulizaFinancedMinor)
 
@@ -594,34 +591,128 @@ fun TransactionDetailScreen(
     var slipOpen by rememberSaveable(transactionId) { mutableStateOf(false) }
     val stamp = slipStamp(current, kind, detail.returned)
     if (slipOpen && stamp != null) {
-        val account = detail.account?.let { shortAccountName(it.name) }
-        val reached = detail.linkedAccount?.let { shortAccountName(it.name) }
         val group = if (current.category == TransactionCategory.UNCATEGORIZED.name && receivableLinks[current.id] == null) stringResource(R.string.det_not_sorted) else categoryLabel
         PaymentSlipPage(PaymentSlip(current.id, current.amountMinor, current.occurredAtEpochMs, stamp, listOfNotNull(
-            (if (incoming) R.string.slip_from else R.string.slip_to) to (if (kind == PaymentKind.MOVED) reached ?: name else name).orEmpty(),
+            (if (incoming) R.string.slip_from else R.string.slip_to) to (if (kind == PaymentKind.MOVED) there ?: name else name).orEmpty(),
             R.string.slip_when to stringResource(R.string.det_when, planDate(current.occurredAtEpochMs, "d MMMM yyyy"), time),
             (R.string.slip_for to group).takeIf { kind != PaymentKind.MOVED },
-            account?.let { (if (incoming) R.string.slip_into else R.string.slip_from) to it }
+            here?.let { (if (incoming) R.string.slip_into else R.string.slip_from) to it }
         ).filter { it.second.isNotBlank() }, current.feeMinor.takeIf { !incoming }), scaffoldPadding) { slipOpen = false }
         return
     }
 
+    // Something typed in or worked out never had a message, so nothing is missing.
+    val source = transactionSourceLabel(current.sourceKind)
+    val hasMessage = messageEvidence?.message != null || source in setOf("SMS record", "Notification")
+    val sender = messageEvidence?.message?.sender?.takeIf(String::isNotBlank)?.let { if (it.replace("-", "").equals("MPESA", true)) "M-Pesa" else it }
+    val code = current.transactionCode?.takeIf(String::isNotBlank)
+    val facts = buildList {
+        if (kind != PaymentKind.OTHER && (here != null || !askAccount)) add(PaymentFact(stringResource(when {
+            kind == PaymentKind.MOVED -> if (arrival) R.string.det_reached else R.string.det_left_account
+            kind == PaymentKind.IN -> R.string.det_came_into
+            else -> R.string.det_paid_from
+        }), here ?: stringResource(R.string.det_not_known), detail.account?.let { { onAccountClick(it.id) } }))
+        detail.linkedAccount?.let { add(PaymentFact(stringResource(R.string.det_reached), shortAccountName(it.name)) { onAccountClick(it.id) }) }
+        if (kind == PaymentKind.MOVED && there == null && name != null) add(PaymentFact(stringResource(if (arrival) R.string.slip_from else R.string.slip_to), name))
+        if (!incoming) add(PaymentFact(stringResource(if (kind == PaymentKind.MOVED) R.string.det_fee_moved else R.string.det_fee), KesMoneyFormat.amount(current.feeMinor)))
+        if (current.fulizaFinancedMinor > 0L) {
+            add(PaymentFact(stringResource(R.string.det_fuliza_fee), KesMoneyFormat.amount(current.fulizaAccessFeeMinor)))
+            current.fulizaOutstandingMinor?.let { add(PaymentFact(stringResource(R.string.det_fuliza_left), KesMoneyFormat.amount(it))) }
+        }
+        current.balanceMinor?.let { add(PaymentFact(stringResource(if (kind == PaymentKind.OUT) R.string.det_left_after else R.string.det_balance), KesMoneyFormat.amount(it))) }
+    }
+    val how = if (current.type != "OTHER" || current.relationType != null)
+        listOf(PaymentFact(stringResource(R.string.det_how), transactionFactsKind(current.type, current.relationType))) else emptyList()
+    val fuliza = @Composable {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FulizaPockets(portions)
+            Text(stringResource(R.string.det_fuliza_note), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        }
+    }
+    val canRemember = current.reviewState == ReviewState.USER_CLASSIFIED.name && current.direction == MoneyDirection.EXPENSE.name &&
+        current.ruleId == null && current.relationType == null && !confirmedTransfer && canLearnIdentity(current) &&
+        PersonalLearningPolicy.isLearnableCategory(categoryStore.canonicalId(current.category), MoneyDirection.EXPENSE) && !detail.hasLearningPreference
+    val open = MaterialTheme.colorScheme.primary
+    val fixes = buildList {
+        fun fix(icon: ImageVector, tint: Color, title: String, line: String = "", action: () -> Unit) =
+            add(PaymentLink(icon, tint, title, line) { panel = null; action() })
+        if (!confirmedTransfer && canMarkOwnTransfer(current) && kind != PaymentKind.OTHER)
+            fix(Icons.Rounded.SwapHoriz, CategoryIconPalette.internet, stringResource(if (kind == PaymentKind.IN) R.string.det_own_in else R.string.det_own_out),
+                stringResource(if (kind == PaymentKind.IN) R.string.det_own_in_line else R.string.det_own_out_line)) { correct(TransactionCorrectionAction.MARK_OWN_TRANSFER) }
+        if (canSplitNow) fix(Icons.Rounded.Person, CategoryIconPalette.shopping, stringResource(R.string.det_lent), stringResource(R.string.det_lent_line)) { openPersonalLedger(shared = false) }
+        if (detail.hasChosenAccount) fix(Icons.Rounded.Undo, open, stringResource(R.string.det_undo_account)) { saveAccount(null) }
+        if (!confirmedTransfer && current.counterparty.isNullOrBlank() && !current.evidenceLabel.isNullOrBlank())
+            fix(Icons.Rounded.Check, open, stringResource(R.string.det_use_name)) { correct(TransactionCorrectionAction.ACCEPT_IDENTITY) }
+        if (current.relationType == TransactionStore.RELATION_REFUND) fix(Icons.Rounded.Undo, open, stringResource(R.string.det_not_refund)) { correct(TransactionCorrectionAction.REMOVE_REFUND_LINK) }
+        if (detail.appliedRule != null) fix(Icons.Rounded.Block, open, stringResource(R.string.det_stop_rule)) { work("Could not disable the rule.") {
+            withContext(Dispatchers.IO) { ruleStore.setEnabled(detail.appliedRule.id, false) }
+            refresh()
+        } }
+        if (canRemember) fix(Icons.Rounded.Check, CategoryIconPalette.phone, stringResource(R.string.det_always, detail.categoryLabel(current.category), name ?: current.counterpartyPhone.orEmpty()),
+            stringResource(R.string.det_remember_line)) {
+            val id = categoryStore.canonicalId(current.category)
+            work("Could not check category matches.") {
+                matches = withContext(Dispatchers.IO) { learningRepository.matchingPreview(current, id) }
+                pendingCategoryId = id
+            }
+        }
+        if (!confirmedTransfer && kind in setOf(PaymentKind.OUT, PaymentKind.IN) && current.reviewState != ReviewState.EXCLUDED.name)
+            fix(Icons.Rounded.Close, CategoryIconPalette.health, stringResource(if (kind == PaymentKind.IN) R.string.det_not_mine else R.string.det_not_spending),
+                stringResource(R.string.det_not_spending_line)) { correct(TransactionCorrectionAction.EXCLUDE_ENTRY) }
+    }
+    val earlier = (merchantRead as? DetailRead.Ready)?.value.orEmpty()
+    val beforeTitle = stringResource(when (kind) {
+        PaymentKind.OUT -> R.string.det_paid_before
+        PaymentKind.IN -> R.string.det_sent_before
+        else -> R.string.det_moved_before
+    })
+    val accountTitle = stringResource(if (incoming) R.string.det_which_in else R.string.det_which_out)
+
+    when (panel) {
+        PaymentPanel.DETAILS -> HomeSheet(stringResource(if (asking || !hasMessage) R.string.det_details else R.string.det_message), { panel = null }) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                PaymentFacts(if (asking) facts + how else how, code) { code?.let { clipboard.setText(AnnotatedString(it)) } }
+                if (asking && current.fulizaFinancedMinor > 0L) fuliza()
+                if (hasMessage) {
+                    if (asking) PlanPageHeading(stringResource(R.string.det_the_message))
+                    MessageBubble(messageEvidence, if (sender != null && source == "SMS record") stringResource(R.string.det_sms_from, sender, time)
+                        else stringResource(R.string.det_message_from, time)) { evidenceRefresh++ }
+                }
+                if (availableSources.isNotEmpty() || !hasMessage) Column {
+                    PlanPageHeading(stringResource(R.string.det_how_we_know))
+                    ProfileRows(*(listOf(ProfileItem(sourceIcon(current.sourceKind), source, stringResource(R.string.det_first_source))) +
+                        availableSources.map { other -> ProfileItem(sourceIcon(other.sourceKind), transactionSourceLabel(other.sourceKind), stringResource(when {
+                            other.needsReview -> R.string.det_source_check
+                            other.reason == "REFERENCE" -> R.string.det_source_code
+                            else -> R.string.det_source_match
+                        })) }).toTypedArray())
+                }
+            }
+        }
+        PaymentPanel.BEFORE -> HomeSheet(stringResource(R.string.det_before, name.orEmpty()), { panel = null }) {
+            Text(paidBeforeLine(earlier), Modifier.padding(bottom = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+            // shortcut: every row is laid out at once, use a lazy list if one shop ever has many hundreds.
+            PaymentFacts(earlier.map { row -> PaymentFact(planDate(row.occurredAtEpochMs, "d MMM yyyy"), KesMoneyFormat.amount(row.amountMinor)) { panel = null; onTransactionClick(row.id) } })
+        }
+        PaymentPanel.ACCOUNT -> HomeSheet(accountTitle, { panel = null }) {
+            AccountQuestion(detail.ownAccounts, current.balanceMinor != null, learningBusy, { panel = null; saveAccount(it) }) { panel = null; unsureAccount = true }
+        }
+        PaymentPanel.FIX -> HomeSheet(stringResource(R.string.det_wrong), { panel = null }) { PaymentLinks(fixes, enabled = !learningBusy) }
+        null -> Unit
+    }
+
+    val saveLabel = if (asking) chosenGroup?.let { stringResource(R.string.det_save_as, detail.categoryLabel(it)) } else null
+    val save = { chosenGroup?.let { saveGroup(it, rememberGroup && canLearnIdentity(current)) }; Unit }
+    val large = planLargeText()
     WavePage(stringResource(when (kind) {
         PaymentKind.IN -> R.string.det_money_in
         PaymentKind.MOVED -> R.string.det_moved
         else -> R.string.det_payment
-    }), head, scaffoldPadding, onBack,
-        action = if (asking) chosenGroup?.let { stringResource(R.string.det_save_as, detail.categoryLabel(it)) } ?: stringResource(R.string.det_pick_one) else null,
-        onAction = { chosenGroup?.let { saveGroup(it, rememberGroup && canLearnIdentity(current)) } },
-        listTag = "transaction-details-list", actionEnabled = chosenGroup != null && !learningBusy,
-        barActions = { HideAmountsButton() },
-        scene = if (kind == PaymentKind.OTHER) null else ({
-            PaymentScene(from, to, when {
-                asking || askAccount -> ShillingMood.UNSURE
-                kind == PaymentKind.OUT -> ShillingMood.GOING
-                else -> ShillingMood.HAPPY
-            }, borrowed = portions != null, asking = asking)
-        }), state = listState) {
+    }), PlanPageHead("", "", ""), scaffoldPadding, onBack,
+        // With large text the page scrolls, so the button stays at the bottom of the screen instead.
+        action = saveLabel.takeIf { large }, onAction = save, listTag = "transaction-details-list", actionEnabled = !learningBusy,
+        barActions = { HideAmountsButton() }, state = listState,
+        above = { PaymentHead(KesMoneyFormat.amount(current.amountMinor), who, whenLine) }) {
         listOfNotNull(correctionResult, learnedMessage).forEach { item { ProfileHint(it, Icons.Rounded.Check) } }
         if (pendingCategoryId == null) learningError?.let { item { ProfileHint(it, Icons.Rounded.Close) } }
 
@@ -634,150 +725,71 @@ fun TransactionDetailScreen(
         }
         if (asking) item(key = "group-question") {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                GroupQuestion(groups, suggestedId?.let(detail::categoryLabel), chosenGroup, !learningBusy, { chosenGroup = it }) { showCategoryPicker = true }
+                GroupQuestion(groups, suggestedId?.let(detail::categoryLabel), chosenGroup, !learningBusy, { chosenGroup = it }, { showCategoryPicker = true }, 68.dp)
                 if (canLearnIdentity(current)) ProfileRows(ProfileItem(null, stringResource(R.string.det_remember, name ?: current.counterpartyPhone.orEmpty()),
-                    stringResource(R.string.det_remember_line), checked = rememberGroup, onToggle = { rememberGroup = it }))
+                    "", checked = rememberGroup, onToggle = { rememberGroup = it }))
+                if (saveLabel != null && !large) Button(save, Modifier.fillMaxWidth().heightIn(min = 52.dp), !learningBusy, MaterialTheme.shapes.medium) {
+                    Text(saveLabel, fontWeight = FontWeight.Bold)
+                }
             }
         } else if (kind != PaymentKind.MOVED) item(key = "group") {
             val unsorted = current.category == TransactionCategory.UNCATEGORIZED.name && receivableLinks[current.id] == null
-            PaymentGroupRow(if (unsorted) stringResource(R.string.det_not_sorted) else categoryLabel, when {
-                current.reviewState == ReviewState.EXCLUDED.name -> stringResource(R.string.det_not_counted)
-                current.relationType == TransactionStore.RELATION_REFUND -> stringResource(R.string.det_not_income)
-                kind == PaymentKind.OUT -> groupSpendingLine(spending)
-                current.category == TransactionCategory.SAVINGS.name -> stringResource(R.string.det_not_income)
-                current.category == TransactionCategory.INCOME.name && receivableLinks[current.id] == null -> stringResource(R.string.det_counted_in)
-                else -> ""
-            }, !learningBusy, Modifier.testTag("payment-group")) { showCategoryPicker = true }
-        }
-        if (askAccount) item(key = "account-question") {
-            AccountQuestion(detail.ownAccounts, incoming, current.balanceMinor != null, learningBusy, ::saveAccount) { unsureAccount = true }
-        }
-        if (current.fulizaFinancedMinor > 0L) item(key = "fuliza") { FulizaPockets(portions) }
-        item(key = "facts") {
-            Column {
-                if (kind != PaymentKind.OTHER && (detail.account != null || !askAccount)) PlanFactRow(stringResource(when {
-                    kind == PaymentKind.MOVED -> if (arrival) R.string.det_reached else R.string.det_left_account
-                    kind == PaymentKind.IN -> R.string.det_came_into
-                    else -> R.string.det_paid_from
-                }), detail.account?.let { shortAccountName(it.name) } ?: stringResource(R.string.det_not_known),
-                    onClick = detail.account?.let { { onAccountClick(it.id) } })
-                detail.linkedAccount?.let { PlanFactRow(stringResource(R.string.det_reached), shortAccountName(it.name), onClick = { onAccountClick(it.id) }) }
-                if (current.type != "OTHER" || current.relationType != null) PlanFactRow(stringResource(R.string.det_how), transactionFactsKind(current.type, current.relationType))
-                if (!incoming) PlanFactRow(stringResource(if (kind == PaymentKind.MOVED) R.string.det_fee_moved else R.string.det_fee), KesMoneyFormat.amount(current.feeMinor))
-                if (current.fulizaFinancedMinor > 0L) {
-                    PlanFactRow(stringResource(R.string.det_fuliza_fee), KesMoneyFormat.amount(current.fulizaAccessFeeMinor))
-                    current.fulizaOutstandingMinor?.let { PlanFactRow(stringResource(R.string.det_fuliza_left), KesMoneyFormat.amount(it)) }
-                }
-                current.balanceMinor?.let { PlanFactRow(stringResource(R.string.det_balance), KesMoneyFormat.amount(it)) }
-                current.transactionCode?.takeIf(String::isNotBlank)?.let { code ->
-                    if (codeShown) {
-                        PlanFactRow(stringResource(R.string.det_code), code, last = true)
-                        TextButton({ clipboard.setText(AnnotatedString(code)) }) { Text(stringResource(R.string.det_copy)) }
-                    } else PlanFactRow(stringResource(R.string.det_code), stringResource(R.string.det_show), last = true) { codeShown = true }
-                }
-                if (current.fulizaFinancedMinor > 0L) Text(stringResource(R.string.det_fuliza_note), Modifier.padding(top = 12.dp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+            PaymentBox(Modifier.testTag("payment-group")) {
+                PaymentGroupRow(if (unsorted) stringResource(R.string.det_not_sorted) else categoryLabel, when {
+                    current.reviewState == ReviewState.EXCLUDED.name -> stringResource(R.string.det_not_counted)
+                    current.relationType == TransactionStore.RELATION_REFUND -> stringResource(R.string.det_not_income)
+                    kind == PaymentKind.OUT -> spending?.let { stringResource(R.string.det_month, KesMoneyFormat.amount(it),
+                        planDate(current.occurredAtEpochMs, if (sameYear) "MMMM" else "MMMM yyyy")) }.orEmpty()
+                    current.category == TransactionCategory.SAVINGS.name -> stringResource(R.string.det_not_income)
+                    current.category == TransactionCategory.INCOME.name && receivableLinks[current.id] == null -> stringResource(R.string.det_counted_in)
+                    else -> ""
+                }, !learningBusy, Modifier.padding(vertical = 10.dp)) { showCategoryPicker = true }
             }
-        }
-        // Something typed in or worked out never had a message, so nothing is missing.
-        if (messageEvidence?.message != null || transactionSourceLabel(current.sourceKind) in setOf("SMS record", "Notification")) item(key = "message") { MessageBubble(messageEvidence, stringResource(R.string.det_message_from, time)) { evidenceRefresh++ } }
-
-        if (!confirmedTransfer) {
-            item(key = "transaction-existing-debt") { PersonalReceivableTransactionAction(current, onChanged = { refresh() }, showCreateActions = false) }
-            item(key = "transaction-existing-split") { SplitPaymentAction(current, onChanged = { refresh() }) }
-        }
-        if (current.relationType == TransactionStore.RELATION_REFUND) item(key = "refund") { RefundLinkCard(detail.linkedRefund, detail.categoryLabel(current.category)) }
-        if (confirmedTransfer) item(key = "transaction-transfer-undo") { OwnedTransferUndoAction(current.id, onChanged = { refresh() }) }
-        else item(key = "actions") {
-            val note = stringResource(if (kind == PaymentKind.OUT) R.string.det_add_note else R.string.det_note_only) to { showAnnotationDialog = true }
-            when {
-                kind == PaymentKind.OUT && canSplitNow -> SoftButtons(stringResource(R.string.det_split) to { openPersonalLedger(shared = true) }, note)
-                kind == PaymentKind.IN && current.reviewState != ReviewState.EXCLUDED.name ->
-                    SoftButtons(note, stringResource(R.string.det_not_mine) to { correct(TransactionCorrectionAction.EXCLUDE_ENTRY) })
-                else -> SoftButtons(note)
-            }
-        }
-
-        if (stamp != null) item(key = "slip") {
-            ProfileRows(ProfileItem(Icons.Rounded.ReceiptLong, stringResource(R.string.slip_title), stringResource(R.string.slip_open_line), { slipOpen = true }))
-        }
-
-        if (annotation.receiptUri != null || annotation.note.isNotBlank()) item(key = "notes") {
-            Column {
-                PlanPageHeading(stringResource(R.string.det_notes))
-                ProfileRows(*listOfNotNull(
-                    annotation.receiptUri?.let { ProfileItem(Icons.Rounded.PhotoCamera, stringResource(R.string.det_receipt), stringResource(R.string.det_receipt_added),
-                        { showAnnotationDialog = true }, stringResource(R.string.det_open)) },
-                    annotation.note.takeIf(String::isNotBlank)?.let { ProfileItem(Icons.Rounded.Edit, stringResource(R.string.det_note), it, { showAnnotationDialog = true }) }
-                ).toTypedArray())
-            }
-        }
-        val earlier = (merchantRead as? DetailRead.Ready)?.value.orEmpty()
-        if (name != null && earlier.isNotEmpty()) item(key = "before") {
-            Column(Modifier.testTag("transaction-merchant-history-card")) {
-                PlanPageHeading(stringResource(R.string.det_before, name)) {
-                    if (earlier.size > 3 && !allMerchant) TextButton({ allMerchant = true }) { Text(stringResource(R.string.det_see_all), fontWeight = FontWeight.Bold) }
-                }
-                val shown = if (allMerchant) earlier else earlier.take(3)
-                shown.forEachIndexed { index, row -> PlanFactRow(planDate(row.occurredAtEpochMs, "d MMMM"), KesMoneyFormat.amount(row.amountMinor),
-                    last = index == shown.lastIndex) { onTransactionClick(row.id) } }
-            }
-        }
-        if (merchantRead == DetailRead.Failure) item {
-            Column {
-                Text(stringResource(R.string.det_before_failed), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                TextButton({ merchantRetry++ }) { Text(stringResource(R.string.det_retry)) }
-            }
-        }
-        item(key = "sources") {
-            Column {
-                PlanPageHeading(stringResource(R.string.det_how_we_know))
-                ProfileRows(*(listOf(ProfileItem(sourceIcon(current.sourceKind), transactionSourceLabel(current.sourceKind), stringResource(R.string.det_first_source))) +
-                    availableSources.map { source -> ProfileItem(sourceIcon(source.sourceKind), transactionSourceLabel(source.sourceKind), stringResource(when {
-                        source.needsReview -> R.string.det_source_check
-                        source.reason == "REFERENCE" -> R.string.det_source_code
-                        else -> R.string.det_source_match
-                    })) }).toTypedArray())
-            }
-        }
-        val fixes = buildList {
-            if (!confirmedTransfer && canMarkOwnTransfer(current) && kind != PaymentKind.OTHER)
-                add(Triple(Icons.Rounded.SwapHoriz, if (kind == PaymentKind.IN) R.string.det_own_in else R.string.det_own_out) { correct(TransactionCorrectionAction.MARK_OWN_TRANSFER) })
-            if (canSplitNow) add(Triple(Icons.Rounded.Person, R.string.det_lent) { openPersonalLedger(shared = false) })
-            if (detail.hasChosenAccount) add(Triple(Icons.Rounded.Undo, R.string.det_undo_account) { saveAccount(null) })
-            if (!confirmedTransfer && current.counterparty.isNullOrBlank() && !current.evidenceLabel.isNullOrBlank())
-                add(Triple(Icons.Rounded.Check, R.string.det_use_name) { correct(TransactionCorrectionAction.ACCEPT_IDENTITY) })
-            if (current.relationType == TransactionStore.RELATION_REFUND) add(Triple(Icons.Rounded.Undo, R.string.det_not_refund) { correct(TransactionCorrectionAction.REMOVE_REFUND_LINK) })
-            if (detail.appliedRule != null) add(Triple(Icons.Rounded.Block, R.string.det_stop_rule) { work("Could not disable the rule.") {
-                withContext(Dispatchers.IO) { ruleStore.setEnabled(detail.appliedRule.id, false) }
-                refresh()
-            } })
-            if (!confirmedTransfer && kind == PaymentKind.OUT && current.reviewState != ReviewState.EXCLUDED.name)
-                add(Triple(Icons.Rounded.Close, R.string.det_not_spending) { correct(TransactionCorrectionAction.EXCLUDE_ENTRY) })
-        }
-        val canRemember = current.reviewState == ReviewState.USER_CLASSIFIED.name && current.direction == MoneyDirection.EXPENSE.name &&
-            current.ruleId == null && current.relationType == null && !confirmedTransfer && canLearnIdentity(current) &&
-            PersonalLearningPolicy.isLearnableCategory(categoryStore.canonicalId(current.category), MoneyDirection.EXPENSE) && !detail.hasLearningPreference
-        if (canRemember) item(key = "transaction-remember-category") {
-            ProfileRows(ProfileItem(Icons.Rounded.Check, stringResource(R.string.det_always, detail.categoryLabel(current.category), name ?: current.counterpartyPhone.orEmpty()),
-                stringResource(R.string.det_remember_line), {
-                    val id = categoryStore.canonicalId(current.category)
-                    work("Could not check category matches.") {
-                        matches = withContext(Dispatchers.IO) { learningRepository.matchingPreview(current, id) }
-                        pendingCategoryId = id
-                    }
-                }, enabled = !learningBusy))
         }
         if (!asking && suggestedId != null && suggestedId != current.category) item(key = "suggested") {
-            ProfileRows(ProfileItem(Icons.Rounded.Check, stringResource(R.string.det_use_group, detail.categoryLabel(suggestedId)), stringResource(R.string.det_use_group_line),
-                { work("Could not apply the suggestion.") { classifyOnly(current, suggestedId) } }, enabled = !learningBusy))
+            PaymentLinks(listOf(PaymentLink(Icons.Rounded.Check, CategoryIconPalette.phone, stringResource(R.string.det_use_group, detail.categoryLabel(suggestedId)),
+                stringResource(R.string.det_use_group_line)) { work("Could not apply the suggestion.") { classifyOnly(current, suggestedId) } }), enabled = !learningBusy)
         }
-        if (fixes.isNotEmpty()) item(key = "fixes") {
-            Column {
-                PlanPageHeading(stringResource(R.string.det_wrong))
-                ProfileRows(*fixes.map { (icon, words, action) -> ProfileItem(icon, stringResource(words),
-                    if (words == R.string.det_not_spending) stringResource(R.string.det_not_spending_line) else "", action, enabled = !learningBusy) }.toTypedArray())
+        if (askAccount) item(key = "account-question") {
+            PaymentLinks(listOf(PaymentLink(Icons.Rounded.AccountBalanceWallet, CategoryIconPalette.internet, accountTitle,
+                stringResource(R.string.det_tap_account)) { panel = PaymentPanel.ACCOUNT }), enabled = !learningBusy)
+        }
+        if (current.relationType == TransactionStore.RELATION_REFUND) item(key = "refund") { RefundLinkCard(detail.linkedRefund, detail.categoryLabel(current.category)) }
+        item(key = "actions") {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                val actions = listOfNotNull(
+                    PaymentAction(Icons.Rounded.CallSplit, stringResource(R.string.det_action_split)) { openPersonalLedger(shared = true) }.takeIf { kind == PaymentKind.OUT && canSplitNow },
+                    PaymentAction(Icons.Rounded.Edit, stringResource(R.string.det_note)) { showAnnotationDialog = true }.takeIf { !confirmedTransfer },
+                    PaymentAction(Icons.Rounded.ReceiptLong, stringResource(R.string.det_action_slip)) { slipOpen = true }.takeIf { stamp != null },
+                    PaymentAction(Icons.Rounded.Tune, stringResource(R.string.det_action_fix)) { panel = PaymentPanel.FIX }.takeIf { fixes.isNotEmpty() })
+                if (actions.isNotEmpty()) PaymentActions(actions)
+                if (confirmedTransfer) OwnedTransferUndoAction(current.id, onChanged = { refresh() })
+                else {
+                    PersonalReceivableTransactionAction(current, onChanged = { refresh() }, showCreateActions = false)
+                    SplitPaymentAction(current, onChanged = { refresh() })
+                }
             }
+        }
+        if (!asking && current.fulizaFinancedMinor > 0L) item(key = "fuliza") { fuliza() }
+        if (!asking && facts.isNotEmpty()) item(key = "facts") { PaymentFacts(facts) }
+        item(key = "more") {
+            val fee = if (current.feeMinor == 0L) stringResource(R.string.det_no_fee) else stringResource(R.string.det_with_fee, KesMoneyFormat.amount(current.feeMinor))
+            PaymentLinks(listOfNotNull(
+                when {
+                    asking -> PaymentLink(Icons.Rounded.Info, open, stringResource(R.string.det_details),
+                        if (hasMessage && code != null) stringResource(R.string.det_and_message, fee) else fee) { panel = PaymentPanel.DETAILS }
+                    hasMessage -> PaymentLink(Icons.Rounded.Sms, CategoryIconPalette.phone, stringResource(R.string.det_message),
+                        if (sender != null) stringResource(R.string.det_from_at, sender, time) else time) { panel = PaymentPanel.DETAILS }
+                    else -> PaymentLink(sourceIcon(current.sourceKind), open, stringResource(R.string.det_details), source) { panel = PaymentPanel.DETAILS }
+                },
+                when {
+                    merchantRead == DetailRead.Failure -> PaymentLink(Icons.Rounded.Refresh, CategoryIconPalette.health, stringResource(R.string.det_before_failed), stringResource(R.string.det_retry)) { merchantRetry++ }
+                    name != null && earlier.isNotEmpty() -> PaymentLink(Icons.Rounded.Repeat, CategoryIconPalette.internet, beforeTitle, paidBeforeLine(earlier)) { panel = PaymentPanel.BEFORE }
+                    else -> null
+                },
+                annotation.receiptUri?.let { PaymentLink(Icons.Rounded.PhotoCamera, open, stringResource(R.string.det_receipt), stringResource(R.string.det_receipt_added)) { showAnnotationDialog = true } },
+                annotation.note.takeIf(String::isNotBlank)?.let { PaymentLink(Icons.Rounded.Edit, open, stringResource(R.string.det_note), it) { showAnnotationDialog = true } }
+            ))
         }
     }
 }
@@ -800,41 +812,6 @@ private fun RefundLinkCard(original: StoredTransaction?, group: String) = SoftCa
         original?.let { Text(stringResource(R.string.det_refund_first, it.counterparty ?: stringResource(R.string.det_the_shop), KesMoneyFormat.amount(it.amountMinor)),
             color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
     }
-}
-
-private fun sameMerchant(
-    first: StoredTransaction,
-    second: StoredTransaction
-): Boolean {
-    val firstPhone =
-        first.counterpartyPhone
-            ?.filter(Char::isDigit)
-            .orEmpty()
-    val secondPhone =
-        second.counterpartyPhone
-            ?.filter(Char::isDigit)
-            .orEmpty()
-    if (
-        firstPhone.isNotBlank() &&
-        secondPhone.isNotBlank()
-    ) {
-        return firstPhone ==
-            secondPhone
-    }
-
-    val firstName =
-        first.counterparty
-            ?.trim()
-            ?.lowercase()
-            .orEmpty()
-    val secondName =
-        second.counterparty
-            ?.trim()
-            ?.lowercase()
-            .orEmpty()
-
-    return firstName.isNotBlank() &&
-        firstName == secondName
 }
 
 private fun pretty(value: String): String =

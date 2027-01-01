@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: the Payment page fits one screen (owner chose drawing 1, "One screen"; review branch)_
+
+The street picture is gone. The top shows the amount, who it went to, when and from which account. An unsorted payment asks "What was it for?" first, and the Save button appears with the first choice. Split, Note, Slip and Fix are four small buttons. Details or Message, Paid before, "Which account paid?" and "What is not right?" open from the bottom, so nothing waits at the end of a long page. "Paid before" now counts every earlier payment going the same way, not only those among the newest 250 records. The group line gives the total for the month the payment was made in, in Nairobi time. A payment still waiting to be sorted has no Slip button, as before. No saved record or the database layout is changed. Phone acceptance pending.
+
 _1 January 2027: "My savings" for money coming in, and "Other from work" in the salary question (owner request; review branch)_
 
 Review can now say that money received was the person's own savings paid back. It stays money in, and is not income, salary or money newly put aside; choosing Savings for money in on the payment page does the same. Money from the employer that was sorted as savings or a loan no longer starts a pay cycle or shows as a salary. In the salary question "Other" is now "Other from work", with a line saying money from elsewhere is added separately. Interest inside one savings payout is not split out. The database layout is unchanged. Phone acceptance pending.
