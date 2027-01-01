@@ -82,7 +82,7 @@ private const val MAX_SEGMENTS = 10
 /** The payment being asked about: avatar, name, amount, the question, then date and similar count. */
 @Composable
 internal fun ReviewTransactionCard(item: StoredTransaction, initialOf: String, name: String?, question: String,
-    similarCount: Int, moneyIn: Boolean) {
+    similarCount: Int, moneyIn: Boolean, detail: String? = null, source: String? = null) {
     val amount = KesMoneyFormat.signed(if (moneyIn) item.amountMinor else Math.negateExact(item.amountMinor))
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
         color = MaterialTheme.colorScheme.surface) {
@@ -97,11 +97,15 @@ internal fun ReviewTransactionCard(item: StoredTransaction, initialOf: String, n
             }
             name?.let { Text(it, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold,
                 maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center) }
+            detail?.let { Text(it, style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center) }
             Text(amount, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
             Text(question, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
             Text(reviewCardFootnote(item, similarCount), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+            source?.let { Text(it, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary, textAlign = TextAlign.Center) }
         }
     }
 }

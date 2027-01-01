@@ -56,6 +56,13 @@ class NotSortedTest {
         assertEquals(false, row("TST88NSA02").isNotSorted())
     }
 
+    @Test fun aBanksReceiptNamesAPaymentSentThroughItsAccount() {
+        pay("TST88NSC01", "700.00", "IM BANK C2B for account 123456")
+        assertEquals("Another bank", false, store.attachPartnerLabel("TST88NSC01", 70_000L, "equity", "EXAMPLE NAME"))
+        assertEquals(true, store.attachPartnerLabel("TST88NSC01", 70_000L, "i-and-m", "EXAMPLE NAME"))
+        assertEquals("EXAMPLE NAME", store.reviewQuestions().single().label)
+    }
+
     @Test fun reviewAsksAboutTheBiggestFirstAndLeavesAnsweredOnesOut() {
         pay("TST88NSB01", "400.00", "EXAMPLE KIOSK")
         pay("TST88NSB02", "2,600.00", "EXAMPLE SHOP")

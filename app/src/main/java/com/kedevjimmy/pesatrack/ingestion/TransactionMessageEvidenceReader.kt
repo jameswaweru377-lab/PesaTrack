@@ -3,16 +3,23 @@ package com.kedevjimmy.pesatrack.ingestion
 import android.content.Context
 import android.provider.Telephony
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
+import com.kedevjimmy.pesatrack.domain.ingestion.FinancialSmsSenderPolicy
 import com.kedevjimmy.pesatrack.domain.interpretation.*
 
 data class TransactionMessageEvidenceResult(
     val message: TransactionMessageEvidence? = null,
-    val unavailableReason: String? = null
+    val unavailableReason: String? = null,
+    val all: List<TransactionMessageEvidence> = emptyList()
 )
+
+/** Every trusted message carrying this payment's code: M-Pesa's own first, then the banks'. */
+internal fun TransactionMessageEvidenceReader.readAll(transaction: StoredTransaction): List<TransactionMessageEvidence> =
+    read(transaction, everything = true).all.distinctBy { it.sender to it.body }
+        .sortedBy { FinancialSmsSenderPolicy.normalize(it.sender) != "MPESA" }
 
 /** Reads only on demand. Original messages are never copied into the ledger. */
 class TransactionMessageEvidenceReader(private val context: Context) {
-    fun read(transaction: StoredTransaction): TransactionMessageEvidenceResult {
+    fun read(transaction: StoredTransaction, everything: Boolean = false): TransactionMessageEvidenceResult {
         val code = transaction.transactionCode?.trim()?.takeIf { it.isNotEmpty() }
             ?: return TransactionMessageEvidenceResult(unavailableReason = "This payment has no code, so we cannot look for its message.")
         if (!com.kedevjimmy.pesatrack.data.local.SmsAccessConsentStore.canRead(context)) {
@@ -48,7 +55,7 @@ class TransactionMessageEvidenceReader(private val context: Context) {
                     true
             }
             val match = matchingTransactionMessage(code, transaction.amountMinor, candidates)
-            TransactionMessageEvidenceResult(match, if (match == null) "We could not find this exact message on your phone. It may have been deleted, or it came as a notification." else null)
+            TransactionMessageEvidenceResult(all = if (everything) candidates else emptyList(), message = match, unavailableReason = if (match == null) "We could not find this exact message on your phone. It may have been deleted, or it came as a notification." else null)
         } catch (_: SecurityException) {
             TransactionMessageEvidenceResult(unavailableReason = "Your phone did not allow PesaTrack to read messages. Check Money messages in Profile.")
         } catch (_: Exception) {

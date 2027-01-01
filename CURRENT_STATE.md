@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: bank receipts name payments; Review shows both messages (review branch)_
+
+Owner approved the drawing (1 January 2027). A receipt from the receiving bank carrying the same M-Pesa code now names who was paid, for Equity ("KES." with a dot was not read before), I&M and KCB wordings; amount, bank and account number must also match. Review shows M-Pesa's and the bank's messages as drop-downs, closed until tapped, read on demand and never stored. A saved name that is only a bank's account (such as "Equity Paybill Account") is no longer offered for "remember". Older payments are named when messages are next re-read. Own-account transfers and loan lenders are not part of this change. Phone acceptance pending.
+
 _1 January 2027: Activity and Accounts polished (owner approved the drawings)_
 
 Activity's bars name their days and carry a rounded amount, with the biggest one lit; weeks still to come keep their place without an amount. Money in, Moved and Fees are always shown, replacing "Show breakdown" with its comparison and balance. The filters are All, Out, In, Moved and Review; M-Pesa, Fees and money in to sort moved behind the filter button. Review carries a count, or "!" when only unsorted received money waits, replacing the incoming-funds card. Payments take two lines in one card per day, and arrows step through weeks, months, years and pay cycles. Accounts splits the known total into what can be used and what is saved, says how many balances are known, puts services inside one M-Pesa card, and shows banks with cash, debts and the other links in short boxes. Money between own accounts this month uses the same records as the page it opens. Presentation only. Phone acceptance pending.

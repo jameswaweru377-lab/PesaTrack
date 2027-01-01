@@ -33,6 +33,8 @@ internal fun offersCategoryMemory(
     item: StoredTransaction, canonicalId: String, direction: MoneyDirection
 ): Boolean =
     item.ruleId == null && item.relationType == null &&
+        // "Equity Paybill Account" is how many different people get paid, so it cannot be remembered.
+        com.kedevjimmy.pesatrack.ingestion.PartnerReceipt.bankOf(item.counterparty.orEmpty()) == null &&
         item.direction == MoneyDirection.EXPENSE.name &&
         item.category in setOf(TransactionCategory.OTHER.name, TransactionCategory.UNCATEGORIZED.name) &&
         item.reviewState in setOf(ReviewState.NEEDS_REVIEW.name, ReviewState.AUTO_CLASSIFIED.name) &&
