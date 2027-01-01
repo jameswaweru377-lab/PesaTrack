@@ -12,7 +12,9 @@ data class ReceivableHistoryCandidate(
     val problem: String?,
     val giftExcluded: Boolean,
     val accountName: String,
-    val sourceLabel: String
+    val sourceLabel: String,
+    val fromMessage: Boolean,
+    val fromStatement: Boolean
 )
 data class ReceivableHistoryPage(val candidates: List<ReceivableHistoryCandidate>, val nextOffset: Int?)
 enum class ReceivableHistorySourceFilter { ALL, MESSAGES, STATEMENTS }
@@ -103,37 +105,16 @@ class ReceivableHistoryRepository(context: Context) {
                 val batchStart = cursor
                 cursor += ids.size
                 if (ids.size < 50) reachedEnd = true
-                val rowsById = transactions.getByIds(ids)
-                val evidenceByTransaction = EvidenceJournalStore.sourcesFor(app,rowsById.map { (id,row) ->
-                    id to EvidenceCanonicalFact(row.accountId,row.direction,row.amountMinor,row.occurredAtEpochMs,
-                        row.transactionCode,row.sourceKind)
-                })
+                val found = candidates(ids,excluded,name,phone,accounts).associateBy { it.row.id }
                 for ((index,id) in ids.withIndex()) {
-                    val row = rowsById[id] ?: continue
-                    val linkedSources = evidenceByTransaction[id].orEmpty().filterNot { it.needsReview }.map { it.sourceKind }
-                    val isStatement = row.sourceKind.equals("statement_import",true) || "STATEMENT" in linkedSources
-                    val isMessage = row.sourceKind.contains("sms",true) || row.sourceKind.contains("notification",true) ||
-                        row.sourceKind.contains("historical_financial_message",true) ||
-                        "SMS" in linkedSources || "NOTIFICATION" in linkedSources
+                    val candidate = found[id] ?: continue
                     val matchesSource = when (sourceFilter) {
                         ReceivableHistorySourceFilter.ALL -> true
-                        ReceivableHistorySourceFilter.MESSAGES -> isMessage
-                        ReceivableHistorySourceFilter.STATEMENTS -> isStatement
+                        ReceivableHistorySourceFilter.MESSAGES -> candidate.fromMessage
+                        ReceivableHistorySourceFilter.STATEMENTS -> candidate.fromStatement
                     }
                     if (!matchesSource) continue
-                    val sourceLabel = when {
-                        isStatement && isMessage -> "Messages · Statements"
-                        isStatement -> "Statements"
-                        isMessage -> "Messages"
-                        else -> "Activity record"
-                    }
-                    val kind = if (row.direction == "EXPENSE") "LENT" else "REPAID"
-                    candidates += ReceivableHistoryCandidate(row,
-                        if (isStatement && row.counterpartyPhone.isNullOrBlank())
-                            ReceivableHistoryPolicy.matchStatementDescription(name,phone,row.counterparty)
-                        else ReceivableHistoryPolicy.match(name,phone,row.counterparty,row.counterpartyPhone),
-                        journal.linkProblem(row.id,kind,row.amountMinor), id in excluded,
-                        accounts[row.accountId] ?: "Imported account",sourceLabel)
+                    candidates += candidate
                     if (candidates.size == limit) {
                         cursor = batchStart + index + 1
                         break
@@ -142,6 +123,57 @@ class ReceivableHistoryRepository(context: Context) {
             }
             val hasMore = candidates.size == limit && queryIds(1,cursor).isNotEmpty()
             ReceivableHistoryPage(candidates,cursor.takeIf { hasMore })
+        }
+
+    /** At most 50 payments, each with what stops it from being linked. */
+    private fun candidates(ids: List<Long>, excluded: Set<Long>, name: String, phone: String?,
+                           accounts: Map<String,String>): List<ReceivableHistoryCandidate> {
+        val rowsById = transactions.getByIds(ids)
+        val evidenceByTransaction = EvidenceJournalStore.sourcesFor(app,rowsById.map { (id,row) ->
+            id to EvidenceCanonicalFact(row.accountId,row.direction,row.amountMinor,row.occurredAtEpochMs,
+                row.transactionCode,row.sourceKind)
+        })
+        return ids.mapNotNull { id ->
+            val row = rowsById[id] ?: return@mapNotNull null
+            val linkedSources = evidenceByTransaction[id].orEmpty().filterNot { it.needsReview }.map { it.sourceKind }
+            val isStatement = row.sourceKind.equals("statement_import",true) || "STATEMENT" in linkedSources
+            val isMessage = row.sourceKind.contains("sms",true) || row.sourceKind.contains("notification",true) ||
+                row.sourceKind.contains("historical_financial_message",true) ||
+                "SMS" in linkedSources || "NOTIFICATION" in linkedSources
+            val sourceLabel = when {
+                isStatement && isMessage -> "Messages · Statements"
+                isStatement -> "Statements"
+                isMessage -> "Messages"
+                else -> "Activity record"
+            }
+            val kind = if (row.direction == "EXPENSE") "LENT" else "REPAID"
+            ReceivableHistoryCandidate(row,
+                if (isStatement && row.counterpartyPhone.isNullOrBlank())
+                    ReceivableHistoryPolicy.matchStatementDescription(name,phone,row.counterparty)
+                else ReceivableHistoryPolicy.match(name,phone,row.counterparty,row.counterpartyPhone),
+                journal.linkProblem(row.id,kind,row.amountMinor), id in excluded,
+                accounts[row.accountId] ?: "Imported account",sourceLabel,isMessage,isStatement)
+        }
+    }
+
+    /** Every payment with somebody's name or number on it, newest first, without its details. */
+    fun payments(): List<LoanPayment> = synchronized(CanonicalStoreLock.monitor) {
+        database.readableDatabase.rawQuery(
+            """SELECT id, counterparty, counterparty_phone, occurred_at_epoch_ms, direction, source_kind, type FROM transactions
+               WHERE direction IN ('EXPENSE','INCOME') AND review_state != 'EXCLUDED'
+                 AND (TRIM(COALESCE(counterparty,'')) != '' OR TRIM(COALESCE(counterparty_phone,'')) != '')
+               ORDER BY occurred_at_epoch_ms DESC, id DESC""",null
+        ).use { c -> buildList { while (c.moveToNext()) add(LoanPayment(c.getLong(0),c.getString(1),c.getString(2),c.getLong(3),
+            c.getString(4) == "EXPENSE",c.getString(5).equals("statement_import",true),
+            c.getString(6) in setOf("SENT_MONEY","SEND_MONEY") || !c.getString(2).isNullOrBlank())) } }
+    }
+
+    /** The payments of one person, in the order asked for. */
+    fun candidatesFor(ids: List<Long>, personId: String?, name: String, phone: String?): List<ReceivableHistoryCandidate> =
+        synchronized(CanonicalStoreLock.monitor) {
+            val accounts = AccountStore.get(app).listAccounts(enabledOnly = false).associate { it.id to it.name }
+            val excluded = if (personId == null) emptySet() else exclusions(personId)
+            ids.chunked(50).flatMap { candidates(it,excluded,name,phone,accounts) }
         }
 
     fun exclusions(personId: String): Set<Long> = synchronized(CanonicalStoreLock.monitor) {
@@ -178,8 +210,9 @@ class ReceivableHistoryRepository(context: Context) {
                     }
                 }
                 gifts.forEach { row ->
-                    require(row.direction == "EXPENSE" && transactions.getById(row.id) == row) { "A gift source changed. Search again." }
-                    require(journal.linkProblem(row.id,"LENT",row.amountMinor) == null) { "This gift source cannot be reviewed." }
+                    require(transactions.getById(row.id) == row) { "A gift source changed. Search again." }
+                    val kind = if (row.direction == "EXPENSE") "LENT" else "REPAID"
+                    require(journal.linkProblem(row.id,kind,row.amountMinor) == null) { "This gift source cannot be reviewed." }
                 }
                 preview(personId,selections)
                 val id = personId ?: UUID.randomUUID().toString().also { generated ->

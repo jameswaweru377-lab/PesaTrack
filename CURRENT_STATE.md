@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: finding loans, redrawn (owner approved the drawing; review branch)_
+
+"Find loans and repayments" is now four pages: pick the person, tick the loans you sent, tick what they paid back, then check and save. Payments are grouped by phone number, and payments without a number join the same full name only when that name has one number. Two people who share a name stay apart. Nothing starts ticked. "Tick all" ticks the payments that are surely theirs, and unticking one of those marks it as a gift, which is now remembered for money they sent as well as money you sent. Each payment shows its own message, read from the phone only while it is on screen and never saved, or its line from a statement. A tap opens the whole message and lets you count only part of the payment. Payments found only in a PDF still have to be added to Activity first. The sums, the ledger and the database version are unchanged. Phone acceptance pending.
+
 _1 January 2027: waves sweep into a tall unlock header, and the fingerprint prompt opens by itself (owner sent a reference video and asked to merge)_
 
 After the logo and name, layered waves sweep up from the lower left into a header of up to 44% of the screen and the page rises under them; the PIN page draws the same header. This replaces the logo unravelling into three waves. The opening takes 3.3 s. With fingerprint set up, Android's prompt now opens once each time the lock comes up; "Use PIN" leaves it closed and the button reopens it. How the lock accepts a PIN or fingerprint is unchanged. Not checked on a phone.

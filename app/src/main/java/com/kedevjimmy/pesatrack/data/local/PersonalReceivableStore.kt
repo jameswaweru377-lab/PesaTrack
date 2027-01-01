@@ -297,12 +297,13 @@ class PersonalReceivableStore(context: Context) {
             return@synchronized "Check the loan or repayment amount."
         if (row.occurredAtEpochMs <= 0 || row.occurredAtEpochMs > System.currentTimeMillis())
             return@synchronized "Review the transaction date."
-        if (eventForTransaction(id) != null) return@synchronized "Already linked to a personal debt."
-        if (!activeLinkedTransaction(id,kind,amount)) return@synchronized "Source requires review or is a transfer, reversal or refund."
+        if (eventForTransaction(id) != null) return@synchronized "Already on your loans list."
+        if (!activeLinkedTransaction(id,kind,amount)) return@synchronized if (row.reviewState == ReviewState.NEEDS_REVIEW.name) "Sort it in Review first."
+            else "It was reversed, refunded or moved between your accounts."
         val split = database.readableDatabase.rawQuery(
             "SELECT 1 FROM transaction_allocations WHERE transaction_id = ? LIMIT 1",arrayOf(id.toString())
         ).use { it.moveToFirst() }
-        if (split) "Remove the existing category split before linking a borrowed share." else null
+        if (split) "It is split between groups. Remove the split first." else null
     }
 
     fun confirmHistory(personId: String?, name: String, phone: String?,

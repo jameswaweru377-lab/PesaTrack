@@ -709,6 +709,47 @@ open class EmeraldRenderEvidenceTest {
         captureModes("52-owed-person")
         lower("53-owed-person-lower", label(R.string.owed_find))
     }
+    @Test fun findLoansPages() {
+        accountsFixture()
+        val mpesa = AccountStore.get(context).listAccounts(true).first { it.type == AccountType.MOBILE_WALLET }.id
+        listOf(50_000L to 16, 120_000L to 23, 30_000L to 80, 200_000L to 143, 15_000L to 183).forEachIndexed { index, (amount, days) ->
+            entry("invented-lent-$index", mpesa, amount, days.toLong(), "Njeri Example", TransactionCategory.OTHER) }
+        listOf(100_000L to 12, 50_000L to 57, 25_000L to 98).forEachIndexed { index, (amount, days) ->
+            entry("invented-back-$index", mpesa, amount, days.toLong(), "Njeri Example", TransactionCategory.OTHER, true) }
+        sql("UPDATE transactions SET type = 'SENT_MONEY', source_kind = 'sms', counterparty_phone = '0700000003' WHERE counterparty = 'Njeri Example'")
+        render { ReceivableHistoryReview(null, onDismiss = {}, onSaved = {}, readMessage = { row ->
+            val amount = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.number(row.amountMinor)
+            com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidenceResult(com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidence("MPESA",
+                "TST0XX01 Confirmed. Ksh$amount.00 " + (if (row.direction == "EXPENSE") "sent to" else "received from") +
+                    " NJERI EXAMPLE 0700000003 on this day at 6:12 PM. New M-PESA balance is Ksh1,000.00.", row.occurredAtEpochMs, null, listOf(row.amountMinor)))
+        }) }
+        ready(label(R.string.find_often))
+        captureModes("130-find-people", overlay = true)
+        compose.runOnIdle { dark.value = false }
+        compose.onNodeWithTag("find-loans-people").performScrollToNode(hasAnyDescendant(hasText("Njeri Example")))
+        compose.onNode(hasText("Njeri Example") and hasClickAction()).performScrollTo().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(context.getString(R.string.find_ticked, 0, 5)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("receivable-history-list").performScrollToNode(hasTestTag("select-page-loans"))
+        compose.onNodeWithTag("select-page-loans").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("TST0XX01", substring = true).fetchSemanticsNodes().isNotEmpty() || narrowLargeText }
+        captureModes("131-find-sent", overlay = true)
+        compose.runOnIdle { dark.value = false }
+        if (narrowLargeText) return
+        compose.onNode(hasText("1,200") and hasClickAction()).performClick()
+        ready(label(R.string.find_was_gift))
+        captureModes("132-find-payment", overlay = true)
+        compose.runOnIdle { dark.value = false }
+        compose.onNode(hasText(label(R.string.find_was_gift)) and hasClickAction()).performClick()
+        compose.onNode(hasText(label(R.string.find_done)) and hasClickAction()).performClick()
+        compose.onNode(hasText(label(R.string.find_next_back)) and hasClickAction()).performClick()
+        ready(label(R.string.find_which_back))
+        compose.onAllNodes(isToggleable()).onFirst().performClick()
+        captureModes("133-find-back", overlay = true)
+        compose.runOnIdle { dark.value = false }
+        compose.onNode(hasText(label(R.string.find_next)) and hasClickAction()).performClick()
+        ready(label(R.string.find_nothing_saved))
+        captureModes("134-find-check", overlay = true)
+    }
     @Test fun accountsLenderPage() {
         accountsFixture()
         render { DebtsScreen(PaddingValues(), {}) }
