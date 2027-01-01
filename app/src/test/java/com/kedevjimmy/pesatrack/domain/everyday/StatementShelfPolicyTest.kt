@@ -52,6 +52,9 @@ class StatementShelfPolicyTest {
         assertEquals(StatementMark.UNSORTED, StatementShelfPolicy.bankMark(-5, null))
         assertEquals(StatementMark.SORTED, StatementShelfPolicy.bankMark(-5, "GROCERIES"))
         assertEquals(StatementMark.MONEY_IN, StatementShelfPolicy.bankMark(5, null))
+        assertEquals(StatementMark.OWN_ACCOUNT, StatementShelfPolicy.bankMark(-5, "TRANSFER"))
+        assertEquals(StatementMark.FEE, StatementShelfPolicy.bankMark(-5, null, "SAMPLE TRANSFER CHARGE"))
+        assertEquals(StatementMark.UNSORTED, StatementShelfPolicy.bankMark(-5, null, "CHARGED BY SAMPLE SHOP"))
     }
 
     @Test fun partsOfMoneyOutAddUpToEveryLineThatWentOut() {
@@ -67,17 +70,42 @@ class StatementShelfPolicyTest {
         assertNull(StatementShelfPolicy.months("2026-02", StatementRange.ALL))
     }
 
-    @Test fun aMonthStillRunningIsNotMissing() {
-        assertEquals((1..11).toList(), StatementShelfPolicy.expected(2026, "2026-12", setOf(1, 5)))
-        assertEquals((1..12).toList(), StatementShelfPolicy.expected(2026, "2026-12", setOf(12)))
-        assertEquals(12, StatementShelfPolicy.expected(2025, "2026-12", emptySet()).size)
+    private fun side(account: String, out: Long = 0, into: Long = 0, code: String = "SAMPLE0001", day: Int = 4, mark: StatementMark = if (out > 0) StatementMark.UNSORTED else StatementMark.MONEY_IN) =
+        StatementLine(account, "paper-$account", 1, ++row, at(9, day), "SAMPLE LINE", code, into, out, 0L, mark)
+
+    @Test fun aMoveBetweenOwnAccountsIsNotSpendingOrIncome() {
+        val lines = StatementShelfPolicy.joinMoves(listOf(side("bank", out = 5_000), side("wallet", into = 5_000), side("bank", out = 700, code = "SAMPLE0002")))
+        assertEquals(listOf(StatementMark.OWN_ACCOUNT, StatementMark.OWN_ACCOUNT, StatementMark.UNSORTED), lines.map { it.mark })
+        assertEquals(700L, StatementShelfPolicy.left(lines).sumOf { it.outMinor })
+        assertTrue(StatementShelfPolicy.cameIn(lines).isEmpty())
+        assertEquals("Two sides are one move", 5_000L, StatementShelfPolicy.movedMinor(lines))
     }
 
-    @Test fun changesNeedBothMonths() {
-        val lines = listOf(line("Merchant Payment to SAMPLE STORE", 2_000, month = 8, category = "GROCERIES"),
-            line("Merchant Payment to SAMPLE STORE", 5_000, month = 9, category = "GROCERIES"))
-        assertEquals(listOf("GROCERIES" to 3_000L), StatementShelfPolicy.moved(lines, setOf("2026-08", "2026-09"), "2026-09"))
-        assertTrue(StatementShelfPolicy.moved(lines, setOf("2026-09"), "2026-09").isEmpty())
+    @Test fun anythingLessThanACertainMoveIsLeftAlone() {
+        listOf(
+            listOf(side("bank", out = 5_000), side("bank", into = 5_000)),
+            listOf(side("bank", out = 5_000), side("wallet", out = 5_000)),
+            listOf(side("bank", out = 5_000), side("wallet", into = 4_990)),
+            listOf(side("bank", out = 5_000, day = 4), side("wallet", into = 5_000, day = 8)),
+            listOf(side("bank", out = 5_000), side("wallet", into = 5_000), side("other", into = 5_000)),
+            listOf(side("bank", out = 5_000, code = "12345678"), side("wallet", into = 5_000, code = "12345678")),
+            listOf(side("bank", out = 5_000, mark = StatementMark.SORTED), side("wallet", into = 5_000))
+        ).forEach { lines -> assertEquals(lines, StatementShelfPolicy.joinMoves(lines)) }
+    }
+
+    @Test fun aNameInTwoGroupsIsNotGivenOne() {
+        val names = StatementShelfPolicy.paidNames(listOf(line("Merchant Payment to SAMPLE STORE", 2_000, category = "GROCERIES"), line("Merchant Payment to SAMPLE STORE", 3_000),
+            line("Pay Bill to SAMPLE HOMES", 1_000, category = "GROCERIES")))
+        assertEquals(listOf(5_000L to null, 1_000L to StatementMark.SORTED), names.map { it.totalMinor to it.mark })
+        assertEquals(listOf(true, false), names.map { it.unsorted })
+    }
+
+    @Test fun theLastBalanceFollowsTheOrderOfThePaper() {
+        fun printed(number: Int, day: Int, balance: Long) = StatementLine("bank", "paper", 1, number, at(9, day), "SAMPLE LINE", "", 0L, 1L, balance, StatementMark.UNSORTED)
+        assertEquals(30L, StatementShelfPolicy.newest(listOf(printed(1, 3, 10), printed(2, 4, 20), printed(3, 4, 30)))?.balanceMinor)
+        assertEquals(30L, StatementShelfPolicy.newest(listOf(printed(1, 4, 30), printed(2, 4, 20), printed(3, 3, 10)))?.balanceMinor)
+        assertNull("One day alone does not show which way it runs", StatementShelfPolicy.newest(listOf(printed(1, 4, 20), printed(2, 4, 30))))
+        assertNull(StatementShelfPolicy.newest(emptyList()))
     }
 
     @Test fun twoPapersForOneMonthAreJoinedOnlyWhenTheTotalsAgree() {

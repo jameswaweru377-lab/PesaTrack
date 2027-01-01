@@ -50,8 +50,8 @@ class StatementToActivityTest {
 
     private fun paper(wallet: String, vararg lines: StatementActivityLine) =
         StatementActivityStore(context).save(wallet, lines.toList(), StatementActivityProof(lines.size, lines.size, true))
-    private fun add(shillings: Long) = EverydayMoneyStore(context).importVerifiedReceivableMovement(
-        StatementActivityStore(context).searchForReceivables("SAMPLE FRIEND").rows.first { it.signedMinor == shillings * 100 })
+    private fun found() = StatementActivityStore(context).searchForReceivables("SAMPLE FRIEND").rows
+    private fun add(shillings: Long) = EverydayMoneyStore(context).importStatementLines(listOf(found().first { it.signedMinor == shillings * 100 }))
     private fun payments() = TransactionStore.get(context).transactionsBetween(0, Long.MAX_VALUE).filter { it.transactionCode != "TST45OTH01" }
     private fun only() = payments().single()
 
@@ -110,5 +110,37 @@ class StatementToActivityTest {
         val store = EverydayMoneyStore(context)
         val check = store.preview(AccountStore.DEFAULT_MPESA_ID, listOf(com.kedevjimmy.pesatrack.domain.everyday.StatementRow(at, "Sample deposit", 650_00, code))).single()
         assertEquals(false to true, check.duplicate to check.possibleMatch)
+    }
+
+    @Test fun aTickedListIsAddedWholeOrNotAtAll() {
+        val later = line(3, "Customer Transfer to - 0700***002 SAMPLE FRIEND", -300, "TST45DUP03")
+        paper(AccountStore.DEFAULT_MPESA_ID, sent, later)
+        message()
+        val store = EverydayMoneyStore(context)
+        assertEquals(listOf(true, false), found().sortedBy { it.signedMinor }.let { lines -> store.previewStatementLines(lines).map { it.duplicate } })
+        assertThrows(IllegalArgumentException::class.java) { store.importStatementLines(found()) }
+        assertEquals("Nothing is half added", 1, payments().size)
+        assertEquals(1, store.importStatementLines(found().filter { it.signedMinor == -300_00L }))
+        assertEquals(2, payments().size)
+    }
+
+    @Test fun aLikelyMatchIsAddedOnlyAfterThePersonComparedIt() {
+        // The same amount on the same day under another code.
+        message(code = "TST45DUP02")
+        paper(AccountStore.DEFAULT_MPESA_ID, line(1, sent.description, -650, "TST45DUP04"))
+        val store = EverydayMoneyStore(context)
+        assertEquals(listOf(true), store.previewStatementLines(found()).map { it.possibleMatch })
+        assertThrows(IllegalArgumentException::class.java) { store.importStatementLines(found()) }
+        assertEquals(listOf("TST45DUP02"), store.lookAlikes(store.previewStatementLines(found()).single().row).map { it.transactionCode })
+        assertEquals(1, store.importStatementLines(found(), found().toSet()))
+        assertEquals(2, payments().size)
+    }
+
+    @Test fun aStatementThatDidNotAddUpIsNeverAdded() {
+        StatementActivityStore(context).save(AccountStore.DEFAULT_MPESA_ID, listOf(sent), StatementActivityProof(1, 1, false))
+        val store = EverydayMoneyStore(context)
+        assertEquals(listOf(true), store.previewStatementLines(found()).map { it.duplicate })
+        assertThrows(IllegalArgumentException::class.java) { store.importStatementLines(found(), found().toSet()) }
+        assertEquals(0, payments().size)
     }
 }

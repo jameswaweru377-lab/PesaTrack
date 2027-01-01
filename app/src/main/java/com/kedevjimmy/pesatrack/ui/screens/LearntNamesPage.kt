@@ -56,7 +56,7 @@ fun LearntNamesScreen(padding: PaddingValues, onBack: () -> Unit, onSort: () -> 
     Box(Modifier.fillMaxSize()) {
         LearntNamesPage(names, failed, query, { query = it }, padding, onBack, onSort, { again++ }) { openId = it.id }
         done?.let { shown ->
-            LearntNote(shown, undoFailed, Modifier.align(Alignment.BottomCenter).padding(bottom = padding.calculateBottomPadding()), { done = null; undoFailed = false }) {
+            LearntNote(shown.title, shown.line, undoFailed, Modifier.align(Alignment.BottomCenter).padding(bottom = padding.calculateBottomPadding()), { done = null; undoFailed = false }) {
                 scope.launch {
                     val undone = try { withContext(Dispatchers.IO) { shown.undo.undo(context) } }
                         catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { false }
@@ -143,9 +143,9 @@ internal fun learntSorted(count: Int): String =
 
 /** Says what changed, with Undo, for a few seconds. Longer for someone who asked their phone for more time. */
 @Composable
-internal fun LearntNote(done: LearntDone, undoFailed: Boolean, modifier: Modifier, onGone: () -> Unit, onUndo: () -> Unit) {
+internal fun LearntNote(title: String, line: String?, undoFailed: Boolean, modifier: Modifier, onGone: () -> Unit, onUndo: (() -> Unit)?) {
     val patience = LocalAccessibilityManager.current
-    LaunchedEffect(done, undoFailed) {
+    LaunchedEffect(title, line, undoFailed) {
         delay(patience?.calculateRecommendedTimeoutMillis(7_000, containsText = true, containsControls = true) ?: 7_000)
         onGone()
     }
@@ -155,11 +155,11 @@ internal fun LearntNote(done: LearntDone, undoFailed: Boolean, modifier: Modifie
             Column(Modifier.weight(1f)) {
                 if (undoFailed) Text(stringResource(R.string.learnt_undo_failed), color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.titleSmall)
                 else {
-                    Text(done.title, color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    Text(done.line, color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.bodyMedium)
+                    Text(title, color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                    if (line != null) Text(line, color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            if (!undoFailed) TextButton(onUndo) { Text(stringResource(R.string.slide_undo), color = PesaDesignTokens.waveSun, fontWeight = FontWeight.ExtraBold) }
+            if (!undoFailed && onUndo != null) TextButton(onUndo) { Text(stringResource(R.string.slide_undo), color = PesaDesignTokens.waveSun, fontWeight = FontWeight.ExtraBold) }
         }
     }
 }

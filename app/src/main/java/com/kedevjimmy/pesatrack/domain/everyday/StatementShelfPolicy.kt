@@ -25,6 +25,11 @@ data class StatementShelfMonth(val accountId: String, val key: String, val paper
 /** Every unsorted payment to one name. */
 data class UnsortedName(val name: String, val lines: List<StatementLine>, val totalMinor: Long)
 
+/** Everybody money went to, with what it was for. [mark] and [categoryId] are null when the payments are in more than one group. */
+data class PaidName(val name: String, val lines: List<StatementLine>, val totalMinor: Long, val mark: StatementMark?, val categoryId: String?) {
+    val unsorted: Boolean get() = lines.any { it.mark == StatementMark.UNSORTED }
+}
+
 data class StatementGroupTotal(val mark: StatementMark, val categoryId: String?, val totalMinor: Long)
 
 enum class StatementRange(val months: Int?) { MONTH(1), SIX_MONTHS(6), YEAR(12), ALL(null) }
@@ -58,11 +63,13 @@ object StatementShelfPolicy {
         else -> StatementMark.TO_CHECK
     }
 
-    /** A bank line carries only the group the person gave it. */
-    fun bankMark(movementMinor: Long, categoryId: String?): StatementMark = when {
+    /** A bank line carries only the group the person gave it, or the charge its own words say it is. */
+    fun bankMark(movementMinor: Long, categoryId: String?, description: String = ""): StatementMark = when {
         movementMinor == 0L -> StatementMark.NOTE
+        categoryId == "TRANSFER" -> StatementMark.OWN_ACCOUNT
         categoryId != null -> StatementMark.SORTED
         movementMinor > 0L -> StatementMark.MONEY_IN
+        charge.containsMatchIn(description.trim()) -> StatementMark.FEE
         else -> StatementMark.UNSORTED
     }
 
@@ -135,25 +142,54 @@ object StatementShelfPolicy {
 
     fun parts(key: String): Pair<Int, Int> = key.substringBefore('-').toInt() to key.substringAfter('-').toInt()
 
-    /** The months a shelf could hold by [now]: a month still running only counts once it has a statement. */
-    fun expected(year: Int, now: String, onFile: Set<Int>): List<Int> {
-        val (nowYear, nowMonth) = parts(now)
+    private val code = Regex("(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{8,48}")
+
+    /**
+     * A move between two of the person's accounts that both statements prove: one code, one amount, out of one account and
+     * into the other within a day. Two lines only, or nothing is joined. An answer the person gave stays.
+     */
+    fun joinMoves(lines: List<StatementLine>): List<StatementLine> {
+        val open = setOf(StatementMark.UNSORTED, StatementMark.MONEY_IN, StatementMark.TO_CHECK, StatementMark.OWN_ACCOUNT)
+        val moves = lines.filter { it.inMinor + it.outMinor > 0L && code.matches(it.reference.trim().uppercase(Locale.ROOT)) }
+            .groupBy { it.reference.trim().uppercase(Locale.ROOT) to it.inMinor + it.outMinor }.values
+            .filter { pair ->
+                pair.size == 2 && pair[0].accountId != pair[1].accountId && (pair[0].inMinor > 0L) != (pair[1].inMinor > 0L) &&
+                    kotlin.math.abs(pair[0].at - pair[1].at) <= 86_400_000L && pair.all { it.mark in open }
+            }.flatten().mapTo(HashSet()) { it.key }
+        return if (moves.isEmpty()) lines else lines.map { if (it.key in moves) it.copy(mark = StatementMark.OWN_ACCOUNT, categoryId = "TRANSFER") else it }
+    }
+
+    /** Money that left the person. A move to another account of theirs did not. */
+    fun left(lines: List<StatementLine>): List<StatementLine> = lines.filter { it.outMinor > 0L && it.mark != StatementMark.OWN_ACCOUNT }
+
+    fun cameIn(lines: List<StatementLine>): List<StatementLine> = lines.filter { it.inMinor > 0L && it.mark != StatementMark.OWN_ACCOUNT }
+
+    /** What was moved between the person's own accounts. One side is enough to know it, so the two are never added. */
+    fun movedMinor(lines: List<StatementLine>): Long = lines.filter { it.mark == StatementMark.OWN_ACCOUNT }
+        .let { own -> maxOf(sum(own.map { it.outMinor }), sum(own.map { it.inMinor })) }
+
+    /** Everybody money went to, the most first. */
+    fun paidNames(lines: List<StatementLine>): List<PaidName> = left(lines).groupBy { nameOf(it.description) }.map { (name, all) ->
+        val group = all.map { it.mark to if (it.mark == StatementMark.SORTED) it.categoryId else null }.distinct().singleOrNull()
+        PaidName(name, all.sortedByDescending { it.at }, sum(all.map { it.outMinor }), group?.first, group?.second)
+    }.sortedWith(compareByDescending<PaidName> { it.totalMinor }.thenBy { it.name })
+
+    /**
+     * The line that holds the newest printed balance. Banks often print the day alone, so the order on the paper decides
+     * between lines of one day. Null when a paper does not show which way it runs.
+     */
+    fun newest(lines: List<StatementLine>): StatementLine? {
+        val last = lines.maxByOrNull { it.at } ?: return null
+        val paper = lines.filter { it.sourceId == last.sourceId }.sortedWith(compareBy({ it.page }, { it.number }))
+        val tied = paper.filter { it.at == last.at }
         return when {
-            year < nowYear -> (1..12).toList()
-            year > nowYear -> onFile.sorted()
-            else -> (1..12).filter { it < nowMonth || it in onFile }
+            tied.size == 1 -> last
+            paper.first().at < paper.last().at -> tied.last()
+            paper.first().at > paper.last().at -> tied.first()
+            else -> null
         }
     }
 
-    /** The groups that changed most from the month before. Empty unless both months have a statement. */
-    fun moved(lines: List<StatementLine>, onFile: Set<String>, month: String, limit: Int = 2): List<Pair<String, Long>> {
-        val earlier = before(month)
-        if (month !in onFile || earlier !in onFile) return emptyList()
-        fun totals(key: String) = moneyOut(lines.filter { it.month == key }).filter { it.mark == StatementMark.SORTED }
-            .associate { it.categoryId.orEmpty() to it.totalMinor }
-        val now = totals(month)
-        val then = totals(earlier)
-        return (now.keys + then.keys).map { it to Math.subtractExact(now[it] ?: 0L, then[it] ?: 0L) }
-            .filter { it.second != 0L }.sortedByDescending { kotlin.math.abs(it.second) }.take(limit)
-    }
+    /** Money a provider or bank kept for a service. */
+    fun isCharge(line: StatementLine): Boolean = line.mark == StatementMark.FEE || line.mark == StatementMark.SORTED && line.categoryId == "FEES"
 }

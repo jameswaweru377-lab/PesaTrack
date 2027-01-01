@@ -57,7 +57,7 @@ internal fun planDate(atMs: Long, pattern: String): String =
 /** The navy top of Plan. It stays on screen while the page scrolls. */
 @Composable
 internal fun PlanWaveBar(title: String, onBack: (() -> Unit)? = null, onPayday: (() -> Unit)? = null,
-    slim: SlimFigure? = null, actions: @Composable RowScope.() -> Unit = {}) {
+    slim: SlimFigure? = null, mark: (@Composable () -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) {
     val ink = PesaDesignTokens.waveOnHeader
     var hidden by balanceMaskState()
     val button = if (slim == null) Modifier else Modifier.slimButton(slim.progress)
@@ -68,8 +68,9 @@ internal fun PlanWaveBar(title: String, onBack: (() -> Unit)? = null, onPayday: 
             colors = IconButtonDefaults.filledIconButtonColors(containerColor = ink, contentColor = PesaDesignTokens.waveHeader)) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.plan_back))
         }
+        mark?.let { Box(Modifier.padding(start = 12.dp)) { it() } }
         val name = @Composable { modifier: Modifier ->
-            Text(title, modifier.semantics { heading() }, color = ink, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(title, modifier.semantics { heading() }, color = ink, style = if (slim == null && planLargeText()) MaterialTheme.typography.titleMedium else MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         }
         if (slim != null && onBack != null) Spacer(Modifier.width(12.dp))
         if (slim != null) SlimTitle(slim.progress, slim.label, slim.figure, slim.onTop) { name(Modifier) }

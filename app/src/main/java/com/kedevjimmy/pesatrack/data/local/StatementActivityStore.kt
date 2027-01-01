@@ -458,6 +458,32 @@ class StatementActivityStore(context: Context) {
         } finally { helper.close() }
     }
 
+    /** Puts labels and remembered names back as they were. Null means there was none. */
+    fun restoreCategories(labels: List<Triple<String, Pair<Int, Int>, String?>>, rules: Map<String, String?>) {
+        val helper = StatementArchiveDb(app)
+        try {
+            val db = helper.writableDatabase
+            db.beginTransaction()
+            try {
+                labels.forEach { (batch, place, category) ->
+                    val (page, row) = place
+                    if (category == null) db.delete("statement_category_labels", "batch_id=? AND page_number=? AND row_number=?",
+                        arrayOf(batch, page.toString(), row.toString()))
+                    else db.insertWithOnConflict("statement_category_labels", null, ContentValues().apply {
+                        put("batch_id", batch); put("page_number", page); put("row_number", row); put("category_id", category)
+                    }, SQLiteDatabase.CONFLICT_REPLACE)
+                }
+                rules.forEach { (name, category) ->
+                    if (category == null) db.delete("statement_category_rules", "exact_merchant_key=?", arrayOf(name))
+                    else db.insertWithOnConflict("statement_category_rules", null, ContentValues().apply {
+                        put("exact_merchant_key", name); put("category_id", category)
+                    }, SQLiteDatabase.CONFLICT_REPLACE)
+                }
+                db.setTransactionSuccessful()
+            } finally { db.endTransaction() }
+        } finally { helper.close() }
+    }
+
     /**
      * Verify the exact source row exists before saving its correction. Remember
      * across statements is opt-in and never mutates canonical SMS transactions.

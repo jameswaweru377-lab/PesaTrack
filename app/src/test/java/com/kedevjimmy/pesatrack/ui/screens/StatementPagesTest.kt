@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.kedevjimmy.pesatrack.R
+import com.kedevjimmy.pesatrack.data.local.EverydayMoneyStore
 import com.kedevjimmy.pesatrack.data.local.FingerprintConflictReviewItem
 import com.kedevjimmy.pesatrack.data.local.PaperState
 import com.kedevjimmy.pesatrack.data.local.PesaTrackDatabase
@@ -83,8 +86,73 @@ class StatementPagesTest {
         val shelf = shelf()
         assertTrue(shelf.months.single().check)
         show { StatementShelfPage(shelf, 2026, {}, StatementRange.MONTH, {}, "2026-12", false, PaddingValues(), {}, {}, {}) }
-        compose.onNodeWithText(text(R.string.stm_held)).assertExists()
-        assertTrue(compose.onAllNodesWithText(text(R.string.stm_money_out)).fetchSemanticsNodes().isEmpty())
+        compose.onAllNodesWithText(text(R.string.stm_held)).onFirst().assertExists()
+        assertTrue(compose.onAllNodesWithText("KES", substring = true).fetchSemanticsNodes().isEmpty())
+        assertTrue(compose.onAllNodesWithText(text(R.string.stm_where)).fetchSemanticsNodes().isEmpty())
+    }
+
+    private fun tap(words: String) = compose.onAllNodes(hasText(words) and hasClickAction()).onFirst().performClick()
+    private fun wait(words: String) = compose.waitUntil(20_000) { compose.onAllNodesWithText(words, substring = true).fetchSemanticsNodes().isNotEmpty() }
+    private fun saved(count: Int, group: String) = context.resources.getQuantityString(R.plurals.stm_saved_as, count, count, shelf().labels.getValue(group))
+    private fun tapGroup(group: String) {
+        val name = shelf().labels.getValue(group)
+        if (compose.onAllNodes(hasText(name) and hasClickAction()).fetchSemanticsNodes().isEmpty()) tap(text(R.string.det_more))
+        tap(name)
+    }
+    private fun homes() = shelf().lines.filter { "SAMPLE HOMES" in it.description }
+
+    @Test fun oneTapOnAGroupSavesItAndUndoPutsItBack() {
+        samples.saveMpesa(6..9)
+        val rules = com.kedevjimmy.pesatrack.data.local.StatementActivityStore(context)
+        show { StatementIntelligenceDashboard({}, PaddingValues()) }
+        wait(text(R.string.stm_sort))
+        tap(text(R.string.stm_sort))
+        wait("Sample Homes")
+        tapGroup("RENT")
+        wait(saved(4, "RENT"))
+        assertTrue(homes().size == 4 && homes().all { it.mark == StatementMark.SORTED && it.categoryId == "RENT" })
+        assertEquals(setOf("RENT"), rules.categoryRules().values.toSet())
+        tap(text(R.string.slide_undo))
+        compose.waitUntil(20_000) { homes().all { it.mark == StatementMark.UNSORTED } }
+        assertTrue("The name is forgotten again", rules.categoryRules().isEmpty())
+        assertEquals(0L, activityRows())
+    }
+
+    @Test fun aSecondTapCorrectsTheSamePaymentsAndNoOthers() {
+        samples.saveMpesa(6..9)
+        val reader = StatementShelfReader(context)
+        reader.sort(homes().filter { it.month == "2026-06" }, "GROCERIES", remember = false)
+        val page = androidx.compose.runtime.mutableStateOf(shelf())
+        val answers = mutableListOf<SortAnswer>()
+        show { StatementNamePage(page.value, "SAMPLE HOMES", null, false, false, { _, _ -> null }, PaddingValues(), {}, null, {}) { answers += it } }
+        tapGroup("RENT")
+        assertEquals(setOf("2026-07", "2026-08", "2026-09"), answers.single().lines.map { it.month }.toSet())
+        reader.sort(answers.single().lines, "RENT", remember = false)
+        compose.runOnIdle { page.value = shelf() }
+        tapGroup("GROCERIES")
+        assertEquals(3, answers.last().lines.size)
+        reader.sort(answers.last().lines, "GROCERIES", remember = false)
+        assertEquals(setOf("GROCERIES"), homes().map { it.categoryId }.toSet())
+    }
+
+    @Test fun anAnswerThatCannotAllBeSavedChangesNothing() {
+        samples.saveMpesa(listOf(9)); samples.saveBank()
+        val reader = StatementShelfReader(context)
+        val lines = homes() + shelf().lines.first { it.bank && it.inMinor > 0L }
+        assertTrue(runCatching { reader.sort(lines, "RENT", remember = true) }.isFailure)
+        assertTrue(homes().all { it.mark == StatementMark.UNSORTED })
+        assertTrue(com.kedevjimmy.pesatrack.data.local.StatementActivityStore(context).categoryRules().isEmpty())
+    }
+
+    @Test fun aBankLineCanBeThePersonsOwnMoveAndBeTakenBack() {
+        samples.saveBank()
+        val reader = StatementShelfReader(context)
+        val school = shelf().lines.first { "SCHOOL" in it.description }
+        val before = reader.sort(listOf(school), "TRANSFER", remember = false)
+        assertEquals(StatementMark.OWN_ACCOUNT, shelf().lines.first { it.key == school.key }.mark)
+        assertTrue(StatementShelfPolicy.left(shelf().lines).none { it.key == school.key })
+        reader.undo(before)
+        assertEquals(StatementMark.UNSORTED, shelf().lines.first { it.key == school.key }.mark)
     }
 
     @Test fun sortingANameSavesEveryLineAndLeavesActivityAlone() {
@@ -120,9 +188,8 @@ class StatementPagesTest {
     @Test fun aMissingMonthIsNeverShownAsNothingSpent() {
         samples.saveMpesa(listOf(6, 7, 9))
         val shelf = shelf()
-        show { StatementStreetPage(shelf, null, 2026, StatementRange.YEAR, {}, "2026-12", PaddingValues(), {}, {}) }
+        show { StatementShelfPage(shelf, 2026, {}, StatementRange.SIX_MONTHS, {}, "2026-12", false, PaddingValues(), {}, {}, {}) }
         assertTrue(compose.onAllNodes(androidx.compose.ui.test.hasContentDescription(text(R.string.stm_book_missing, "August 2026"))).fetchSemanticsNodes().isNotEmpty())
-        compose.onNodeWithText(text(R.string.stm_dotted)).assertExists()
     }
 
     @Test fun onlyTheProvedActivityLinkIsOffered() {
@@ -189,15 +256,35 @@ class StatementPagesTest {
     }
 
     @Test fun nothingIsSavedUntilThePersonSaysSo() {
-        val approved = androidx.compose.runtime.mutableStateOf(false)
-        var saved = 0
-        val check = PaperCheck("Sample", "KES 1", "KES 2", false, listOf("One"), listOf("Two"), emptyList())
-        show { CheckPaperPage(check, 9, approved.value, { approved.value = it }, "Promise", false, null, 3, PaddingValues(), {}, { saved++ }, null) {} }
-        compose.onNodeWithText(text(R.string.stm_save_paper)).assertIsNotEnabled()
-        assertTrue("No stamp while something is in doubt", compose.onAllNodesWithText(text(R.string.stm_adds_up)).fetchSemanticsNodes().isEmpty())
-        compose.onNode(isToggleable()).performClick()
-        compose.onNodeWithText(text(R.string.stm_save_paper)).assertIsEnabled().performClick()
-        assertEquals(1, saved)
+        val pressed = mutableListOf<String>()
+        val activity = androidx.compose.runtime.mutableStateOf<ActivityCheck?>(ActivityCheck(5, 1, 3))
+        val check = PaperCheck("Sample M-Pesa", 9, "1 to 2 May 2026", "1", "2", false, false, listOf("Two"), emptyList())
+        show { CheckPaperPage(check, 2, activity.value, false, null, PaddingValues(), {}, { pressed += "only" }, { pressed += "add" }, { pressed += "choose" }) {} }
+        assertTrue("It never says it adds up while something is in doubt", compose.onAllNodesWithText(text(R.string.stm_adds_up)).fetchSemanticsNodes().isEmpty())
+        compose.onNodeWithText(context.resources.getQuantityString(R.plurals.stm_new_lines, 7, 7)).assertExists()
+        assertTrue(pressed.isEmpty())
+        tap(text(R.string.stm_save_only)); tap(text(R.string.stm_save_add, 3)); tap(context.resources.getQuantityString(R.plurals.stm_missing, 3, 3))
+        assertEquals(listOf("only", "add", "choose"), pressed)
+        compose.runOnIdle { activity.value = ActivityCheck(9, 0, 0) }
+        assertTrue(compose.onAllNodesWithText(text(R.string.stm_save_only)).fetchSemanticsNodes().isEmpty())
+        tap(text(R.string.stm_save_paper))
+        assertEquals("only", pressed.last())
+    }
+
+    @Test fun onlyNewPaymentsAreTickedAndOnesInActivityStayLocked() {
+        fun each(key: String, duplicate: Boolean = false, maybe: Boolean = false) = ToAdd(key, EverydayMoneyStore.Preview(com.kedevjimmy.pesatrack.domain.everyday.StatementRow(samples.at(9, 4), "SAMPLE SHOP $key", -100_00, null), duplicate, maybe))
+        val rows = listOf(each("a"), each("b"), each("maybe", maybe = true), each("there", duplicate = true))
+        val ticked = androidx.compose.runtime.mutableStateOf(rows.fresh())
+        show { AddToActivityPage(rows, ticked.value, { ticked.value = it }, false, null, PaddingValues(), {}, {}, { emptyList() }) }
+        assertEquals(setOf("a", "b"), ticked.value)
+        compose.onNodeWithTag("add-there").assertIsNotEnabled()
+        compose.onNodeWithTag("add-all").performClick()
+        assertTrue(ticked.value.isEmpty())
+        compose.onNodeWithTag("add-b").performClick()
+        assertEquals("One alone can still be added", setOf("b"), ticked.value)
+        tap(text(R.string.add_compare)); tap(text(R.string.add_different))
+        assertEquals(setOf("b", "maybe"), ticked.value)
+        compose.onNodeWithText("KES 200").assertExists()
     }
 
     @Test fun aLockedPaperNeedsItsPassword() {

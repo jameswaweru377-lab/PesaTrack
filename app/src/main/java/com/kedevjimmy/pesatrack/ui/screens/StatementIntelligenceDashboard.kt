@@ -1,7 +1,10 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.PriorityHigh
 import androidx.compose.material3.AlertDialog
@@ -20,22 +23,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
 import com.kedevjimmy.pesatrack.data.local.StatementActivityLinkReader
 import com.kedevjimmy.pesatrack.data.local.StatementActivityStore
 import com.kedevjimmy.pesatrack.data.local.StatementBankArchiveStore
-import com.kedevjimmy.pesatrack.data.local.StatementCrossCategoryRepository
 import com.kedevjimmy.pesatrack.data.local.StatementMatchDecisionStore
 import com.kedevjimmy.pesatrack.data.local.StatementPaper
 import com.kedevjimmy.pesatrack.data.local.StatementShelf
 import com.kedevjimmy.pesatrack.data.local.StatementShelfReader
+import com.kedevjimmy.pesatrack.data.local.StatementUndo
 import com.kedevjimmy.pesatrack.data.local.TransferReconciliationStore
 import com.kedevjimmy.pesatrack.domain.everyday.StatementLine
-import com.kedevjimmy.pesatrack.domain.everyday.StatementMark
 import com.kedevjimmy.pesatrack.domain.everyday.StatementRange
 import com.kedevjimmy.pesatrack.domain.everyday.StatementShelfPolicy
 import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
@@ -61,11 +66,15 @@ internal fun StatementIntelligenceDashboard(onDismiss: () -> Unit, padding: Padd
     var importing by remember { mutableStateOf(startImport) }
     var saving by remember { mutableStateOf(false) }
     var problem by remember { mutableStateOf(false) }
+    var saved by remember { mutableStateOf<SavedNote?>(null) }
+    var undoFailed by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<StatementPaper?>(null) }
     var notRemoved by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf(false) }
     var range by remember { mutableStateOf(StatementRange.SIX_MONTHS) }
     var chosenYear by remember { mutableStateOf<Int?>(null) }
+    fun showRange(next: StatementRange) { range = next; if (next == StatementRange.ALL) chosenYear = null }
+    fun showYear(next: Int) { chosenYear = next; range = StatementRange.YEAR }
     val stack = remember { mutableStateListOf<StatementRoute>(StatementRoute.Shelf) }
     val places = rememberSaveableStateHolder()
     val now = remember { Calendar.getInstance(LedgerClock.zone).let { StatementShelfPolicy.key(it.get(Calendar.YEAR), it.get(Calendar.MONTH) + 1) } }
@@ -83,24 +92,33 @@ internal fun StatementIntelligenceDashboard(onDismiss: () -> Unit, padding: Padd
     }
 
     fun place(route: StatementRoute) = "${stack.size}:${route.hashCode()}"
-    fun go(route: StatementRoute) { problem = false; stack.add(route) }
-    fun swap(route: StatementRoute) { problem = false; places.removeState(place(stack.last())); stack[stack.lastIndex] = route }
+    fun go(route: StatementRoute) { problem = false; saved = null; stack.add(route) }
+    fun swap(route: StatementRoute) { problem = false; saved = null; places.removeState(place(stack.last())); stack[stack.lastIndex] = route }
     fun back() {
-        problem = false
+        problem = false; saved = null
         if (stack.size == 1) onDismiss() else { places.removeState(place(stack.last())); stack.removeAt(stack.lastIndex) }
     }
     BackHandler(stack.size > 1) { back() }
-    fun save(answer: SortAnswer, then: () -> Unit) {
+    fun change(work: () -> SavedNote?) {
         if (saving) return
-        saving = true; problem = false
+        saving = true; problem = false; undoFailed = false
         scope.launch {
             try {
-                shelf = withContext(Dispatchers.IO) { reader.sort(answer.lines, answer.categoryId, answer.remember, answer.inActivity); reader.read() }
-                then()
-                if (answer.inActivity != null) LedgerUpdateBus.notifyChanged()
+                // What the page says was saved is read back from the phone, never assumed.
+                val (note, read) = withContext(Dispatchers.IO) { work() to reader.read() }
+                saved = note; shelf = read
             } catch (e: CancellationException) { throw e }
-            catch (_: Exception) { problem = true; refreshed++ }
+            catch (_: Exception) { if (saved == null) problem = true else undoFailed = true; refreshed++ }
             finally { saving = false }
+        }
+    }
+    fun save(answer: SortAnswer) {
+        saved = null
+        change {
+            val before = reader.sort(answer.lines, answer.categoryId, answer.remember, answer.inActivity)
+            if (answer.inActivity != null) LedgerUpdateBus.notifyChanged()
+            // An answer that Activity followed cannot be taken back from here.
+            SavedNote(answer.lines.size, answer.categoryId, before.takeIf { answer.inActivity == null })
         }
     }
 
@@ -111,23 +129,20 @@ internal fun StatementIntelligenceDashboard(onDismiss: () -> Unit, padding: Padd
         if (!failed) item { CircularProgressIndicator() }
     } else places.SaveableStateProvider(place(route)) {
         val line = { key: String -> here.lines.firstOrNull { it.key == key } }
+        val match: suspend (List<StatementLine>, String) -> Triple<StatementLine, Long, Int>? = { asked, category ->
+            try { withContext(Dispatchers.IO) { reader.activityMatch(asked, category) }?.let { (each, found) -> Triple(each, found.activityTransactionId, found.activityMatches) } }
+            catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+        }
         when (route) {
-            StatementRoute.Shelf -> StatementShelfPage(here, year, { chosenYear = it }, range, { range = it }, now, pending.takeIf { here.papers.isNotEmpty() }, padding, onDismiss, { importing = true }, ::go)
-            is StatementRoute.Biggest -> BiggestFirstPage(here, year, range, { range = it }, route.month, padding, ::back, ::go)
-            is StatementRoute.Sort -> {
-                val keys = route.month?.let(::setOf) ?: here.monthsIn(year, range)
-                val name = route.names[route.at]
-                val lines = here.lines.filter { it.month in keys && it.mark == StatementMark.UNSORTED && StatementShelfPolicy.nameOf(it.description) == name }
-                val next = { if (route.at == route.names.lastIndex) back() else swap(route.copy(at = route.at + 1)) }
-                // A name that an earlier answer already covered has nothing left to ask.
-                if (lines.isEmpty()) LaunchedEffect(route) { next() }
-                else Sorting(here, reader, name, lines, route.at to route.names.size, saving, problem, padding, ::back, next) { save(it, next) }
-            }
+            StatementRoute.Shelf -> StatementShelfPage(here, year, ::showYear, range, ::showRange, now, pending.takeIf { here.papers.isNotEmpty() }, padding, onDismiss, { importing = true }, ::go)
+            is StatementRoute.Bank -> StatementBankPage(here, route.account, year, ::showYear, range, ::showRange, now, padding, ::back, { importing = true }, ::go)
+            is StatementRoute.Went -> StatementWentPage(here, route, year, range, ::showRange, padding, ::back, ::go)
+            is StatementRoute.Name -> StatementNamePage(here, route.names[route.at], null, saving, problem, match, padding, ::back,
+                if (route.at == route.names.lastIndex) null else ({ swap(route.copy(at = route.at + 1)) }), ::go, ::save)
             is StatementRoute.Regroup -> line(route.line)?.let { each ->
-                Sorting(here, reader, each.title(), listOf(each), null, saving, problem, padding, ::back, {}) { save(it, ::back) }
+                StatementNamePage(here, each.title(), each, saving, problem, match, padding, ::back, null, ::go, ::save)
             } ?: LaunchedEffect(route) { back() }
             is StatementRoute.Month -> StatementMonthPage(here, route.key, padding, ::back, { swap(StatementRoute.Month(it)) }, ::go)
-            is StatementRoute.Street -> StatementStreetPage(here, route.account, year, range, { range = it }, now, padding, ::back, ::go)
             is StatementRoute.Lines -> StatementLinesPage(here, route, padding, ::back, ::go)
             is StatementRoute.Line -> line(route.key)?.let { each ->
                 var activityId by remember(each.key) { mutableStateOf<Long?>(null) }
@@ -145,6 +160,14 @@ internal fun StatementIntelligenceDashboard(onDismiss: () -> Unit, padding: Padd
         }
     }
 
+    saved?.let { note ->
+        Box(Modifier.fillMaxSize()) {
+            LearntNote(pluralStringResource(R.plurals.stm_saved_as, note.lines, note.lines, if (note.categoryId == "TRANSFER") stringResource(R.string.stm_my_account) else here?.labels?.get(note.categoryId).orEmpty()), null, undoFailed,
+                // Clear of the button under the page.
+                Modifier.align(Alignment.BottomCenter).padding(bottom = padding.calculateBottomPadding() + 78.dp), { saved = null; undoFailed = false },
+                note.undo?.let { before -> { change { reader.undo(before); null } } })
+        }
+    }
     if (importing) StatementImportSheet(onDismiss = { importing = false; refreshed++ }, onChanged = { refreshed++ }, statementOnly = true)
     removing?.let { paper ->
         AlertDialog({ removing = null }, title = { Text(stringResource(R.string.stm_remove_title)) },
@@ -163,15 +186,8 @@ internal fun StatementIntelligenceDashboard(onDismiss: () -> Unit, padding: Padd
         confirmButton = { TextButton({ notRemoved = false }) { Text(stringResource(R.string.stm_ok)) } })
 }
 
-@Composable
-private fun Sorting(shelf: StatementShelf, reader: StatementShelfReader, name: String, lines: List<StatementLine>, progress: Pair<Int, Int>?, saving: Boolean, problem: Boolean,
-    padding: PaddingValues, onBack: () -> Unit, onSkip: () -> Unit, onSave: (SortAnswer) -> Unit) {
-    var match by remember(lines.map { it.key }) { mutableStateOf<Pair<StatementLine, StatementCrossCategoryRepository.Preview>?>(null) }
-    SortNamePage(shelf, name, lines, progress, saving, if (problem) stringResource(R.string.stm_not_saved) else null, { asked, category ->
-        match = try { withContext(Dispatchers.IO) { reader.activityMatch(asked, category) } } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
-        match?.let { it.first to it.second.activityMatches }
-    }, { asked -> match?.takeIf { it.first.key == asked.key }?.second?.activityTransactionId }, padding, onBack, onSkip, onSave)
-}
+/** What was just saved, and how it was before. */
+private class SavedNote(val lines: Int, val categoryId: String, val undo: StatementUndo?)
 
 /** A bank paper that printed too little to be proved. Its lines can be read, and stay out of every total. */
 @Composable

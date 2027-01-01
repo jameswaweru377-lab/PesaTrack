@@ -6,15 +6,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StatementBankCategoryLabelPolicyTest {
-    @Test fun reviewedDebitAcceptsOnlyExpenseLabels() {
+    @Test fun reviewedDebitAcceptsOnlyExpenseAndOwnMoveLabels() {
         assertTrue(StatementBankCategoryLabelPolicy.canLabel(-12_500L, "EXPENSE"))
-        listOf("INCOME", "ALLOCATION", "TRANSFER", "SYSTEM", "unknown")
+        assertTrue(StatementBankCategoryLabelPolicy.canLabel(-12_500L, "TRANSFER"))
+        listOf("INCOME", "ALLOCATION", "SYSTEM", "unknown")
             .forEach { assertFalse(StatementBankCategoryLabelPolicy.canLabel(-12_500L, it)) }
     }
 
-    @Test fun reviewedCreditAcceptsOnlyIncomeLabels() {
+    @Test fun reviewedCreditAcceptsOnlyIncomeAndOwnMoveLabels() {
         assertTrue(StatementBankCategoryLabelPolicy.canLabel(53_000L, "INCOME"))
-        listOf("EXPENSE", "ALLOCATION", "TRANSFER", "SYSTEM", "unknown")
+        assertTrue(StatementBankCategoryLabelPolicy.canLabel(53_000L, "TRANSFER"))
+        listOf("EXPENSE", "ALLOCATION", "SYSTEM", "unknown")
             .forEach { assertFalse(StatementBankCategoryLabelPolicy.canLabel(53_000L, it)) }
     }
 
