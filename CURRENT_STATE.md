@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: waves sweep into a tall unlock header, and the fingerprint prompt opens by itself (owner sent a reference video and asked to merge)_
+
+After the logo and name, layered waves sweep up from the lower left into a header of up to 44% of the screen and the page rises under them; the PIN page draws the same header. This replaces the logo unravelling into three waves. The opening takes 3.3 s. With fingerprint set up, Android's prompt now opens once each time the lock comes up; "Use PIN" leaves it closed and the button reopens it. How the lock accepts a PIN or fingerprint is unchanged. Not checked on a phone.
+
 _1 January 2027: payments read from a bank's message show that message (owner reported; review branch)_
 
 A payment sent straight from Equity or another bank has no M-Pesa code at the start of its message, so the app saved it without one and then never looked for its message in Review or in the details. It now looks for the references saved with the payment, the bank's own and M-Pesa's, as whole words with the same amount. A bank message with no reference is found by its amount and the time it arrived, and never guessed when two fit. A reversal that only mentions the payment is not shown as its message. If nothing is found, Review says so. Messages are still read only from trusted senders, on demand, and never copied. No saved payment changed. Phone acceptance pending.

@@ -4,9 +4,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Animatable
-import com.kedevjimmy.pesatrack.ui.theme.waveRibbons
+import com.kedevjimmy.pesatrack.ui.theme.lockHeaderHeight
+import com.kedevjimmy.pesatrack.ui.theme.lockWaves
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -147,22 +147,25 @@ private fun LockAlternatePinField(pin: String, onPinChange: (String) -> Unit) {
 
 @Composable
 private fun LockBrandHeader(arrive: Modifier) {
-    val drawRibbons = LocalDensity.current.fontScale <= 1.35f
+    val drawWaves = LocalDensity.current.fontScale <= 1.35f
     val strength = if (isWaveDark()) 0.62f else 1f
-    // The ribbons stop above the curve, so none is sliced off by it.
-    Column(Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.lockHeaderHeight).waveHeader()
-        .drawBehind { if (drawRibbons) inset(0f, 0f, 0f, PesaDesignTokens.waveCurveHeight.toPx()) { waveRibbons(strength, 0.45f) } },
+    val navy = if (isWaveDark()) PesaDesignTokens.waveHeaderDark else PesaDesignTokens.waveHeader
+    Column(Modifier.fillMaxWidth().heightIn(min = lockHeaderHeight()).waveHeader()
+        .drawBehind { if (drawWaves) lockWaves(0f, size.height, navy, strength) },
         verticalArrangement = Arrangement.SpaceBetween) {
-        Column(Modifier.padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(top = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                WaveMark(PesaDesignTokens.compactWordmarkLogoSize)
-                Text("PesaTrack", color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            }
-            Text("Welcome back", arrive.padding(top = 28.dp).semantics { heading() }, color = PesaDesignTokens.waveOnHeader,
-                style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-            Text("Enter your PIN to continue", arrive, color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.bodyMedium)
+        Row(Modifier.padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(top = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            WaveMark(PesaDesignTokens.compactWordmarkLogoSize)
+            Text("PesaTrack", color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
-        WaveCurveEdge()
+        Column {
+            Column(Modifier.padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(top = 28.dp)) {
+                Text("Welcome back", arrive.semantics { heading() }, color = PesaDesignTokens.waveOnHeader,
+                    style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                Text("Enter your PIN to continue", arrive, color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.bodyMedium)
+            }
+            WaveCurveEdge()
+        }
     }
 }
 

@@ -82,6 +82,7 @@ fun AppLockScreen(
     var legacyHint by remember { mutableStateOf(false) }
     var keyboardMode by remember { mutableStateOf(false) }
     var lastEditWasDeletion by remember { mutableStateOf(false) }
+    var asked by remember { mutableStateOf(false) }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var foreground by remember(lifecycle) {
         mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
@@ -96,6 +97,8 @@ fun AppLockScreen(
                     // Cancel pending checks, including rapid background-and-return sequences.
                     backgroundEpoch++
                     foreground = false
+                    // Only leaving the app asks again: the prompt itself may pause it.
+                    if (event == Lifecycle.Event.ON_STOP) asked = false
                     pin = ""
                     checking = false
                     error = null
@@ -140,6 +143,14 @@ fun AppLockScreen(
             // failed attempt, and success stores the length permanently.
             legacyHint = true
         }
+    }
+
+    // The fingerprint prompt opens by itself once each time the lock comes up; "Use PIN" leaves it closed.
+    LaunchedEffect(foreground, backgroundEpoch, biometricAvailable) {
+        if (!foreground || !biometricAvailable || asked) return@LaunchedEffect
+        delay(300) // Let the page settle first.
+        asked = true
+        onBiometricUnlock()
     }
 
     AppLockKeypadSurface(
