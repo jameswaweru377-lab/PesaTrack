@@ -13,6 +13,8 @@ data class EvidenceSourceSummary(val sourceKind: String, val reason: String, val
 
 /** Local hashed source identity; never stores full SMS or imported document contents. */
 internal object EvidenceJournalStore {
+    private const val DAY_MS = 86_400_000L
+
     private fun hash(value: String): String = MessageDigest.getInstance("SHA-256")
         .digest(value.toByteArray(Charsets.UTF_8))
         .joinToString("") { "%02x".format(Locale.ROOT, it.toInt() and 255) }
@@ -102,18 +104,19 @@ internal object EvidenceJournalStore {
 
     /**
      * Payments added from a statement that printed this code and this amount. The ledger row has no code of its own,
-     * because a payment and its charge share one. [charge] picks the charge line instead of the payment.
+     * because a payment and its charge share one. Only a day either side of [atEpochMs] is read. [charge] picks the charge line instead of the payment.
      */
-    fun statementRows(db: SQLiteDatabase, reference: String?, amountMinor: Long, charge: Boolean = false): List<Long> {
+    fun statementRows(db: SQLiteDatabase, reference: String?, amountMinor: Long, atEpochMs: Long, charge: Boolean = false): List<Long> {
         val code = normalizedReference(reference) ?: return emptyList()
         return db.rawQuery("""
             SELECT t.id FROM evidence_observations o
             JOIN evidence_links l ON l.observation_id=o.id
             JOIN transactions t ON t.id=l.transaction_id
-            WHERE o.reference_hash=? AND o.source_kind='STATEMENT' AND o.status='LINKED' AND l.reason='CREATED'
+            WHERE o.status='LINKED' AND o.occurred_at_epoch_ms BETWEEN ? AND ?
+              AND o.reference_hash=? AND o.source_kind='STATEMENT' AND l.reason='CREATED'
               AND t.source_kind='statement_import' AND t.transaction_code IS NULL AND t.amount_minor=?
               AND (COALESCE(t.counterparty,'') LIKE '%charge%') = ${if (charge) 1 else 0}
-        """.trimIndent(),arrayOf(hash(code),amountMinor.toString())).use { c ->
+        """.trimIndent(),arrayOf((atEpochMs-DAY_MS).toString(),(atEpochMs+DAY_MS).toString(),hash(code),amountMinor.toString())).use { c ->
             buildList { while (c.moveToNext()) add(c.getLong(0)) }
         }
     }

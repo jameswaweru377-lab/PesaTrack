@@ -106,7 +106,7 @@ class EverydayMoneyStore(context:Context) {
  private fun codedMatch(accountId:String,r:StatementRow):Boolean? {
   val code=r.reference?.trim()?.uppercase(java.util.Locale.ROOT)?.takeIf {MPESA_CODE.matches(it)} ?: return null
   val amount=kotlin.math.abs(r.signedMinor)
-  val fromStatement=EvidenceJournalStore.statementRows(database.writableDatabase,code,amount)
+  val fromStatement=EvidenceJournalStore.statementRows(database.writableDatabase,code,amount,r.date)
    .mapNotNull(transactions::getById).filter {it.accountId!=accountId}
   val found=(listOfNotNull(transactions.getByTransactionCode(code))+fromStatement)
   if(found.any {r.signedMinor<0 && it.feeMinor==amount && it.amountMinor!=amount})return true

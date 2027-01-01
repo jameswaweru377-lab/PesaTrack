@@ -184,7 +184,7 @@ class TransactionStore private constructor(context: Context) {
         // A charge already added from a statement is its own payment, so the message must not count it again.
         @Suppress("NAME_SHADOWING")
         val parsed = if (parsed.feeMinor > 0L && EvidenceJournalStore.statementRows(
-                database.writableDatabase, parsed.transactionCode, parsed.feeMinor, charge = true).isNotEmpty()
+                database.writableDatabase, parsed.transactionCode, parsed.feeMinor, occurredAtEpochMs, charge = true).isNotEmpty()
         ) parsed.copy(feeMinor = 0L) else parsed
         val fingerprint = TransactionFingerprint.of(parsed, occurredAtEpochMs)
         if (parsed.transactionCode.isNullOrBlank()) {
@@ -2884,12 +2884,10 @@ class TransactionStore private constructor(context: Context) {
     private fun statementCopyOf(
         parsed: ParsedMpesaTransaction, direction: MoneyDirection, occurredAtEpochMs: Long
     ): StoredTransaction? =
-        EvidenceJournalStore.statementRows(database.writableDatabase, parsed.transactionCode, parsed.amountMinor)
+        EvidenceJournalStore.statementRows(database.writableDatabase, parsed.transactionCode, parsed.amountMinor, occurredAtEpochMs)
             .mapNotNull(::getById)
-            .filter {
-                kotlin.math.abs(it.occurredAtEpochMs - occurredAtEpochMs) <= 86_400_000L &&
-                    (it.direction == direction.name || MoneyDirection.TRANSFER.name in listOf(it.direction, direction.name))
-            }.singleOrNull()
+            .filter { it.direction == direction.name || MoneyDirection.TRANSFER.name in listOf(it.direction, direction.name) }
+            .singleOrNull()
 
     private fun mergeMpesaMirrorIntoExisting(
         existing: StoredTransaction,
