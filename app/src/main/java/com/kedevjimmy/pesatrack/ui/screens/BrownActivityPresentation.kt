@@ -268,8 +268,8 @@ internal fun BrownActivitySegmentedFilters(selected: String, reviewBadge: String
             val active = selected == tab.key
             Box(Modifier.widthIn(min = PesaDesignTokens.minimumTouchTarget).heightIn(min = PesaDesignTokens.minimumTouchTarget)
                 .selectable(active, role = Role.Tab, onClick = { onSelect(tab.key) }), contentAlignment = Alignment.Center) {
-                Row(Modifier.clip(RoundedCornerShape(percent = 50)).background(if (active) scheme.primary else scheme.surfaceVariant)
-                    .widthIn(min = PesaDesignTokens.minimumTouchTarget).heightIn(min = 40.dp).padding(horizontal = 12.dp, vertical = 4.dp),
+                Row(Modifier.clip(RoundedCornerShape(PesaDesignTokens.boxRadius)).background(if (active) scheme.primary else scheme.surfaceVariant)
+                    .widthIn(min = PesaDesignTokens.minimumTouchTarget).heightIn(min = 36.dp).padding(horizontal = 12.dp, vertical = 6.dp),
                     Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
                     Text(stringResource(tab.label), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
                         color = if (active) scheme.onPrimary else scheme.onSurface)

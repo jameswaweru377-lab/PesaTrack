@@ -1026,7 +1026,6 @@ fun HomeScreen(
     }
     var homeDays by remember { mutableStateOf<List<HomeDay>?>(null) }
     var homeDaysFailed by remember { mutableStateOf(false) }
-    var pickedDayMs by rememberSaveable { mutableStateOf<Long?>(null) }
     LaunchedEffect(activitySnapshot, receivableShares) {
         try {
             homeDays = withContext(Dispatchers.IO) { readHomeDays(context.applicationContext) }
@@ -1039,7 +1038,6 @@ fun HomeScreen(
         }
     }
     var showMoneyLeft by remember { mutableStateOf(false) }
-    val pickedDay = homeDays?.firstOrNull { it.startMs == pickedDayMs }
     if(showHomeMonthPicker) AlertDialog(
         onDismissRequest={showHomeMonthPicker=false},
         title={Text("Choose month")},
@@ -1119,14 +1117,11 @@ fun HomeScreen(
     if (showMoneyLeft) HomeMoneyLeftSheet(moneyLeft, balancesHidden,
         onSetAside = if (cycleSnapshot.cycle != null) ({ showMoneyLeft = false; showProtectionDialog = true }) else null,
         onAccounts = { showMoneyLeft = false; onAccountsClick() }, onDismiss = { showMoneyLeft = false })
-    pickedDay?.let { day ->
-        HomeDaySheet(day, balancesHidden, onOpen = { pickedDayMs = null; onTransactionClick(it) }, onDismiss = { pickedDayMs = null })
-    }
     val homeList = rememberLazyListState()
     val slimHome = LocalSlimHome.current
     if (slimHome != null) {
         val scope = rememberCoroutineScope()
-        val progress = rememberSlimProgress(homeList, "brown-money-hero", above = 14, text = 66)
+        val progress = rememberSlimProgress(homeList, "brown-money-hero", above = 8, text = 60)
         val figure = when {
             moneyData.moneyLeftMinor == null -> stringResource(R.string.money_left_unknown)
             balancesHidden -> HOME_MASK
@@ -1155,7 +1150,7 @@ fun HomeScreen(
         item(key = "brown-money-hero") {
             Box(Modifier.edgeToEdge(PesaDesignTokens.screenHorizontalPadding)) {
                 HomeMoneyHero(moneyData, homeDays, homeDaysFailed, balancesHidden, onOpen = { showMoneyLeft = true },
-                    onDay = { pickedDayMs = it.startMs }, hasSalary = salaryRule != null, onSalary = onSalaryClick) {
+                    hasSalary = salaryRule != null, onSalary = onSalaryClick) {
                     val unsorted = activitySnapshot.trustedTransactions.count {
                         it.reviewState != ReviewState.NEEDS_REVIEW.name && it.isNotSorted()
                     }

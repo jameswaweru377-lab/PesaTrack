@@ -14,7 +14,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import com.kedevjimmy.pesatrack.data.local.PesaTrackDatabase
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
@@ -46,24 +45,22 @@ class HomeWaveTest {
     private val known = HomeSafeHeroData(1_240_000L, 4, 310_000L, null, false, false)
 
     private var hidden by mutableStateOf(false)
-    private var tapped: HomeDay? = null
 
     private fun show(data: HomeSafeHeroData, week: List<HomeDay>? = days, failed: Boolean = false) = compose.setContent {
         PesaTrackTheme {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                HomeMoneyHero(data, week, failed, hidden, {}, { tapped = it })
+                HomeMoneyHero(data, week, failed, hidden, {})
             }
         }
     }
 
-    @Test fun aTapOnABarGivesThatDay() {
+    @Test fun todayIsWrittenAndTheBarsAreGone() {
         show(known)
         compose.onNodeWithText("KES 3,100 a day").assertExists()
         compose.onNodeWithText("days to payday", substring = true).assertExists()
         compose.onNodeWithText("1,300 today", substring = true).assertExists()
-        compose.onNodeWithContentDescription("Saturday 2 Jan, spent KES 1,300").assertExists()
-        compose.onNodeWithContentDescription("Thursday 31 Dec, spent KES 1,100").performScrollTo().performClick()
-        assertEquals(days[4], tapped)
+        // The days live on Activity now.
+        compose.onNodeWithContentDescription("Saturday 2 Jan", substring = true).assertDoesNotExist()
     }
 
     @Test fun theWeekTotalIsTheSumOfTheSevenJars() {
@@ -86,7 +83,6 @@ class HomeWaveTest {
             assertTrue(compose.onAllNodesWithText(amount, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
             compose.onNodeWithContentDescription(amount, substring = true).assertDoesNotExist()
         }
-        compose.onNodeWithContentDescription("Saturday 2 Jan, amount hidden").assertExists()
         compose.onNodeWithText("•••••• today", substring = true).assertExists()
     }
 
@@ -100,12 +96,10 @@ class HomeWaveTest {
         // The warning is one tap away, behind the triangle.
         compose.onNodeWithContentDescription("Some money may be missing").performClick()
         compose.onNodeWithText("Some balances are missing or old, so they are left out.").assertExists()
-        compose.onNodeWithContentDescription("Sunday 27 Dec, spending unavailable").assertExists()
     }
 
     @Test fun daysThatCannotBeReadAreNotShownAsZero() {
         show(known, week = null, failed = true)
-        compose.onNodeWithText("Daily spending is unavailable right now.").assertExists()
         compose.onNodeWithText("Unavailable today", substring = true).assertExists()
         compose.onNodeWithText("0").assertDoesNotExist()
     }
@@ -118,10 +112,6 @@ class HomeWaveTest {
 
     @Test fun withoutAPaydayHomeAsksForTheSalary() {
         show(known.copy(perDayMinor = null, daysToPayday = null))
-        // What the bars mean is one tap away, not a line on the page.
-        compose.onNodeWithText("taller bar", substring = true).assertDoesNotExist()
-        compose.onNodeWithContentDescription("About these bars").performClick()
-        compose.onNodeWithText("taller bar", substring = true).assertExists()
         compose.onNodeWithText("Add salary to see how much a day").assertExists()
         compose.onNodeWithText("a day until", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Slow down", substring = true).assertDoesNotExist()
@@ -191,6 +181,11 @@ class HomeWaveTest {
             val read = readHomeDays(app, now)
             assertEquals(listOf(51_000L, 20_000L, 0L), read.takeLast(3).map { it.spentMinor })
             assertEquals(71_000L, read.sumOf { it.spentMinor ?: 0L })
+            // Activity opens on the same seven days, so both pages say the same amount.
+            val week = activityPeriodRange(ReportPeriod.WEEK, now, com.kedevjimmy.pesatrack.domain.rules.LedgerClock.zone)
+            assertEquals(homeDayStarts(now).let { it.first() to it.last() }, week.startEpochMs to week.endExclusiveEpochMs)
+            assertEquals(homeWeekSpent(read), activityTickerMoneyOut(TransactionStore.get(app)
+                .activitySnapshotBetween(week.startEpochMs, week.endExclusiveEpochMs, now, performMaintenance = false).summary))
         } finally {
             PesaTrackDatabase.resetForTests()
             app.deleteDatabase("pesatrack.db")

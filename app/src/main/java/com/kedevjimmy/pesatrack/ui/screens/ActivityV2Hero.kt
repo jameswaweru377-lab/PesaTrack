@@ -52,7 +52,7 @@ internal fun ActivityV2Hero(
                 ActivityFacts(snapshot.summary)
             }
         }
-        WaveSheetEdge()
+        WaveSheetEdge(PesaDesignTokens.innerRadius)
     }
 }
 
@@ -126,10 +126,10 @@ private fun ActivityHeaderBars(bars: ActivityWeekBars) {
     }
 }
 
-/** Large text keeps only the first day of a week, and drops a twelve-month row it cannot fit. */
+/** Large text keeps only the first letter of a day or the first date of a week, and drops a twelve-month row it cannot fit. */
 @Composable
 private fun BarLabel(label: String, places: Int, large: Boolean, lit: Boolean) {
-    if (!large || places <= 7) Text(if (large) label.substringBefore('–') else label, Modifier.padding(top = 6.dp), maxLines = 1, softWrap = false,
+    if (!large || places <= 7) Text(if (!large) label else if (places == 7) label.take(1) else label.substringBefore('–'), Modifier.padding(top = 6.dp), maxLines = 1, softWrap = false,
         color = if (lit) PesaDesignTokens.waveOnHeader else PesaDesignTokens.waveOnHeaderMuted,
         style = MaterialTheme.typography.labelMedium, fontWeight = if (lit) FontWeight.Bold else FontWeight.Medium)
 }

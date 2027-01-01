@@ -265,7 +265,7 @@ open class EmeraldRenderEvidenceTest {
             "OTHER" to 150_000L), { it }, 4_055_000L, 35_000L)
         render {
             androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
-                HomeMoneyHero(data, week, false, hidden, {}, {}) { HomeQuickActions(3, {}, {}, {}, {}) }
+                HomeMoneyHero(data, week, false, hidden, {}) { HomeQuickActions(3, {}, {}, {}, {}) }
                 androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 16.dp).padding(top = 10.dp),
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
                     com.kedevjimmy.pesatrack.ui.screens.HomeNextDue(
@@ -1262,14 +1262,6 @@ open class EmeraldRenderEvidenceTest {
                 list.performScrollToNode(hasText("Example supermarket"))
                 captureModes("01-home-lower")
                 compose.runOnIdle { dark.value = false }
-                list.performScrollToIndex(0)
-                compose.onNode(hasContentDescription(homeDayName(System.currentTimeMillis() - 60_000, java.util.Locale.getDefault()), substring = true)).performScrollTo().performClick()
-                ready("Example supermarket")
-                captureModes("01-home-day", overlay = true)
-                // The day's list lies over Home, which can show the same payment.
-                compose.onAllNodesWithText("Example supermarket").onLast().performClick()
-                compose.waitUntil(20_000) { compose.onAllNodesWithText(label(R.string.home_spent)).fetchSemanticsNodes().isEmpty() }
-                compose.runOnIdle { dark.value = false; compose.activity.onBackPressedDispatcher.onBackPressed() }
             }
         }
         compose.onNode((hasText(label(R.string.nav_home)) or hasContentDescription(label(R.string.nav_home))) and hasClickAction()).performClick()

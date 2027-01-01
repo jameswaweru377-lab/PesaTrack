@@ -37,6 +37,16 @@ internal fun activityDaysLabel(firstDay: Int, lastDay: Int): String = if (firstD
 /** A moment in the week [weeksBack] weeks before the one holding [nowMs]. */
 internal fun activityWeekAnchor(nowMs: Long, weeksBack: Int): Long = nowMs - weeksBack.coerceAtLeast(0) * 7L * 86_400_000L
 
+/** A week here is the seven days ending on the anchor's day, so today is always the last bar. Other periods follow the calendar. */
+internal fun activityPeriodRange(period: ReportPeriod, anchor: Long, zone: java.util.TimeZone = java.util.TimeZone.getDefault()): ReportPeriodRange {
+    if (period != ReportPeriod.WEEK) return reportPeriodRange(period, anchor, zone)
+    val day = reportPeriodRange(ReportPeriod.DAY, anchor, zone)
+    val start = java.util.Calendar.getInstance(zone).apply { timeInMillis = day.startEpochMs; add(java.util.Calendar.DAY_OF_MONTH, -6) }
+    val range = day.copy(startEpochMs = start.timeInMillis)
+    start.add(java.util.Calendar.DAY_OF_MONTH, -7)
+    return range.copy(previousStartEpochMs = start.timeInMillis)
+}
+
 /** Both ends of a week, as "27 Dec – 2 Jan". */
 internal fun activityWeekLabel(range: ReportPeriodRange, zone: java.util.TimeZone = java.util.TimeZone.getDefault()): String {
     val day = java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).apply { timeZone = zone }
@@ -46,7 +56,7 @@ internal fun activityWeekLabel(range: ReportPeriodRange, zone: java.util.TimeZon
 /** Calendar week-sized bins, clipped to the selected month, never including future dates. */
 internal fun activityFlowBuckets(period: ReportPeriod, anchor: Long, now: Long,
     zone: java.util.TimeZone = java.util.TimeZone.getDefault()): List<ReportTrendBucket> {
-    if (period != ReportPeriod.MONTH) return reportTrendBuckets(period, anchor, zone)
+    if (period != ReportPeriod.MONTH) return reportTrendBuckets(if (period == ReportPeriod.WEEK) ReportPeriod.DAY else period, anchor, zone)
         .filter { it.startEpochMs <= now }
         .map { it.copy(endExclusiveEpochMs = minOf(it.endExclusiveEpochMs, now + 1L)) }
     val range = reportPeriodRange(period, anchor, zone)
@@ -66,13 +76,13 @@ internal fun activityFlowBuckets(period: ReportPeriod, anchor: Long, now: Long,
 /** What follows the parts of the period that have started by [now]. */
 internal fun activityLabelsAhead(period: ReportPeriod, anchor: Long, now: Long,
     zone: java.util.TimeZone = java.util.TimeZone.getDefault()): List<String> =
-    activityFlowBuckets(period, anchor, reportPeriodRange(period, anchor, zone).endExclusiveEpochMs - 1L, zone)
+    activityFlowBuckets(period, anchor, activityPeriodRange(period, anchor, zone).endExclusiveEpochMs - 1L, zone)
         .drop(activityFlowBuckets(period, anchor, now, zone).size).map { it.label }
 
 private fun loadActivityWeekBars(context: Context, period: ReportPeriod, anchor: Long): ActivityWeekBars? {
     val store = TransactionStore.get(context)
     val now = System.currentTimeMillis()
-    val range = reportPeriodRange(period, anchor)
+    val range = activityPeriodRange(period, anchor)
     val days = activityFlowBuckets(period, anchor, now).map { bucket ->
         val snapshot = store.activitySnapshotBetween(bucket.startEpochMs, bucket.endExclusiveEpochMs, now, performMaintenance = false)
         ActivityWeekBar(bucket.label, snapshot.summary.incomeMinor,
@@ -85,19 +95,24 @@ private fun loadActivityWeekBars(context: Context, period: ReportPeriod, anchor:
 @Composable
 internal fun rememberActivityV2Data(
     context: Context, period: ReportPeriod, anchor: Long, revision: Long,
-    enabled: Boolean, retry: Int
+    enabled: Boolean, retry: Int, cache: ActivityScreenCache? = null
 ): ActivityV2Data {
-    val range = remember(period, anchor) { reportPeriodRange(period, anchor) }
-    var data by remember(range, revision, enabled, retry) { mutableStateOf(ActivityV2Data(range)) }
+    val range = remember(period, anchor) { activityPeriodRange(period, anchor) }
+    var data by remember(range, revision, enabled, retry) {
+        mutableStateOf(cache?.period?.takeIf { it.first == revision && it.second.range == range }?.second ?: ActivityV2Data(range)) }
     LaunchedEffect(range, revision, enabled, retry) {
         if (!enabled) return@LaunchedEffect
         try {
             val loaded = withContext(Dispatchers.IO) { loadActivityV2Period(context, range) }
             if (LedgerUpdateBus.state.value.revision != revision) return@LaunchedEffect
-            data = loaded
+            // Bars already on screen stay until the new ones are ready.
+            data = loaded.copy(weekBars = data.weekBars)
             try {
                 val weekBars = withContext(Dispatchers.IO) { loadActivityWeekBars(context, period, anchor) }
-                if (LedgerUpdateBus.state.value.revision == revision) data = loaded.copy(weekBars = weekBars)
+                if (LedgerUpdateBus.state.value.revision == revision) {
+                    data = loaded.copy(weekBars = weekBars)
+                    cache?.period = revision to data
+                }
             } catch (cancelled: CancellationException) { throw cancelled }
             catch (_: Exception) { Log.w("PesaTrackActivity", "Activity comparison unavailable") }
         } catch (cancelled: CancellationException) { throw cancelled }
