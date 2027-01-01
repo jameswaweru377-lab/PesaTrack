@@ -17,7 +17,7 @@ object ReceivableBatchPolicy {
             when (item.kind) {
                 "LENT" -> { lent = Math.addExact(lent, item.amountMinor); balance = Math.addExact(balance,item.amountMinor) }
                 "REPAID" -> {
-                    require(balance >= item.amountMinor) { "A repayment exceeds the confirmed loans available at that date." }
+                    require(balance >= item.amountMinor) { "They paid back more than you had lent by that day. Check which ones were loans and which were gifts." }
                     repaid = Math.addExact(repaid,item.amountMinor); balance = Math.subtractExact(balance,item.amountMinor)
                 }
                 else -> throw IllegalArgumentException("Select money lent or repayment.")
