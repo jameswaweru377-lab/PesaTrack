@@ -1,13 +1,15 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.CallMade
+import androidx.compose.material.icons.automirrored.rounded.CallReceived
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -19,16 +21,17 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -73,45 +76,86 @@ internal fun accountKind(type: AccountType): String = stringResource(when (type)
 
 internal fun shownMoney(minor: Long, hidden: Boolean): String = if (hidden) PLAN_MASK else KesMoneyFormat.number(minor)
 
-/** One card tucked into the M-Pesa wallet. */
+/** One service shown inside the M-Pesa card. */
 internal data class WalletCard(val name: String, val value: String, val onOpen: () -> Unit)
 
+/** M-Pesa with its balance, and what it holds elsewhere inside the same card. */
 @Composable
-internal fun MpesaWallet(line: AccountDisplayLine, cards: List<WalletCard>, hidden: Boolean, onOpen: () -> Unit, onAddBalance: () -> Unit) {
+internal fun MpesaWallet(line: AccountDisplayLine, cards: List<WalletCard>, hidden: Boolean, onOpen: () -> Unit, onAddBalance: () -> Unit,
+    onServices: () -> Unit) {
     val type = MaterialTheme.typography
-    val radius = PesaDesignTokens.innerRadius
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(-radius)) {
-        cards.forEachIndexed { index, card ->
-            Surface(card.onOpen, Modifier.fillMaxWidth().padding(horizontal = 14.dp), color = PesaDesignTokens.walletCards[index % 4],
-                contentColor = Color.White, shape = RoundedCornerShape(topStart = radius, topEnd = radius)) {
-                Row(Modifier.padding(horizontal = 14.dp).padding(bottom = radius).heightIn(min = PesaDesignTokens.minimumTouchTarget),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
-                    Text(card.name, Modifier.weight(1f), style = type.titleSmall, fontWeight = FontWeight.Bold)
-                    Text(card.value, style = type.titleSmall, fontWeight = FontWeight.Bold)
+    Surface(onOpen, Modifier.fillMaxWidth(), color = Color.Transparent, contentColor = Color.White, shape = MaterialTheme.shapes.large) {
+        Column(Modifier.background(Brush.linearGradient(listOf(PesaDesignTokens.walletClasp, PesaDesignTokens.walletFront)))
+            .padding(PesaDesignTokens.cardContentPadding)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
+                AccountProviderMark(line.name)
+                Column(Modifier.weight(1f)) {
+                    Text(shortAccountName(line.name), style = type.titleSmall, fontWeight = FontWeight.Bold)
+                    Text(balanceSource(line.balanceMinor, line.quality, line.observedAt), color = PesaDesignTokens.walletMuted, style = type.bodySmall)
                 }
+                Icon(Icons.Rounded.ChevronRight, null, tint = PesaDesignTokens.walletMuted)
+            }
+            Text(when {
+                line.balanceMinor == null -> stringResource(R.string.acc_unknown)
+                hidden -> PLAN_MASK
+                else -> KesMoneyFormat.amount(line.balanceMinor)
+            }, Modifier.padding(top = 12.dp), style = type.headlineMedium, fontWeight = FontWeight.Bold)
+            if (line.balanceMinor == null) TextButton(onAddBalance, contentPadding = PaddingValues(0.dp)) {
+                Text(stringResource(R.string.acc_add_balance), color = Color.White, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.height(14.dp))
+            val rows = cards.chunked(if (planLargeText()) 1 else 2)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                rows.forEachIndexed { index, row ->
+                    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
+                        row.forEach { card ->
+                            Surface(card.onOpen, Modifier.weight(1f).fillMaxHeight().heightIn(min = 56.dp), shape = MaterialTheme.shapes.medium,
+                                color = Color.White.copy(alpha = .12f), contentColor = Color.White) {
+                                Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.Center) {
+                                    Text(card.name, color = PesaDesignTokens.walletMuted, style = type.bodySmall)
+                                    Text(card.value, style = type.titleSmall, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
+                        if (index == rows.lastIndex) AddServiceTile(Modifier.width(48.dp).fillMaxHeight(), named = false, onServices)
+                    }
+                }
+                if (rows.isEmpty()) AddServiceTile(Modifier.fillMaxWidth(), named = true, onServices)
             }
         }
-        Surface(onOpen, Modifier.fillMaxWidth(), color = PesaDesignTokens.walletFront, contentColor = Color.White,
-            shape = MaterialTheme.shapes.large) {
-            Column(Modifier.drawBehind {
-                val inset = 8.dp.toPx()
-                drawRoundRect(PesaDesignTokens.walletStitch.copy(alpha = .45f), Offset(inset, inset),
-                    Size(size.width - 2 * inset, size.height - 2 * inset), CornerRadius(12.dp.toPx()),
-                    Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx()))))
-                val clasp = Offset(size.width - 52.dp.toPx(), size.height / 2 - 17.dp.toPx())
-                drawRoundRect(PesaDesignTokens.walletClasp, clasp, Size(80.dp.toPx(), 34.dp.toPx()), CornerRadius(17.dp.toPx()))
-                drawCircle(PesaDesignTokens.waveSun, 6.dp.toPx(), clasp + Offset(18.dp.toPx(), 17.dp.toPx()))
-            }.padding(start = 18.dp, top = 18.dp, bottom = 18.dp, end = 64.dp)) {
-                Text(shortAccountName(line.name), color = PesaDesignTokens.walletMuted, style = type.titleSmall)
-                Text(when {
-                    line.balanceMinor == null -> stringResource(R.string.acc_unknown)
-                    hidden -> PLAN_MASK
-                    else -> KesMoneyFormat.amount(line.balanceMinor)
-                }, style = type.headlineMedium, fontWeight = FontWeight.Bold)
-                Text(balanceSource(line.balanceMinor, line.quality, line.observedAt), color = PesaDesignTokens.walletMuted, style = type.bodySmall)
-                if (line.balanceMinor == null) TextButton(onAddBalance, contentPadding = PaddingValues(0.dp)) {
-                    Text(stringResource(R.string.acc_add_balance), color = Color.White, fontWeight = FontWeight.Bold)
-                }
+    }
+}
+
+@Composable
+private fun AddServiceTile(modifier: Modifier, named: Boolean, onClick: () -> Unit) {
+    val label = stringResource(R.string.svc_add)
+    Surface(onClick, modifier.heightIn(min = 48.dp).drawBehind {
+        drawRoundRect(PesaDesignTokens.walletStitch, cornerRadius = CornerRadius(16.dp.toPx()),
+            style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 5.dp.toPx()))))
+    }, shape = MaterialTheme.shapes.medium, color = Color.Transparent, contentColor = Color.White) {
+        Row(Modifier.padding(horizontal = 8.dp), Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+            Icon(Icons.Rounded.Add, if (named) null else label, Modifier.size(22.dp))
+            if (named) Text(label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** What can be used and what is saved, as one bar with its two figures. */
+@Composable
+internal fun BalanceSplitBar(split: BalanceSplit) = Column(Modifier.fillMaxWidth()
+    .padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(bottom = 12.dp)) {
+    val share = (split.useMinor.toDouble() / (split.useMinor.toDouble() + split.savedMinor)).toFloat().coerceIn(.02f, .98f)
+    Row(Modifier.fillMaxWidth().height(10.dp), Arrangement.spacedBy(3.dp)) {
+        Box(Modifier.weight(share).fillMaxHeight().background(PesaDesignTokens.waveHeaderBarNow, CircleShape))
+        Box(Modifier.weight(1f - share).fillMaxHeight().background(PesaDesignTokens.towerLight, CircleShape))
+    }
+    FlowRow(Modifier.padding(top = 8.dp), Arrangement.spacedBy(18.dp), Arrangement.spacedBy(4.dp)) {
+        listOf(Triple(R.string.acc_split_use, split.useMinor, PesaDesignTokens.waveHeaderBarNow),
+            Triple(R.string.acc_split_saved, split.savedMinor, PesaDesignTokens.towerLight)).forEach { (label, minor, color) ->
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                Box(Modifier.size(9.dp).background(color, CircleShape))
+                Text(stringResource(label, KesMoneyFormat.number(minor)), color = PesaDesignTokens.waveOnHeader,
+                    style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -120,13 +164,17 @@ internal fun MpesaWallet(line: AccountDisplayLine, cards: List<WalletCard>, hidd
 /** A row with a mark, a name with a line under it, and a figure. */
 @Composable
 internal fun AccountRow(name: String, detail: String, value: String, mark: String = name, last: Boolean = false,
-    valueColor: Color = MaterialTheme.colorScheme.onSurface, action: Pair<String, () -> Unit>? = null, onOpen: (() -> Unit)?) {
+    valueColor: Color = MaterialTheme.colorScheme.onSurface, action: Pair<String, () -> Unit>? = null, actionSays: String? = null, onOpen: (() -> Unit)?) {
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     // Beside a name in the largest text there is no room, so the figure goes under it.
     val below = planLargeText()
     val figure = @Composable {
-        if (action != null) TextButton(action.second) { Text(action.first, fontWeight = FontWeight.Bold) }
+        if (action != null) Button(action.second, Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget).padding(vertical = 5.dp),
+            shape = CircleShape, contentPadding = PaddingValues(horizontal = 16.dp),
+            colors = ButtonDefaults.buttonColors(scheme.background, scheme.primary)) {
+            Text(action.first, Modifier.semantics { if (actionSays != null) contentDescription = actionSays }, fontWeight = FontWeight.Bold)
+        }
         else if (value.isNotEmpty()) Text(value, color = valueColor, style = type.titleSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
     }
     Column {
@@ -145,64 +193,39 @@ internal fun AccountRow(name: String, detail: String, value: String, mark: Strin
     }
 }
 
-/** What the person owes against what they are owed. Each side opens its own list. */
+/** What the person owes, and what they are owed. Each opens its own list. */
 @Composable
-internal fun DebtScale(owe: DebtTotals?, owed: OwedTotals?, hidden: Boolean, onOwe: () -> Unit, onOwed: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    val oweMinor = owe?.knownMinor ?: 0L
-    val owedMinor = owed?.knownMinor ?: 0L
-    // The scale only leans when both sides are fully known.
-    val sure = owe != null && owed != null && owe.unsure == 0 && owed.unsure == 0
-    val tilt = if (sure) debtTilt(oweMinor, owedMinor) else 0f
-    val oweColor = scheme.error
-    val owedColor = planGood()
-    val pole = scheme.onSurfaceVariant
+internal fun DebtTiles(owe: DebtTotals?, owed: OwedTotals?, hidden: Boolean, onOwe: () -> Unit, onOwed: () -> Unit) {
     @Composable fun figure(known: Long?, unsure: Int, read: Boolean, any: Boolean): String = when {
         !read -> stringResource(R.string.acc_unknown)
         !any -> stringResource(R.string.acc_none_found)
         known == null -> stringResource(R.string.acc_not_sure)
         hidden -> PLAN_MASK
-        unsure > 0 -> stringResource(R.string.acc_or_more, KesMoneyFormat.amount(known))
-        else -> KesMoneyFormat.amount(known)
+        unsure > 0 -> stringResource(R.string.acc_or_more, KesMoneyFormat.number(known))
+        else -> KesMoneyFormat.number(known)
     }
     val oweText = figure(owe?.knownMinor, owe?.unsure ?: 0, owe != null, owe != null && owe.lenders + owe.unsure > 0)
     val owedText = figure(owed?.knownMinor, owed?.unsure ?: 0, owed != null, owed != null && owed.people + owed.unsure > 0)
-    Surface(Modifier.fillMaxWidth(), color = scheme.surfaceVariant, shape = MaterialTheme.shapes.large) {
-        Column {
-            Canvas(Modifier.fillMaxWidth().padding(top = 16.dp).aspectRatio(342f / 118f)) {
-                val unit = size.width / 342f
-                fun at(x: Float, y: Float) = Offset(x * unit, y * unit)
-                fun pan(x: Float, y: Float, color: Color, coins: Int) {
-                    listOf(-32f, 32f).forEach { drawLine(pole, at(x, y), at(x + it, y + 36), 1.5f * unit) }
-                    repeat(coins) { index ->
-                        val centre = at(x + if (coins < 3 || index % 2 == 0) (if (coins < 3) 0f else 13f) else -13f,
-                            y + 32 - (if (coins < 3) index else index / 2) * 7f)
-                        val topLeft = centre - Offset(11 * unit, 5 * unit)
-                        drawOval(PesaDesignTokens.waveSun, topLeft, Size(22 * unit, 10 * unit))
-                        drawOval(PesaDesignTokens.waveCoinEdge, topLeft, Size(22 * unit, 10 * unit), style = Stroke(unit))
-                    }
-                    drawArc(color, 0f, 180f, true, at(x - 40, y + 12), Size(80 * unit, 48 * unit))
-                }
-                drawLine(pole, at(171f, 27f), at(171f, 104f), 4 * unit, StrokeCap.Round)
-                drawLine(pole, at(146f, 106f), at(196f, 106f), 4 * unit, StrokeCap.Round)
-                val left = 27 + 13 * tilt
-                val right = 27 - 13 * tilt
-                drawLine(pole, at(70f, left), at(272f, right), 4 * unit, StrokeCap.Round)
-                pan(70f, left, oweColor, if (sure) debtCoins(oweMinor, owedMinor) else 0)
-                pan(272f, right, owedColor, if (sure) debtCoins(owedMinor, oweMinor) else 0)
-                drawCircle(PesaDesignTokens.waveSun, 7 * unit, at(171f, 27f))
-            }
-            FlowRow(Modifier.fillMaxWidth().padding(horizontal = 10.dp).padding(bottom = 8.dp), maxItemsInEachRow = if (planLargeText()) 1 else 2) {
-                listOf(Triple(R.string.acc_owe, oweText, onOwe) to R.string.acc_scale_open_owe,
-                    Triple(R.string.acc_owed, owedText, onOwed) to R.string.acc_scale_open_owed).forEach { (side, label) ->
-                    Column(Modifier.weight(1f).clickable(onClickLabel = stringResource(label), role = Role.Button, onClick = side.third)
-                        .heightIn(min = PesaDesignTokens.minimumTouchTarget).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                        Text(stringResource(side.first), color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-                        Text(side.second, color = scheme.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
+    if (planLargeText()) Column(verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
+        DebtTile(R.string.acc_owe, oweText, false, R.string.acc_scale_open_owe, Modifier.fillMaxWidth(), onOwe)
+        DebtTile(R.string.acc_owed, owedText, true, R.string.acc_scale_open_owed, Modifier.fillMaxWidth(), onOwed)
+    } else Row(Modifier.height(IntrinsicSize.Min), Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
+        DebtTile(R.string.acc_owe, oweText, false, R.string.acc_scale_open_owe, Modifier.weight(1f).fillMaxHeight(), onOwe)
+        DebtTile(R.string.acc_owed, owedText, true, R.string.acc_scale_open_owed, Modifier.weight(1f).fillMaxHeight(), onOwed)
+    }
+}
+
+@Composable
+private fun DebtTile(label: Int, value: String, coming: Boolean, opens: Int, modifier: Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Column(modifier.clip(MaterialTheme.shapes.large).background(scheme.surfaceVariant)
+        .clickable(onClickLabel = stringResource(opens), role = Role.Button, onClick = onClick).padding(PesaDesignTokens.cardContentPadding)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(label), Modifier.weight(1f), color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+            Icon(if (coming) Icons.AutoMirrored.Rounded.CallReceived else Icons.AutoMirrored.Rounded.CallMade, null, Modifier.size(18.dp),
+                tint = if (coming) planGood() else scheme.error)
         }
+        Text(value, Modifier.padding(top = 4.dp), color = scheme.onSurface, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
     }
 }
 

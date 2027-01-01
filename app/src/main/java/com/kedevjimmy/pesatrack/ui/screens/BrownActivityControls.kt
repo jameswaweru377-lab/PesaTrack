@@ -18,7 +18,10 @@ import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.data.local.ActivityLedgerSnapshot
 
 /** The supplementary filters stay reachable without filling the first Activity viewport. */
-internal val brownActivitySecondaryFilters = brownActivityAdvancedFilters + listOf(
+internal val brownActivitySecondaryFilters = listOf(
+    BrownActivityFilter("M-Pesa", "M-Pesa"),
+    BrownActivityFilter("Fees", "Fees"),
+    BrownActivityFilter("Money in to sort", "Unresolved Credits"),
     BrownActivityFilter("Owed to me", "Owed to me"),
     BrownActivityFilter("Repayments", "Repayments")
 )
@@ -28,7 +31,6 @@ internal data class BrownActivityControlView(
     val periodLabel: String,
     val payCycleMode: Boolean,
     val snapshot: ActivityLedgerSnapshot,
-    val balance: ActivityRecordedBalance?,
     val extraFiltersOpen: Boolean,
     val selectedFilter: String,
     val pendingReviewCount: Int,
@@ -43,6 +45,9 @@ internal data class BrownActivityControlActions(
     val onSelectPeriod: (ReportPeriod) -> Unit,
     val onRetryPeriod: () -> Unit,
     val onChooseMonth: () -> Unit,
+    /** Null when there is nothing further that way. */
+    val onEarlier: (() -> Unit)?,
+    val onLater: (() -> Unit)?,
     val onCycle: () -> Unit,
     val onFiltersHeightChanged: (Int) -> Unit,
     val onShowAll: () -> Unit,
@@ -63,21 +68,38 @@ internal fun LazyListScope.brownActivityControlItems(
     item(key = "activity-ledger-header") {
         Box(Modifier.edgeToEdge(PesaDesignTokens.screenHorizontalPadding)) {
             BrownActivityPeriod(view.periodLabel, view.payCycleMode, view.period,
-                actions.onSelectPeriod, actions.onChooseMonth, actions.onCycle)
+                actions.onSelectPeriod, actions.onChooseMonth, actions.onCycle, actions.onEarlier, actions.onLater)
         }
     }
     item(key = "activity-period-overview") {
         Box(Modifier.edgeToEdge(PesaDesignTokens.screenHorizontalPadding)) {
-            ActivityV2Hero(view.snapshot, view.payCycleMode, view.balance, view.periodReady,
-                view.payCycleMode || view.period == ReportPeriod.MONTH, view.range, actions.onRetryPeriod)
+            ActivityV2Hero(view.snapshot, view.payCycleMode, view.periodReady, view.range, actions.onRetryPeriod)
         }
     }
     stickyHeader(key = "premium-filters") {
         val side = PesaDesignTokens.screenHorizontalPadding
         Box(Modifier.edgeToEdge(side).background(phaseTwoCanvasColor())
             .onSizeChanged { actions.onFiltersHeightChanged(it.height) }.padding(horizontal = side).padding(bottom = 4.dp)) {
-            BrownActivitySegmentedFilters(view.selectedFilter, view.pendingReviewCount) { filter ->
-                if (filter == "Needs Review") actions.onShowReview() else actions.onSelectFilter(filter)
+            val unsorted = view.snapshot.summary.unresolvedCreditsMinor
+            BrownActivitySegmentedFilters(view.selectedFilter, activityReviewBadge(unsorted, view.pendingReviewCount)) { filter ->
+                when {
+                    filter != "Needs Review" -> actions.onSelectFilter(filter)
+                    view.pendingReviewCount == 0 && unsorted > 0L -> actions.onShowUnresolved()
+                    else -> actions.onShowReview()
+                }
+            }
+        }
+    }
+    if (view.extraFiltersOpen) item(key = "additional-filters") {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            brownActivitySecondaryFilters.forEach { filter ->
+                item(key = filter.key) {
+                    FilterChip(
+                        selected = view.selectedFilter == filter.key,
+                        onClick = { actions.onSelectFilter(filter.key) },
+                        label = { Text(filter.label) }
+                    )
+                }
             }
         }
     }
@@ -96,12 +118,6 @@ internal fun LazyListScope.brownActivityControlItems(
             }
         }
     }
-    if (view.snapshot.summary.unresolvedCreditsMinor > 0L || view.pendingReviewCount > 0) {
-        item(key = "activity-attention-notices") {
-            BrownActivityAttentionNotices(view.snapshot.summary.unresolvedCreditsMinor,
-                view.pendingReviewCount, actions.onShowUnresolved, actions.onShowReview)
-        }
-    }
     if (view.selectedFilter == "Unresolved Credits") item(key = "unresolved-credits-title") {
         androidx.compose.material3.TextButton(onClick = actions.onShowAll) {
             Text("‹  Unresolved credits · Back to activity")
@@ -116,18 +132,5 @@ internal fun LazyListScope.brownActivityControlItems(
             onPaycheckClick = actions.onPaycheckClick,
             onStatementsClick = actions.onStatementsClick
         )
-    }
-    if (view.extraFiltersOpen) item(key = "additional-filters") {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            brownActivitySecondaryFilters.forEach { filter ->
-                item(key = filter.key) {
-                    FilterChip(
-                        selected = view.selectedFilter == filter.key,
-                        onClick = { actions.onSelectFilter(filter.key) },
-                        label = { Text(filter.label) }
-                    )
-                }
-            }
-        }
     }
 }

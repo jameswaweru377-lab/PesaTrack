@@ -56,10 +56,6 @@
         <item quantity="one">%d payment looks like salary</item>
         <item quantity="other">%d payments look like salary</item>
     </plurals>
-    <plurals name="acc_put_away_count">
-        <item quantity="one">%1$d account you stopped using</item>
-        <item quantity="other">%1$d accounts you stopped using</item>
-    </plurals>
     <plurals name="inv_count">
         <item quantity="one">%1$d investment</item>
         <item quantity="other">%1$d investments</item>

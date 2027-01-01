@@ -89,8 +89,14 @@ private fun ProfileItem.touch(): Modifier = when {
 /** A titled box of short rows: a name, what it is set to, and the way in. */
 @Composable
 internal fun ProfileGroup(title: String, vararg items: ProfileItem) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Text(title, Modifier.semantics { heading() }, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleSmall)
+    RowBox(*items)
+}
+
+/** The box of short rows on its own. */
+@Composable
+internal fun RowBox(vararg items: ProfileItem) {
     val scheme = MaterialTheme.colorScheme
-    Text(title, Modifier.semantics { heading() }, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.titleSmall)
     Surface(Modifier.fillMaxWidth(), color = scheme.surfaceVariant, shape = MaterialTheme.shapes.large) {
         Column {
             items.forEachIndexed { index, item ->
