@@ -107,6 +107,7 @@ object PesaDesignTokens {
     val waveBandHeight = 96.dp
     val profilePhoto = 112.dp
     val waveCurveHeight = 44.dp
+    val lockHeaderHeight = 204.dp
     val screenHorizontalPadding =
         16.dp
     val screenVerticalPadding =
