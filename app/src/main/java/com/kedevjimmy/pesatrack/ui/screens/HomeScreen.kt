@@ -219,6 +219,7 @@ fun HomeScreen(
     onGoalsClick: () -> Unit = {},
     onBudgetClick: () -> Unit = {},
     onReportsClick: () -> Unit = {},
+    onMoneyCheckClick: () -> Unit = {},
     stateCache: HomeScreenCache? = null
 ) {
     var addingEntry by remember { mutableStateOf(false) }
@@ -972,6 +973,7 @@ fun HomeScreen(
             slimHome.toTop = { scope.launch { homeList.animateScrollToItem(0) } }
         }
     }
+    val moneyCheck = rememberHomeMoneyCheck(ledgerUpdateState.revision, homeLoaded && !ledgerUpdateState.isProcessing)
     markingNextBill?.let { bill ->
         BillMarkSheet(planBillFriendlyName(bill.rule.displayLabel ?: bill.rule.name),
             if (balancesHidden) HOME_MASK else KesMoneyFormat.amount(bill.remainingMinor), false,
@@ -1009,6 +1011,7 @@ fun HomeScreen(
                 }
             }
         }
+        moneyCheck?.let { found -> item(key = "home-money-check") { HomeMoneyCheckCard(found.gaps, balancesHidden, onMoneyCheckClick) } }
         billQuestion?.let { asked ->
             item(key = "home-bill-question") {
                 val answer = { yes: Boolean ->

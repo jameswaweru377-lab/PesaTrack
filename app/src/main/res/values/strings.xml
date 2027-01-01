@@ -2250,5 +2250,37 @@
     <string name="home_week_nothing">Nothing spent in these days.</string>
     <string name="home_bar_today">Today</string>
     <string name="home_no_balance">No balance</string>
+    <string name="check_title">Does it add up?</string>
+    <string name="check_row_line">Missing money and messages not read</string>
+    <string name="check_head">M-Pesa states your balance in most messages. This compares them with your payments for the last %1$d days.</string>
+    <string name="check_home_one">%1$s in M-Pesa is not explained</string>
+    <plurals name="check_home_many">
+        <item quantity="one">M-Pesa does not add up in %1$d place</item>
+        <item quantity="other">M-Pesa does not add up in %1$d places</item>
+    </plurals>
+    <string name="check_home_line">A message may have been missed, so your balance or Money left may be wrong.</string>
+    <string name="check_home_open">See what happened</string>
+    <string name="check_gaps">Not explained</string>
+    <string name="check_skipped">Messages not read</string>
+    <string name="check_left">%1$s left without a record</string>
+    <string name="check_came">%1$s came in without a record</string>
+    <string name="check_between">Between %1$s and %2$s</string>
+    <string name="check_no_message">No message from that time explains it. It may have been deleted or never arrived.</string>
+    <string name="check_message">%1$s, %2$s</string>
+    <string name="check_show">Show message</string>
+    <string name="check_sorted">Mark as sorted</string>
+    <string name="check_add">Add it</string>
+    <string name="check_who_out">Where did it go?</string>
+    <string name="check_who_in">Where did it come from?</string>
+    <string name="check_add_line">%1$s will be added to M-Pesa for %2$s. Your balance still comes only from M-Pesa messages.</string>
+    <string name="check_name">Name</string>
+    <string name="check_save">Save</string>
+    <string name="check_add_failed">It was not saved. Try again.</string>
+    <string name="check_note">Looking here changes nothing. \"Mark as sorted\" only hides the question.</string>
+    <string name="check_fine">Everything adds up.</string>
+    <string name="check_too_few">There are not enough M-Pesa balances to compare yet.</string>
+    <string name="check_reading">Checking your balances…</string>
+    <string name="check_failed">The check could not be made.</string>
+    <string name="check_no_access">PesaTrack is not allowed to read your messages, so it cannot list the ones it skipped.</string>
     <string name="home_balance_doubt">A balance is missing or old</string>
 </resources>

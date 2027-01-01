@@ -103,7 +103,7 @@ internal fun PrivacyPage(padding: PaddingValues, back: () -> Unit, open: (String
 
 /** What PesaTrack reads, and how to stop it. */
 @Composable
-internal fun MoneyAccessPage(padding: PaddingValues, back: () -> Unit, history: () -> Unit) {
+internal fun MoneyAccessPage(padding: PaddingValues, back: () -> Unit, history: () -> Unit, check: () -> Unit) {
     val context = LocalContext.current
     val revision by LedgerUpdateBus.state.collectAsState()
     val returns = returnsToPage()
@@ -140,6 +140,7 @@ internal fun MoneyAccessPage(padding: PaddingValues, back: () -> Unit, history: 
             ProfileRows(
                 ProfileItem(Icons.AutoMirrored.Rounded.Message, stringResource(R.string.msg_older), stringResource(R.string.msg_older_line), history,
                     if (sms) on else off, good = sms),
+                ProfileItem(Icons.Rounded.Check, stringResource(R.string.check_title), stringResource(R.string.check_row_line), check),
                 ProfileItem(Icons.Rounded.Notifications, stringResource(R.string.msg_alerts), stringResource(R.string.msg_alerts_line),
                     { if (!openPhoneSetting(context, smartNotificationAccessIntent(context))) message = R.string.pro_setting_refused }, if (alerts) on else off, good = alerts),
                 ProfileItem(Icons.Rounded.Apps, stringResource(R.string.msg_senders), if (approved == 0) stringResource(R.string.msg_senders_none)
