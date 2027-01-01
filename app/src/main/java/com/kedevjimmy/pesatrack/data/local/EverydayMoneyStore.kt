@@ -95,8 +95,25 @@ class EverydayMoneyStore(context:Context) {
    val codeMatch=matchIndex.hasExactReference(accountId,r)
    val match=matchIndex.hasPossibleMatch(accountId,r)
    val key=importKey(accountId,r);val prior=database.readableDatabase.rawQuery("SELECT 1 FROM statement_import_entries WHERE import_key = ?",arrayOf(key)).use {it.moveToFirst()}
-   Preview(r,prior||codeMatch||!seen.add(key),match && !codeMatch)
+   val coded=codedMatch(accountId,r)
+   Preview(r,prior||codeMatch||coded==true||!seen.add(key),(match||coded==false) && !codeMatch)
   }
+ }
+ /**
+  * An M-Pesa code names one payment, whichever account holds it. True when that payment, or its charge, is already in
+  * Activity. False when the code is there but the side or the day differs, so a person has to look. Null when it is not there.
+  */
+ private fun codedMatch(accountId:String,r:StatementRow):Boolean? {
+  val code=r.reference?.trim()?.uppercase(java.util.Locale.ROOT)?.takeIf {MPESA_CODE.matches(it)} ?: return null
+  val amount=kotlin.math.abs(r.signedMinor)
+  val fromStatement=EvidenceJournalStore.statementRows(database.writableDatabase,code,amount)
+   .mapNotNull(transactions::getById).filter {it.accountId!=accountId}
+  val found=(listOfNotNull(transactions.getByTransactionCode(code))+fromStatement)
+  if(found.any {r.signedMinor<0 && it.feeMinor==amount && it.amountMinor!=amount})return true
+  val same=found.filter {it.amountMinor==amount}
+  if(same.isEmpty())return null
+  val side=if(r.signedMinor>0)MoneyDirection.INCOME.name else MoneyDirection.EXPENSE.name
+  return same.any {(it.direction==side || it.direction==MoneyDirection.TRANSFER.name) && kotlin.math.abs(it.occurredAtEpochMs-r.date)<=86_400_000L}
  }
  /** Entire selected import either commits or rolls back; recheck duplicates inside the lock. */
  fun importRows(accountId:String,rows:List<StatementRow>,expectedAccountType:AccountType?=null,
@@ -177,6 +194,7 @@ class EverydayMoneyStore(context:Context) {
   ((row.signedMinor>0 && existing.direction==MoneyDirection.INCOME.name) ||
    (row.signedMinor<0 && existing.direction in setOf(MoneyDirection.EXPENSE.name,MoneyDirection.TRANSFER.name))) &&
   sameDay(existing.occurredAtEpochMs,row.date)
+ private companion object {val MPESA_CODE=Regex("(?=.*[A-Z])(?=.*[0-9])[A-Z0-9]{10}")}
  private fun sameDay(a:Long,b:Long):Boolean {val x=Calendar.getInstance().apply {timeInMillis=a};val y=Calendar.getInstance().apply {timeInMillis=b};return x.get(Calendar.YEAR)==y.get(Calendar.YEAR)&&x.get(Calendar.DAY_OF_YEAR)==y.get(Calendar.DAY_OF_YEAR)}
  private fun importKey(account:String,r:StatementRow)=MessageDigest.getInstance("SHA-256").digest("$account|${r.date}|${r.signedMinor}|${r.description}|${r.reference.orEmpty()}".toByteArray()).joinToString(""){"%02x".format(it)}
 }

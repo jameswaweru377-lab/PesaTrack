@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: a payment added from a statement is counted once (owner asked; review branch)_
+
+Adding a payment to Activity from a saved statement, and then reading its M-Pesa message, made two payments. The message now joins the payment that is already there and fills in its code, charge and phone number. An M-Pesa code is also recognised when the statement is saved under another wallet than the one messages use. A charge line added on its own is not counted again inside the payment's message. A group, name or loan link the person chose stays. A line with the same code but the other side of a move is shown for a look, never added by itself. Payments already counted twice are not changed. Phone acceptance pending.
+
 _1 January 2027: "Share out a month" reads one month on any phone (test failure on the last evening of a month; review branch)_
 
 Step one read the money that came in by the phone's own time zone, while the spending on step two already followed Kenyan time. On a phone set to another zone, money near midnight at a month's end counted in the wrong month. On the last evening of a month, a phone behind Kenya took last month's income and spending from two different months. Both now follow Kenyan months. Nothing changes on a phone set to Kenyan time, and no saved record is touched. The whole app now runs in Kenyan time (next entry), so this page agrees even where that does not apply, as in tests on a computer. Not yet checked on a phone.

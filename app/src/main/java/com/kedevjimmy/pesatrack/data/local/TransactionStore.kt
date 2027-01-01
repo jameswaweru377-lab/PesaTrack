@@ -181,6 +181,11 @@ class TransactionStore private constructor(context: Context) {
         taughtRuleIds: Set<String>? = null
     ): Boolean {
         synchronized(CanonicalStoreLock.monitor) {
+        // A charge already added from a statement is its own payment, so the message must not count it again.
+        @Suppress("NAME_SHADOWING")
+        val parsed = if (parsed.feeMinor > 0L && EvidenceJournalStore.statementRows(
+                database.writableDatabase, parsed.transactionCode, parsed.feeMinor, charge = true).isNotEmpty()
+        ) parsed.copy(feeMinor = 0L) else parsed
         val fingerprint = TransactionFingerprint.of(parsed, occurredAtEpochMs)
         if (parsed.transactionCode.isNullOrBlank()) {
             val legacyFingerprint = TransactionFingerprint.of(parsed)
@@ -533,7 +538,8 @@ class TransactionStore private constructor(context: Context) {
                 linkedAccountId
             ).toSet()
 
-        val mirrorCandidate =
+        val statementCopy = statementCopyOf(parsed, classification.direction, occurredAtEpochMs)
+        val mirrorCandidate = statementCopy ?:
             if (runMirrorCorrelation) {
                 findMirrorCandidate(
                     parsed = parsed,
@@ -610,6 +616,7 @@ class TransactionStore private constructor(context: Context) {
                 evidence = evidence
             )
             applyMirrorTransfer()
+            if (statementCopy != null) EvidenceJournalStore.refreshLinks(database.writableDatabase, statementCopy.id)
             if (runRelationshipReconciliation) {
                 DebtStore.get(appContext)
                     .reconcilePendingDrawdownsForTransaction(
@@ -2873,6 +2880,17 @@ class TransactionStore private constructor(context: Context) {
                 .forEach(::add)
         }
 
+    /** The payment a person already added from a statement that prints this message's own code, amount and side. */
+    private fun statementCopyOf(
+        parsed: ParsedMpesaTransaction, direction: MoneyDirection, occurredAtEpochMs: Long
+    ): StoredTransaction? =
+        EvidenceJournalStore.statementRows(database.writableDatabase, parsed.transactionCode, parsed.amountMinor)
+            .mapNotNull(::getById)
+            .filter {
+                kotlin.math.abs(it.occurredAtEpochMs - occurredAtEpochMs) <= 86_400_000L &&
+                    (it.direction == direction.name || MoneyDirection.TRANSFER.name in listOf(it.direction, direction.name))
+            }.singleOrNull()
+
     private fun mergeMpesaMirrorIntoExisting(
         existing: StoredTransaction,
         parsed: ParsedMpesaTransaction,
@@ -2887,8 +2905,11 @@ class TransactionStore private constructor(context: Context) {
         linkedAccountId: String?,
         evidence: TransactionEvidenceMatch?
     ) {
+        // What a person decided about the payment stays, with the name and account they saw.
+        val decided = isProtectedCorrelationTarget(existing) || existing.relationType != null ||
+            PersonalReceivableStore(appContext).eventForTransaction(existing.id) != null
         val keepExistingRule =
-            existing.ruleId != null && classification.ruleId == null
+            decided || existing.ruleId != null && classification.ruleId == null
 
         val values = ContentValues().apply {
             if (
@@ -2907,7 +2928,7 @@ class TransactionStore private constructor(context: Context) {
             if (parsed.balanceMinor != null) {
                 put("balance_minor", parsed.balanceMinor)
             }
-            if (!displayCounterparty.isNullOrBlank()) {
+            if (!decided && !displayCounterparty.isNullOrBlank()) {
                 put("counterparty", displayCounterparty)
             }
             if (!parsed.counterpartyPhone.isNullOrBlank()) {
@@ -2933,8 +2954,8 @@ class TransactionStore private constructor(context: Context) {
                 put("planning_month", classification.planningMonth)
             }
 
-            if (accountId != null) put("account_id", accountId)
-            if (linkedAccountId != null) put("linked_account_id", linkedAccountId)
+            if (!decided && accountId != null) put("account_id", accountId)
+            if (!decided && linkedAccountId != null) put("linked_account_id", linkedAccountId)
             if (evidence != null) {
                 put("evidence_label", evidence.label)
                 put("evidence_source", evidence.sourceLabel)
