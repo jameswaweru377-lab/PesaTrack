@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: new statement pages, and adding to Activity all at once (owner approved the drawings; review branch)_
+
+The statement pages are redrawn: all banks together, one bank, where the money went, one name and one month. Tapping a group now saves it at once, with Undo; before, it was only chosen and was lost if the page was left. The answer goes only to payments without a group. If part of it cannot be saved, nothing is. A move between two own accounts that both statements prove (same code and amount, opposite sides, within a day) is no longer counted as spending or income. A bank line can now be marked as the person's own move. Saving a new statement can add its missing payments to Activity in one step, and Find loans has one tick for all. Only payments that are not there are ticked. One that is already in Activity cannot be ticked, a likely match is asked about, and every line is checked again when it is saved: all are added, or none. The Loan tile on the drawing is not offered, because a statement line cannot hold a loan. No database change. Phone acceptance pending.
+
 _1 January 2027: a payment added from a statement is counted once (owner asked; review branch)_
 
 Adding a payment to Activity from a saved statement, and then reading its M-Pesa message, made two payments. The message now joins the payment that is already there and fills in its code, charge and phone number. An M-Pesa code is also recognised when the statement is saved under another wallet than the one messages use. A charge line added on its own is not counted again inside the payment's message. A group, name or loan link the person chose stays. A line with the same code but the other side of a move is shown for a look, never added by itself. Payments already counted twice are not changed. Phone acceptance pending.

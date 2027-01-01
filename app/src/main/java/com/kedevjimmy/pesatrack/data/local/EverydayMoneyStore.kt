@@ -156,21 +156,45 @@ class EverydayMoneyStore(context:Context) {
   }finally{db.endTransaction()};LedgerUpdateBus.notifyChanged();count
  }
 
+ /** What each of these saved statement lines would do in Activity, in the same order. Nothing is written. */
+ fun previewStatementLines(shown:List<StatementActivityStore.ReceivableArchiveMatch>):List<Preview> = synchronized(CanonicalStoreLock.monitor) {
+  val archive=StatementActivityStore(app)
+  val found=shown.filter {it.totalsVerified && it.signedMinor!=0L}.groupBy {it.accountId}.flatMap {(account,lines)->
+   lines.zip(preview(account,lines.map(archive::verifiedMovementForActivity)))
+  }.toMap()
+  // A line that was not proved can never be added, so it is locked like one that is already there.
+  shown.map {found[it] ?: Preview(StatementRow(it.occurredAt,it.description,it.signedMinor,it.reference),duplicate=true)}
+ }
+
  /**
-  * Explicit one-row import from independently verified PDF evidence.
-  * A duplicate or possible match blocks promotion to avoid another cash leg.
-  * Does not create or confirm any personal loan.
+  * Adds lines the person ticked from independently verified PDF evidence: all of them, or none. Every line is read and
+  * compared again. One that is already in Activity refuses the whole answer, and so does a likely match the person was
+  * not shown as one ([compared]). Does not create or confirm any personal loan.
   */
- fun importVerifiedReceivableMovement(
-  shown: StatementActivityStore.ReceivableArchiveMatch
- ): Int = synchronized(CanonicalStoreLock.monitor) {
-  val source = StatementActivityStore(app).verifiedMovementForActivity(shown)
-  val check = preview(shown.accountId,listOf(source)).single()
-  require(!check.duplicate) { "This movement is already in Activity. Search for it above." }
-  require(!check.possibleMatch) {
-   "A possible matching Activity movement exists. Review it before importing."
+ fun importStatementLines(shown:List<StatementActivityStore.ReceivableArchiveMatch>,compared:Set<StatementActivityStore.ReceivableArchiveMatch> = emptySet()):Int =
+  synchronized(CanonicalStoreLock.monitor) {
+   require(shown.isNotEmpty())
+   val archive=StatementActivityStore(app)
+   val db=database.writableDatabase;db.beginTransaction();var count=0
+   try {
+    shown.groupBy {it.accountId}.forEach {(account,lines)->
+     val rows=lines.map(archive::verifiedMovementForActivity)
+     preview(account,rows).forEachIndexed {i,check->
+      require(!check.duplicate){"This movement is already in Activity. Search for it above."}
+      require(!check.possibleMatch || lines[i] in compared){"A possible matching Activity movement exists. Review it before importing."}
+     }
+     count+=importRows(account,rows,AccountType.MOBILE_WALLET)
+    }
+    db.setTransactionSuccessful()
+   } finally {db.endTransaction()}
+   LedgerUpdateBus.notifyChanged();count
   }
-  importRows(shown.accountId,listOf(source),AccountType.MOBILE_WALLET,rejectPossibleMatches=true)
+
+ /** The payments in Activity that [row] may be: the same code, or the same amount within a day. Newest first. */
+ fun lookAlikes(row:StatementRow):List<StoredTransaction> = synchronized(CanonicalStoreLock.monitor) {
+  val day=86_400_000L;val amount=kotlin.math.abs(row.signedMinor)
+  (listOfNotNull(row.reference?.let(transactions::getByTransactionCode))+
+   transactions.transactionsBetween(row.date-day,row.date+day).filter {it.amountMinor==amount}).distinctBy {it.id}.take(3)
  }
  fun saveObservedBalance(accountId:String,balance:Long,expected:Long?):Unit=synchronized(CanonicalStoreLock.monitor) {
   val account=requireOwned(accountId);require(balance>=0 || account.type==AccountType.BANK){"Balance cannot be below zero for this account."}

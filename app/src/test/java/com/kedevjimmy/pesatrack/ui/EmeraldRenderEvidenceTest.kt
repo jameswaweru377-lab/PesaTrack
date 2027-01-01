@@ -3,6 +3,7 @@ package com.kedevjimmy.pesatrack.ui
 import com.kedevjimmy.pesatrack.data.local.StatementShelf
 import com.kedevjimmy.pesatrack.data.local.StatementShelfReader
 import com.kedevjimmy.pesatrack.domain.everyday.StatementRange
+import com.kedevjimmy.pesatrack.domain.everyday.StatementRow
 import com.kedevjimmy.pesatrack.domain.statements.StatementEvidenceCorrelationPolicy
 import android.app.Application
 import android.content.Context
@@ -1294,17 +1295,27 @@ open class EmeraldRenderEvidenceTest {
     private fun statementHost() = render { StatementIntelligenceDashboard({}, PaddingValues()) }
     private fun tapLabel(id: Int) { ready(label(id)); compose.onAllNodesWithText(label(id)).onFirst().performClick() }
 
-    @Test fun statementsShelf() { statements(); statementHost(); ready(label(R.string.stm_where_went)); captureModes("80-statements") }
-    @Test fun statementsBiggest() {
-        statements(); statementHost(); tapLabel(R.string.stm_where_went); ready(label(R.string.stm_start_one)); captureModes("81-biggest")
-        compose.runOnIdle { dark.value = false }; compose.onNodeWithText(label(R.string.stm_start_one)).performClick(); ready(label(R.string.det_what_for)); captureModes("82-sort-name")
+    private fun scrollTo(tag: String, id: Int) { compose.onNodeWithTag(tag).performScrollToNode(hasText(label(id))); compose.waitForIdle() }
+    @Test fun statementsShelf() {
+        statements(); statementHost(); ready(label(R.string.stm_your_accounts)); captureModes("80-statements")
+        compose.runOnIdle { dark.value = false }; scrollTo("statement-shelf", R.string.stm_more); captureModes("80-statements-end")
     }
-    @Test fun statementsMonth() { val shelf = statements(); render { StatementMonthPage(shelf, "2026-09", PaddingValues(), {}, {}, {}) }; ready(label(R.string.stm_month_papers)); captureModes("83-month") }
-    @Test fun statementsStreet() { val shelf = statements(); render { StatementStreetPage(shelf, null, 2026, StatementRange.YEAR, {}, "2026-12", PaddingValues(), {}, {}) }; ready(label(R.string.stm_dotted)); captureModes("84-street") }
+    @Test fun statementsWent() { val shelf = statements(); render { StatementWentPage(shelf, StatementRoute.Went(), 2026, StatementRange.SIX_MONTHS, {}, PaddingValues(), {}, {}) }; ready(label(R.string.stm_by_name)); captureModes("81-went") }
+    @Test fun statementsName() { val shelf = statements(); render { StatementNamePage(shelf, "SAMPLE HOMES", null, false, false, { _, _ -> null }, PaddingValues(), {}, {}, {}) {} }; ready(label(R.string.stm_tap_saves)); captureModes("82-name") }
+    @Test fun statementsMonth() { val shelf = statements(); render { StatementMonthPage(shelf, "2026-09", PaddingValues(), {}, {}, {}) }; ready(label(R.string.stm_you_spent)); captureModes("83-month") }
+    @Test fun statementsBank() {
+        val shelf = statements(); val bank = shelf.accounts.entries.first { "Equity" in it.value }.key
+        render { StatementBankPage(shelf, bank, 2026, {}, StatementRange.SIX_MONTHS, {}, "2026-12", PaddingValues(), {}, {}, {}) }; ready(label(R.string.stm_last_balance)); captureModes("84-bank")
+    }
+    @Test fun statementsToActivity() {
+        fun each(key: String, duplicate: Boolean = false, maybe: Boolean = false) = ToAdd(key, EverydayMoneyStore.Preview(StatementRow(1_790_000_000_000L, "Customer Transfer to - ASHA SAMPLE", -350_00, null), duplicate, maybe))
+        val rows = listOf(each("a"), each("b"), each("c", maybe = true), each("d", duplicate = true))
+        render { AddToActivityPage(rows, setOf("a", "b"), {}, false, null, PaddingValues(), {}, {}, { emptyList() }) }; captureModes("85-to-activity")
+    }
     @Test fun statementsAdd() { statements(); render { StatementImportSheet({}, {}, statementOnly = true) }; compose.waitForIdle(); captureModes("85-add-statement", overlay = true) }
     @Test fun statementsCheck() {
-        val check = PaperCheck("M-Pesa, November 2026", "KES 82,000", "KES 31,540", true, listOf("All 7 pages read", "Every line adds up", "Same totals as the paper"), listOf(label(R.string.stm_whose_mpesa)), emptyList())
-        render { CheckPaperPage(check, 9, true, {}, label(R.string.stm_looked_line), false, null, 148, PaddingValues(), {}, {}, {}) {} }; captureModes("86-check-paper")
+        val check = PaperCheck("Sample M-Pesa", 142, "1 October to 31 December 2026", "96,200", "93,870", true, false, listOf(label(R.string.stm_whose_mpesa)), emptyList())
+        render { CheckPaperPage(check, 12, ActivityCheck(118, 3, 9), false, null, PaddingValues(), {}, {}, {}, {}) {} }; captureModes("86-check-paper")
     }
     @Test fun statementsTwins() {
         fun seen(id: String, source: StatementEvidenceCorrelationPolicy.Source) = StatementEvidenceCorrelationPolicy.Observation(id, source, id, "w", "KES", 1_790_000_000_000L, -120_000, "SAMPLE0001", true, sourceTotalsVerified = true)
@@ -1316,7 +1327,7 @@ open class EmeraldRenderEvidenceTest {
     @Test fun statementsLocked() { render { LockedPaperPage("sample-statement.pdf", "", false, {}, PaddingValues(), {}, {}) }; captureModes("89-locked") }
     @Test fun statementsPapers() { val shelf = statements(); render { SavedPapersPage(shelf, PaddingValues(), {}, {}, {}, {}) }; captureModes("90-papers") }
     @Test fun statementsLines() {
-        val shelf = statements(); val route = mutableStateOf<StatementRoute?>(StatementRoute.Lines("2026-09"))
+        val shelf = statements(); val route = mutableStateOf<StatementRoute?>(StatementRoute.Lines(setOf("2026-09")))
         render { route.value.let { if (it is StatementRoute.Lines) StatementLinesPage(shelf, it, PaddingValues(), {}, {}) else StatementLinePage(shelf, shelf.lines.first { each -> each.outMinor > 0L }, 4L, PaddingValues(), {}, {}, {}) } }
         captureModes("91-lines"); compose.runOnIdle { route.value = null }; captureModes("92-line")
     }

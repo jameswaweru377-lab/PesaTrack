@@ -22,6 +22,9 @@ internal data class StatementPaper(
     val batch: StatementActivityStore.Batch? = null, val source: StatementBankArchiveStore.Source? = null
 )
 
+/** How these lines and names were sorted before. */
+internal class StatementUndo(val wallet: Map<StatementLine, String?>, val bank: Map<StatementLine, String?>, val names: Map<String, String?>)
+
 internal class StatementShelf(
     val accounts: Map<String, String>, val months: List<StatementShelfMonth>, val lines: List<StatementLine>,
     val papers: List<StatementPaper>, val labels: Map<String, String>, val kinds: Map<String, String>
@@ -59,7 +62,7 @@ internal class StatementShelfReader(context: Context) {
             legs.map { (source, leg) ->
                 StatementLine(account, source.id, leg.page, leg.number, leg.occurredAt, leg.description, leg.reference.orEmpty(),
                     maxOf(0L, leg.movementMinor), maxOf(0L, Math.negateExact(leg.movementMinor)), leg.runningBalanceMinor,
-                    StatementShelfPolicy.bankMark(leg.movementMinor, leg.categoryId), leg.categoryId, null, leg.originalCells)
+                    StatementShelfPolicy.bankMark(leg.movementMinor, leg.categoryId, leg.description), leg.categoryId, null, leg.originalCells)
             }.groupByTo(lines)
             StatementBankHistoryPolicy.selectForAccount(legs.map { (source, leg) ->
                 StatementBankHistoryPolicy.SourceLeg(source.id, account, source.providerKey, source.importedAt, leg.occurredAt, leg.movementMinor)
@@ -97,7 +100,7 @@ internal class StatementShelfReader(context: Context) {
         } + accounts.filter { it.type == AccountType.BANK }.flatMap { banks.limitedSourcesFor(it.id) }.map { source ->
             StatementPaper(source.id, source.accountId, source.firstAt, source.lastAt, source.rows, PaperState.KEPT_APART, source = source)
         }
-        return StatementShelf(names, months.sortedByDescending { it.key }, chosen.sortedByDescending { it.at },
+        return StatementShelf(names, months.sortedByDescending { it.key }, StatementShelfPolicy.joinMoves(chosen).sortedByDescending { it.at },
             papers.sortedByDescending { it.lastAt }, bridge.categoryLabels(), bridge.categoryKinds())
     }
 
@@ -112,15 +115,36 @@ internal class StatementShelfReader(context: Context) {
      * Saves one answer for these exact lines. [remember] also teaches later statements the name. [inActivity] is the one
      * line whose payment code was found in Activity; its answer is then shared with Activity too.
      */
-    fun sort(lines: List<StatementLine>, categoryId: String, remember: Boolean, inActivity: Pair<StatementLine, Long>? = null) {
-        inActivity?.let { (line, activityId) ->
-            StatementCrossCategoryRepository(app).rememberBoth(requireNotNull(line.row), line.accountId, categoryId, activityId)
+    fun sort(lines: List<StatementLine>, categoryId: String, remember: Boolean, inActivity: Pair<StatementLine, Long>? = null): StatementUndo {
+        val (bank, wallet) = lines.partition { it.bank }
+        val labels = wallet.map { it.sourceId }.distinct().associateWith(wallets::categoriesFor)
+        val rules = wallets.categoryRules()
+        val names = if (remember) wallet.mapNotNull { StatementFinancialPolicy.merchantKey(it.description) }.distinct() else emptyList()
+        val undo = StatementUndo(wallet.associateWith { labels.getValue(it.sourceId)[it.page to it.number] },
+            bank.groupBy { it.sourceId }.flatMap { (source, rows) ->
+                val given = banks.legsFor(source).associate { it.number to it.categoryId }
+                rows.map { it to given[it.number] }
+            }.toMap(), names.associateWith(rules::get))
+        try {
+            inActivity?.let { (line, activityId) ->
+                StatementCrossCategoryRepository(app).rememberBoth(requireNotNull(line.row), line.accountId, categoryId, activityId)
+            }
+            lines.filter { it.key != inActivity?.first?.key }.forEach { line ->
+                if (line.bank) banks.labelLeg(line.sourceId, line.number, categoryId)
+                else wallets.categorize(line.sourceId, line.page, line.number, categoryId,
+                    remember && StatementFinancialPolicy.merchantKey(line.description) != null)
+            }
+        } catch (failure: Exception) {
+            // All of the lines, or none of them.
+            if (inActivity == null) undo(undo)
+            throw failure
         }
-        lines.filter { it.key != inActivity?.first?.key }.forEach { line ->
-            if (line.bank) banks.labelLeg(line.sourceId, line.number, categoryId)
-            else wallets.categorize(line.sourceId, line.page, line.number, categoryId,
-                remember && StatementFinancialPolicy.merchantKey(line.description) != null)
-        }
+        return undo
+    }
+
+    fun undo(before: StatementUndo) {
+        before.bank.forEach { (line, category) -> banks.labelLeg(line.sourceId, line.number, category) }
+        wallets.restoreCategories(before.wallet.entries.map { (line, category) -> Triple(line.sourceId, line.page to line.number, category) }, before.names)
     }
 
     /** The first of these lines whose exact payment code is in Activity and may share its answer. */

@@ -4,7 +4,6 @@ import android.app.DatePickerDialog
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.Role
 import android.content.Context
@@ -95,7 +94,6 @@ private fun readStatement(c:Context,uri:Uri):String {
  var suggestedBankPdf by remember {mutableStateOf<SuggestedBankPdf?>(null)}
  var provisionalBankPdf by remember {mutableStateOf<StatementProvisionalSelection?>(null)}
  var documentToken by remember {mutableStateOf(0L)}
- var statementPdfApproved by remember {mutableStateOf(false)}
  // This constraint belongs to the current rows; changing accounts must not clear it.
  var activityRowsRequireAccountType by remember {mutableStateOf<AccountType?>(null)}
  val zoneId=rememberSaveable {TimeZone.getDefault().id}
@@ -119,8 +117,8 @@ private fun readStatement(c:Context,uri:Uri):String {
   BankStatementAccountIdentityUiPolicy.hasFullNumber(it.identifier)
  } ?: false
  val selected=remember {mutableStateMapOf<Int,Boolean>()};var error by remember {mutableStateOf<String?>(null)};var dateError by remember {mutableStateOf<String?>(null)};var done by remember {mutableStateOf<String?>(null)}
- val notSaved=stringResource(R.string.stm_not_saved)
- fun invalidatePreview() {stagedPdf=null;stagedBankPdf=null;suggestedBankPdf=null;provisionalBankPdf=null;documentToken++;statementPdfApproved=false;previewSource=null;preview=emptyList();dateResult=null;selected.clear();error=null;dateError=null;done=null}
+ val notSaved=stringResource(R.string.stm_not_saved);val savedNotAdded=stringResource(R.string.stm_saved_not_added)
+ fun invalidatePreview() {stagedPdf=null;stagedBankPdf=null;suggestedBankPdf=null;provisionalBankPdf=null;documentToken++;previewSource=null;preview=emptyList();dateResult=null;selected.clear();error=null;dateError=null;done=null}
  LaunchedEffect(Unit){try{accounts=withContext(Dispatchers.IO){store.ownedAccounts()}.filter {it.type==AccountType.BANK||it.type==AccountType.MOBILE_WALLET}}catch(e:CancellationException){throw e}catch(e:Exception){error="Could not load accounts."}}
   LaunchedEffect(selection,activityRowsRequireAccountType){
   val source=selection
@@ -251,8 +249,23 @@ private fun readStatement(c:Context,uri:Uri):String {
   if(fresh!=null) try {repeats=withContext(Dispatchers.IO){StatementShelfPolicy.alsoOn(fresh,StatementShelfReader(c).saved(account))}}
   catch(e:CancellationException){throw e}catch(_:Exception){}
  }
- fun save(approvedPaper:Any) {
-  if(!statementPdfApproved||busy) return
+ // What Activity already has is counted again each time the person comes back from choosing.
+ var inActivity by remember {mutableStateOf<List<EverydayMoneyStore.Preview>?>(null)}
+ LaunchedEffect(stagedPdf,rows.isEmpty(),accountId) {
+  val paper=stagedPdf
+  inActivity=null
+  if(paper!=null&&rows.isEmpty()&&paper.proof.totalsVerified&&paper.proof.cashRows>0&&accounts.any{it.id==accountId&&it.type==AccountType.MOBILE_WALLET})
+   try {inActivity=withContext(Dispatchers.IO){store.preview(accountId,StatementPdfActivityPolicy.toActivityRows(paper.lines,paper.proof,AccountType.MOBILE_WALLET))}}
+   catch(e:CancellationException){throw e}catch(e:Exception){error=UserFacingError.message(e,notSaved)}
+ }
+ fun choose(chosen:List<StatementRow>) {
+  activityRowsRequireAccountType=AccountType.MOBILE_WALLET
+  previewSource=null;preview=emptyList();dateResult=null;selected.clear();dateError=null;error=null;done=null;customDates=false
+  rows=chosen
+ }
+ /** Saves the paper. With [toAdd] the payments Activity misses go there too, and the ones that may be there are asked about next. */
+ fun save(approvedPaper:Any,toAdd:List<EverydayMoneyStore.Preview> = emptyList()) {
+  if(busy) return
   importing=true;error=null
   scope.launch {
    try {
@@ -262,8 +275,14 @@ private fun readStatement(c:Context,uri:Uri):String {
       is StagedBankPdf -> StatementBankArchiveStore(c).save(approvedPaper.admitted,approvedPaper.parsed.tables)
      }
     }
+    val missing=toAdd.filter{!it.duplicate&&!it.possibleMatch}.map{it.row};val maybe=toAdd.filter{!it.duplicate&&it.possibleMatch}.map{it.row}
+    if(missing.isNotEmpty()) try {
+     withContext(Dispatchers.IO){store.importRows(accountId,missing,AccountType.MOBILE_WALLET,rejectPossibleMatches=true)}
+    }catch(e:CancellationException){throw e}catch(_:Exception){invalidatePreview();onChanged();choose(missing+maybe);error=savedNotAdded;return@launch}
     invalidatePreview()
-    onChanged();onDismiss()
+    onChanged()
+    if(maybe.isNotEmpty()) {choose(maybe);return@launch}
+    onDismiss()
     if(!statementOnly) onOpenStatements?.invoke()
    }catch(e:CancellationException){throw e}
    catch(e:Exception){error=UserFacingError.message(e,notSaved)}
@@ -287,12 +306,11 @@ private fun readStatement(c:Context,uri:Uri):String {
    }
    rows.isNotEmpty() -> {
     val ready=previewSource==selection
-    val count=selected.values.count {it}
-    val mayAdd=!busy&&dateError==null&&ready&&count>0&&
+    val mayAdd=dateError==null&&ready&&
      (activityRowsRequireAccountType==null||accounts.any{it.id==selection.accountId&&it.type==activityRowsRequireAccountType})
-    WavePage(stringResource(R.string.stm_rows_title),PlanPageHead(accounts.firstOrNull{it.id==accountId}?.name.orEmpty(),
-     pluralStringResource(R.plurals.stm_payments,preview.size,preview.size),stringResource(R.string.stm_rows_head,preview.count{!it.duplicate&&!it.possibleMatch},
-      preview.count{!it.duplicate&&it.possibleMatch},preview.count{it.duplicate})),padding,{if(!busy)leaveRows()},pluralStringResource(R.plurals.stm_rows_add,count,count),{
+    AddToActivityPage(if(ready)preview.mapIndexed{i,p->ToAdd(i.toString(),p)}else if(dateError!=null)emptyList() else null,
+     if(mayAdd)selected.filterValues{it}.keys.mapTo(mutableSetOf()){it.toString()}else emptySet(),{ticked->preview.indices.forEach{selected[it]=it.toString() in ticked}},
+     busy,error?:dateError,padding,{leaveRows()},{
       val source=selection;val reviewed=previewSource
       val chosen=preview.mapIndexedNotNull {i,p->if(selected[i]==true&&!p.duplicate)p.row else null}
       importing=true;error=null
@@ -305,9 +323,7 @@ private fun readStatement(c:Context,uri:Uri):String {
        }
        onChanged();done=c.resources.getQuantityString(R.plurals.stm_rows_added,added,added);leaveRows()
       }catch(e:CancellationException){throw e}catch(e:Exception){error=UserFacingError.message(e,notSaved)}finally{importing=false}}
-     },"statement-rows",actionEnabled=mayAdd) {
-     (error?:dateError)?.let {item(key="message"){ProfileHint(it,Icons.Rounded.PriorityHigh)}}
-     if(busy) item(key="busy"){ReadingPaper()}
+     },{each->withContext(Dispatchers.IO){store.lookAlikes(each.check.row)}}) {
      item(key="dates") {
       Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
        WaveChoices(listOf(false to stringResource(R.string.stm_all_dates),true to stringResource(R.string.stm_some_dates)),customDates){if(!busy)customDates=it}
@@ -319,40 +335,18 @@ private fun readStatement(c:Context,uri:Uri):String {
         else stringResource(R.string.stm_dates_in_file,dates.rows.size,rows.size,dates.availableFromDay.orEmpty(),dates.availableToDay.orEmpty()))}
       }
      }
-     if(ready) items(preview.size,key={"row:$it"}){i->
-      val p=preview[i]
-      Row(Modifier.fillMaxWidth().heightIn(min=PesaDesignTokens.bottomBarHeight).toggleable(selected[i]==true,!busy&&!p.duplicate,Role.Checkbox){selected[i]=it},
-       verticalAlignment=Alignment.CenterVertically){
-       Checkbox(checked=selected[i]==true,onCheckedChange=null,enabled=!busy&&!p.duplicate,modifier=Modifier.padding(end=12.dp))
-       Column(Modifier.weight(1f)){
-        Text(p.row.description,style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Bold)
-        Text(StatementImportDates.day(p.row.date,zoneId)+(if(p.duplicate)", "+stringResource(R.string.stm_row_there) else if(p.possibleMatch)", "+stringResource(R.string.stm_row_maybe) else ""),
-         style=MaterialTheme.typography.bodySmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
-       }
-       Text(KesMoneyFormat.signed(p.row.signedMinor),style=MaterialTheme.typography.titleSmall,fontWeight=FontWeight.Bold)
-      }
-     }
-     item(key="note"){QuietText(stringResource(R.string.stm_rows_note))}
     }
    }
    pdf!=null -> {
     val gapIn=pdf.categoryPaidInGapMinor;val gapOut=pdf.categoryPaidOutGapMinor
     val wallet=accounts.any{it.id==accountId&&it.type==AccountType.MOBILE_WALLET}
-    val check=PaperCheck(paperTitle(accounts,accountId,pdf.lines.minOf{it.occurredAt},pdf.lines.maxOf{it.occurredAt}),KesMoneyFormat.amount(pdf.paidInMinor),KesMoneyFormat.amount(pdf.paidOutMinor),
-     pdf.proof.totalsVerified,listOfNotNull(pluralStringResource(R.plurals.stm_pages_read,pdf.pages,pdf.pages),stringResource(R.string.stm_lines_add),
-      stringResource(R.string.stm_same_totals).takeIf{pdf.proof.totalsVerified}),
+    val check=PaperCheck(accounts.firstOrNull{it.id==accountId}?.name.orEmpty(),pdf.lines.size,paperDates(pdf.lines.minOf{it.occurredAt},pdf.lines.maxOf{it.occurredAt}),KesMoneyFormat.number(pdf.paidInMinor),KesMoneyFormat.number(pdf.paidOutMinor),
+     pdf.proof.totalsVerified,false,
      listOfNotNull(stringResource(R.string.stm_whose_mpesa),stringResource(R.string.stm_group_gap,KesMoneyFormat.amount(gapIn),KesMoneyFormat.amount(gapOut)).takeIf{gapIn!=0L||gapOut!=0L}),
-     listOfNotNull(stringResource(R.string.stm_no_opening),pluralStringResource(R.plurals.stm_notes_only,pdf.informationalRows,pdf.informationalRows).takeIf{pdf.informationalRows>0}))
-    CheckPaperPage(check,repeats,statementPdfApproved,{statementPdfApproved=it},stringResource(R.string.stm_looked_line),busy,error?:done,pdf.lines.size,padding,{invalidatePreview()},
-     {if(wallet)save(pdf)},{
-      try {
-       val accountType=accounts.firstOrNull{it.id==accountId}?.type?:error("Choose a confirmed mobile wallet account first.")
-       val activityRows=StatementPdfActivityPolicy.toActivityRows(pdf.lines,pdf.proof,accountType)
-       activityRowsRequireAccountType=AccountType.MOBILE_WALLET
-       previewSource=null;preview=emptyList();dateResult=null;selected.clear();dateError=null;error=null;done=null;customDates=false
-       rows=activityRows
-      }catch(e:Exception){error=UserFacingError.message(e,notSaved)}
-     }.takeIf{pdf.proof.totalsVerified&&pdf.proof.cashRows>0&&wallet}) {i->
+     listOfNotNull(pluralStringResource(R.plurals.stm_pages_read,pdf.pages,pdf.pages),stringResource(R.string.stm_no_opening),pluralStringResource(R.plurals.stm_notes_only,pdf.informationalRows,pdf.informationalRows).takeIf{pdf.informationalRows>0}))
+    val found=inActivity
+    val counts=found?.let{all->ActivityCheck(all.count{it.duplicate},all.count{!it.duplicate&&it.possibleMatch},all.count{!it.duplicate&&!it.possibleMatch})}
+    CheckPaperPage(check,repeats,counts,busy||!wallet,error?:done,padding,{invalidatePreview()},{save(pdf)},{save(pdf,found.orEmpty())},{choose(found.orEmpty().map{it.row})}) {i->
      val record=pdf.lines[i]
      StatementImportEvidenceRow(record.description,stringResource(R.string.stm_page_line,record.page,record.row),
       if(record.informational)stringResource(R.string.stm_note_only) else KesMoneyFormat.signed(record.movementMinor),
@@ -362,12 +356,10 @@ private fun readStatement(c:Context,uri:Uri):String {
    bank!=null -> {
     val paper=bank.admitted;val limited=paper.assurance==StatementDocumentAssurance.GRAND_TOTAL_AND_CHAIN_ONLY
     val pages=bank.parsed.document.pages
-    val check=PaperCheck(paperTitle(accounts,accountId,paper.legs.minOf{it.occurredAt},paper.legs.maxOf{it.occurredAt}),KesMoneyFormat.amount(paper.moneyInMinor),KesMoneyFormat.amount(paper.moneyOutMinor),
-     !limited,listOf(pluralStringResource(R.plurals.stm_pages_read,pages,pages),stringResource(R.string.stm_lines_add),stringResource(R.string.stm_same_totals),stringResource(R.string.stm_your_account)),
-     listOfNotNull(stringResource(R.string.stm_limited).takeIf{limited}),
-     listOfNotNull(stringResource(R.string.stm_derived).takeIf{paper.assurance==StatementDocumentAssurance.VERIFIED_DERIVED_OPENING}))
-    CheckPaperPage(check,if(limited)0 else repeats,statementPdfApproved,{statementPdfApproved=it},stringResource(if(limited)R.string.stm_looked_limited else R.string.stm_looked_line),busy,error,paper.legs.size,padding,
-     {invalidatePreview()},{save(bank)},null) {i->
+    val check=PaperCheck(accounts.firstOrNull{it.id==accountId}?.name.orEmpty(),paper.legs.size,paperDates(paper.legs.minOf{it.occurredAt},paper.legs.maxOf{it.occurredAt}),KesMoneyFormat.number(paper.moneyInMinor),KesMoneyFormat.number(paper.moneyOutMinor),
+     !limited,limited,listOfNotNull(stringResource(R.string.stm_limited).takeIf{limited}),
+     listOfNotNull(pluralStringResource(R.plurals.stm_pages_read,pages,pages),stringResource(R.string.stm_your_account),stringResource(R.string.stm_derived).takeIf{paper.assurance==StatementDocumentAssurance.VERIFIED_DERIVED_OPENING}))
+    CheckPaperPage(check,if(limited)0 else repeats,null,busy,error,padding,{invalidatePreview()},{save(bank)},{},{}) {i->
      val row=paper.legs[i]
      StatementImportEvidenceRow(row.description,stringResource(R.string.stm_page_line,row.pageNumber,row.rowNumber),KesMoneyFormat.signed(row.movementMinor),
       stringResource(R.string.stm_printed_balance,KesMoneyFormat.amount(row.runningBalanceMinor)))
@@ -462,10 +454,8 @@ private fun readStatement(c:Context,uri:Uri):String {
  }
 }
 
-@Composable private fun paperTitle(accounts:List<MoneyAccount>,accountId:String,first:Long,last:Long):String {
- val name=shortAccountName(accounts.firstOrNull{it.id==accountId}?.name.orEmpty())
- return stringResource(R.string.stm_paper_line,name,rangeName(listOf(planDate(first,"yyyy-MM"),planDate(last,"yyyy-MM"))))
-}
+@Composable private fun paperDates(first:Long,last:Long):String =
+ stringResource(R.string.stm_from_to,planDate(first,"d MMMM"),planDate(last,"d MMMM yyyy"))
 
 @Composable private fun ChoiceRow(title:String,line:String,chosen:Boolean,enabled:Boolean,mark:@Composable ()->Unit = {},onClick:()->Unit) =
  Row(Modifier.fillMaxWidth().selectable(chosen,enabled=enabled,role=Role.RadioButton,onClick=onClick).heightIn(min=PesaDesignTokens.bottomBarHeight).padding(vertical=8.dp),

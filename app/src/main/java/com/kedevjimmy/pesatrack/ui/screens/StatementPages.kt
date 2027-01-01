@@ -6,6 +6,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -26,7 +26,6 @@ import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Description
-import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PeopleAlt
@@ -41,7 +40,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,7 +53,6 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.R
@@ -68,7 +65,6 @@ import com.kedevjimmy.pesatrack.domain.everyday.StatementMark
 import com.kedevjimmy.pesatrack.domain.everyday.StatementRange
 import com.kedevjimmy.pesatrack.domain.everyday.StatementShelfPolicy
 import com.kedevjimmy.pesatrack.domain.everyday.StatementShelfPolicy.sum
-import com.kedevjimmy.pesatrack.domain.everyday.UnsortedName
 import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import com.kedevjimmy.pesatrack.ui.theme.isWaveDark
@@ -77,12 +73,12 @@ import java.util.Locale
 /** Where a person can be inside Statements. */
 internal sealed interface StatementRoute {
     data object Shelf : StatementRoute
-    data class Biggest(val month: String? = null) : StatementRoute
-    data class Sort(val names: List<String>, val at: Int, val month: String?) : StatementRoute
+    data class Bank(val account: String) : StatementRoute
+    data class Went(val months: Set<String>? = null, val account: String? = null, val unsorted: Boolean = false, val byName: Boolean = true) : StatementRoute
+    data class Name(val names: List<String>, val at: Int) : StatementRoute
     data class Regroup(val line: String) : StatementRoute
     data class Month(val key: String) : StatementRoute
-    data class Street(val account: String?) : StatementRoute
-    data class Lines(val month: String? = null, val account: String? = null, val mark: StatementMark? = null, val category: String? = null,
+    data class Lines(val months: Set<String>? = null, val account: String? = null, val mark: StatementMark? = null, val category: String? = null,
         val moneyOut: Boolean = false) : StatementRoute
     data class Line(val key: String) : StatementRoute
     data class KeptApart(val paper: String) : StatementRoute
@@ -117,7 +113,7 @@ internal fun markLabel(mark: StatementMark, categoryId: String?, labels: Map<Str
 })
 
 @Composable
-private fun kes(minor: Long, hidden: Boolean): String = if (hidden) PLAN_MASK else KesMoneyFormat.amount(minor)
+internal fun kes(minor: Long, hidden: Boolean): String = if (hidden) PLAN_MASK else KesMoneyFormat.amount(minor)
 
 /** One choice out of a few, side by side. */
 @Composable
@@ -140,8 +136,8 @@ internal fun <T> WaveChoices(options: List<Pair<T, String>>, chosen: T, onChoose
 }
 
 @Composable
-private fun RangeChoices(range: StatementRange, onRange: (StatementRange) -> Unit, first: Int = R.string.stm_month, withMonth: Boolean = true) =
-    WaveChoices(listOfNotNull((StatementRange.MONTH to stringResource(first)).takeIf { withMonth }, StatementRange.SIX_MONTHS to stringResource(R.string.stm_six),
+internal fun RangeChoices(range: StatementRange, onRange: (StatementRange) -> Unit) =
+    WaveChoices(listOf(StatementRange.MONTH to stringResource(R.string.stm_month), StatementRange.SIX_MONTHS to stringResource(R.string.stm_six),
         StatementRange.YEAR to stringResource(R.string.stm_year), StatementRange.ALL to stringResource(R.string.stm_all)), range, onRange)
 
 @Composable
@@ -187,7 +183,7 @@ internal fun rangeName(keys: Collection<String>): String {
 }
 
 @Composable
-private fun listed(names: List<String>): String = if (names.size < 2) names.firstOrNull().orEmpty()
+internal fun listed(names: List<String>): String = if (names.size < 2) names.firstOrNull().orEmpty()
     else stringResource(R.string.stm_and, names.dropLast(1).joinToString(", "), names.last())
 
 @Composable
@@ -195,110 +191,219 @@ internal fun HeaderArrow(icon: ImageVector, label: Int, onClick: (() -> Unit)?) 
     Icon(icon, stringResource(label), tint = PesaDesignTokens.waveOnHeader.copy(alpha = if (onClick == null) .35f else 1f))
 }
 
-/** The shelf: one book a month, what came in and went out, and what still has no name. */
+/** Everything the person's statements add up to. Money moved between their own accounts is in no total here. */
 @Composable
 internal fun StatementShelfPage(shelf: StatementShelf, year: Int, onYear: (Int) -> Unit, range: StatementRange, onRange: (StatementRange) -> Unit, now: String,
     twins: Boolean?, padding: PaddingValues, onBack: () -> Unit, onAdd: () -> Unit, go: (StatementRoute) -> Unit) {
-    var hidden by balanceMaskState()
-    if (shelf.months.isEmpty() && shelf.papers.isEmpty()) return EmptyShelfPage(year, now, padding, onBack, onAdd)
-    val years = shelf.months.map { it.key.take(4).toInt() }.distinct().sorted()
-    val onFile = shelf.months.filter { it.key.startsWith("$year-") }.map { it.key.takeLast(2).toInt() }.toSet()
-    val expected = StatementShelfPolicy.expected(year, now, onFile)
-    val missing = (expected - onFile).map { monthName(StatementShelfPolicy.key(year, it)) }
-    WavePage(stringResource(R.string.stm_title), PlanPageHead(stringResource(R.string.stm_daftari, year.toString()),
-        stringResource(R.string.stm_months_of, onFile.size, expected.size.coerceAtLeast(onFile.size)), when (missing.size) {
-            0 -> stringResource(R.string.stm_none_missing)
-            1 -> stringResource(R.string.stm_one_missing, missing.first())
-            in 2..3 -> stringResource(R.string.stm_some_missing, listed(missing))
-            else -> stringResource(R.string.stm_many_missing, missing.size)
-        }), padding, onBack, stringResource(R.string.stm_add), onAdd, "statement-shelf",
-        barActions = {
-            if (years.size > 1) {
-                HeaderArrow(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, R.string.stm_earlier_year, years.lastOrNull { it < year }?.let { { onYear(it) } })
-                HeaderArrow(Icons.AutoMirrored.Rounded.KeyboardArrowRight, R.string.stm_later_year, years.firstOrNull { it > year }?.let { { onYear(it) } })
-            }
-            HeaderArrow(Icons.Rounded.Search, R.string.stm_search) { go(StatementRoute.Lines()) }
-        }, scene = {
-            BookShelf(year, onFile, now) { go(StatementRoute.Month(it)) }
-            SceneCaption(stringResource(R.string.stm_tap_book))
-        }) {
-        if (shelf.months.isNotEmpty()) {
-            val keys = shelf.monthsIn(year, range)
-            val lines = shelf.lines.filter { it.month in keys }
-            val held = shelf.months.filter { it.key in keys && it.check }
+    val hidden by balanceMaskState()
+    if (shelf.months.isEmpty() && shelf.papers.isEmpty()) return EmptyShelfPage(padding, onBack, onAdd)
+    val scheme = MaterialTheme.colorScheme
+    val keys = remember(shelf, year, range) { shelf.monthsIn(year, range) }
+    val months = shelf.months.filter { it.key in keys }
+    val lines = remember(shelf, keys) { shelf.lines.filter { it.month in keys } }
+    val spent = remember(lines) { StatementShelfPolicy.left(lines) }
+    val held = months.filter { it.check }
+    val bars = statementBars(shelf, null, year, range, now, hidden, onYear, go)
+    WavePage(stringResource(R.string.stm_title), when {
+        months.isEmpty() -> PlanPageHead("", "", stringResource(R.string.stm_no_totals))
+        held.isNotEmpty() -> PlanPageHead("", "", stringResource(R.string.stm_held))
+        else -> PlanPageHead(stringResource(R.string.stm_you_spent_in, rangeName(months.map { it.key })), kes(sum(spent.map { it.outMinor }), hidden),
+            stringResource(R.string.stm_in_total, shownMoney(sum(StatementShelfPolicy.cameIn(lines).map { it.inMinor }), hidden)))
+    }, padding, onBack, stringResource(R.string.stm_add), onAdd, "statement-shelf", barActions = {
+        HeaderArrow(Icons.Rounded.Search, R.string.stm_search) { go(StatementRoute.Lines()) }
+        HideAmountsButton()
+    }, scene = if (bars.isEmpty()) null else ({ MonthBars(bars, legend = true) })) {
+        if (months.isNotEmpty()) {
             item(key = "range") { RangeChoices(range, onRange) }
-            item(key = "totals") {
-                if (held.isEmpty()) MoneyInOut(shownMoney(sum(lines.map { it.inMinor }), hidden), shownMoney(sum(lines.map { it.outMinor }), hidden))
-                else SoftCard(onClick = { go(StatementRoute.Papers) }) {
-                    WarnMark()
-                    CardWords(stringResource(R.string.stm_held), stringResource(R.string.stm_held_line, listed(held.map { it.key }.distinct().sorted().take(3).map { monthName(it) })))
+            if (held.isNotEmpty()) item(key = "held") { HeldCard(held.map { it.key }, go) }
+            item(key = "accounts") {
+                Column {
+                    PlanPageHeading(stringResource(R.string.stm_your_accounts))
+                    RowsCard(months.groupBy { it.accountId }.map { (account, mine) -> {
+                        val name = shelf.accounts[account].orEmpty()
+                        val there = mine.mapTo(HashSet()) { it.key }
+                        val missing = keys.filter { it !in there && it < now }
+                        val all = lines.filter { it.accountId == account }
+                        val check = mine.any { it.check }
+                        val warns = check || missing.size == 1
+                        MoneyRow(shortAccountName(name), if (check) "" else shownMoney(sum(all.map { it.outMinor }), hidden), { go(StatementRoute.Bank(account)) },
+                            line = when {
+                                check -> stringResource(R.string.stm_check_short)
+                                missing.size == 1 -> stringResource(R.string.stm_one_missing, monthName(missing.single()))
+                                range.months == null -> pluralStringResource(R.plurals.stm_months, mine.size, mine.size)
+                                else -> stringResource(R.string.stm_months_of, mine.size, range.months)
+                            }, lineTint = if (warns) warnInk() else Color.Unspecified, below = if (check) null else "+" + shownMoney(sum(all.map { it.inMinor }), hidden)) { AccountProviderMark(name) }
+                    } })
                 }
             }
+            val moved = StatementShelfPolicy.movedMinor(lines)
+            if (moved > 0L) item(key = "moved") { QuietText(stringResource(R.string.stm_moved_note, shownMoney(moved, hidden))) }
             val unsorted = StatementShelfPolicy.biggestFirst(lines)
             item(key = "unsorted") {
                 if (unsorted.isEmpty()) SoftCard { Icon(Icons.Rounded.Check, null, tint = planGood()); CardWords(stringResource(R.string.stm_all_sorted), stringResource(R.string.stm_all_sorted_line)) }
-                else SoftCard(onClick = { go(StatementRoute.Biggest()) }) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.stm_where_went), color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                        Text(stringResource(R.string.stm_unsorted_amount, kes(sum(unsorted.map { it.totalMinor }), hidden)), color = MaterialTheme.colorScheme.onSurface,
-                            style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        QuietText(stringResource(R.string.stm_start_with, statementName(unsorted.first().name), shownMoney(unsorted.first().totalMinor, hidden)))
+                else SortCard(stringResource(R.string.stm_unsorted_amount, shownMoney(sum(unsorted.map { it.totalMinor }), hidden)),
+                    if (unsorted.size <= 5) pluralStringResource(R.plurals.stm_names, unsorted.size, unsorted.size)
+                    else stringResource(R.string.stm_names_hold, unsorted.size, StatementShelfPolicy.shareOfFirst(unsorted, 5)),
+                    { go(StatementRoute.Went(unsorted = true)) }) { go(StatementRoute.Name(unsorted.map { it.name }, 0)) }
+            }
+            if (held.isEmpty() && spent.isNotEmpty()) item(key = "where") {
+                val parts = wentParts(StatementShelfPolicy.moneyOut(spent), shelf.labels)
+                val total = sum(parts.map { it.totalMinor })
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    PlanPageHeading(stringResource(R.string.stm_where)) {
+                        TextButton({ go(StatementRoute.Went(byName = false)) }) { Text(stringResource(R.string.stm_see_all), fontWeight = FontWeight.Bold) }
                     }
-                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.primary)
+                    PartsBar(parts)
+                    RowsCard(parts.map { part -> {
+                        MoneyRow(part.label, shownMoney(part.totalMinor, hidden), { go(part.open(keys, null)) }, side = percent(part.totalMinor, total), arrow = false) {
+                            Box(Modifier.size(12.dp).background(part.tint, MaterialTheme.shapes.extraSmall))
+                        }
+                    } })
                 }
             }
-            val accounts = shelf.months.filter { it.key in keys }.groupBy { it.accountId }.toList()
-            item(key = "accounts") {
-                Column {
-                    accounts.forEachIndexed { index, (account, months) ->
-                        val name = shelf.accounts[account].orEmpty()
-                        AccountTotalRow(name, if (range.months == null) pluralStringResource(R.plurals.stm_months, months.size, months.size)
-                            else stringResource(R.string.stm_months_of, months.size, range.months),
-                            if (months.any { it.check }) stringResource(R.string.stm_check_short) else shownMoney(sum(lines.filter { it.accountId == account }.map { it.outMinor }), hidden),
-                            index == accounts.lastIndex) { go(StatementRoute.Street(account)) }
-                    }
-                }
-            }
-            if (accounts.size > 1) item(key = "both-papers") { QuietText(stringResource(R.string.stm_both_papers)) }
         }
         item(key = "more") {
             val apart = shelf.papers.count { it.state == PaperState.KEPT_APART || it.state == PaperState.OTHER_MONEY }
-            ProfileRows(*listOfNotNull(
-                ProfileItem(Icons.Rounded.BarChart, stringResource(R.string.stm_street), stringResource(R.string.stm_street_line), { go(StatementRoute.Street(null)) })
-                    .takeIf { shelf.months.isNotEmpty() },
-                ProfileItem(Icons.Rounded.PeopleAlt, stringResource(R.string.stm_twins), stringResource(if (twins == true) R.string.stm_twins_waiting else R.string.stm_twins_line),
-                    { go(StatementRoute.Twins) }).takeIf { twins != null },
-                ProfileItem(Icons.AutoMirrored.Rounded.HelpOutline, stringResource(R.string.stm_loans_found), stringResource(R.string.stm_loans_line), { go(StatementRoute.Loans) })
-                    .takeIf { shelf.lines.any { it.isLoan() } },
-                ProfileItem(Icons.Rounded.FolderOpen, stringResource(R.string.stm_papers), pluralStringResource(R.plurals.stm_papers_count, shelf.papers.size, shelf.papers.size) +
-                    if (apart > 0) stringResource(R.string.stm_apart_count, apart) else "", { go(StatementRoute.Papers) })
-            ).toTypedArray())
+            Column {
+                PlanPageHeading(stringResource(R.string.stm_more))
+                RowBox(*listOfNotNull(
+                    ProfileItem(Icons.Rounded.Description, stringResource(R.string.stm_papers), pluralStringResource(R.plurals.stm_papers_count, shelf.papers.size, shelf.papers.size) +
+                        if (apart > 0) stringResource(R.string.stm_apart_count, apart) else "", { go(StatementRoute.Papers) }),
+                    ProfileItem(Icons.Rounded.PeopleAlt, stringResource(R.string.stm_twins), stringResource(if (twins == true) R.string.stm_twins_waiting else R.string.stm_twins_none),
+                        { go(StatementRoute.Twins) }).takeIf { twins != null },
+                    ProfileItem(Icons.AutoMirrored.Rounded.HelpOutline, stringResource(R.string.stm_loans_found), stringResource(R.string.stm_loans_short), { go(StatementRoute.Loans) })
+                        .takeIf { shelf.lines.any { it.isLoan() } }).toTypedArray())
+            }
+        }
+    }
+}
+
+/**
+ * The bars for a range that ends where [monthsIn] ends. One month alone says little, so Month still draws six.
+ * More than a year of statements is drawn as years, and a year opens with a tap.
+ */
+@Composable
+private fun statementBars(shelf: StatementShelf, account: String?, year: Int, range: StatementRange, now: String, hidden: Boolean, onYear: (Int) -> Unit,
+    go: (StatementRoute) -> Unit): List<MonthBar> {
+    val mine = shelf.months.filter { account == null || it.accountId == account }
+    // The same months as the figures above, so a bank that has no statement for the newest one shows a gap.
+    val last = shelf.monthsIn(year, StatementRange.MONTH).firstOrNull() ?: return emptyList()
+    val byMonth = remember(shelf, account) {
+        shelf.lines.filter { account == null || it.accountId == account }.groupBy { it.month }
+            .mapValues { (_, all) ->
+                if (account != null) sum(all.map { it.outMinor }) to null
+                else sum(StatementShelfPolicy.left(all).map { it.outMinor }) to sum(StatementShelfPolicy.cameIn(all).map { it.inMinor })
+            }
+    }
+    val held = mine.filter { it.check }.mapTo(HashSet()) { it.key }
+    val onFile = mine.map { it.key }.distinct().sorted()
+    val said = @Composable { name: String, out: Long, into: Long? ->
+        if (into == null) stringResource(R.string.stm_bar_out, name, kes(out, hidden)) else stringResource(R.string.stm_bar_both, name, kes(out, hidden), kes(into, hidden))
+    }
+    val year12 = StatementShelfPolicy.months(last, StatementRange.YEAR).orEmpty()
+    if (range == StatementRange.ALL && onFile.any { it !in year12 }) {
+        val years = onFile.groupBy { it.take(4) }.toList().takeLast(12)
+        return years.map { (each, keys) ->
+            if (keys.any { it in held }) MonthBar(each, stringResource(R.string.stm_bar_held, each), null, now = each == years.last().first, sign = "!") { onYear(each.toInt()) }
+            else {
+                val out = sum(keys.mapNotNull { byMonth[it]?.first })
+                val into = if (account != null) null else sum(keys.mapNotNull { byMonth[it]?.second })
+                MonthBar(each, said(each, out, into), out, into, each == years.last().first) { onYear(each.toInt()) }
+            }
+        }
+    }
+    val keys = (if (range == StatementRange.MONTH) StatementShelfPolicy.months(last, StatementRange.SIX_MONTHS) else if (range == StatementRange.ALL) year12.filter { it >= (onFile.firstOrNull() ?: last) }
+        else StatementShelfPolicy.months(last, range)).orEmpty().sorted()
+    return keys.map { key ->
+        val name = monthName(key, "MMMM yyyy")
+        val short = monthName(key, "MMM")
+        val amounts = byMonth[key]
+        when {
+            key !in onFile -> MonthBar(short, stringResource(if (key >= now) R.string.stm_book_waiting else R.string.stm_book_missing, name), null, now = key == last, sign = if (key >= now) "…" else "?")
+            key in held -> MonthBar(short, stringResource(R.string.stm_bar_held, name), null, now = key == last, sign = "!") { go(StatementRoute.Month(key)) }
+            else -> MonthBar(short, said(name, amounts?.first ?: 0L, if (account == null) amounts?.second ?: 0L else null), amounts?.first ?: 0L, if (account == null) amounts?.second ?: 0L else null,
+                key == last) { go(StatementRoute.Month(key)) }
+        }
+    }
+}
+
+/** One account alone: everything that left it and entered it, its own moves too. */
+@Composable
+internal fun StatementBankPage(shelf: StatementShelf, account: String, year: Int, onYear: (Int) -> Unit, range: StatementRange, onRange: (StatementRange) -> Unit, now: String,
+    padding: PaddingValues, onBack: () -> Unit, onAdd: () -> Unit, go: (StatementRoute) -> Unit) {
+    val hidden by balanceMaskState()
+    val name = shelf.accounts[account].orEmpty()
+    val keys = remember(shelf, year, range) { shelf.monthsIn(year, range) }
+    val months = shelf.months.filter { it.accountId == account && it.key in keys }
+    val mine = remember(shelf, account) { shelf.lines.filter { it.accountId == account } }
+    val lines = remember(mine, keys) { mine.filter { it.month in keys } }
+    val held = months.filter { it.check }
+    val bars = statementBars(shelf, account, year, range, now, hidden, onYear, go)
+    WavePage(shortAccountName(name), PlanPageHead("", "", when { held.isNotEmpty() -> stringResource(R.string.stm_held); months.isEmpty() -> stringResource(R.string.stm_none_here); else -> rangeName(months.map { it.key }) }), padding, onBack,
+        stringResource(R.string.stm_add), onAdd, "statement-bank", barActions = {
+            HeaderArrow(Icons.Rounded.Search, R.string.stm_search) { go(StatementRoute.Lines(account = account)) }
+            HideAmountsButton()
+        }, mark = { AccountProviderMark(name, Modifier.size(36.dp), small = true) }, above = if (held.isNotEmpty() || months.isEmpty()) null else ({
+            FlowRow(Modifier.fillMaxWidth().padding(bottom = 2.dp), Arrangement.spacedBy(24.dp)) {
+                HeadFigure(R.string.stm_money_out, shownMoney(sum(lines.map { it.outMinor }), hidden), PesaDesignTokens.waveOnHeader, if (planLargeText()) Modifier.fillMaxWidth() else Modifier.weight(1f))
+                HeadFigure(R.string.stm_money_in, shownMoney(sum(lines.map { it.inMinor }), hidden), PesaDesignTokens.waveIn, if (planLargeText()) Modifier.fillMaxWidth() else Modifier.weight(1f))
+            }
+        }), scene = { MonthBars(bars) }) {
+        item(key = "range") { RangeChoices(range, onRange) }
+        if (held.isNotEmpty()) item(key = "held") { HeldCard(held.map { it.key }, go) }
+        item(key = "facts") {
+            val newest = StatementShelfPolicy.newest(mine)
+            val charges = sum(lines.filter { it.outMinor > 0L && StatementShelfPolicy.isCharge(it) }.map { it.outMinor })
+            RowsCard(listOfNotNull(
+                newest?.let { { MoneyRow(stringResource(R.string.stm_last_balance), shownMoney(it.balanceMinor, hidden), { go(StatementRoute.Line(it.key)) }, line = planDate(it.at, "d MMMM yyyy"), arrow = false) } },
+                // Banks name their charges in many ways, so none found is not the same as none paid.
+                if (charges > 0L && held.isEmpty()) ({ MoneyRow(stringResource(R.string.stm_charges), shownMoney(charges, hidden), null) }) else null,
+                { MoneyRow(stringResource(R.string.stm_on_file), if (range.months == null) months.size.toString() else stringResource(R.string.stm_count_of, months.size, range.months), null) }))
+        }
+        val out = lines.filter { it.outMinor > 0L }
+        if (held.isEmpty() && out.isNotEmpty()) item(key = "where") {
+            Column {
+                PlanPageHeading(stringResource(R.string.stm_where)) {
+                    TextButton({ go(StatementRoute.Went(account = account)) }) { Text(stringResource(R.string.stm_see_all), fontWeight = FontWeight.Bold) }
+                }
+                RowsCard(wentParts(StatementShelfPolicy.moneyOut(out), shelf.labels).map { part -> {
+                    MoneyRow(part.label, shownMoney(part.totalMinor, hidden), { go(part.open(keys, account)) }) { CategoryMark(categoryIconVisual(part.label)) }
+                } })
+            }
+        }
+        if (lines.isNotEmpty()) item(key = "latest") {
+            Column {
+                PlanPageHeading(stringResource(R.string.stm_latest)) {
+                    TextButton({ go(StatementRoute.Lines(keys, account)) }) { Text(stringResource(R.string.stm_see_all_count, lines.size), fontWeight = FontWeight.Bold) }
+                }
+                RowsCard(lines.take(4).map { line -> {
+                    val into = line.inMinor > 0L
+                    MoneyRow(line.title(), (if (into) "+" else "") + shownMoney(line.inMinor + line.outMinor, hidden), { go(StatementRoute.Line(line.key)) },
+                        line = stringResource(R.string.stm_date_group, planDate(line.at, "d MMMM"), markLabel(line.mark, line.categoryId, shelf.labels)),
+                        amountTint = if (into) planGood() else Color.Unspecified, arrow = false)
+                } })
+            }
         }
     }
 }
 
 @Composable
-private fun AccountTotalRow(name: String, line: String, amount: String, last: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = onClick).heightIn(min = PesaDesignTokens.bottomBarHeight).padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
-        AccountProviderMark(name)
-        Column(Modifier.weight(1f)) {
-            Text(shortAccountName(name), color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            Text(line, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-        }
-        Text(amount, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-    if (!last) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+private fun HeadFigure(label: Int, amount: String, tint: Color, modifier: Modifier) = Column(modifier) {
+    Text(stringResource(label), color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.titleSmall)
+    Text(amount, color = tint, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+}
+
+/** Says which months cannot be added up yet, and opens the saved statements. */
+@Composable
+internal fun HeldCard(keys: List<String>, go: (StatementRoute) -> Unit) = SoftCard(onClick = { go(StatementRoute.Papers) }) {
+    WarnMark()
+    CardWords(stringResource(R.string.stm_held), stringResource(R.string.stm_held_line, listed(keys.distinct().sorted().take(3).map { monthName(it, "MMMM yyyy") })))
 }
 
 @Composable
-private fun EmptyShelfPage(year: Int, now: String, padding: PaddingValues, onBack: () -> Unit, onAdd: () -> Unit) =
-    WavePage(stringResource(R.string.stm_title), PlanPageHead(stringResource(R.string.stm_your_shelf), stringResource(R.string.stm_no_books), stringResource(R.string.stm_no_books_line)),
-        padding, onBack, stringResource(R.string.stm_add_first), onAdd, "statement-shelf", scene = {
-            BookShelf(year, emptySet(), now) {}
-            SceneCaption(stringResource(R.string.stm_bring_one))
-        }) {
+private fun EmptyShelfPage(padding: PaddingValues, onBack: () -> Unit, onAdd: () -> Unit) =
+    WavePage(stringResource(R.string.stm_title), PlanPageHead(stringResource(R.string.stm_your_accounts), stringResource(R.string.stm_no_books), stringResource(R.string.stm_no_books_line)),
+        padding, onBack, stringResource(R.string.stm_add_first), onAdd, "statement-shelf") {
         item(key = "tells") {
             Column {
                 PlanPageHeading(stringResource(R.string.stm_can_tell))
@@ -310,31 +415,6 @@ private fun EmptyShelfPage(year: Int, now: String, padding: PaddingValues, onBac
         item(key = "saying") { SwahiliSaying(R.string.stm_saying, R.string.stm_saying_line) }
         item(key = "private") { PrivateNote() }
     }
-
-/** Everything without a group, from the biggest name down. */
-@Composable
-internal fun BiggestFirstPage(shelf: StatementShelf, year: Int, range: StatementRange, onRange: (StatementRange) -> Unit, month: String?,
-    padding: PaddingValues, onBack: () -> Unit, go: (StatementRoute) -> Unit) {
-    val hidden by balanceMaskState()
-    val keys = month?.let(::setOf) ?: shelf.monthsIn(year, range)
-    val names = StatementShelfPolicy.biggestFirst(shelf.lines.filter { it.month in keys })
-    val payments = names.sumOf { it.lines.size }
-    val open = { at: Int -> go(StatementRoute.Sort(names.map { it.name }, at, month)) }
-    WavePage(stringResource(R.string.stm_biggest), PlanPageHead(stringResource(R.string.stm_not_sorted_in, rangeName(keys)), kes(sum(names.map { it.totalMinor }), hidden),
-        if (names.isEmpty()) stringResource(R.string.stm_all_sorted) else stringResource(R.string.stm_payments_to, pluralStringResource(R.plurals.stm_payments, payments, payments),
-            pluralStringResource(R.plurals.stm_names, names.size, names.size))),
-        padding, onBack, if (names.isEmpty()) null else stringResource(R.string.stm_start_one), { open(0) }, "statement-biggest", barActions = { HideAmountsButton() },
-        scene = if (names.isEmpty()) null else ({
-            val top = names.take(5)
-            CoinStacks(top.map { it.totalMinor })
-            SceneCaption(if (names.size <= 5) stringResource(R.string.stm_sort_all) else stringResource(R.string.stm_sort_five, StatementShelfPolicy.shareOfFirst(names, 5)))
-        })) {
-        if (month == null) item(key = "range") { RangeChoices(range, onRange) }
-        if (names.isEmpty()) item(key = "done") { SoftCard { Icon(Icons.Rounded.Check, null, tint = planGood()); CardWords(stringResource(R.string.stm_all_sorted), stringResource(R.string.stm_all_sorted_line)) } }
-        itemsIndexed(names, key = { _, name -> "name:${name.name}" }) { index, name -> RankedName(index, statementName(name.name), name.totalMinor, names.first().totalMinor, pluralStringResource(R.plurals.stm_payments, name.lines.size, name.lines.size), hidden, index == names.lastIndex) { open(index) } }
-        if (names.isNotEmpty()) item(key = "note") { QuietText(stringResource(R.string.stm_rank_note)) }
-    }
-}
 
 @Composable
 internal fun RankedName(index: Int, name: String, totalMinor: Long, largest: Long, line: String, hidden: Boolean, last: Boolean, onClick: () -> Unit) {
@@ -373,213 +453,61 @@ internal fun QueueDashes(at: Int, of: Int) = Column(Modifier.padding(horizontal 
     Text(stringResource(R.string.stm_name_of, at + 1, of), Modifier.padding(top = 8.dp), color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.bodyMedium)
 }
 
-/** What a person decided about one name. [inActivity] is set only when they asked for Activity to follow. */
-internal data class SortAnswer(val lines: List<StatementLine>, val categoryId: String, val remember: Boolean, val inActivity: Pair<StatementLine, Long>?)
-
-/** The answers that every one of these lines may take, likeliest first. */
-internal fun groupsFor(lines: List<StatementLine>, shelf: StatementShelf): List<Pair<String, String>> = shelf.labels.entries.filter { (id, _) ->
-    lines.isNotEmpty() && lines.all { line ->
-        line.row?.let { com.kedevjimmy.pesatrack.domain.everyday.StatementFinancialPolicy.canAssignCategory(it.line, id, shelf.kinds) }
-            ?: com.kedevjimmy.pesatrack.domain.statements.StatementBankCategoryLabelPolicy.canLabel(line.inMinor - line.outMinor, shelf.kinds[id].orEmpty())
-    }
-}.map { it.key to it.value }
-
-/** One name, its payments and one question. [progress] is the place in the queue, or null when changing a single line. */
-@Composable
-internal fun SortNamePage(shelf: StatementShelf, name: String, lines: List<StatementLine>, progress: Pair<Int, Int>?, busy: Boolean, error: String?,
-    findInActivity: suspend (List<StatementLine>, String) -> Pair<StatementLine, Int>?, activityId: (StatementLine) -> Long?,
-    padding: PaddingValues, onBack: () -> Unit, onSkip: () -> Unit, onSave: (SortAnswer) -> Unit) {
-    val hidden by balanceMaskState()
-    val session = lines.map { it.key }
-    val groups = remember(session, shelf.labels) { groupsFor(lines, shelf) }
-    val before = remember(session, shelf) {
-        if (progress == null) lines.firstOrNull()?.categoryId
-        else shelf.lines.firstOrNull { it.mark == StatementMark.SORTED && it.outMinor > 0L && StatementShelfPolicy.nameOf(it.description) == name }?.categoryId
-    }?.takeIf { id -> groups.any { it.first == id } }
-    var chosen by remember(session) { mutableStateOf(before) }
-    var all by remember(session) { mutableStateOf(false) }
-    var keep by remember(session) { mutableStateOf(true) }
-    var both by remember(session, chosen) { mutableStateOf(false) }
-    var match by remember(session, chosen) { mutableStateOf<Pair<StatementLine, Int>?>(null) }
-    LaunchedEffect(session, chosen) { chosen?.takeIf { shelf.kinds[it] == "EXPENSE" }?.let { match = findInActivity(lines, it) } }
-    val labels = groups.toMap()
-    val likely = (spendingTileIds(before, labels.keys.toList(), 5) + "TRANSFER".takeIf { it in labels }).filterNotNull().distinct().ifEmpty { labels.keys.take(5) }
-    val shown = if (all) groups.sortedBy { it.second } else (likely + listOfNotNull(chosen)).distinct().map { it to labels.getValue(it) }
-    val teachable = lines.any { it.row != null && com.kedevjimmy.pesatrack.domain.everyday.StatementFinancialPolicy.merchantKey(it.description) != null } &&
-        shelf.kinds[chosen] == "EXPENSE"
-    val total = sum(lines.map { it.outMinor + it.inMinor })
-    WavePage(stringResource(if (progress == null) R.string.stm_change_group else R.string.stm_biggest), PlanPageHead(statementName(name), kes(total, hidden),
-        pluralStringResource(R.plurals.stm_payments, lines.size, lines.size)), padding, onBack,
-        chosen?.let { stringResource(R.string.det_save_as, labels.getValue(it)) } ?: stringResource(R.string.det_pick_one),
-        { chosen?.let { onSave(SortAnswer(lines, it, keep && teachable && progress != null, if (both) match?.first?.let { line -> activityId(line)?.let { id -> line to id } } else null)) } },
-        "statement-sort", actionEnabled = chosen != null && !busy, barActions = { HideAmountsButton() },
-        other = if (progress == null) null else stringResource(R.string.stm_skip) to { if (!busy) onSkip() },
-        scene = progress?.let { (at, of) -> { QueueDashes(at, of) } }) {
-        if (error != null) item(key = "error") { ProfileHint(error, Icons.Rounded.PriorityHigh) }
-        item(key = "question") {
-            if (groups.isEmpty()) ProfileHint(stringResource(R.string.stm_cannot_group))
-            else GroupQuestion(shown, before?.takeIf { progress != null }?.let(labels::getValue), chosen, !busy, { chosen = it }, if (all || shown.size == groups.size) null else ({ all = true }))
-        }
-        item(key = "payments") {
-            Column { lines.forEachIndexed { index, line -> PlanFactRow(planDate(line.at, "d MMMM yyyy"), kes(line.outMinor + line.inMinor, hidden), last = index == lines.lastIndex) } }
-        }
-        item(key = "remember") {
-            ProfileRows(*listOfNotNull(
-                ProfileItem(null, stringResource(R.string.det_remember, statementName(name)), stringResource(R.string.stm_remember_line), checked = keep, enabled = !busy, onToggle = { keep = it })
-                    .takeIf { teachable && progress != null },
-                match?.let { ProfileItem(null, stringResource(R.string.stm_activity_too), stringResource(R.string.stm_activity_too_line, it.second), checked = both, enabled = !busy, onToggle = { on -> both = on }) }
-            ).toTypedArray())
-        }
-        if (lines.any { it.bank }) item(key = "bank") { QuietText(stringResource(R.string.stm_bank_sort)) }
-        item(key = "same") { QuietText(stringResource(R.string.stm_sort_note)) }
-    }
-}
-
-/** A month's open book. */
+/** One month of every account, beside the month before it. */
 @Composable
 internal fun StatementMonthPage(shelf: StatementShelf, key: String, padding: PaddingValues, onBack: () -> Unit, onMonth: (String) -> Unit, go: (StatementRoute) -> Unit) {
     val hidden by balanceMaskState()
-    val lines = shelf.lines.filter { it.month == key }
+    val lines = remember(shelf, key) { shelf.lines.filter { it.month == key } }
     val papers = shelf.months.filter { it.key == key }
-    val out = StatementShelfPolicy.moneyOut(lines)
-    val unsorted = lines.any { it.mark == StatementMark.UNSORTED }
+    val earlier = StatementShelfPolicy.before(key)
+    val papersBefore = shelf.months.filter { it.key == earlier }
+    val held = papers.any { it.check }
+    val spent = remember(lines) { StatementShelfPolicy.left(lines) }
+    val out = StatementShelfPolicy.moneyOut(spent)
+    // Two months are compared only when the same accounts are on file for both, and both add up.
+    val before = if (held || papersBefore.any { it.check } || papers.map { it.accountId }.toSet() != papersBefore.map { it.accountId }.toSet()) null
+        else remember(shelf, earlier) { StatementShelfPolicy.moneyOut(StatementShelfPolicy.left(shelf.lines.filter { it.month == earlier })).associate { (it.mark to it.categoryId) to it.totalMinor } }
     val onFile = shelf.months.map { it.key }.distinct().sorted()
-    WavePage(monthName(key, if (planLargeText()) "MMM yyyy" else "MMMM yyyy"), PlanPageHead("", "", ""), padding, onBack,
-        if (unsorted) stringResource(R.string.stm_sort_month) else pluralStringResource(R.plurals.stm_see_lines, lines.size, lines.size),
-        { go(if (unsorted) StatementRoute.Biggest(key) else StatementRoute.Lines(key)) }, "statement-month", barActions = {
+    val spentMinor = sum(spent.map { it.outMinor })
+    val inMinor = sum(StatementShelfPolicy.cameIn(lines).map { it.inMinor })
+    WavePage(monthName(key, if (planLargeText()) "MMM yyyy" else "MMMM yyyy"), if (held) PlanPageHead("", "", stringResource(R.string.stm_held))
+        else PlanPageHead(stringResource(R.string.stm_you_spent), kes(spentMinor, hidden), stringResource(if (inMinor >= spentMinor) R.string.stm_in_left else R.string.stm_in_over,
+            shownMoney(inMinor, hidden), shownMoney(if (inMinor >= spentMinor) inMinor - spentMinor else spentMinor - inMinor, hidden))), padding, onBack,
+        pluralStringResource(R.plurals.stm_see_lines, lines.size, lines.size), { go(StatementRoute.Lines(setOf(key))) }, "statement-month", barActions = {
             HeaderArrow(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, R.string.stm_earlier_month, onFile.lastOrNull { it < key }?.let { { onMonth(it) } })
             HeaderArrow(Icons.AutoMirrored.Rounded.KeyboardArrowRight, R.string.stm_later_month, onFile.firstOrNull { it > key }?.let { { onMonth(it) } })
-        }, scene = { OpenBook(shownMoney(sum(lines.map { it.inMinor }), hidden), shownMoney(sum(lines.map { it.outMinor }), hidden)) },
-        other = if (unsorted) pluralStringResource(R.plurals.stm_see_lines, lines.size, lines.size) to { go(StatementRoute.Lines(key)) } else null) {
-        if (papers.any { it.check }) item(key = "check") {
-            SoftCard(onClick = { go(StatementRoute.Papers) }) { WarnMark(); CardWords(stringResource(R.string.stm_month_check), stringResource(R.string.stm_month_check_line)) }
+            HideAmountsButton()
+        }) {
+        if (held) item(key = "held") { HeldCard(listOf(key), go) }
+        if (!held && out.isNotEmpty()) item(key = "where") {
+            RowsCard(out.map { group -> {
+                val label = markLabel(group.mark, group.categoryId, shelf.labels)
+                val count = spent.count { it.mark == group.mark && (group.mark != StatementMark.SORTED || it.categoryId == group.categoryId) }
+                val change = before?.takeIf { group.mark != StatementMark.UNSORTED }?.let { Math.subtractExact(group.totalMinor, it[group.mark to group.categoryId] ?: 0L) }
+                MoneyRow(label, shownMoney(group.totalMinor, hidden), { go(group.open(setOf(key), null)) }, line = when {
+                    change == null -> pluralStringResource(R.plurals.stm_payments, count, count)
+                    change == 0L -> stringResource(R.string.stm_same_as, monthName(earlier))
+                    else -> stringResource(if (change > 0L) R.string.stm_more_than else R.string.stm_less_than, shownMoney(kotlin.math.abs(change), hidden), monthName(earlier))
+                }) { CategoryMark(categoryIconVisual(label)) }
+            } })
         }
-        if (out.isNotEmpty()) item(key = "where") {
-            val scheme = MaterialTheme.colorScheme
-            val named = listOf(scheme.primary) + (if (isWaveDark()) PesaDesignTokens.wavePartsDark else PesaDesignTokens.waveParts) + planGood()
-            val top = if (out.size <= 6) out else out.take(5)
-            val rest = sum(out.drop(top.size).map { it.totalMinor })
-            val total = sum(out.map { it.totalMinor })
-            val slices = top.mapIndexed { index, group -> Triple(markLabel(group.mark, group.categoryId, shelf.labels), group.totalMinor,
-                if (group.mark == StatementMark.UNSORTED) scheme.onSurfaceVariant else named[index % named.size]) } +
-                listOfNotNull(Triple(stringResource(R.string.rpt_ring_other), rest, scheme.outline).takeIf { rest > 0L })
-            val legend = @Composable { modifier: Modifier ->
-                Column(modifier) {
-                    slices.forEachIndexed { index, (label, amount, color) ->
-                        val group = top.getOrNull(index)
-                        Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { go(if (group == null) StatementRoute.Lines(key, moneyOut = true)
-                            else StatementRoute.Lines(key, mark = group.mark, category = group.categoryId, moneyOut = true)) }.heightIn(min = 36.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.size(11.dp).background(color, MaterialTheme.shapes.extraSmall))
-                            Text(label, Modifier.weight(1f), color = scheme.onSurface, style = MaterialTheme.typography.bodyMedium)
-                            Text(shownMoney(amount, hidden), color = scheme.onSurface, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
-            val fractions = slices.map { (it.second.toDouble() / total).toFloat() }
-            if (planLargeText()) Column(horizontalAlignment = Alignment.CenterHorizontally) { Chapati(fractions, slices.map { it.third }); legend(Modifier.fillMaxWidth()) }
-            else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Chapati(fractions, slices.map { it.third }, 132.dp)
-                legend(Modifier.weight(1f))
-            }
-        }
-        item(key = "facts") {
-            val biggest = lines.filter { it.outMinor > 0L && it.mark != StatementMark.OWN_ACCOUNT }.maxByOrNull { it.outMinor }
-            val fees = out.firstOrNull { it.mark == StatementMark.FEE }
-            val own = out.firstOrNull { it.mark == StatementMark.OWN_ACCOUNT }
-            Column {
-                biggest?.let { PlanFactRow(stringResource(R.string.stm_biggest_payment), stringResource(R.string.stm_amount_to, shownMoney(it.outMinor, hidden), it.title()),
-                    last = fees == null && own == null, onClick = { go(StatementRoute.Line(it.key)) }) }
-                fees?.let { PlanFactRow(stringResource(R.string.stm_fees), kes(it.totalMinor, hidden), last = own == null, onClick = { go(StatementRoute.Lines(key, mark = StatementMark.FEE)) }) }
-                own?.let { PlanFactRow(stringResource(R.string.stm_own_accounts), kes(it.totalMinor, hidden), last = true, onClick = { go(StatementRoute.Lines(key, mark = StatementMark.OWN_ACCOUNT)) }) }
-            }
-        }
+        val moved = StatementShelfPolicy.movedMinor(lines)
+        if (moved > 0L) item(key = "moved") { QuietText(stringResource(R.string.stm_moved_note, shownMoney(moved, hidden))) }
         item(key = "papers") {
             Column {
-                PlanPageHeading(stringResource(R.string.stm_month_papers))
-                ProfileRows(*papers.map { paper ->
+                PlanPageHeading(stringResource(R.string.stm_from_these))
+                RowsCard(papers.map { paper -> {
+                    val name = shelf.accounts[paper.accountId].orEmpty()
                     val count = lines.count { it.accountId == paper.accountId }
                     val read = pluralStringResource(R.plurals.stm_lines, count, count)
-                    ProfileItem(Icons.Rounded.Description, stringResource(R.string.stm_paper_of, shortAccountName(shelf.accounts[paper.accountId].orEmpty())), when {
+                    MoneyRow(shortAccountName(name), "", { go(StatementRoute.Lines(setOf(key), paper.accountId)) }, line = when {
                         paper.papers > 1 && paper.joined -> stringResource(R.string.stm_joined, read, paper.papers)
                         paper.papers > 1 -> stringResource(R.string.stm_fuller, read, paper.papers)
-                        paper.check -> read
-                        else -> stringResource(R.string.stm_all_match, read)
-                    }, { go(StatementRoute.Lines(key, paper.accountId)) })
-                }.toTypedArray())
+                        paper.check -> stringResource(R.string.stm_date_group, read, stringResource(R.string.stm_check_short))
+                        else -> read
+                    }, arrow = false, end = { if (paper.check) Icon(Icons.Rounded.PriorityHigh, null, tint = warnInk()) else Icon(Icons.Rounded.Check, stringResource(R.string.stm_adds_up), tint = planGood()) }) { AccountProviderMark(name) }
+                } })
             }
-        }
-        if (papers.size > 1) item(key = "both-papers") { QuietText(stringResource(R.string.stm_both_papers)) }
-    }
-}
-
-/** A street of months. The tallest building is the month that cost the most. */
-@Composable
-internal fun StatementStreetPage(shelf: StatementShelf, account: String?, year: Int, range: StatementRange, onRange: (StatementRange) -> Unit, now: String,
-    padding: PaddingValues, onBack: () -> Unit, go: (StatementRoute) -> Unit) {
-    val hidden by balanceMaskState()
-    val months = shelf.months.filter { account == null || it.accountId == account }
-    val lines = shelf.lines.filter { account == null || it.accountId == account }
-    val onFile = months.map { it.key }.toSet()
-    val shownRange = if (range == StatementRange.MONTH) StatementRange.SIX_MONTHS else range
-    val end = onFile.filter { it.startsWith("$year-") }.maxOrNull() ?: onFile.maxOrNull() ?: return
-    // A year on file reads January to December, like the shelf.
-    val keys = when (shownRange) {
-        StatementRange.ALL -> onFile
-        StatementRange.YEAR -> (1..12).map { StatementShelfPolicy.key(end.take(4).toInt(), it) }.toSet()
-        else -> StatementShelfPolicy.months(end, shownRange).orEmpty()
-    }
-    val spent = onFile.filter { it in keys }.sorted().associateWith { key -> sum(lines.filter { it.month == key }.map { it.outMinor }) }
-    val held = months.filter { it.key in keys && it.check }
-    val plots = if (shownRange == StatementRange.ALL) spent.entries.groupBy { it.key.take(4) }.entries.toList().takeLast(12).map { (each, all) ->
-        val amount = sum(all.map { it.value })
-        MonthPlot(each, stringResource(R.string.stm_plot_said, each, kes(amount, hidden)), amount, false, null)
-    } else keys.sorted().map { key ->
-        val amount = spent[key]
-        val name = monthName(key, "MMMM yyyy")
-        MonthPlot(monthName(key, "MMM"), if (amount == null) stringResource(if (key >= now) R.string.stm_book_waiting else R.string.stm_book_missing, name)
-            else stringResource(R.string.stm_plot_said, name, kes(amount, hidden)), amount, key >= now, amount?.let { { go(StatementRoute.Month(key)) } })
-    }
-    WavePage(stringResource(R.string.stm_street), PlanPageHead(
-        account?.let { stringResource(R.string.stm_out_of, shortAccountName(shelf.accounts[it].orEmpty()), rangeName(spent.keys)) } ?: stringResource(R.string.stm_out_in, rangeName(spent.keys)),
-        kes(sum(spent.values.toList()), hidden), pluralStringResource(R.plurals.stm_from_months, spent.size, spent.size)), padding, onBack, null, {}, "statement-street",
-        barActions = { HideAmountsButton() }, scene = { MonthStreet(plots, hidden) }) {
-        item(key = "range") { RangeChoices(shownRange, onRange, withMonth = false) }
-        if (held.isNotEmpty()) item(key = "check") {
-            SoftCard(onClick = { go(StatementRoute.Papers) }) { WarnMark(); CardWords(stringResource(R.string.stm_month_check), stringResource(R.string.stm_month_check_line)) }
-        }
-        val high = spent.maxByOrNull { it.value }
-        val low = spent.minByOrNull { it.value }
-        if (high != null && low != null) item(key = "facts") {
-            Column {
-                PlanFactRow(stringResource(R.string.stm_highest), stringResource(R.string.stm_month_amount, monthName(high.key), shownMoney(high.value, hidden)), onClick = { go(StatementRoute.Month(high.key)) })
-                PlanFactRow(stringResource(R.string.stm_lowest), stringResource(R.string.stm_month_amount, monthName(low.key), shownMoney(low.value, hidden)), onClick = { go(StatementRoute.Month(low.key)) })
-                PlanFactRow(stringResource(R.string.stm_usual), shownMoney(sum(spent.values.toList()) / spent.size, hidden), last = true)
-            }
-        }
-        val latest = spent.keys.maxOrNull()
-        val moved = latest?.let { StatementShelfPolicy.moved(lines, onFile, it) }.orEmpty()
-        if (latest != null && moved.isNotEmpty()) item(key = "moved") {
-            Column {
-                PlanPageHeading(stringResource(R.string.stm_moved))
-                QuietText(stringResource(R.string.stm_moved_line, monthName(latest), monthName(StatementShelfPolicy.before(latest))))
-                moved.forEachIndexed { index, (id, change) ->
-                    val label = shelf.labels[id].orEmpty()
-                    Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { go(StatementRoute.Lines(latest, account, StatementMark.SORTED, id)) }
-                        .heightIn(min = PesaDesignTokens.bottomBarHeight), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
-                        CategoryMark(categoryIconVisual(label))
-                        CardWords(label, stringResource(if (change > 0L) R.string.stm_more_than else R.string.stm_less_than, monthName(StatementShelfPolicy.before(latest))))
-                        Text(if (hidden) PLAN_MASK else (if (change > 0L) "+" else "") + KesMoneyFormat.number(change), color = if (change > 0L) MaterialTheme.colorScheme.onSurface else planGood(),
-                            style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    }
-                    if (index != moved.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                }
-            }
-        }
-        item(key = "dotted") { QuietText(stringResource(R.string.stm_dotted)) }
-        if (shownRange == StatementRange.ALL) item(key = "years") {
-            ProfileRows(*spent.entries.reversed().map { (key, amount) -> ProfileItem(null, monthName(key, "MMMM yyyy"), "", { go(StatementRoute.Month(key)) }, value = shownMoney(amount, hidden)) }.toTypedArray())
         }
     }
 }
@@ -593,7 +521,7 @@ internal fun StatementLinesPage(shelf: StatementShelf, only: StatementRoute.Line
     var words by rememberSaveable(only.toString()) { mutableStateOf("") }
     var order by rememberSaveable(only.toString()) { mutableStateOf(LineOrder.BIGGEST) }
     val within = remember(shelf, only) {
-        shelf.lines.filter { (only.month == null || it.month == only.month) && (only.account == null || it.accountId == only.account) &&
+        shelf.lines.filter { (only.months == null || it.month in only.months) && (only.account == null || it.accountId == only.account) &&
             (only.mark == null || it.mark == only.mark) && (only.category == null || it.categoryId == only.category) && (!only.moneyOut || it.outMinor > 0L) }
     }
     val found = remember(within, words, order) {
@@ -604,7 +532,7 @@ internal fun StatementLinesPage(shelf: StatementShelf, only: StatementRoute.Line
             else -> true
         } }.let { rows -> if (order == LineOrder.NEWEST) rows else rows.sortedByDescending { it.inMinor + it.outMinor } }
     }
-    WavePage(only.month?.let { stringResource(R.string.stm_lines_of, monthName(it)) } ?: stringResource(R.string.stm_all_lines), PlanPageHead(
+    WavePage(only.months?.singleOrNull()?.let { stringResource(R.string.stm_lines_of, monthName(it)) } ?: stringResource(R.string.stm_all_lines), PlanPageHead(
         only.mark?.let { markLabel(it, only.category, shelf.labels) } ?: listed(within.map { it.accountId }.distinct().map { shortAccountName(shelf.accounts[it].orEmpty()) }),
         pluralStringResource(R.plurals.stm_lines, found.size, found.size), stringResource(R.string.stm_as_printed)), padding, onBack, null, {}, "statement-lines", barActions = { HideAmountsButton() }) {
         item(key = "search") {
@@ -612,15 +540,7 @@ internal fun StatementLinesPage(shelf: StatementShelf, only: StatementRoute.Line
                 leadingIcon = { Icon(Icons.Rounded.Search, null) }, placeholder = { Text(stringResource(R.string.stm_search_hint)) })
         }
         item(key = "order") {
-            Row(Modifier.horizontalScroll(rememberScrollState()).selectableGroup(), Arrangement.spacedBy(8.dp)) {
-                LineOrder.entries.forEach { each ->
-                    val on = each == order
-                    Box(Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget).background(if (on) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small)
-                        .selectable(on, role = Role.RadioButton) { order = each }.padding(horizontal = 14.dp), Alignment.Center) {
-                        Text(stringResource(each.label), color = if (on) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
+            ChipChoices(LineOrder.entries.map { it to stringResource(it.label) }, order) { order = it }
         }
         if (found.isEmpty()) item(key = "none") { QuietText(stringResource(R.string.stm_no_lines)) }
         items(found, key = { it.key }) { line -> StatementLineRow(line, shelf, hidden) { go(StatementRoute.Line(line.key)) } }

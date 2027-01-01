@@ -216,16 +216,17 @@ internal fun GroupTile(label: String, icon: ImageVector, tint: Color, chosen: Bo
 
 /** "What was it for?" with the likeliest groups first. The page's main button saves the choice. */
 @Composable
-internal fun GroupQuestion(groups: List<Pair<String, String>>, suggested: String?, chosenId: String?, enabled: Boolean, onChoose: (String) -> Unit, onMore: (() -> Unit)?, tileHeight: Dp = 80.dp) =
+internal fun GroupQuestion(groups: List<Pair<String, String>>, suggested: String?, chosenId: String?, enabled: Boolean, onChoose: (String) -> Unit, onMore: (() -> Unit)?, tileHeight: Dp = 80.dp, hint: String? = null, ownMove: String? = null) =
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PlanPageHeading(stringResource(R.string.det_what_for))
+        if (hint != null) QuietText(hint)
         if (suggested != null) Text(stringResource(R.string.det_chose_before, suggested), color = MaterialTheme.colorScheme.onSurfaceVariant,
             style = MaterialTheme.typography.bodyMedium)
         Box(Modifier.selectableGroup()) {
             ReviewTileGrid(groups.size + if (onMore == null) 0 else 1, if (planLargeText()) 2 else 3) { index, tile ->
                 val group = groups.getOrNull(index)
                 if (group == null) onMore?.let { GroupTile(stringResource(R.string.det_more), Icons.Rounded.Add, MaterialTheme.colorScheme.primary, false, enabled, tile, tileHeight, it) }
-                else GroupTile(group.second, categoryIconVisual(group.second).icon, categoryTint(group.second), group.first == chosenId, enabled, tile, tileHeight) { onChoose(group.first) }
+                else GroupTile(ownMove?.takeIf { group.first == "TRANSFER" } ?: group.second, categoryIconVisual(group.second).icon, categoryTint(group.second), group.first == chosenId, enabled, tile, tileHeight) { onChoose(group.first) }
             }
         }
     }

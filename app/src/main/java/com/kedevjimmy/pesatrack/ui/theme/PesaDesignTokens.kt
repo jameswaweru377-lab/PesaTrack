@@ -41,6 +41,7 @@ object PesaDesignTokens {
     val waveTree = androidx.compose.ui.graphics.Color(0xFF3B34A0)
     val waveTrunk = androidx.compose.ui.graphics.Color(0xFF4A43A8)
     val waveSun = androidx.compose.ui.graphics.Color(0xFFFFC22E)
+    val waveIn = androidx.compose.ui.graphics.Color(0xFF6FD9B0)
     val waveCoinEdge = androidx.compose.ui.graphics.Color(0xFFC98A00)
     /** The jars on Home, and the fifth part of the month's bar. */
     val homeWater = androidx.compose.ui.graphics.Color(0xFF3E9BE8)
@@ -80,19 +81,15 @@ object PesaDesignTokens {
     val receiptStamp = androidx.compose.ui.graphics.Color(0xFFB3261E)
     val receiptAccent = androidx.compose.ui.graphics.Color(0xFF4B3FE4)
     val receiptLine = androidx.compose.ui.graphics.Color(0xFFC9C5DA)
-    /** The shelf of exercise books, the coins and the street of months on Statements. */
-    internal val bookCovers = listOf(androidx.compose.ui.graphics.Color(0xFF19B27D), androidx.compose.ui.graphics.Color(0xFFE5484D),
-        androidx.compose.ui.graphics.Color(0xFF62C6FF), androidx.compose.ui.graphics.Color(0xFFFFC22E),
-        androidx.compose.ui.graphics.Color(0xFFD86BDA), androidx.compose.ui.graphics.Color(0xFFE8743B))
-    val bookIn = androidx.compose.ui.graphics.Color(0xFF0B7A55)
-    val bookOut = androidx.compose.ui.graphics.Color(0xFFB93338)
+    /** The buildings on Accounts and Reports. */
     val towerDeep = androidx.compose.ui.graphics.Color(0xFF6A5AF0)
     val towerLight = androidx.compose.ui.graphics.Color(0xFF8E82FF)
+    /** A name that nobody has sorted yet. */
+    val notSorted = androidx.compose.ui.graphics.Color(0xFFE8743B)
     /** A month still running, and a month that cost more than the one before. */
     val monthRunning = androidx.compose.ui.graphics.Color(0xFF4A8FD6)
     val spentMore = androidx.compose.ui.graphics.Color(0xFFB4470E)
     val spentMoreDark = androidx.compose.ui.graphics.Color(0xFFFFB27A)
-    val towerWindow = androidx.compose.ui.graphics.Color(0xFFFFD98A)
     val chapatiDough = androidx.compose.ui.graphics.Color(0xFFF2CB8C)
     val chapatiEdge = androidx.compose.ui.graphics.Color(0xFFE9B872)
     val chapatiSpot = androidx.compose.ui.graphics.Color(0xFFB9722F)

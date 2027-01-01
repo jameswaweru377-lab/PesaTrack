@@ -166,16 +166,22 @@ class FindLoansJourneyTest {
         open("")
         wait(text(R.string.find_who))
         compose.onNodeWithTag("history-query").performTextInput("Asha Sample")
-        wait("Customer Transfer to - ASHA SAMPLE")
-        press(text(R.string.find_add))
-        wait(text(R.string.find_add_title))
-        compose.onAllNodes(hasText(text(R.string.find_add)) and hasClickAction()).onLast().performClick()
+        wait(text(R.string.find_statements))
+        press(text(R.string.find_statements))
+        wait("Asha Sample")
+        compose.onNodeWithTag("add-all").assertIsOn()
+        press(context.resources.getQuantityString(R.plurals.stm_rows_add, 1, 1))
         wait(text(R.string.find_added))
         db.rawQuery("SELECT amount_minor, direction, review_state FROM transactions", null).use {
             assertEquals(1, it.count); it.moveToFirst()
             assertEquals(listOf("470000", "EXPENSE", "NEEDS_REVIEW"), (0..2).map(it::getString))
         }
         assertTrue(store.people().isEmpty())
+        // The second time it is there, and there is nothing to add.
+        wait(text(R.string.find_statements))
+        press(text(R.string.find_statements))
+        wait(text(R.string.add_there))
+        compose.onNode(hasText(context.resources.getQuantityString(R.plurals.stm_rows_add, 0, 0)) and hasClickAction()).assertIsNotEnabled()
     }
 
     @Test fun anotherPersonWithTheNameCanBeKeptApart() {

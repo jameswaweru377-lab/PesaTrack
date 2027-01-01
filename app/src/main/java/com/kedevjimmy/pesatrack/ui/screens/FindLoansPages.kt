@@ -248,7 +248,7 @@ private fun loanWords(candidate: ReceivableHistoryCandidate, message: Transactio
 }
 
 @Composable
-private fun LoanTick(on: Boolean) {
+internal fun LoanTick(on: Boolean) {
     val scheme = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(PesaDesignTokens.boxRadius)
     Box(Modifier.size(26.dp).then(if (on) Modifier.background(scheme.primary, shape) else Modifier.background(scheme.onSurfaceVariant, shape).padding(2.dp)

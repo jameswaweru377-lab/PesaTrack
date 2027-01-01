@@ -502,7 +502,7 @@ class PremiumUiContractTest(unittest.TestCase):
         for needle in ("rememberCaptureAwareDialogPolicy()", "securePolicy = securePolicy",
                        "if (!busy) onDismiss()", "SecureFlagPolicy.SecureOn", "StatementImportEvidenceRow"):
             self.assertIn(needle, workspace)
-        for needle in ("statementPdfApproved",
+        for needle in ("CheckPaperPage(check",
                        "StatementImportDates.requireReviewed", "StatementBankArchiveStore(c).save",
                        "StatementActivityStore(c).save", "store.importRows",
                        "StatementImportEvidenceRow",
