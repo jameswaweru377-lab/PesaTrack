@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: the buttons on the Payment page no longer move as it opens (found behind a test that timed out now and then; review branch)_
+
+The page drew its buttons, then checked whether the payment can be split, and added Split in front of the others. A tap at that moment could open another button's window or do nothing. The check is now part of the page's first read, so every button is there from the start. Which payments can be split has not changed. Not yet checked on a phone.
+
 _1 January 2027: "Share out a month" reads one month on any phone (test failure on the last evening of a month; review branch)_
 
 Step one read the money that came in by the phone's own time zone, while the spending on step two already followed Kenyan time. On a phone set to another zone, money near midnight at a month's end counted in the wrong month. On the last evening of a month, a phone behind Kenya took last month's income and spending from two different months. Both now follow Kenyan months. Nothing changes on a phone set to Kenyan time, and no saved record is touched. The whole app now runs in Kenyan time (next entry), so this page agrees even where that does not apply, as in tests on a computer. Not yet checked on a phone.
