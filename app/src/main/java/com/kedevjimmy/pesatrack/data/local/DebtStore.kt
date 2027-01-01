@@ -457,7 +457,8 @@ class DebtStore private constructor(context: Context) {
             ) ?: return false
 
         // Someone can share a lender's name, but only a business has a paybill or a till.
-        val toBusiness = TransactionStore.get(appContext).getById(transactionId)?.type in setOf("PAY_BILL", "BUY_GOODS")
+        val toBusiness = LiabilityPaymentLinkPolicy.isPaybill(payment.counterparty) ||
+            TransactionStore.get(appContext).getById(transactionId)?.type in setOf("PAY_BILL", "BUY_GOODS")
         if (toBusiness) FinancialProviderRegistry.lendersOnly.forEach { lender ->
             val identity = debtAccountIdentity(lender)
             val paid = LiabilityPaymentCandidate(identity.id, identity.name, identity.providerKey, 0L, false,

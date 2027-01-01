@@ -430,6 +430,11 @@ data class LiabilityPaymentMatch(
  * It never contains provider names.
  */
 object LiabilityPaymentLinkPolicy {
+    private val paybillAccount = Regex("""\s+for\s+account\b.*$""", RegexOption.IGNORE_CASE)
+
+    /** M-Pesa writes a Paybill payment as "sent to NAME for account NUMBER". A person has no account to name. */
+    fun isPaybill(counterparty: String?): Boolean = counterparty != null && paybillAccount.containsMatchIn(counterparty)
+
     fun candidates(
         counterparty: String?,
         amountMinor: Long,
@@ -448,13 +453,15 @@ object LiabilityPaymentLinkPolicy {
             return emptyList()
         }
 
+        // Only for lenders: paying into an account at a bank is not repaying its loan.
+        val paybillTokens = identityTokens(counterparty.replace(paybillAccount, ""))
         val matches =
             candidates.mapNotNull { candidate ->
                 // Product identity, never the institution prefix in an internal key.
                 // SAFARICOM_FULIZA must not turn a Safaricom airtime purchase
                 // into a proposed repayment.
                 val identity = identityTokens(candidate.displayName)
-                val onlyLends = candidate.lenderPayees.any { identityTokens(it) == counterpartyTokens }
+                val onlyLends = candidate.lenderPayees.any { identityTokens(it) == paybillTokens }
                 val exactIdentity = onlyLends || identity.isNotEmpty() && identity == counterpartyTokens
                 if (!exactIdentity) return@mapNotNull null
 
