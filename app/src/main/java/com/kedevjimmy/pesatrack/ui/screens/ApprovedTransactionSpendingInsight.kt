@@ -8,36 +8,25 @@ import com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.data.local.isLivingExpense
-import java.util.Calendar
+import com.kedevjimmy.pesatrack.domain.rules.LedgerClock
 
-/** Same canonical principal-only category projection as Reports; never invent sample totals. */
-internal fun groupSpending(context: Context, item: StoredTransaction): GroupSpending? {
+/** What went on this payment's group in the month it was paid. The same principal-only figure as Reports. */
+internal fun groupSpending(context: Context, item: StoredTransaction): Long? {
     if (!item.isLivingExpense()) return null
     val now = System.currentTimeMillis()
-    val month = Calendar.getInstance().apply {
-        timeInMillis = now
-        set(Calendar.DAY_OF_MONTH, 1)
-        set(Calendar.HOUR_OF_DAY, 0)
-        set(Calendar.MINUTE, 0)
-        set(Calendar.SECOND, 0)
-        set(Calendar.MILLISECOND, 0)
-    }
-    val prior = (month.clone() as Calendar).apply { add(Calendar.MONTH, -1) }
+    val start = nairobiMonthStart(item.occurredAtEpochMs)
+    val finish = nairobiMonthStart(start + 40L * 86_400_000L)
     val store = TransactionStore.get(context)
     val categories = CategoryStore.get(context)
     val id = categories.canonicalId(item.category)
     val shares = PersonalReceivableStore(context).linkedShares()
     val allocations = EverydayMoneyStore(context).allAllocations()
-    fun total(start: Long, finish: Long): Long = BudgetSpendingProjection.calculate(
-        trustedRows = store.activitySnapshotBetween(start, finish, now, performMaintenance = false)
+    return BudgetSpendingProjection.calculate(
+        trustedRows = store.activitySnapshotBetween(start, finish, now, LedgerClock.zone, performMaintenance = false)
             .trustedTransactions.map { it.copy(feeMinor = 0L) },
         trustedOriginal = store::trustedRefundOriginal,
         canonicalCategoryId = categories::canonicalId,
         receivableLent = { shares[it]?.lentMinor ?: 0L },
         allocations = { allocations[it].orEmpty() }
     )[id] ?: 0L
-    val window = reportComparisonWindow(ReportPeriod.MONTH, reportPeriodRange(ReportPeriod.MONTH, now), now)
-    val current = total(month.timeInMillis, window.endExclusive)
-    val previous = window.priorEndExclusive?.let { total(prior.timeInMillis, it) }
-    return GroupSpending(current, previous)
 }

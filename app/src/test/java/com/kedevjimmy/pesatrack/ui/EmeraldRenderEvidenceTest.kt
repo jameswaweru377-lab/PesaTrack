@@ -825,7 +825,11 @@ open class EmeraldRenderEvidenceTest {
         captureModes(picture)
     }
     private fun ownBank(): String = AccountOwnershipConsentStore(context).createOwnedAccount("Example bank", AccountType.BANK).id
-    private fun end(text: Int) = compose.onNodeWithTag("transaction-details-list").performScrollToNode(hasText(label(text)))
+    /** Opens one of the page's small buttons or rows. */
+    private fun openMore(text: Int) {
+        compose.onNodeWithTag("transaction-details-list").performScrollToNode(hasText(label(text)))
+        compose.onNode(hasText(label(text)) and hasClickAction()).performClick()
+    }
 
     @Test fun paymentScrolledDown() {
         val earlier = System.currentTimeMillis() - 9 * 86_400_000L
@@ -835,8 +839,10 @@ open class EmeraldRenderEvidenceTest {
         com.kedevjimmy.pesatrack.data.local.TransactionAnnotationStore.get(context).saveNote(id, "Snacks for the office")
         paymentPage(id, "80-payment", "Sample Mart")
         compose.runOnIdle { dark.value = false }
-        end(R.string.det_not_spending)
-        captureModes("81-payment-end")
+        openMore(R.string.det_paid_before)
+        ready(context.getString(R.string.det_before, "Sample Mart"))
+        ready(context.getString(R.string.det_times_total, "4 times", "KES 4,960"))
+        captureModes("81-payment-before", overlay = true)
         com.kedevjimmy.pesatrack.data.local.TransactionAnnotationStore.get(context).saveNote(id, "")
     }
     @Test fun scanMyMessages() {
@@ -874,7 +880,8 @@ open class EmeraldRenderEvidenceTest {
         captureModes("122-real-names")
         compose.runOnIdle { dark.value = false; open.value = ids[1] }
         ready("Shares sold")
-        compose.onNode(hasText(context.getString(R.string.det_got, "1,240")) and hasAnySibling(hasText("M-Pesa")), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("transaction-details-list").performScrollToNode(hasText(label(R.string.det_reached)))
+        compose.onNode(hasText(label(R.string.det_reached)) and hasAnySibling(hasText("M-Pesa")), useUnmergedTree = true).assertExists()
         captureModes("122-shares-sold")
         compose.runOnIdle { dark.value = false; open.value = ids[2] }
         ready("Loan repayment")
@@ -884,11 +891,34 @@ open class EmeraldRenderEvidenceTest {
     }
     @Test fun paymentNeedsAnswer() = paymentPage(payment("Sample Mart", "EXPENSE", "UNCATEGORIZED", sampleMpesa) {
         put("review_state", "NEEDS_REVIEW"); put("balance_minor", 815_000L) }, "82-payment-question", label(R.string.det_what_for))
+    @Test fun paymentDetailsOpenFromTheBottom() {
+        val id = payment("Sample Mart", "EXPENSE", "UNCATEGORIZED", sampleMpesa) { put("balance_minor", 815_000L) }
+        render { TransactionDetailScreen(PaddingValues(), id, {}) }
+        ready(label(R.string.det_what_for))
+        assertTrue("The code waits until Details is opened", compose.onAllNodesWithText("SAMPLE11EX").fetchSemanticsNodes().isEmpty())
+        if (!narrowLargeText) compose.onNodeWithText("Transport").performClick()
+        captureModes("82-payment-chosen")
+        compose.runOnIdle { dark.value = false }
+        openMore(R.string.det_details)
+        ready(label(R.string.det_left_after))
+        compose.onNodeWithText("SAMPLE11EX").assertExists()
+        captureModes("82-payment-details", overlay = true)
+    }
+    @Test fun paymentFixListsWhatCanBePutRight() {
+        val id = payment("Sample Mart", "EXPENSE", "SHOPPING", sampleMpesa) { put("review_state", "USER_CLASSIFIED") }
+        render { TransactionDetailScreen(PaddingValues(), id, {}) }
+        ready("Sample Mart")
+        openMore(R.string.det_action_fix)
+        ready(label(R.string.det_not_spending))
+        captureModes("82-payment-fix", overlay = true)
+        assertTrue(TransactionStore.get(context).getById(id)?.direction == "EXPENSE")
+    }
     @Test fun paymentAnswerIsSavedWithoutChangingMoney() {
         val id = payment("Sample Mart", "EXPENSE", "UNCATEGORIZED", sampleMpesa) { put("review_state", "NEEDS_REVIEW") }
         render { TransactionDetailScreen(PaddingValues(), id, {}) }
         ready(label(R.string.det_what_for))
-        compose.onNodeWithText(label(R.string.det_pick_one)).assertIsNotEnabled()
+        // The button comes with the first choice, so there is never one that does nothing.
+        assertTrue(compose.onAllNodesWithText(context.getString(R.string.det_save_as, ""), substring = true).fetchSemanticsNodes().isEmpty())
         val list = compose.onNodeWithTag("transaction-details-list")
         list.performScrollToNode(hasText("Transport"))
         compose.onNodeWithText("Transport").performClick()
@@ -919,17 +949,25 @@ open class EmeraldRenderEvidenceTest {
         ownBank()
         val id = payment("Sample Mart", "EXPENSE", "SHOPPING", null)
         paymentPage(id, "83-payment-account", label(R.string.det_which_out))
-        val list = compose.onNodeWithTag("transaction-details-list")
-        list.performScrollToNode(hasText(label(R.string.det_save_account)))
+        compose.runOnIdle { dark.value = false }
+        openMore(R.string.det_which_out)
+        ready(label(R.string.det_save_account))
         compose.onNodeWithText(label(R.string.det_save_account)).assertIsNotEnabled()
-        compose.onNodeWithText("Example").performClick()
-        compose.onNodeWithText(label(R.string.det_save_account)).performClick()
+        compose.onNodeWithText("Example").performScrollTo().performClick()
+        captureModes("83-payment-account-open", overlay = true)
+        compose.onNodeWithText(label(R.string.det_save_account)).performScrollTo().performClick()
         compose.waitUntil(20_000) { TransactionStore.get(context).getById(id)?.accountId != null }
         assertTrue(TransactionStore.get(context).getById(id)?.amountMinor == 124_000L)
         compose.waitUntil(20_000) { compose.onAllNodesWithText(label(R.string.det_which_out)).fetchSemanticsNodes().isEmpty() }
     }
     @Test fun paymentMoneyIn() = paymentPage(payment("Asha Sample", "INCOME", "INCOME", sampleMpesa) {
         put("type", "RECEIVED"); put("amount_minor", 250_000L); put("balance_minor", 1_065_000L) }, "84-money-in", "Asha Sample")
+    @Test fun paymentSavingsPaidBackAreNotCalledIncome() {
+        val id = payment("Sample Chama", "INCOME", "SAVINGS", sampleMpesa) { put("type", "RECEIVED"); put("review_state", "USER_CLASSIFIED") }
+        render { TransactionDetailScreen(PaddingValues(), id, {}) }
+        ready(label(R.string.det_not_income))
+        assertTrue(compose.onAllNodesWithText(label(R.string.det_counted_in)).fetchSemanticsNodes().isEmpty())
+    }
     @Test fun paymentMoved() = paymentPage(payment("M-PESA", "TRANSFER", "TRANSFER", ownBank()) {
         put("type", "OTHER"); put("amount_minor", 500_000L); put("fee_minor", 3_500L); put("linked_account_id", sampleMpesa); put("review_state", "USER_CLASSIFIED") },
         "85-moved-money", label(R.string.det_still_yours))
@@ -1048,8 +1086,8 @@ open class EmeraldRenderEvidenceTest {
         val id = payment("Sample Mart and General Supplies", "EXPENSE", "SHOPPING", sampleMpesa) { put("review_state", "USER_CLASSIFIED"); put("fee_minor", 2_300L); put("counterparty_phone", "0700000000") }
         render { TransactionDetailScreen(PaddingValues(), id, {}) }
         ready("Sample Mart")
-        val entry = hasText(label(R.string.slip_title)) and hasClickAction()
-        compose.onNodeWithTag("transaction-details-list").performScrollToNode(entry)
+        val entry = hasText(label(R.string.det_action_slip)) and hasClickAction()
+        compose.onNodeWithTag("transaction-details-list").performScrollToNode(hasText(label(R.string.det_action_slip)))
         compose.onNode(entry).performClick()
         ready(label(R.string.slip_paid))
         compose.onNodeWithText(label(R.string.rcp_save)).assertIsEnabled()

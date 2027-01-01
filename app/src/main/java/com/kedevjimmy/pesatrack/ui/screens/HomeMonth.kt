@@ -217,7 +217,7 @@ private fun MonthRow(name: String, amount: String, color: Color?) =
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = ModalBottomSheet(
+internal fun HomeSheet(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = ModalBottomSheet(
     onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
     Column(Modifier.fillMaxWidth().navigationBarsPadding().verticalScroll(rememberScrollState())
         .padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(bottom = 16.dp)) {

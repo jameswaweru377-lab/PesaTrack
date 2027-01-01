@@ -1,19 +1,19 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
@@ -21,8 +21,10 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -36,13 +38,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -50,11 +55,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
-import com.kedevjimmy.pesatrack.domain.model.AccountType
+import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
 import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
 import com.kedevjimmy.pesatrack.domain.model.MoneyAccount
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
-import com.kedevjimmy.pesatrack.domain.model.MpesaTransactionType
+import com.kedevjimmy.pesatrack.domain.model.checkedMoneySumOf
 import com.kedevjimmy.pesatrack.domain.model.ReviewState
 import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
 import com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidenceResult
@@ -77,81 +82,106 @@ internal fun needsGroup(row: StoredTransaction, kind: PaymentKind, explained: Bo
         (row.reviewState == ReviewState.NEEDS_REVIEW.name ||
             row.reviewState != ReviewState.EXCLUDED.name && row.category == TransactionCategory.UNCATEGORIZED.name)
 
-internal enum class PaymentPlace { KIOSK, BANK, JAR, SHOP, PERSON, UNKNOWN }
-
-internal fun accountPlace(account: MoneyAccount?): PaymentPlace = when {
-    account == null -> PaymentPlace.UNKNOWN
-    isMpesaWallet(account.name, account.type) -> PaymentPlace.KIOSK
-    account.type == AccountType.SAVINGS -> PaymentPlace.JAR
-    else -> PaymentPlace.BANK
+/** Earlier records with the same person or shop. A phone number decides when both have one. */
+internal fun sameMerchant(first: StoredTransaction, second: StoredTransaction): Boolean {
+    val firstPhone = first.counterpartyPhone?.filter(Char::isDigit).orEmpty()
+    val secondPhone = second.counterpartyPhone?.filter(Char::isDigit).orEmpty()
+    if (firstPhone.isNotBlank() && secondPhone.isNotBlank()) return firstPhone == secondPhone
+    val name = first.counterparty?.trim()?.lowercase().orEmpty()
+    return name.isNotBlank() && name == second.counterparty?.trim()?.lowercase()
 }
 
-/** A person for money sent to or by someone; a shop for everything else, so no person is made up. */
-internal fun otherPlace(type: String): PaymentPlace =
-    if (type == MpesaTransactionType.SENT_MONEY.name || type == MpesaTransactionType.RECEIVED.name) PaymentPlace.PERSON else PaymentPlace.SHOP
+/** What can open from the bottom of the page. */
+internal enum class PaymentPanel { DETAILS, BEFORE, ACCOUNT, FIX }
 
-/** One end of the road: a building or person, its name and one short line under it. */
-internal data class PaymentStop(val place: PaymentPlace, val name: String, val line: String)
-
-internal enum class ShillingMood { GOING, HAPPY, UNSURE }
-
-/** The shilling walking from [from] to [to]. Decoration: the page says the same in words. */
+/** The amount, who it went to or came from, and when. */
 @Composable
-internal fun PaymentScene(from: PaymentStop, to: PaymentStop, mood: ShillingMood, borrowed: Boolean, asking: Boolean) =
-    Column(Modifier.clearAndSetSemantics {}) {
-        WaveScene(R.drawable.payment_street, groundFrom = 118, wide = true) {
-            BoxWithConstraints(Modifier.fillMaxSize()) {
-                val scale = maxHeight / 126.dp
-                PaymentBuilding(from.place, scale, false, Modifier.offset(x = 34.dp * scale, y = 6.dp * scale))
-                PaymentBuilding(to.place, scale, asking, Modifier.align(Alignment.TopEnd).offset(x = (-34).dp * scale, y = 6.dp * scale))
-                val coin = Modifier.size(56.dp * scale, 52.dp * scale)
-                Image(painterResource(when (mood) {
-                    ShillingMood.GOING -> R.drawable.payment_shilling
-                    ShillingMood.HAPPY -> R.drawable.payment_shilling_happy
-                    ShillingMood.UNSURE -> R.drawable.payment_shilling_unsure
-                }), null, Modifier.align(Alignment.TopCenter).offset(x = (if (borrowed) -24 else 0).dp * scale, y = 63.dp * scale).then(coin))
-                if (borrowed) Image(painterResource(R.drawable.payment_shilling_borrowed), null,
-                    Modifier.align(Alignment.TopCenter).offset(x = 24.dp * scale, y = 63.dp * scale).then(coin))
-                if (mood == ShillingMood.UNSURE) ArtText("?", 26.dp * scale, PesaDesignTokens.waveSun,
-                    Modifier.align(Alignment.TopCenter).offset(x = 34.dp * scale, y = 34.dp * scale))
+internal fun PaymentHead(amount: String, who: String, line: String) = Column(Modifier.padding(bottom = 8.dp)) {
+    Text(amount, color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.displayLarge)
+    Text(who, color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+    Text(line, color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.bodyMedium)
+}
+
+@Composable
+internal fun PaymentBox(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
+    Surface(modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.large) {
+        Column(Modifier.padding(horizontal = PesaDesignTokens.cardContentPadding, vertical = 2.dp), content = content)
+    }
+
+internal data class PaymentFact(val label: String, val value: String, val onClick: (() -> Unit)? = null)
+
+/** Facts in one box. The payment code comes last, with a way to copy it. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun PaymentFacts(facts: List<PaymentFact>, code: String? = null, onCopy: () -> Unit = {}) {
+    if (facts.isEmpty() && code == null) return
+    PaymentBox {
+        facts.forEachIndexed { index, fact -> PlanFactRow(fact.label, fact.value, last = index == facts.lastIndex && code == null, onClick = fact.onClick) }
+        if (code != null) FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.det_code), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyLarge)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(code, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                val copy = stringResource(R.string.det_copy)
+                TextButton(onCopy, Modifier.semantics { contentDescription = copy }) { Text(stringResource(R.string.det_copy_short), fontWeight = FontWeight.Bold) }
             }
         }
-        Row(Modifier.fillMaxWidth().background(PesaDesignTokens.streetGround).padding(bottom = 12.dp)) {
-            // Each name sits under its own building.
-            PaymentStopName(from, Modifier.weight(.39f))
-            Spacer(Modifier.weight(.22f))
-            PaymentStopName(to, Modifier.weight(.39f))
+    }
+}
+
+internal data class PaymentLink(val icon: ImageVector, val tint: Color, val title: String, val line: String, val onClick: () -> Unit)
+
+/** Rows in one box, each opening more. */
+@Composable
+internal fun PaymentLinks(links: List<PaymentLink>, modifier: Modifier = Modifier, enabled: Boolean = true) = PaymentBox(modifier) {
+    links.forEachIndexed { index, link ->
+        Row(Modifier.fillMaxWidth().clickable(enabled = enabled, role = Role.Button, onClick = link.onClick)
+            .heightIn(min = PesaDesignTokens.bottomBarHeight).padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
+            CategoryMark(CategoryIconVisual(link.icon, link.tint))
+            Column(Modifier.weight(1f)) {
+                Text(link.title, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                if (link.line.isNotEmpty()) Text(link.line, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+                    maxLines = 3, overflow = TextOverflow.Ellipsis)
+            }
+            Icon(Icons.Rounded.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (index != links.lastIndex) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}
+
+internal data class PaymentAction(val icon: ImageVector, val label: String, val onClick: () -> Unit)
+
+/** Small buttons in one row, or two to a row when the text is large. */
+@Composable
+internal fun PaymentActions(actions: List<PaymentAction>) = Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    actions.chunked(if (planLargeText()) 2 else 4).forEach { line ->
+        Row(Modifier.fillMaxWidth()) {
+            line.forEach { action ->
+                Column(Modifier.weight(1f).clip(MaterialTheme.shapes.small).clickable(role = Role.Button, onClick = action.onClick).padding(vertical = 2.dp),
+                    Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {
+                    Box(Modifier.size(50.dp).background(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.shapes.small), Alignment.Center) {
+                        Icon(action.icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.primary)
+                    }
+                    Text(action.label, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                }
+            }
         }
     }
+}
 
+/** How often and how much in all, or only how often when the total cannot be worked out. */
 @Composable
-private fun PaymentBuilding(place: PaymentPlace, scale: Float, asking: Boolean, modifier: Modifier) =
-    Box(modifier.size(84.dp * scale, 106.dp * scale)) {
-        Image(painterResource(when (place) {
-            PaymentPlace.KIOSK -> R.drawable.accounts_kiosk
-            PaymentPlace.BANK -> R.drawable.accounts_tower
-            PaymentPlace.JAR -> R.drawable.accounts_jar
-            PaymentPlace.SHOP -> R.drawable.payment_shop
-            PaymentPlace.PERSON -> R.drawable.payment_person
-            PaymentPlace.UNKNOWN -> R.drawable.payment_unknown
-        }), null, Modifier.fillMaxSize())
-        if (place == PaymentPlace.KIOSK) ArtText("M-PESA", 10.dp * scale, Color.White, Modifier.align(Alignment.TopCenter).padding(top = 25.dp * scale))
-        if (place == PaymentPlace.SHOP) ArtText(if (asking) "?" else "DUKA", 10.dp * scale, Color.White, Modifier.align(Alignment.TopCenter).padding(top = 39.dp * scale))
-    }
+internal fun paidBeforeLine(rows: List<StoredTransaction>): String {
+    val times = pluralStringResource(R.plurals.det_times, rows.size, rows.size)
+    return CheckedMoney.orNull { rows.checkedMoneySumOf { it.amountMinor } }
+        ?.let { stringResource(R.string.det_times_total, times, KesMoneyFormat.amount(it)) } ?: times
+}
 
 /** Words that belong to a picture keep the picture's size. */
 @Composable
 internal fun ArtText(text: String, size: Dp, color: Color, modifier: Modifier, align: TextAlign? = null) {
     val art = with(LocalDensity.current) { size.toSp() }
     Text(text, modifier, color = color, fontSize = art, lineHeight = art, fontWeight = FontWeight.ExtraBold, textAlign = align, maxLines = 1, softWrap = false)
-}
-
-@Composable
-private fun PaymentStopName(stop: PaymentStop, modifier: Modifier) = Column(modifier.padding(horizontal = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-    val style = MaterialTheme.typography.labelMedium
-    Text(stop.name, color = PesaDesignTokens.waveOnHeader, style = style, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
-        maxLines = 2, overflow = TextOverflow.Ellipsis)
-    if (stop.line.isNotEmpty()) Text(stop.line, color = PesaDesignTokens.waveBar, style = style, textAlign = TextAlign.Center)
 }
 
 /** The group this payment counts in, how that group is doing, and a way to change it. */
@@ -170,28 +200,13 @@ internal fun PaymentGroupRow(label: String, line: String, enabled: Boolean, modi
     }
 }
 
-/** What went on a payment's group this month, and by the same day last month when there is one. */
-internal data class GroupSpending(val currentMinor: Long, val previousMinor: Long?)
-
-@Composable
-internal fun groupSpendingLine(spending: GroupSpending?): String = spending?.let {
-    val now = KesMoneyFormat.number(it.currentMinor)
-    val before = it.previousMinor
-    stringResource(when {
-        before == null || before == 0L -> R.string.det_month
-        it.currentMinor < before -> R.string.det_month_less
-        it.currentMinor > before -> R.string.det_month_more
-        else -> R.string.det_month_same
-    }, now)
-}.orEmpty()
-
 /** One answer in a grid of groups. */
 @Composable
-internal fun GroupTile(label: String, icon: ImageVector, tint: Color, chosen: Boolean, enabled: Boolean, modifier: Modifier = Modifier, onChoose: () -> Unit) {
+internal fun GroupTile(label: String, icon: ImageVector, tint: Color, chosen: Boolean, enabled: Boolean, modifier: Modifier = Modifier, minHeight: Dp = 80.dp, onChoose: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Surface(modifier.selectable(chosen, enabled = enabled, role = Role.RadioButton, onClick = onChoose), shape = MaterialTheme.shapes.medium,
         color = scheme.surfaceVariant, border = if (chosen) BorderStroke(2.dp, scheme.primary) else null) {
-        Column(Modifier.fillMaxWidth().heightIn(min = 80.dp).padding(horizontal = 6.dp, vertical = 12.dp), Arrangement.spacedBy(8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
+        Column(Modifier.fillMaxWidth().heightIn(min = minHeight).padding(horizontal = 6.dp, vertical = if (minHeight < 80.dp) 8.dp else 12.dp), Arrangement.spacedBy(if (minHeight < 80.dp) 5.dp else 8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
             Icon(icon, null, Modifier.size(24.dp), tint = tint)
             Text(label, color = scheme.onSurface, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -201,7 +216,7 @@ internal fun GroupTile(label: String, icon: ImageVector, tint: Color, chosen: Bo
 
 /** "What was it for?" with the likeliest groups first. The page's main button saves the choice. */
 @Composable
-internal fun GroupQuestion(groups: List<Pair<String, String>>, suggested: String?, chosenId: String?, enabled: Boolean, onChoose: (String) -> Unit, onMore: (() -> Unit)?) =
+internal fun GroupQuestion(groups: List<Pair<String, String>>, suggested: String?, chosenId: String?, enabled: Boolean, onChoose: (String) -> Unit, onMore: (() -> Unit)?, tileHeight: Dp = 80.dp) =
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PlanPageHeading(stringResource(R.string.det_what_for))
         if (suggested != null) Text(stringResource(R.string.det_chose_before, suggested), color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -209,8 +224,8 @@ internal fun GroupQuestion(groups: List<Pair<String, String>>, suggested: String
         Box(Modifier.selectableGroup()) {
             ReviewTileGrid(groups.size + if (onMore == null) 0 else 1, if (planLargeText()) 2 else 3) { index, tile ->
                 val group = groups.getOrNull(index)
-                if (group == null) onMore?.let { GroupTile(stringResource(R.string.det_more), Icons.Rounded.Add, MaterialTheme.colorScheme.primary, false, enabled, tile, it) }
-                else GroupTile(group.second, categoryIconVisual(group.second).icon, categoryTint(group.second), group.first == chosenId, enabled, tile) { onChoose(group.first) }
+                if (group == null) onMore?.let { GroupTile(stringResource(R.string.det_more), Icons.Rounded.Add, MaterialTheme.colorScheme.primary, false, enabled, tile, tileHeight, it) }
+                else GroupTile(group.second, categoryIconVisual(group.second).icon, categoryTint(group.second), group.first == chosenId, enabled, tile, tileHeight) { onChoose(group.first) }
             }
         }
     }
@@ -220,11 +235,10 @@ internal fun categoryTint(label: String): Color = categoryIconVisual(label).let 
 
 /** Asks which of the person's own accounts was used. Nothing is chosen for them. */
 @Composable
-internal fun AccountQuestion(accounts: List<MoneyAccount>, into: Boolean, hasBalance: Boolean, busy: Boolean, onSave: (String) -> Unit, onUnsure: () -> Unit) {
+internal fun AccountQuestion(accounts: List<MoneyAccount>, hasBalance: Boolean, busy: Boolean, onSave: (String) -> Unit, onUnsure: () -> Unit) {
     var chosen by remember { mutableStateOf<String?>(null) }
     val scheme = MaterialTheme.colorScheme
     Column(Modifier.selectableGroup()) {
-        PlanPageHeading(stringResource(if (into) R.string.det_which_in else R.string.det_which_out))
         @Composable fun choice(id: String, name: String, line: String?, mark: @Composable () -> Unit) =
             Row(Modifier.fillMaxWidth().selectable(chosen == id, enabled = !busy, role = Role.RadioButton) { chosen = id }
                 .heightIn(min = PesaDesignTokens.bottomBarHeight).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,

@@ -68,12 +68,13 @@ class PremiumUiContractTest(unittest.TestCase):
 
     def test_payment_page_uses_the_wave_frame_and_its_own_words(self):
         screen = source(SCREENS / "TransactionDetailScreen.kt")
-        self.assertIn("PaymentScene(", screen)
-        for key in ("sources", "message", "facts", "fixes"):
+        self.assertNotIn("PaymentScene(", screen)
+        self.assertIn("PaymentActions(", screen)
+        for key in ("group-question", "actions", "facts", "more"):
             self.assertIn(f'item(key = "{key}")', screen)
         self.assertNotIn("Color(0x", screen + source(SCREENS / "PaymentPage.kt") + source(SCREENS / "TransactionSagePreview.kt"))
-        for art in ("street", "shilling", "shop", "person", "unknown"):
-            self.assertTrue((ROOT / f"app/src/main/res/drawable/payment_{art}.xml").exists())
+        for panel in ("DETAILS", "BEFORE", "ACCOUNT", "FIX"):
+            self.assertIn(f"PaymentPanel.{panel} -> HomeSheet(", screen)
 
     def test_material_light_theme_uses_shared_neutral_palette(self):
         theme = source(THEME / "Theme.kt")
