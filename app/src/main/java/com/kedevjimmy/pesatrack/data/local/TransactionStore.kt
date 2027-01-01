@@ -813,6 +813,7 @@ class TransactionStore private constructor(context: Context) {
         database.readableDatabase.rawQuery(
             BASE_SELECT + " WHERE rule_id = ? AND direction = ? AND review_state != ?" +
                 " AND cycle_candidate_reason IS NULL AND (cycle_override IS NULL OR cycle_override != '${PayCycleStore.OVERRIDE_ADDITIONAL_INCOME}')" +
+                " AND ${PayCycleStore.IS_PAY}" +
                 " ORDER BY occurred_at_epoch_ms DESC, id DESC LIMIT 1",
             arrayOf(ruleId, MoneyDirection.INCOME.name, ReviewState.EXCLUDED.name)
         ).use { cursor -> if (cursor.moveToFirst()) cursor.toStoredTransaction() else null }
@@ -876,6 +877,7 @@ class TransactionStore private constructor(context: Context) {
                 FROM transactions
                 WHERE direction = ?
                   AND review_state != ?
+                  AND ${PayCycleStore.IS_PAY}
                   AND occurred_at_epoch_ms >= ?
                   AND COALESCE(
                         counterparty,

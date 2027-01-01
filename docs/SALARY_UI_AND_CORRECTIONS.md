@@ -2,7 +2,7 @@
 
 Salary is one page: the next payday, the last salary, six months of bars, your salary details and payslips. "See all" opens every recorded salary, where one can be removed. Setup asks who pays, the account, the usual amount, the days it usually comes and how money is counted; nothing is filled in that the person did not give.
 
-From the first usual day, Home and the Salary page ask "Has your salary come?" with the usual amount ready. The day and time are kept in Kenyan time. A bonus or overtime is part of the one received amount and only noted beside it in `salary_extras`. More money within 14 days of a salary is extra income and never starts a pay cycle. A salary belongs to the month its payday range starts in, so one that comes on the 1st does not skip the next payday.
+From the first usual day, Home and the Salary page ask "Has your salary come?" with the usual amount ready. The day and time are kept in Kenyan time. A bonus or overtime is part of the one received amount and only noted beside it in `salary_extras`. More money within 14 days of a salary is extra income and never starts a pay cycle. Only money from the employer belongs here. Savings paid back are sorted in Review as "My savings": money in, but not income, salary or new saving. A salary belongs to the month its payday range starts in, so one that comes on the 1st does not skip the next payday.
 
 Receipt dates use the Material calendar picker. UTC picker dates are read as the same calendar day in Kenya. Future dates are unavailable. The source matcher, not the amount alone, recognizes future matching payment messages. An expected payday does not invent a receipt.
 
