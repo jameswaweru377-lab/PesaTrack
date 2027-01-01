@@ -30,20 +30,20 @@ class SalaryCompactUiTest {
         counterpartyExact = "XYZ SCHOOL", displayLabel = "XYZ SCHOOL", category = TransactionCategory.INCOME,
         direction = MoneyDirection.INCOME, preset = RulePreset.SALARY, startsPayCycle = true,
         accountId = AccountStore.DEFAULT_MPESA_ID, payWindowStartDay = 24, payWindowEndDay = 28)
-    @Test fun receivingAccountsUseTwoColumnsAndRemainSelectable() {
-        var selected = "a"
+    @Test fun setupAsksForTheAccountAndTheDays() {
+        var saved: SalarySetup? = null
         compose.setContent { PesaTrackTheme(darkTheme = true) {
-            SalaryAccountGrid(listOf(MoneyAccount("a", "M-Pesa", AccountType.MOBILE_WALLET),
-                MoneyAccount("b", "Equity Bank Kenya", AccountType.BANK),
-                MoneyAccount("c", "M-Shwari Lock Savings", AccountType.SAVINGS)), "a", true) { selected = it }
+            SalarySetupPage(null, "XYZ SCHOOL", 5_000_000, listOf(MoneyAccount("a", "M-Pesa", AccountType.MOBILE_WALLET),
+                MoneyAccount("b", "Example bank", AccountType.BANK)), "a", false, false, null, PaddingValues(), {}) { saved = it }
         } }
-        val first = compose.onNodeWithTag("salary-account-a").fetchSemanticsNode().boundsInRoot
-        val second = compose.onNodeWithTag("salary-account-b").fetchSemanticsNode().boundsInRoot
-        val third = compose.onNodeWithTag("salary-account-c").fetchSemanticsNode().boundsInRoot
-        assertEquals(first.top, second.top, 1f); assertTrue(second.left > first.left); assertTrue(third.top > first.top)
-        compose.onNodeWithTag("salary-account-a").assertIsSelected()
+        compose.onNodeWithTag("salary-account").performClick()
         compose.onNodeWithTag("salary-account-b").performClick()
-        assertEquals("b", selected)
+        compose.onNodeWithTag("salary-page").performScrollToNode(hasTestTag("salary-day-25"))
+        compose.onNodeWithTag("salary-day-25").performClick()
+        compose.onNodeWithTag("salary-day-28").performClick()
+        compose.onNodeWithTag("salary-page").performScrollToNode(hasTestTag("salary-save"))
+        compose.onNodeWithTag("salary-save").performClick()
+        assertEquals(SalarySetup("XYZ SCHOOL", "b", 5_000_000, 25, 28, false), saved)
     }
     @Test fun receiptDateOpensCalendarAndKeepsSelectedDay() {
         val original = at("2025-09-28"); var selected = 0L
@@ -56,15 +56,18 @@ class SalaryCompactUiTest {
     @Test fun salaryTabsRecordAndConfirmRemovalWithoutLosingSource() {
         val rule = salaryRule()
         compose.setContent { PesaTrackTheme { SalaryScreen(PaddingValues()) } }
-        compose.waitUntil(10000) { compose.onAllNodesWithText("Add a salary I received").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Add a salary I received").performClick()
+        val page = compose.onNodeWithTag("salary-page")
+        compose.waitUntil(10000) { compose.onAllNodesWithTag("salary-paid").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("salary-paid").performClick()
+        compose.waitUntil(10000) { compose.onAllNodesWithTag("salary-amount").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("salary-amount").performTextInput("50000")
-        compose.onNodeWithTag("salary-receipt-date").performClick()
-        compose.onNodeWithTag("salary-date-confirm").performClick()
         compose.onNodeWithTag("salary-record").performScrollTo().performClick()
-        compose.waitUntil(10000) { compose.onAllNodesWithContentDescription("Remove salary entry").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithContentDescription("Remove salary entry").performScrollTo().performClick()
-        compose.onNodeWithText("Remove salary?").assertIsDisplayed()
+        compose.waitUntil(10000) { compose.onAllNodesWithText("Last salary").fetchSemanticsNodes().isNotEmpty() }
+        page.performScrollToNode(hasText("See all"))
+        compose.onNodeWithText("See all").performClick()
+        page.performScrollToNode(hasContentDescription("Remove salary entry"))
+        compose.onNodeWithContentDescription("Remove salary entry").performClick()
+        compose.onNodeWithText("Remove this salary?").assertIsDisplayed()
         compose.onNodeWithText("Cancel").performClick()
         assertEquals(1, SalaryReceiptRepository(context).receipts(rule.id).size)
         compose.onNodeWithContentDescription("Remove salary entry").performClick()
@@ -72,7 +75,8 @@ class SalaryCompactUiTest {
         compose.waitUntil(10000) { compose.onAllNodesWithText("No salary recorded yet").fetchSemanticsNodes().isNotEmpty() }
         assertNull(PayCycleStore.get(context).currentCycle())
         assertTrue(RuleStore.get(context).getById(rule.id)!!.enabled)
-        compose.onNodeWithTag("salary-source").performScrollTo().performClick()
-        compose.onNodeWithTag("salary-account-${AccountStore.DEFAULT_MPESA_ID}").assertIsSelected()
+        page.performScrollToNode(hasTestTag("salary-source"))
+        compose.onNodeWithTag("salary-source").performClick()
+        compose.onNodeWithText("M-Pesa").assertIsDisplayed()
     }
 }

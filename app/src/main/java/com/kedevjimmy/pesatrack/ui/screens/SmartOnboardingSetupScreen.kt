@@ -1831,6 +1831,13 @@ fun SmartOnboardingSetupScreen(
         OnboardingDarkScanPage(importing = smsGranted, phase = phase)
         return
     }
+    if (stage == SmartSetupStage.SALARY_OPTIONAL) {
+        OnboardingSalaryStep(salarySuggestion) {
+            // Keeps this page up while the app moves on.
+            if (!completionNavigating) { completionNavigating = true; onDone() }
+        }
+        return
+    }
     if (stage == SmartSetupStage.REVIEW) {
         val invalidPhone = androidx.compose.ui.res.stringResource(com.kedevjimmy.pesatrack.R.string.profile_setup_error_phone)
         val confirmAccounts: () -> Unit = {
@@ -1848,9 +1855,7 @@ fun SmartOnboardingSetupScreen(
                     if (applySelectedAccountOwnership()) {
                         replayIncomplete = false
                         committedOwnedKeys = emptyList()
-                        // Keeps the finished page up while the app moves on.
-                        completionNavigating = true
-                        onDone()
+                        stage = SmartSetupStage.SALARY_OPTIONAL
                     } else {
                         replayIncomplete = true
                     }

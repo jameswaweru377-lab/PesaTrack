@@ -137,6 +137,16 @@ class PlanSubPagesTest {
         assertEquals(listOf(0L, 0L, 0L, 6_000_000L, 0L, 6_500_000L), months.map { it.amountMinor })
     }
 
+    @Test fun aSalaryOnTheFirstStaysWithTheMonthBefore() {
+        // Usual days 25 to 28. November's came on 1 December and December's on the 26th. January's has not come.
+        val months = salaryMonths(listOf(salary(1, 6_500_000, at(11, 1)), salary(2, 7_000_000, at(11, 26)).copy(
+            extra = com.kedevjimmy.pesatrack.data.local.SalaryExtra(500_000, com.kedevjimmy.pesatrack.data.local.SalaryExtraKind.BONUS))),
+            at(0, 2, 2027), 25, 28)
+        assertEquals(listOf(0L, 0L, 0L, 0L, 6_500_000L, 7_000_000L), months.map { it.amountMinor })
+        assertEquals(500_000L, months.last().extraMinor)
+        assertEquals("2026-12", com.kedevjimmy.pesatrack.domain.payroll.PayslipMatchPolicy.salaryMonth(months.last().startMs, null, null))
+    }
+
     @Test fun shortSalaryNeverRoundsUp() {
         assertEquals(listOf("65k", "62.5k", "62.9k", "999.9k", "1.2M", "950"),
             listOf(6_500_000L, 6_250_000L, 6_299_900L, 99_999_900L, 125_000_000L, 95_000L).map(::shortSalary))

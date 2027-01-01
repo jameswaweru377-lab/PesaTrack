@@ -65,6 +65,7 @@ fun ProfileScreen(
         }
         "security" -> AppLockPage(scaffoldPadding, back, open)
         "backup" -> BackupHomePage(scaffoldPadding, back)
+        "count" -> MoneyPeriodPage(scaffoldPadding, back)
         "appearance" -> ProfileAppearancePage(scaffoldPadding, back, themeMode, onThemeModeChange)
         "notifications" -> RemindersPage(scaffoldPadding, back)
         "support" -> HelpPage(scaffoldPadding, back, onDataHealthClick, { open("access") }, { open("privacy") }, onHistoricalImportClick)
@@ -78,6 +79,12 @@ fun ProfileScreen(
         else -> {
             val returns = returnsToPage()
             var habits by remember(revision.revision, homeCache) { mutableStateOf<ProfileMoneyHabitsPresentation?>(null) }
+            var byMonth by remember { mutableStateOf<Boolean?>(null) }
+            LaunchedEffect(revision.revision) {
+                byMonth = try { withContext(Dispatchers.IO) { countsByMonth(context) }
+                } catch (cancelled: CancellationException) { throw cancelled
+                } catch (_: Exception) { null }
+            }
             LaunchedEffect(revision.revision, homeCache) {
                 habits = try {
                     withContext(Dispatchers.IO) { presentProfileMoneyHabits(profileFinancialSignals(context, homeCache, revision.revision)) }
@@ -89,7 +96,7 @@ fun ProfileScreen(
             }
             ProfileHome(scaffoldPadding, remember(returns) { readProfileCare(context) }, habits, startAtSettings = initialPage == "settings", open = open,
                 onReports = onReportsClick, onStatements = onStatementsClick,
-                onPayCycle = onPayCycleClick, onSorting = onSmartRulesClick)
+                onPayCycle = onPayCycleClick, onSorting = onSmartRulesClick, byMonth = byMonth)
         }
     }
 }

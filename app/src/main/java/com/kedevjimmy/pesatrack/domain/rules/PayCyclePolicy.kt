@@ -5,7 +5,7 @@ import java.util.TimeZone
 import java.util.concurrent.TimeUnit
 
 object PayCyclePolicy {
-    private const val MIN_CYCLE_DAYS = 14
+    const val MIN_CYCLE_DAYS = 14
 
     fun candidateReason(
         previousCycleStartEpochMs: Long?,

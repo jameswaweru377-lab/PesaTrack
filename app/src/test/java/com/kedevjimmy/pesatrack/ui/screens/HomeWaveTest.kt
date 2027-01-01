@@ -63,6 +63,31 @@ class HomeWaveTest {
         compose.onNodeWithContentDescription("Saturday 2 Jan", substring = true).assertDoesNotExist()
     }
 
+    private val window = com.kedevjimmy.pesatrack.domain.rules.ExpectedPayWindow(
+        Instant.parse("2027-01-24T21:00:00Z").toEpochMilli(), Instant.parse("2027-01-28T20:59:00Z").toEpochMilli())
+
+    @Test fun beforeTheUsualDaysItSaysAboutHowMuchADay() {
+        show(known.copy(payday = window, stage = com.kedevjimmy.pesatrack.domain.rules.SalaryStage.WAITING))
+        compose.onNodeWithText("About KES 3,100 a day").assertExists()
+        compose.onNodeWithText("Payday 25 to 28 Jan").assertExists()
+    }
+
+    @Test fun onceItIsDueOrLateThereIsNoDailyAmount() {
+        var data by mutableStateOf(known.copy(payday = window, stage = com.kedevjimmy.pesatrack.domain.rules.SalaryStage.DUE))
+        compose.setContent { PesaTrackTheme { HomeMoneyHero(data, days, false, false, {}) } }
+        compose.onNodeWithText("Payday any day now").assertExists()
+        compose.onNodeWithText("a day", substring = true).assertDoesNotExist()
+        data = known.copy(daysToPayday = null, perDayMinor = null, stage = com.kedevjimmy.pesatrack.domain.rules.SalaryStage.LATE)
+        compose.onNodeWithText("Salary is late").assertExists()
+        compose.onNodeWithText("a day", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun byMonthItCountsToTheEndOfTheMonth() {
+        show(known.copy(daysToPayday = null, daysLeftInMonth = 30))
+        compose.onNodeWithText("KES 3,100 a day").assertExists()
+        compose.onNodeWithText("30 days left this month").assertExists()
+    }
+
     @Test fun theWeekTotalIsTheSumOfTheSevenJars() {
         // 700 + 800 + 900 + 1,000 + 1,100 + 1,200 + 1,300.
         assertEquals(7, days.size)

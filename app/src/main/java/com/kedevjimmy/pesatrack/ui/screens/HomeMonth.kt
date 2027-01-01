@@ -197,7 +197,7 @@ internal fun HomeMoneyLeftSheet(
         if (minor == null) unknown else if (hidden) HOME_MASK else KesMoneyFormat.amount(if (minus) CheckedMoney.negate(minor) else minor)
     }
     HomeAmountRow(stringResource(R.string.money_left_everyday), shown(money.everydayMinor, false))
-    HomeAmountRow(stringResource(if (money.daysToPayday == null) R.string.money_left_bills_month else R.string.home_safe_bills), shown(money.billsMinor, true))
+    HomeAmountRow(stringResource(if (money.payday == null) R.string.money_left_bills_month else R.string.home_safe_bills), shown(money.billsMinor, true))
     HomeAmountRow(stringResource(R.string.money_left_set_aside), shown(money.setAsideMinor, true))
     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     val short = money.statedShortfallMinor

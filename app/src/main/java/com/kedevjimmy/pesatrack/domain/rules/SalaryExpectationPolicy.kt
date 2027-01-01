@@ -8,100 +8,45 @@ data class ExpectedPayWindow(
     val endEpochMs: Long
 )
 
+/** A salary belongs to the window nearest to it, so one that comes late or early never skips a payday. */
 object SalaryExpectationPolicy {
+    /** The first window after the one [lastSalaryEpochMs] belongs to. */
     fun nextWindow(
         lastSalaryEpochMs: Long,
         payWindowStartDay: Int?,
         payWindowEndDay: Int?,
-        timeZone: TimeZone = TimeZone.getDefault()
-    ): ExpectedPayWindow? {
-        val startDay = payWindowStartDay ?: return null
-        val endDay = payWindowEndDay ?: return null
-        if (startDay !in 1..31 || endDay !in 1..31) {
-            return null
-        }
+        timeZone: TimeZone = LedgerClock.zone
+    ): ExpectedPayWindow? = nearest(lastSalaryEpochMs, payWindowStartDay, payWindowEndDay, 1, timeZone)
 
-        val lastSalary = Calendar.getInstance(timeZone).apply {
-            timeInMillis = lastSalaryEpochMs
-        }
-        val crossesMonth = endDay < startDay
-
-        val previousWindowStartMonth =
-            Calendar.getInstance(timeZone).apply {
-                clear()
-                set(
-                    lastSalary.get(Calendar.YEAR),
-                    lastSalary.get(Calendar.MONTH),
-                    1,
-                    0,
-                    0,
-                    0
-                )
-                set(Calendar.MILLISECOND, 0)
-
-                // For a window such as 24th–1st, a salary that lands
-                // before the 24th belongs to the window that began in
-                // the previous calendar month.
-                if (
-                    crossesMonth &&
-                    lastSalary.get(Calendar.DAY_OF_MONTH) < startDay
-                ) {
-                    add(Calendar.MONTH, -1)
-                }
-            }
-
-        val nextStart = (previousWindowStartMonth.clone() as Calendar).apply {
-            add(Calendar.MONTH, 1)
-            setDaySafely(startDay)
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }
-
-        val nextEnd = (nextStart.clone() as Calendar).apply {
-            if (crossesMonth) {
-                add(Calendar.MONTH, 1)
-            }
-            setDaySafely(endDay)
-            set(Calendar.HOUR_OF_DAY, 23)
-            set(Calendar.MINUTE, 59)
-            set(Calendar.SECOND, 59)
-            set(Calendar.MILLISECOND, 999)
-        }
-
-        return ExpectedPayWindow(
-            startEpochMs = nextStart.timeInMillis,
-            endEpochMs = nextEnd.timeInMillis
-        )
-    }
-
-    fun overdueWindow(
-        lastSalaryEpochMs: Long,
+    /** The window [salaryEpochMs] belongs to. */
+    fun windowOf(
+        salaryEpochMs: Long,
         payWindowStartDay: Int?,
         payWindowEndDay: Int?,
-        nowEpochMs: Long,
-        timeZone: TimeZone = TimeZone.getDefault()
-    ): ExpectedPayWindow? {
-        val window = nextWindow(
-            lastSalaryEpochMs = lastSalaryEpochMs,
-            payWindowStartDay = payWindowStartDay,
-            payWindowEndDay = payWindowEndDay,
-            timeZone = timeZone
-        ) ?: return null
+        timeZone: TimeZone = LedgerClock.zone
+    ): ExpectedPayWindow? = nearest(salaryEpochMs, payWindowStartDay, payWindowEndDay, 0, timeZone)
 
-        return window.takeIf {
-            nowEpochMs > it.endEpochMs
-        }
+    private fun nearest(atMs: Long, startDay: Int?, endDay: Int?, monthsOn: Int, zone: TimeZone): ExpectedPayWindow? {
+        if (startDay == null || endDay == null || startDay !in 1..31 || endDay !in 1..31) return null
+        fun gap(window: ExpectedPayWindow) = maxOf(window.startEpochMs - atMs, atMs - window.endEpochMs, 0L)
+        val month = (-1..1).minBy { gap(window(atMs, it, startDay, endDay, zone)) }
+        return window(atMs, month + monthsOn, startDay, endDay, zone)
     }
 
-    private fun Calendar.setDaySafely(day: Int) {
-        set(Calendar.DAY_OF_MONTH, 1)
-        set(
-            Calendar.DAY_OF_MONTH,
-            day.coerceAtMost(
-                getActualMaximum(Calendar.DAY_OF_MONTH)
-            )
-        )
+    /** The window that starts [monthsOn] months from the month of [atMs]. A window such as 24 to 1 ends the month after. */
+    private fun window(atMs: Long, monthsOn: Int, startDay: Int, endDay: Int, zone: TimeZone): ExpectedPayWindow {
+        val day = Calendar.getInstance(zone).apply {
+            timeInMillis = atMs
+            set(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+            add(Calendar.MONTH, monthsOn)
+        }
+        fun Calendar.toDay(wanted: Int) = set(Calendar.DAY_OF_MONTH, minOf(wanted, getActualMaximum(Calendar.DAY_OF_MONTH)))
+        day.toDay(startDay)
+        val start = day.timeInMillis
+        if (endDay < startDay) { day.set(Calendar.DAY_OF_MONTH, 1); day.add(Calendar.MONTH, 1) }
+        day.toDay(endDay)
+        day.add(Calendar.DAY_OF_MONTH, 1)
+        return ExpectedPayWindow(start, day.timeInMillis - 1L)
     }
 }

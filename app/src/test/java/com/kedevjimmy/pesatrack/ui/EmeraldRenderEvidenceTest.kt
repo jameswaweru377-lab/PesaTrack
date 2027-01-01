@@ -258,14 +258,14 @@ open class EmeraldRenderEvidenceTest {
         render { PlanScreen(PaddingValues(), stateCache = cache) }
     }
     /** Home in one moment. Every name, amount and date is made up. */
-    private fun showHome(data: HomeSafeHeroData, spent: List<Long?>, hidden: Boolean = false) {
+    private fun showHome(data: HomeSafeHeroData, spent: List<Long?>, hidden: Boolean = false, ask: Boolean = false) {
         val starts = homeDayStarts(System.currentTimeMillis())
         val week = spent.mapIndexed { index, amount -> HomeDay(starts[index], amount, 0L, emptyList(), true) }
         val month = homeMonth(mapOf("Home" to 1_750_000L, "Shopping" to 1_270_000L, "Transport" to 460_000L, "Eating out" to 390_000L,
             "OTHER" to 150_000L), { it }, 4_055_000L, 35_000L)
         render {
             androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
-                HomeMoneyHero(data, week, false, hidden, {}) { HomeQuickActions(3, {}, {}, {}, {}) }
+                HomeMoneyHero(data, week, false, hidden, {}, question = if (!ask) null else ({ com.kedevjimmy.pesatrack.ui.screens.HomeSalaryQuestion({}, {}) })) { HomeQuickActions(3, {}, {}, {}, {}) }
                 androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 16.dp).padding(top = 10.dp),
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
                     com.kedevjimmy.pesatrack.ui.screens.HomeNextDue(
@@ -292,6 +292,12 @@ open class EmeraldRenderEvidenceTest {
     @Test fun homeShort() { showHome(homeKnown.copy(moneyLeftMinor = 0, perDayMinor = 0, shortfallMinor = 320_000), homeWeek); captureModes("98-home-short") }
     @Test fun homeHidden() { showHome(homeKnown, homeWeek, hidden = true); captureModes("98-home-hidden") }
     @Test fun homeLongAmounts() { showHome(homeKnown.copy(moneyLeftMinor = 124_845_050), listOf(0, null, 23_045_050, 1_231_000, 0, 1_045_075, 11_250_025)); captureModes("98-home-long") }
+    private val usualDays = com.kedevjimmy.pesatrack.domain.rules.ExpectedPayWindow(
+        java.time.Instant.parse("2027-01-24T21:00:00Z").toEpochMilli(), java.time.Instant.parse("2027-01-28T20:00:00Z").toEpochMilli())
+    @Test fun homeUsualDays() { showHome(homeKnown.copy(payday = usualDays, stage = com.kedevjimmy.pesatrack.domain.rules.SalaryStage.WAITING), homeWeek); captureModes("98-home-usual-days") }
+    @Test fun homeSalaryDue() { showHome(homeKnown.copy(payday = usualDays, stage = com.kedevjimmy.pesatrack.domain.rules.SalaryStage.DUE), homeWeek, ask = true); captureModes("98-home-salary-due") }
+    @Test fun homeSalaryLate() { showHome(homeKnown.copy(daysToPayday = null, perDayMinor = null, stage = com.kedevjimmy.pesatrack.domain.rules.SalaryStage.LATE), homeWeek, ask = true); captureModes("98-home-salary-late") }
+    @Test fun homeByMonth() { showHome(homeKnown.copy(daysToPayday = null, daysLeftInMonth = 17), homeWeek); captureModes("98-home-by-month") }
     @Test fun homeSheets() {
         val left = com.kedevjimmy.pesatrack.domain.rules.MoneyLeftPolicy.calculate(
             listOf(com.kedevjimmy.pesatrack.domain.rules.PlanSpendableAccount("wallet", 2_665_000, false)),
@@ -376,14 +382,27 @@ open class EmeraldRenderEvidenceTest {
         val rule = rules.save(name = "Salary", counterpartyContains = "", counterpartyExact = "SAVANNA TRADERS", displayLabel = "Savanna Traders",
             category = TransactionCategory.INCOME, direction = com.kedevjimmy.pesatrack.domain.model.MoneyDirection.INCOME,
             preset = com.kedevjimmy.pesatrack.domain.model.RulePreset.SALARY, startsPayCycle = true, accountId = bank,
-            payWindowStartDay = 8, payWindowEndDay = 12)
+            payWindowStartDay = 8, payWindowEndDay = 12, plannedAmountMinor = 6_500_000)
         val water = com.kedevjimmy.pesatrack.data.local.PlanningRuleRepository(context).save("Example water", "Example water", 120_000, true, null)
         context.getSharedPreferences("bill_schedules", Context.MODE_PRIVATE).edit().putInt("day:${water.id}",
             java.util.Calendar.getInstance(com.kedevjimmy.pesatrack.domain.rules.LedgerClock.zone).apply { timeInMillis = now + 5 * day }
                 .get(java.util.Calendar.DAY_OF_MONTH)).commit()
         val salaries = com.kedevjimmy.pesatrack.data.local.SalaryReceiptRepository(context)
         listOf(65, 65, 62, 60, 60, 60).forEachIndexed { index, thousand ->
-            assertTrue(salaries.recordManualSalary(thousand * 100_000L, now - (13 + 30L * index) * day, rule))
+            val extra = com.kedevjimmy.pesatrack.data.local.SalaryExtra(500_000, com.kedevjimmy.pesatrack.data.local.SalaryExtraKind.BONUS).takeIf { index == 0 }
+            val at = now - (13 + 30L * index) * day
+            val amount = thousand * 100_000L + (extra?.amountMinor ?: 0L)
+            assertTrue(salaries.recordManualSalary(amount, at, rule, extra))
+            if (index < 2) {
+                val off = listOf(com.kedevjimmy.pesatrack.domain.payroll.PayrollLineType.TAX to 1_095_000L, com.kedevjimmy.pesatrack.domain.payroll.PayrollLineType.NSSF to 432_000L,
+                    com.kedevjimmy.pesatrack.domain.payroll.PayrollLineType.HEALTH to 243_000L, com.kedevjimmy.pesatrack.domain.payroll.PayrollLineType.HOUSING_LEVY to 133_000L)
+                // The older payslip says 5,000 more than what came in.
+                val net = amount + if (index == 1) 500_000L else 0L
+                com.kedevjimmy.pesatrack.data.local.PayrollJournalStore(context).save(com.kedevjimmy.pesatrack.domain.payroll.PayrollDraft("Savanna Traders",
+                    com.kedevjimmy.pesatrack.domain.payroll.PayslipMatchPolicy.salaryMonth(at, 8, 12), net + off.sumOf { it.second }, net,
+                    com.kedevjimmy.pesatrack.domain.payroll.PayrollSource.MANUAL, off.map { com.kedevjimmy.pesatrack.domain.payroll.PayrollLine(it.first.title,
+                        it.first, com.kedevjimmy.pesatrack.domain.payroll.PayrollLineRole.EMPLOYEE_DEDUCTION, it.second) }), true, null)
+            }
         }
         com.kedevjimmy.pesatrack.data.local.SalaryForecastRepository(context).confirm(now + 17 * day, 6_500_000, null, 0,
             com.kedevjimmy.pesatrack.data.local.PayCycleStore.get(context).snapshot(now).cycle?.startTransactionId)
@@ -400,11 +419,43 @@ open class EmeraldRenderEvidenceTest {
     @Test fun planSalary() {
         salaryFixture()
         render { SalaryScreen(PaddingValues()) }
-        ready("Savanna Traders")
+        ready(label(R.string.salary_last))
         captureModes("31-plan-salary")
-        compose.onNodeWithText(label(R.string.salary_add_received)).performClick()
-        ready(label(R.string.salary_add_line))
-        captureModes("32-plan-salary-add")
+        lower("31-plan-salary-lower", label(R.string.salary_add_payslip))
+    }
+    @Test fun planSalarySetup() {
+        fixture()
+        val bank = AccountStore.get(context).listAccounts(false).filter { it.name == "Example bank" }
+        render { com.kedevjimmy.pesatrack.ui.screens.SalarySetupPage(com.kedevjimmy.pesatrack.ui.screens.SalarySetup("", "", 0, 25, 28, false), "Savanna Traders",
+            6_500_000, bank, bank.first().id, false, false, null, PaddingValues(), {}) {} }
+        ready(label(R.string.salary_who))
+        captureModes("32-salary-setup")
+        lower("32-salary-setup-lower", label(R.string.salary_save))
+    }
+    @Test fun salaryQuestion() {
+        val rule = com.kedevjimmy.pesatrack.domain.model.SmartRule("salary", "", TransactionCategory.INCOME, displayLabel = "Savanna Traders", plannedAmountMinor = 6_500_000)
+        render { com.kedevjimmy.pesatrack.ui.screens.SalaryQuestion(rule, "Example bank", emptyList(), null, false, null, {}, {}, {},
+            java.time.Instant.parse("2026-12-26T04:42:00Z").toEpochMilli()) }
+        compose.onNodeWithText("Bonus").performScrollTo().performClick()
+        compose.onNodeWithTag("salary-extra").performTextInput("5000")
+        compose.onNodeWithText(label(R.string.salary_ask)).performScrollTo()
+        captureModes("33-salary-question")
+        compose.runOnIdle { dark.value = false }
+        compose.onNodeWithText(label(R.string.salary_not_yet)).performScrollTo()
+        captureModes("33-salary-question-lower")
+    }
+    @Test fun payslip() {
+        salaryFixture()
+        render { com.kedevjimmy.pesatrack.ui.screens.PayrollJournalSheet({}, asPage = true) }
+        ready(label(R.string.payslip_says))
+        captureModes("34-payslip")
+        lower("34-payslip-lower", label(R.string.payslip_type))
+    }
+    @Test fun moneyPeriod() {
+        salaryFixture()
+        render { com.kedevjimmy.pesatrack.ui.screens.MoneyPeriodPage(PaddingValues()) {} }
+        ready(label(R.string.count_payday))
+        captureModes("35-count-money")
     }
     @Test fun planDebts() {
         fun lender(name: String) = com.kedevjimmy.pesatrack.domain.interpretation.FinancialAccountReference(entityKey = "synthetic:$name",

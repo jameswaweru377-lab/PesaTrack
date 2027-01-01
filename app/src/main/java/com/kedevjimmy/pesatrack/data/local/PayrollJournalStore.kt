@@ -20,8 +20,9 @@ class PayrollJournalStore(context: Context) {
         require(userReviewed) { "Review the payroll fields before saving." }
         val normalized=draft.copy(employer=draft.employer.trim(),lines=draft.lines.map {it.copy(label=it.label.trim())})
         PayrollJournalPolicy.validate(normalized)
+        val stored=PayrollLineStorage.encode(normalized)
         val existingId=expected?.id
-        val key=PayrollJournalPolicy.periodKey(normalized);val content=PayrollJournalPolicy.contentKey(normalized)
+        val key=PayrollJournalPolicy.periodKey(normalized);val content=PayrollJournalPolicy.contentKey(stored)
         val db=database.writableDatabase
         db.beginTransaction()
         try {
@@ -30,7 +31,7 @@ class PayrollJournalStore(context: Context) {
             val other=db.rawQuery("SELECT id FROM payroll_records WHERE period_key=?",arrayOf(key)).use {if(it.moveToFirst()) it.getString(0) else null}
             if(existingId==null && other!=null) {
                 val current=checkNotNull(load(db,other))
-                require(PayrollJournalPolicy.contentKey(current.draft)==content) { "Payroll already exists for this employer and month. Edit the existing record; it was not overwritten." }
+                require(PayrollJournalPolicy.contentKey(PayrollLineStorage.encode(current.draft))==content) { "Payroll already exists for this employer and month. Edit the existing record; it was not overwritten." }
                 db.setTransactionSuccessful(); return@synchronized current
             }
             require(other==null || other==existingId) { "Another payroll record already uses this employer and month." }
@@ -47,7 +48,7 @@ class PayrollJournalStore(context: Context) {
                 check(db.update("payroll_records",values,"id=? AND revision=?",arrayOf(id,expected!!.revision.toString()))==1)
                 db.delete("payroll_lines","payroll_id=?",arrayOf(id))
             }
-            normalized.lines.forEachIndexed {position,line -> db.insertOrThrow("payroll_lines",null,ContentValues().apply {
+            stored.lines.forEachIndexed {position,line -> db.insertOrThrow("payroll_lines",null,ContentValues().apply {
                 put("payroll_id",id);put("position",position);put("source_label",line.label);put("semantic_type",line.type.name)
                 put("role",line.role.name);put("amount_minor",line.amountMinor)
             }) }
@@ -80,7 +81,7 @@ class PayrollJournalStore(context: Context) {
         val draft=PayrollDraft(text("employer"),text("payroll_month"),number("gross_minor"),number("net_minor"),PayrollSource.valueOf(text("source")),lines)
         PayrollJournalPolicy.validate(draft)
         check(PayrollJournalPolicy.periodKey(draft)==text("period_key") && PayrollJournalPolicy.contentKey(draft)==text("content_key")) { "Payroll record needs recovery; no cash was changed." }
-        PayrollRecord(id,number("revision"),draft,number("created_at_epoch_ms"),number("updated_at_epoch_ms"))
+        PayrollRecord(id,number("revision"),PayrollLineStorage.decode(draft),number("created_at_epoch_ms"),number("updated_at_epoch_ms"))
     }
 }
 

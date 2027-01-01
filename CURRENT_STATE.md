@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: new Salary, payday question and Payslip pages; money counted to payday or by month (owner approved the drawings; review branch)_
+
+Setup asks the usual amount and the days salary usually comes, on the Salary page and once during first-time setup. From the first of those days Home asks "Has your salary come?"; after the last one it says the salary is late and gives no amount a day. Before that, the amount a day counts to the last usual day, unless one exact date was confirmed. Anyone with a salary counts payday to payday and everyone else by month; both can be changed in Profile, under "Count my money". Salary that is only expected is never counted as money. Faults fixed: a salary on the 1st no longer skips the next payday; a bonus added by hand no longer starts a new pay cycle; the time salary came is kept; payslips are checked against the salary received; and a payslip with a housing levy, HELB or rounding line, which could not be saved before, now can. The database layout is unchanged. Phone acceptance pending.
+
 _1 January 2027: "Already paid", "Not paid" and "Was this your rent?" (owner approved the drawing; review branch)_
 
 Tapping a bill on Bills, or the next bill on Home, lets the person say it is paid or not paid; no payment is added or removed. When a recent payment is within a tenth of an unpaid bill and goes to a name the app does not know for it, Home asks once; yes links the payment and remembers the name. Marks and names live with the bill schedules, which the app's own backup does not include. Not yet checked on the phone.

@@ -51,6 +51,8 @@ object PayslipFieldReview {
         put("EMPLOYER PENSION",Field("EMPLOYER:PENSION",PayrollLineType.PENSION,true))
         put("EMPLOYER NSSF",Field("EMPLOYER:NSSF",PayrollLineType.NSSF,true))
     }
+    /** The kind a printed label is known for, such as AHL for the housing levy. */
+    internal fun knownType(label: String): PayrollLineType? = aliases[normalized(label)]?.type
     private val money = Regex("^(?:(?:KES|KSH|KSHS)\\s*)?([0-9][0-9,.]*)$",RegexOption.IGNORE_CASE)
     private val rowValue = Regex("^(.{2,120}?)\\s*[:=]?\\s+((?:(?:KES|KSH|KSHS)\\s*)?[0-9][0-9,.]*)$",RegexOption.IGNORE_CASE)
     private val twoValues = Regex("^(.{2,120}?)\\s+([0-9][0-9,.]*)\\s+([0-9][0-9,.]*)$",RegexOption.IGNORE_CASE)

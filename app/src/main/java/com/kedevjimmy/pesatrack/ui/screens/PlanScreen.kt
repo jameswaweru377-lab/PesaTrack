@@ -51,6 +51,7 @@ import com.kedevjimmy.pesatrack.domain.rules.MoneyLeftCommitments
 import com.kedevjimmy.pesatrack.domain.rules.MoneyLeftPolicy
 import com.kedevjimmy.pesatrack.domain.rules.PlanningAvailabilityPolicy
 import com.kedevjimmy.pesatrack.domain.rules.PlanSpendableAccount
+import com.kedevjimmy.pesatrack.domain.rules.SalaryStage
 import com.kedevjimmy.pesatrack.planning.BillSchedules
 import com.kedevjimmy.pesatrack.planning.ScheduledBill
 import java.text.SimpleDateFormat
@@ -331,7 +332,7 @@ fun PlanScreen(
         setAside = formatPlanMoney(moneyLeft.setAsideMinor),
         shortfall = moneyLeft.statedShortfallMinor?.let(::formatPlanMoney),
         spendablePartialShort = moneyLeft.partialShort,
-        paydayConfirmed = moneyLeft.daysToPayday != null,
+        paydayConfirmed = moneyLeft.payday != null,
         spendablePartial = moneyLeft.partial,
         starting = formatPlanMoney(snapshot.startingFundsMinor),
         committed = formatPlanMoney(snapshot.remainingCommitmentsMinor),
@@ -348,10 +349,13 @@ fun PlanScreen(
         week = week
     )
 
-    val payday = moneyLeftCommitments.confirmedPaydayEpochMs?.takeIf { moneyLeft.daysToPayday != null }
-    val cycleStart = moneyLeftCommitments.cycleStartEpochMs
-    val road = remember(payday, cycleStart, moneyLeft.dueBills, planDay(now)) {
-        planRoad(now, cycleStart, payday, moneyLeft.dueBills)
+    val payday = moneyLeft.payday?.endEpochMs
+    val byMonth = moneyLeft.daysLeftInMonth != null
+    // By month the road runs from the 1st to the last day, and stands still on payday.
+    val cycleStart = if (byMonth) monthEdge(now, last = false) else moneyLeftCommitments.cycleStartEpochMs
+    val roadEnd = if (byMonth) monthEdge(now, last = true) else payday
+    val road = remember(roadEnd, cycleStart, moneyLeft.dueBills, planDay(now)) {
+        planRoad(now, cycleStart, roadEnd, moneyLeft.dueBills)
     }
     val tiles = PlanTiles(
         budget = budgetPace,
@@ -394,7 +398,8 @@ fun PlanScreen(
                     PlanPage.OVERVIEW -> {
                         item(key = "plan-hero") {
                             Box(Modifier.edgeToEdge(PesaDesignTokens.screenHorizontalPadding)) {
-                                PlanWaveHero(moneyLeft, road, cycleStart.takeIf { payday != null }, payday, amountsHidden,
+                                PlanWaveHero(moneyLeft, road, cycleStart.takeIf { roadEnd != null }, roadEnd, amountsHidden,
+                                    late = payday == null && moneyLeftCommitments.salary?.stage == SalaryStage.LATE,
                                     onDetails = { page = PlanPage.DETAILS }, onPayday = { page = PlanPage.PAYDAY })
                             }
                         }

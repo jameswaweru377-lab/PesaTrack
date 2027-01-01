@@ -5,7 +5,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -35,7 +38,9 @@ import com.kedevjimmy.pesatrack.data.local.DebtStore
 import com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
+import com.kedevjimmy.pesatrack.domain.rules.ExpectedPayWindow
 import com.kedevjimmy.pesatrack.domain.rules.LedgerClock
+import com.kedevjimmy.pesatrack.domain.rules.SalaryStage
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import com.kedevjimmy.pesatrack.ui.theme.waveHeader
 import java.text.SimpleDateFormat
@@ -62,11 +67,17 @@ internal fun homeDayName(startMs: Long, locale: Locale, pattern: String = "EEEE 
 /** Every figure here comes from MoneyLeftPolicy; nothing is calculated for display. Null is unknown. */
 internal data class HomeSafeHeroData(
     val moneyLeftMinor: Long?, val daysToPayday: Int?, val perDayMinor: Long?,
-    val shortfallMinor: Long?, val partial: Boolean, val partialShort: Boolean
+    val shortfallMinor: Long?, val partial: Boolean, val partialShort: Boolean,
+    /** One confirmed day, or the usual days. */
+    val payday: ExpectedPayWindow? = null, val stage: SalaryStage? = null,
+    /** Set when money is counted by month. */
+    val daysLeftInMonth: Int? = null
 ) {
     val short: Boolean get() = shortfallMinor != null || partialShort
+    /** The salary may come any day now, so the days left are only a guess. */
+    val anyDay: Boolean get() = stage == SalaryStage.DUE && daysLeftInMonth == null
     /** On payday the whole amount is for today, so it is not a daily amount. */
-    val dailyMinor: Long? get() = perDayMinor?.takeIf { it > 0L && !short && (daysToPayday ?: 0) > 0 }
+    val dailyMinor: Long? get() = perDayMinor?.takeIf { it > 0L && !short && !anyDay && (daysToPayday ?: daysLeftInMonth ?: 0) > 0 }
 }
 
 internal const val HOME_MASK = "••••••"
@@ -89,13 +100,13 @@ internal enum class ManagerLine(val face: ManagerFace) {
 /** Today is held against the daily amount when there is a payday, and otherwise against a usual day this week. */
 internal fun managerLine(data: HomeSafeHeroData, days: List<HomeDay>?, hidden: Boolean): ManagerLine {
     val today = days?.lastOrNull()?.spentMinor
-    val limit = if (data.daysToPayday != null || data.moneyLeftMinor == 0L) data.dailyMinor ?: 0L
+    val limit = if (data.dailyMinor != null || data.daysToPayday != null && !data.anyDay || data.moneyLeftMinor == 0L) data.dailyMinor ?: 0L
         else days?.let { homeUsualDay(it.dropLast(1)) }
     return when {
         hidden -> ManagerLine.HIDDEN
         data.short -> ManagerLine.SHORT
         data.moneyLeftMinor == null -> ManagerLine.NO_BALANCE
-        data.daysToPayday == 0 -> ManagerLine.PAYDAY_TODAY
+        data.daysToPayday == 0 && !data.anyDay -> ManagerLine.PAYDAY_TODAY
         today == null -> ManagerLine.DAY_UNKNOWN
         today == 0L -> ManagerLine.NOTHING_SPENT
         limit == null -> ManagerLine.SPENT
@@ -109,12 +120,13 @@ internal fun managerLine(data: HomeSafeHeroData, days: List<HomeDay>?, hidden: B
 internal fun HomeMoneyHero(
     data: HomeSafeHeroData, days: List<HomeDay>?, daysFailed: Boolean, hidden: Boolean,
     onOpen: () -> Unit, hasSalary: Boolean = false, onSalary: () -> Unit = {},
-    actions: @Composable () -> Unit = {}
+    question: (@Composable () -> Unit)? = null, actions: @Composable () -> Unit = {}
 ) = Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
     val corner = PesaDesignTokens.heroRadius
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(bottomStart = corner, bottomEnd = corner))
         .waveHeader(ribbons = true, strength = 0.35f)) {
         HomeMoneyLeft(data, hidden, onOpen, hasSalary, onSalary)
+        question?.let { Box(Modifier.padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(bottom = 18.dp)) { it() } }
         val thinking = days != null || daysFailed
         Row(Modifier.fillMaxWidth().padding(horizontal = PesaDesignTokens.screenHorizontalPadding)
             // Small dots from his head to the bubble, so the figures read as his thought.
@@ -151,21 +163,61 @@ private fun HomeMoneyLeft(data: HomeSafeHeroData, hidden: Boolean, onOpen: () ->
             style = type.headlineLarge, fontWeight = FontWeight.ExtraBold)
         if (data.shortfallMinor != null) Text(stringResource(R.string.money_left_short, money(data.shortfallMinor)),
             Modifier.padding(top = 6.dp), color = ink, style = type.bodyMedium, fontWeight = FontWeight.SemiBold)
-        else if (!data.partialShort && data.daysToPayday != null) FlowRow(Modifier.padding(top = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (data.daysToPayday == 0) HomePill(stringResource(R.string.money_left_payday_today))
-            else {
-                data.perDayMinor?.let { HomePill(stringResource(R.string.home_pill_per_day, money(it))) }
-                HomePill(pluralStringResource(R.plurals.home_days_to_payday, data.daysToPayday, data.daysToPayday))
+        else if (!data.partialShort && (data.daysToPayday != null || data.daysLeftInMonth != null || data.stage == SalaryStage.LATE))
+            FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                HomePills(data, money)
             }
-        }
         // Without a confirmed payday there is no daily amount to give.
-        else if (!data.partialShort && data.daysToPayday == null) Box(Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)
+        else if (!data.partialShort) Box(Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)
             .clickable(role = Role.Button, onClick = onSalary), contentAlignment = Alignment.CenterStart) {
             HomePill(stringResource(if (hasSalary) R.string.home_confirm_payday else R.string.home_add_salary))
         }
     }
 }
+
+/** How much a day, and until when. Nothing a day is said once the salary could come any day, or is late. */
+@Composable
+private fun HomePills(data: HomeSafeHeroData, money: (Long) -> String) {
+    val payday = data.payday
+    val days = data.daysToPayday
+    when {
+        data.daysLeftInMonth != null -> {
+            data.perDayMinor?.let { HomePill(stringResource(R.string.home_pill_per_day, money(it))) }
+            HomePill(pluralStringResource(R.plurals.home_days_left_month, data.daysLeftInMonth, data.daysLeftInMonth))
+        }
+        data.stage == SalaryStage.LATE -> HomePill(stringResource(R.string.salary_late))
+        data.stage == SalaryStage.DUE -> HomePill(stringResource(R.string.salary_any_day))
+        payday != null && planDay(payday.startEpochMs) != planDay(payday.endEpochMs) -> {
+            data.perDayMinor?.let { HomePill(stringResource(R.string.home_pill_about, money(it))) }
+            HomePill(stringResource(R.string.home_pill_payday, paydayRange(payday, short = true)))
+        }
+        days == 0 -> HomePill(stringResource(R.string.money_left_payday_today))
+        days != null -> {
+            data.perDayMinor?.let { HomePill(stringResource(R.string.home_pill_per_day, money(it))) }
+            HomePill(pluralStringResource(R.plurals.home_days_to_payday, days, days))
+        }
+    }
+}
+
+/** Asked from the first payday until a salary is recorded or the person says not yet. */
+@Composable
+internal fun HomeSalaryQuestion(onYes: () -> Unit, onNotYet: () -> Unit) =
+    Surface(Modifier.fillMaxWidth(), MaterialTheme.shapes.medium, PesaDesignTokens.waveOnHeader, PesaDesignTokens.waveHeader) {
+        FlowRow(Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), Arrangement.SpaceBetween,
+            itemVerticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.salary_ask), Modifier.padding(end = 8.dp), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Button(onYes, Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget), shape = MaterialTheme.shapes.small,
+                    colors = ButtonDefaults.buttonColors(PesaDesignTokens.waveHeader, PesaDesignTokens.waveOnHeader)) {
+                    Text(stringResource(R.string.salary_yes), fontWeight = FontWeight.Bold)
+                }
+                TextButton(onNotYet, Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget),
+                    colors = ButtonDefaults.textButtonColors(contentColor = PesaDesignTokens.waveHeader)) {
+                    Text(stringResource(R.string.salary_not_yet), fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+    }
 
 @Composable
 private fun HomePill(text: String) = Text(text,

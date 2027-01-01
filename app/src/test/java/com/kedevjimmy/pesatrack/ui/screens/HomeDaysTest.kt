@@ -93,20 +93,4 @@ class HomeDaysTest {
             { null }, { 0L }) { _, _ -> 0L }
         assertNull(tooBig.single().spentMinor)
     }
-
-    @Test fun aConfirmedPaydayWinsAndAnUsualOneHasNoCount() {
-        val now = at("2027-01-30T09:00:00Z")
-        val confirmed = at("2027-02-09T00:00:00Z")
-        assertEquals(confirmed to 10, homePayday(confirmed, 10, 28, now))
-        fun usual(salaryDay: Int, nowMs: Long) = homePayday(confirmed, null, salaryDay, nowMs)?.let { (date, days) ->
-            assertNull(days)
-            homeDayName(date, java.util.Locale.ENGLISH, "yyyy-MM-dd")
-        }
-        // The 31st is the last day of a short month, and a day already gone moves to the next month.
-        assertEquals("2027-01-31", usual(31, now))
-        assertEquals("2027-02-28", usual(31, at("2027-02-01T09:00:00Z")))
-        assertEquals("2027-02-28", usual(28, now))
-        assertEquals("2027-01-30", usual(30, now))
-        assertNull(homePayday(null, null, null, now))
-    }
 }

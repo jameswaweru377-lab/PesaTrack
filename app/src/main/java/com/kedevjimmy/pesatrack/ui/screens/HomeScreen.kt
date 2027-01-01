@@ -2,22 +2,14 @@ package com.kedevjimmy.pesatrack.ui.screens
 
 import com.kedevjimmy.pesatrack.data.local.isNotSorted
 
-import com.kedevjimmy.pesatrack.data.local.isLivingExpense
 import com.kedevjimmy.pesatrack.ui.components.LocalAppAddDestination
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
-import com.kedevjimmy.pesatrack.domain.model.AccountType
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,26 +18,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddCircle
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Insights
-import androidx.compose.material.icons.rounded.ReceiptLong
-import androidx.compose.material.icons.rounded.SouthWest
-import androidx.compose.material.icons.rounded.NorthEast
-import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material.icons.rounded.*
-import androidx.compose.material.icons.automirrored.rounded.FactCheck
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.res.pluralStringResource
@@ -58,11 +35,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore
@@ -92,31 +67,16 @@ import com.kedevjimmy.pesatrack.data.local.PayCycleSnapshot
 import com.kedevjimmy.pesatrack.data.local.PayCycleStore
 import com.kedevjimmy.pesatrack.data.local.RelationshipReviewStore
 import com.kedevjimmy.pesatrack.data.local.RuleStore
-import com.kedevjimmy.pesatrack.data.local.SalaryCycleCandidate
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.domain.model.MoneyAccount
 import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
 import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
-import com.kedevjimmy.pesatrack.domain.model.checkedMoneySumOf
-import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.domain.model.ReviewState
 import com.kedevjimmy.pesatrack.domain.model.SmartRule
-import com.kedevjimmy.pesatrack.domain.rules.AccountDisplayPolicy
-import com.kedevjimmy.pesatrack.domain.rules.AccountIdentityPresentation
-import com.kedevjimmy.pesatrack.domain.rules.SalaryExpectationPolicy
+import com.kedevjimmy.pesatrack.domain.rules.SalaryStage
 import com.kedevjimmy.pesatrack.planning.HomeBalanceReviewNotification
 import com.kedevjimmy.pesatrack.planning.BillSchedules
 import com.kedevjimmy.pesatrack.planning.ScheduledBill
-import com.kedevjimmy.pesatrack.ui.components.AvailableToLiveHero
-import com.kedevjimmy.pesatrack.ui.components.ConceptEmeraldHero
-import com.kedevjimmy.pesatrack.ui.components.ConceptMetricTile
-import com.kedevjimmy.pesatrack.ui.components.ConceptProgressCard
-import com.kedevjimmy.pesatrack.ui.components.FundingGapCard
-import com.kedevjimmy.pesatrack.ui.components.IconBubble
-import com.kedevjimmy.pesatrack.ui.components.PesaCard
-import com.kedevjimmy.pesatrack.ui.components.PesaTrackTopBar
-import com.kedevjimmy.pesatrack.ui.components.SmartInsightCard
-import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -314,9 +274,7 @@ fun HomeScreen(
     LaunchedEffect(ledgerUpdateState.revision) {
         billQuestion = withContext(Dispatchers.IO) { runCatching { billSchedules.question() }.getOrNull() }
     }
-    var showManualSalaryDialog by remember {
-        mutableStateOf(false)
-    }
+    var askingSalary by remember { mutableStateOf(false) }
     var showProtectionDialog by remember {
         mutableStateOf(false)
     }
@@ -855,19 +813,6 @@ fun HomeScreen(
         }
     }
 
-    val expectedSalaryPrompt = remember(
-        cycleSnapshot,
-        salaryRule,
-        salaryPromptDeferredUntil
-    ) {
-        expectedSalaryPrompt(
-            cycleSnapshot = cycleSnapshot,
-            salaryRule = salaryRule,
-            nowEpochMs = System.currentTimeMillis(),
-            deferredUntilEpochMs = salaryPromptDeferredUntil
-        )
-    }
-
     if (!homeLoaded) {
         Box(
             Modifier.fillMaxSize().padding(scaffoldPadding)
@@ -912,46 +857,6 @@ fun HomeScreen(
             }
             .take(5)
             .toList()
-    val activeSalaryRule =
-        salaryRule
-    if (
-        showManualSalaryDialog &&
-        activeSalaryRule != null &&
-        expectedSalaryPrompt != null
-    ) {
-        ManualSalaryEntryDialog(
-            prompt = expectedSalaryPrompt,
-            onDismiss = {
-                showManualSalaryDialog = false
-            },
-            onSave = { amountMinor, occurredAtEpochMs ->
-                val inserted = transactionStore.insertManualIncome(
-                    amountMinor = amountMinor,
-                    occurredAtEpochMs = occurredAtEpochMs,
-                    label =
-                        activeSalaryRule
-                            .displayLabel
-                            ?: activeSalaryRule
-                                .name
-                                .ifBlank {
-                                    "Salary"
-                                },
-                    matchedRule =
-                        activeSalaryRule
-                )
-                if (inserted) {
-                    preferences.edit()
-                        .remove("salary_prompt_deferred_until")
-                        .apply()
-                    salaryPromptDeferredUntil = 0L
-                    showManualSalaryDialog = false
-                    refresh()
-                }
-                inserted
-            }
-        )
-    }
-
     val balanceNow = System.currentTimeMillis()
     val currentAccountMoney = VerifiedAccountBalancePolicy.planAccounts(
         balanceAccounts, confirmedAccountIds, accountBalanceSnapshots, balanceNow
@@ -1083,6 +988,16 @@ fun HomeScreen(
         }
     }
     val dayStart = homeDayStarts(balanceNow).let { it[it.lastIndex - 1] }
+    // A confirmed day still ahead comes before the usual days, so nothing is asked until then.
+    val salary = moneyLeftCommitments.salary.takeUnless {
+        moneyLeftCommitments.confirmedPaydayEpochMs?.let { planDay(it) > planDay(balanceNow) } == true
+    }
+    val stage = salary?.stage
+    val askSalary = salaryRule != null && (stage == SalaryStage.DUE || stage == SalaryStage.LATE) &&
+        cycleSnapshot.pendingSalary == null && balanceNow >= salaryPromptDeferredUntil
+    salaryRule?.takeIf { askingSalary }?.let { rule ->
+        SalaryQuestionSheet(rule) { recorded -> askingSalary = false; if (recorded) refresh() }
+    }
     val upcomingReferenceItems = upcomingBills.sortedBy { it.nextDueEpochMs ?: Long.MAX_VALUE }.take(2).map { bill ->
         val due = bill.nextDueEpochMs
         ReferenceUpcomingEntry(
@@ -1096,15 +1011,16 @@ fun HomeScreen(
             amount = KesMoneyFormat.amount(bill.remainingMinor),
             isSalary = false
         )
-    } + listOfNotNull(homePayday(moneyLeftCommitments.confirmedPaydayEpochMs, moneyLeft.daysToPayday,
-        salaryRule?.payWindowStartDay, balanceNow)?.let { (payday, days) ->
-        val date = planDate(payday, "EEE d MMMM")
+    } + listOfNotNull((moneyLeft.payday ?: salary?.window)?.let { window ->
+        val days = moneyLeft.daysToPayday
         ReferenceUpcomingEntry(
             title = stringResource(R.string.home_payday),
-            whenText = when (days) {
-                null -> stringResource(R.string.home_payday_expected, date)
-                0 -> stringResource(R.string.money_left_payday_today)
-                else -> date + ", " + pluralStringResource(R.plurals.home_days_to_go, days, days)
+            whenText = when {
+                stage == SalaryStage.LATE -> stringResource(R.string.salary_late)
+                // The one day the person confirmed is counted down. The usual days are only named.
+                days == null || planDay(window.startEpochMs) != planDay(window.endEpochMs) -> paydayRange(window)
+                days == 0 -> stringResource(R.string.money_left_payday_today)
+                else -> planDate(window.endEpochMs, "EEE d MMMM") + ", " + pluralStringResource(R.plurals.home_days_to_go, days, days)
             },
             amount = salaryRule?.plannedAmountMinor?.let(KesMoneyFormat::amount) ?: stringResource(R.string.home_not_set),
             isSalary = true
@@ -1117,7 +1033,10 @@ fun HomeScreen(
         perDayMinor = moneyLeft.perDayMinor,
         shortfallMinor = moneyLeft.statedShortfallMinor,
         partial = moneyLeft.partial || moneyLeft.everydayMinor == null,
-        partialShort = moneyLeft.partialShort
+        partialShort = moneyLeft.partialShort,
+        payday = moneyLeft.payday,
+        stage = stage,
+        daysLeftInMonth = moneyLeft.daysLeftInMonth
     )
     if (showMoneyLeft) HomeMoneyLeftSheet(moneyLeft, balancesHidden,
         onSetAside = if (cycleSnapshot.cycle != null) ({ showMoneyLeft = false; showProtectionDialog = true }) else null,
@@ -1161,7 +1080,10 @@ fun HomeScreen(
         item(key = "brown-money-hero") {
             Box(Modifier.edgeToEdge(PesaDesignTokens.screenHorizontalPadding)) {
                 HomeMoneyHero(moneyData, homeDays, homeDaysFailed, balancesHidden, onOpen = { showMoneyLeft = true },
-                    hasSalary = salaryRule != null, onSalary = onSalaryClick) {
+                    hasSalary = salaryRule != null, onSalary = onSalaryClick,
+                    question = if (!askSalary) null else ({
+                        HomeSalaryQuestion({ askingSalary = true }) { com.kedevjimmy.pesatrack.salary.SalaryReminders.defer(context) }
+                    })) {
                     val unsorted = activitySnapshot.trustedTransactions.count {
                         it.reviewState != ReviewState.NEEDS_REVIEW.name && it.isNotSorted()
                     }
@@ -1209,130 +1131,6 @@ fun HomeScreen(
         }
         if (HomeSection.RECENT.name !in hiddenSections) item(key = "brown-recent") {
             BrownHomeRecent(recentCanonicalTransactions, onTransactionClick, onActivityClick, balancesHidden)
-        }
-    }
-}
-
-@Composable
-private fun PendingSalaryCard(
-    candidate: SalaryCycleCandidate,
-    onStartCycle: () -> Unit,
-    onKeepAsIncome: () -> Unit
-) {
-    PesaCard {
-        Column(Modifier.padding(15.dp)) {
-            Text(
-                "Salary check",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.secondary
-            )
-            Text(
-                candidate.label + " • " + formatMoney(candidate.amountMinor),
-                modifier = Modifier.padding(top = 6.dp),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                candidate.reason,
-                modifier = Modifier.padding(top = 3.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(
-                modifier = Modifier.padding(top = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                androidx.compose.material3.OutlinedButton(
-                    onClick = onKeepAsIncome,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Extra income")
-                }
-                androidx.compose.material3.Button(
-                    onClick = onStartCycle,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Start cycle")
-                }
-            }
-        }
-    }
-}
-
-private data class ExpectedSalaryPrompt(
-    val windowStartEpochMs: Long,
-    val windowEndEpochMs: Long,
-    val currentCycleStartEpochMs: Long
-)
-
-private fun expectedSalaryPrompt(
-    cycleSnapshot: PayCycleSnapshot,
-    salaryRule: SmartRule?,
-    nowEpochMs: Long,
-    deferredUntilEpochMs: Long
-): ExpectedSalaryPrompt? {
-    val cycle = cycleSnapshot.cycle ?: return null
-    if (cycleSnapshot.pendingSalary != null) return null
-    if (nowEpochMs < deferredUntilEpochMs) return null
-
-    val window = SalaryExpectationPolicy.overdueWindow(
-        lastSalaryEpochMs = cycle.startEpochMs,
-        payWindowStartDay = salaryRule?.payWindowStartDay,
-        payWindowEndDay = salaryRule?.payWindowEndDay,
-        nowEpochMs = nowEpochMs
-    ) ?: return null
-
-    return ExpectedSalaryPrompt(
-        windowStartEpochMs = window.startEpochMs,
-        windowEndEpochMs = window.endEpochMs,
-        currentCycleStartEpochMs = cycle.startEpochMs
-    )
-}
-
-@Composable
-private fun ExpectedSalaryCard(
-    prompt: ExpectedSalaryPrompt,
-    onAddSalary: () -> Unit,
-    onNotPaidYet: () -> Unit
-) {
-    PesaCard {
-        Column(Modifier.padding(15.dp)) {
-            Text(
-                "Salary not detected",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.secondary
-            )
-            Text(
-                "Your usual payday window ended " +
-                    formatShortDate(prompt.windowEndEpochMs) +
-                    ".",
-                modifier = Modifier.padding(top = 6.dp),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                "PesaTrack is still using the pay cycle that started " +
-                    formatShortDate(prompt.currentCycleStartEpochMs) +
-                    ". No future salary has been added.",
-                modifier = Modifier.padding(top = 4.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(
-                modifier = Modifier.padding(top = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onNotPaidYet,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Not yet received")
-                }
-                Button(
-                    onClick = onAddSalary,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Add salary")
-                }
-            }
         }
     }
 }
@@ -1493,135 +1291,7 @@ private fun ProtectMoneyDialog(
     )
 }
 
-@Composable
-private fun ManualSalaryEntryDialog(
-    prompt: ExpectedSalaryPrompt,
-    onDismiss: () -> Unit,
-    onSave: (Long, Long) -> Boolean
-) {
-    val currentLocale =
-        androidx.compose.ui.platform
-            .LocalConfiguration
-            .current
-            .locales[0]
-    var amount by remember(prompt.windowEndEpochMs) {
-        mutableStateOf("")
-    }
-    var date by remember(
-        prompt.windowEndEpochMs,
-        currentLocale
-    ) {
-        mutableStateOf(
-            SimpleDateFormat(
-                "dd/MM/yyyy",
-                currentLocale
-            ).format(Date(prompt.windowEndEpochMs))
-        )
-    }
-    var error by remember(prompt.windowEndEpochMs) {
-        mutableStateOf<String?>(null)
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Add salary manually") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "Only add this if the salary actually arrived and is not already visible in Activity. If the payment is there, classify that transaction instead. The date you enter becomes the start of the new pay cycle.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedTextField(
-                    value = amount,
-                    onValueChange = {
-                        amount = it
-                        error = null
-                    },
-                    label = { Text("Salary amount") },
-                    prefix = { Text("KES ") },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal
-                    ),
-                    visualTransformation = MoneyGroupingVisualTransformation,
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
-                )
-                OutlinedTextField(
-                    value = date,
-                    onValueChange = {
-                        date = it
-                        error = null
-                    },
-                    label = { Text("Date salary arrived") },
-                    placeholder = { Text("25/09/2026") },
-                    supportingText = {
-                        Text("Day / month / year")
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
-                )
-                error?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val amountMinor =
-                        parseHomeMoneyMinor(amount)
-                    val occurredAt =
-                        parseHomeDate(date)
-
-                    error = when {
-                        amountMinor == null ->
-                            com.kedevjimmy.pesatrack.domain.model.KesMoneyInput.FORMAT_MESSAGE
-                        amountMinor <= 0L ->
-                            "Enter a salary amount above zero."
-                        occurredAt == null ->
-                            "Enter a valid date, for example 25/09/2026."
-                        occurredAt >
-                            System.currentTimeMillis() ->
-                            "Salary cannot be dated in the future."
-                        occurredAt <=
-                            prompt.currentCycleStartEpochMs ->
-                            "The new salary must be after the current cycle started."
-                        !onSave(
-                            amountMinor,
-                            occurredAt
-                        ) ->
-                            "That salary entry is already recorded."
-                        else -> null
-                    }
-                }
-            ) {
-                Text("Add salary")
-            }
-        }
-    )
-}
-
 private fun parseHomeMoneyMinor(raw: String): Long? = com.kedevjimmy.pesatrack.domain.model.KesMoneyInput.parse(raw)
-
-private fun parseHomeDate(raw: String): Long? =
-    runCatching {
-        SimpleDateFormat(
-            "d/M/yyyy",
-            Locale.getDefault()
-        ).apply {
-            isLenient = false
-        }.parse(raw.trim())?.time
-    }.getOrNull()
 
 private fun homeInsight(
     cycleSnapshot: PayCycleSnapshot,

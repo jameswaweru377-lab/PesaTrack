@@ -4,9 +4,13 @@ import android.content.ContentValues
 import android.content.Context
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.domain.model.ReviewState
+import com.kedevjimmy.pesatrack.domain.model.RulePreset
 import com.kedevjimmy.pesatrack.domain.model.SmartRule
 import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
+import com.kedevjimmy.pesatrack.domain.rules.LedgerClock
+import com.kedevjimmy.pesatrack.domain.rules.PayCyclePolicy
 import java.util.Calendar
+import java.util.concurrent.TimeUnit
 import com.kedevjimmy.pesatrack.domain.evidence.*
 
 data class SalaryReceipt(
@@ -15,13 +19,20 @@ data class SalaryReceipt(
     val receivedAtEpochMs: Long,
     val label: String,
     val accountId: String?,
-    val manualOnly: Boolean
+    val manualOnly: Boolean,
+    /** The part of [amountMinor] that was extra. */
+    val extra: SalaryExtra? = null
 )
+
+/** The salary already recorded for the same payday. Another amount near it is extra money, not a new payday. */
+internal fun List<SalaryReceipt>.near(at: Long): SalaryReceipt? =
+    firstOrNull { kotlin.math.abs(it.receivedAtEpochMs - at) < TimeUnit.DAYS.toMillis(PayCyclePolicy.MIN_CYCLE_DAYS.toLong()) }
 
 /** Salary corrections change the ledger and its cycle boundaries in one transaction. */
 class SalaryReceiptRepository(context: Context) {
     private val appContext = context.applicationContext
     private val database = PesaTrackDatabase.get(appContext)
+    private val extras = SalaryExtras(appContext)
 
     fun receipts(ruleId: String): List<SalaryReceipt> = synchronized(CanonicalStoreLock.monitor) {
         database.readableDatabase.rawQuery(
@@ -38,7 +49,8 @@ class SalaryReceiptRepository(context: Context) {
                 transactionId = cursor.getLong(0), amountMinor = cursor.getLong(1),
                 receivedAtEpochMs = cursor.getLong(2), label = cursor.getString(3) ?: "Salary",
                 accountId = if (cursor.isNull(4)) null else cursor.getString(4),
-                manualOnly = cursor.getString(5) == "manual_setup" && cursor.isNull(6)
+                manualOnly = cursor.getString(5) == "manual_setup" && cursor.isNull(6),
+                extra = extras.of(cursor.getLong(0), cursor.getLong(1))
             ))
         } }
     }
@@ -74,13 +86,40 @@ class SalaryReceiptRepository(context: Context) {
             }
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
-        if (changed) LedgerUpdateBus.notifyChanged()
+        if (changed) { extras.save(transactionId, null); LedgerUpdateBus.notifyChanged() }
         changed
     }
 
+    /** Says how much of a salary that already came in was extra. The payment itself does not change. */
+    fun noteExtra(receipt: SalaryReceipt, extra: SalaryExtra?) {
+        require(extra == null || extra.amountMinor in 1L until receipt.amountMinor) { "The extra part must be less than the whole amount." }
+        extras.save(receipt.transactionId, extra)
+        LedgerUpdateBus.notifyChanged()
+    }
+
+    /** Saves who pays, where it lands, the usual amount and the payday days. A new payer starts from its exact name. */
+    fun saveSource(old: SmartRule?, payer: String, accountId: String, usualMinor: Long, startDay: Int, endDay: Int): SmartRule =
+        synchronized(CanonicalStoreLock.monitor) {
+            val same = old?.takeIf {
+                payer.trim() == (it.displayLabel ?: it.counterpartyExact.ifBlank { it.counterpartyContains.ifBlank { it.name } })
+            }
+            val saved = RuleStore.get(appContext).save(name = old?.name ?: "Salary",
+                counterpartyContains = same?.counterpartyContains.orEmpty(), counterpartyExact = same?.counterpartyExact ?: payer.trim(),
+                counterpartyPhoneEquals = same?.counterpartyPhoneEquals.orEmpty(),
+                notificationTitleContains = same?.notificationTitleContains.orEmpty(), messageContains = same?.messageContains.orEmpty(),
+                maximumAmountMinor = old?.maximumAmountMinor, plannedAmountMinor = usualMinor,
+                planningMonthOffset = old?.planningMonthOffset ?: 0, category = TransactionCategory.INCOME, direction = MoneyDirection.INCOME,
+                preset = RulePreset.SALARY, startsPayCycle = true, displayLabel = payer.trim(), accountId = accountId,
+                payWindowStartDay = startDay, payWindowEndDay = endDay, id = old?.id ?: java.util.UUID.randomUUID().toString())
+            PayCycleStore.get(appContext).rebuild()
+            LedgerUpdateBus.notifyChanged()
+            saved
+        }
+
     /** An explicit re-entry may restore a removed manual row; SMS replay cannot. */
-    fun recordManualSalary(amountMinor: Long, date: Long, rule: SmartRule): Boolean = synchronized(CanonicalStoreLock.monitor) {
+    fun recordManualSalary(amountMinor: Long, date: Long, rule: SmartRule, extra: SalaryExtra? = null): Boolean = synchronized(CanonicalStoreLock.monitor) {
         require(amountMinor > 0 && date > 0 && date <= System.currentTimeMillis()) { "Enter an amount and a date when salary arrived." }
+        require(extra == null || extra.amountMinor in 1L until amountMinor) { "The extra part must be less than the whole amount." }
         val db = database.writableDatabase
         db.beginTransaction()
         var changed = false
@@ -91,7 +130,7 @@ class SalaryReceiptRepository(context: Context) {
             }
             val receivingAccount = AccountStore.get(appContext).listAccounts().firstOrNull { it.id == currentRule.accountId }
             ReceivedSalaryEntryPolicy.validate(amountMinor, date, System.currentTimeMillis(), receivingAccount != null)
-            val day = Calendar.getInstance().apply {
+            val day = Calendar.getInstance(LedgerClock.zone).apply {
                 timeInMillis = date
                 set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
             }
@@ -120,16 +159,19 @@ class SalaryReceiptRepository(context: Context) {
                        AND review_state = 'EXCLUDED' AND cycle_override = ? LIMIT 1""",
                     arrayOf(rule.id, date.toString(), amountMinor.toString(), rule.accountId.orEmpty(), REMOVED_SALARY)
                 ).use { if (it.moveToFirst()) it.getLong(0) else null }
+                val startsCycle = receipts(rule.id).near(date) == null
                 changed = if (removedId != null) {
                     db.update("transactions", ContentValues().apply {
                         put("review_state", ReviewState.USER_CLASSIFIED.name)
                         put("rule_id", rule.id)
-                        put("cycle_override", PayCycleStore.OVERRIDE_FORCE_START)
+                        put("cycle_override", if (startsCycle) PayCycleStore.OVERRIDE_FORCE_START else PayCycleStore.OVERRIDE_ADDITIONAL_INCOME)
                     }, "id = ?", arrayOf(removedId.toString())) > 0
                 } else TransactionStore.get(appContext).insertManualIncome(
-                    amountMinor, date, rule.displayLabel ?: rule.name, rule, rebuildPayCycles = false
+                    amountMinor, date, rule.displayLabel ?: rule.name, rule, rebuildPayCycles = false, startsCycle = startsCycle
                 )
                 if (changed) PayCycleStore.get(appContext).rebuild()
+                if (changed && extra != null) receipts(rule.id).firstOrNull { it.receivedAtEpochMs == date && it.amountMinor == amountMinor }
+                    ?.let { extras.save(it.transactionId, extra) }
             }
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }

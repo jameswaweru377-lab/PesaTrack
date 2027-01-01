@@ -17,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
 import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
+import com.kedevjimmy.pesatrack.ui.screens.NEW_PAYSLIP
 import com.kedevjimmy.pesatrack.ui.screens.monthStart
 import com.kedevjimmy.pesatrack.ui.screens.readActivityCoreForMonth
 import kotlinx.coroutines.CancellationException
@@ -335,15 +336,17 @@ fun PesaTrackApp(
         composable("salary") {
             AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, currentTab = null, showTopBar = false, onTabSelected = ::navigateToTab) { padding ->
                 SalaryScreen(padding, onBack = { navController.popBackStack() },
-                    onPaycheckClick = { navController.navigate("paycheck-analysis") })
+                    onPayslip = { id -> navController.navigate("paycheck-analysis?payslip=" + android.net.Uri.encode(id ?: NEW_PAYSLIP)) })
             }
         }
 
-        composable("paycheck-analysis") {
-            AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, currentTab = MainTab.ACTIVITY, onTabSelected = ::navigateToTab) { padding ->
+        composable("paycheck-analysis?payslip={payslip}",
+            arguments = listOf(androidx.navigation.navArgument("payslip") { nullable = true; defaultValue = null })) { entry ->
+            AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, currentTab = null, showTopBar = false, onTabSelected = ::navigateToTab) { padding ->
                 PayrollJournalSheet(
                     onDismiss = { navController.popBackStack() },
                     asPage = true,
+                    startId = entry.arguments?.getString("payslip"),
                     scaffoldPadding = padding
                 )
             }

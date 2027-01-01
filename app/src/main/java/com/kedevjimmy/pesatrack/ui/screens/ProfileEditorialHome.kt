@@ -46,7 +46,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun ProfileHome(
     padding: PaddingValues, care: ProfileCare, habits: ProfileMoneyHabitsPresentation?, startAtSettings: Boolean, open: (String) -> Unit,
-    onReports: () -> Unit, onStatements: () -> Unit, onPayCycle: () -> Unit, onSorting: () -> Unit
+    onReports: () -> Unit, onStatements: () -> Unit, onPayCycle: () -> Unit, onSorting: () -> Unit, byMonth: Boolean? = null
 ) {
     val scope = rememberCoroutineScope()
     val need = remember(care) { nextCare(care, System.currentTimeMillis()) }
@@ -71,6 +71,8 @@ internal fun ProfileHome(
                 ProfileItem(Icons.Rounded.BarChart, stringResource(R.string.pro_reports), "", onReports),
                 ProfileItem(Icons.Rounded.Description, stringResource(R.string.pro_statements), "", onStatements),
                 ProfileItem(Icons.Rounded.CalendarMonth, stringResource(R.string.pro_pay_cycle), "", onPayCycle),
+                ProfileItem(Icons.Rounded.Timelapse, stringResource(R.string.count_row), "", { open("count") },
+                    byMonth?.let { stringResource(if (it) R.string.count_month else R.string.count_row_payday) }),
                 ProfileItem(Icons.AutoMirrored.Rounded.Message, stringResource(R.string.pro_messages), "", { open("access") }, stringResource(when {
                     care.smsOn && care.bankAlertsOn -> R.string.pro_on
                     care.smsOn -> R.string.pro_messages_sms
