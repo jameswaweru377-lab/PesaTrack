@@ -87,8 +87,8 @@ class TransactionDetailJourneyTest {
                 CategoryStore.get(context).canonicalId(TransactionCategory.TRANSPORT.name)
         }
         waitForDetails()
-        list.performScrollToNode(hasText("Add receipt or note"))
-        compose.onNodeWithText("Add receipt or note").performClick()
+        list.performScrollToNode(hasText("Note"))
+        compose.onNodeWithText("Note").performClick()
         compose.onNode(hasText("Note") and hasSetTextAction()).performTextInput("Weekly shopping")
         compose.onNodeWithText("Save note").performClick()
         compose.waitUntil(5000) { TransactionAnnotationStore.get(context).get(payment.id).note == "Weekly shopping" }
@@ -99,8 +99,10 @@ class TransactionDetailJourneyTest {
     private fun selectSpecialTreatment(label: String) {
         waitForDetails()
         val list = compose.onNodeWithTag("transaction-details-list")
-        list.performScrollToNode(hasText(label))
-        compose.onNodeWithText(label).performClick()
+        list.performScrollToNode(hasText("Fix"))
+        compose.onNodeWithText("Fix").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText(label).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText(label).performScrollTo().performClick()
     }
 
     @Test fun transferCorrectionRequiresConfirmationAndDoesNotAlterAmount() {
@@ -155,9 +157,10 @@ class TransactionDetailJourneyTest {
         } }
         waitForDetails()
         val list = compose.onNodeWithTag("transaction-details-list")
-        list.performScrollToNode(hasText("Always use Groceries for Invented grocer"))
-        list.performScrollToNode(hasText("Something not right?"))
-        compose.onNodeWithTag("transaction-merchant-history-card").assertDoesNotExist()
+        list.performScrollToNode(hasText("Fix"))
+        compose.onNodeWithText("Paid before").assertDoesNotExist()
+        compose.onNodeWithText("Fix").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Always use Groceries for Invented grocer").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("record-money-lent").assertDoesNotExist()
     }
 
@@ -166,14 +169,14 @@ class TransactionDetailJourneyTest {
         compose.setContent { PesaTrackTheme { TransactionDetailScreen(PaddingValues(), payment.id, {}) } }
         waitForDetails()
         val list = compose.onNodeWithTag("transaction-details-list")
-        list.performScrollToNode(hasText("Add receipt or note"))
-        compose.onNodeWithText("Add receipt or note").performClick()
+        list.performScrollToNode(hasText("Note"))
+        compose.onNodeWithText("Note").performClick()
         compose.onNodeWithTag("transaction-receipt-preview").assertExists()
         compose.onNode(hasContentDescription("Back") and hasAnyAncestor(hasTestTag("transaction-receipt-preview"))).performClick()
         compose.waitUntil(10_000) {
-            compose.onAllNodesWithText("Split the bill").fetchSemanticsNodes().isNotEmpty()
+            compose.onAllNodesWithText("Split").fetchSemanticsNodes().isNotEmpty()
         }
-        compose.onNodeWithText("Split the bill").performClick()
+        compose.onNodeWithText("Split").performClick()
         compose.waitUntil(10_000) {
             compose.onAllNodesWithTag("split-bill-page").fetchSemanticsNodes().isNotEmpty()
         }
@@ -228,13 +231,14 @@ class TransactionDetailJourneyTest {
         compose.onNodeWithText(body).assertIsDisplayed()
         waitForDetails()
         val list = compose.onNodeWithTag("transaction-details-list")
-        list.performScrollToNode(hasText("Payment code"))
+        list.performScrollToNode(hasText("Details"))
         compose.onNodeWithText("UITEST0001").assertDoesNotExist()
-        compose.onNodeWithText("Payment code").performClick()
+        compose.onNodeWithText("Details").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("UITEST0001").fetchSemanticsNodes().isNotEmpty() }
         // View and clipboard state must be read on the main thread, including polling.
         compose.waitUntil(5_000) { compose.runOnIdle { screenView.rootView.hasWindowFocus() } }
         compose.runOnIdle { screenClipboard.setText(AnnotatedString("")) }
-        compose.onNodeWithText("Copy payment code").performClick()
+        compose.onNodeWithContentDescription("Copy payment code").performClick()
         compose.waitUntil(5_000) { compose.runOnIdle { screenClipboard.getText()?.text == payment.transactionCode } }
     }
 }

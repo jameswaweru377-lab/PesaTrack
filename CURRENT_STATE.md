@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: the Payment page fits one screen (owner chose drawing 1, "One screen"; review branch)_
+
+The street picture is gone. The top shows the amount, who it went to, when and from which account. An unsorted payment asks "What was it for?" first, and the Save button appears with the first choice. Split, Note, Slip and Fix are four small buttons. Details or Message, Paid before, "Which account paid?" and "What is not right?" open from the bottom, so nothing waits at the end of a long page. "Paid before" now counts every earlier payment going the same way, not only those among the newest 250 records. The group line gives the total for the month the payment was made in, in Nairobi time. A payment still waiting to be sorted has no Slip button, as before. No saved record or the database layout is changed. Phone acceptance pending.
+
 _1 January 2027: new Salary, payday question and Payslip pages; money counted to payday or by month (owner approved the drawings; review branch)_
 
 Setup asks the usual amount and the days salary usually comes, on the Salary page and once during first-time setup. From the first of those days Home asks "Has your salary come?"; after the last one it says the salary is late and gives no amount a day. Before that, the amount a day counts to the last usual day, unless one exact date was confirmed. Anyone with a salary counts payday to payday and everyone else by month; both can be changed in Profile, under "Count my money". Salary that is only expected is never counted as money. Faults fixed: a salary on the 1st no longer skips the next payday; a bonus added by hand no longer starts a new pay cycle; the time salary came is kept; payslips are checked against the salary received; and a payslip with a housing levy, HELB or rounding line, which could not be saved before, now can. The database layout is unchanged. Phone acceptance pending.

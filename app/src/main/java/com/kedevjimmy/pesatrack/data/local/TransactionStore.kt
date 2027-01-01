@@ -1146,6 +1146,16 @@ class TransactionStore private constructor(context: Context) {
         }
     }
 
+    /** Every earlier record going the same way that may be the same person or shop. The caller compares names and numbers. */
+    fun earlierInSameDirection(row: StoredTransaction): List<StoredTransaction> = synchronized(CanonicalStoreLock.monitor) {
+        database.readableDatabase.rawQuery(
+            BASE_SELECT + """ WHERE direction = ? AND review_state != 'EXCLUDED' AND id != ? AND occurred_at_epoch_ms <= ?
+                AND (counterparty_phone IS NOT NULL OR TRIM(counterparty) = ? COLLATE NOCASE)
+                ORDER BY occurred_at_epoch_ms DESC, id DESC""",
+            arrayOf(row.direction, row.id.toString(), row.occurredAtEpochMs.toString(), row.counterparty?.trim().orEmpty())
+        ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.toStoredTransaction()) } }
+    }
+
     /** When money last went in or out of each account, including payments still waiting for review. */
     fun lastMovedAt(): Map<String, Long> = synchronized(CanonicalStoreLock.monitor) {
         database.readableDatabase.rawQuery("""SELECT id, MAX(at) FROM (
