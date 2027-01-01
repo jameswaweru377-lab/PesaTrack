@@ -39,6 +39,7 @@ import com.kedevjimmy.pesatrack.ui.screens.AccountActivityScreen
 import com.kedevjimmy.pesatrack.ui.screens.AccountsScreen
 import com.kedevjimmy.pesatrack.ui.screens.InvestmentsScreen
 import com.kedevjimmy.pesatrack.ui.screens.MpesaServicesScreen
+import com.kedevjimmy.pesatrack.ui.screens.LearntNamesScreen
 import com.kedevjimmy.pesatrack.ui.screens.MoneyCheckScreen
 import com.kedevjimmy.pesatrack.ui.screens.PutAwayScreen
 import com.kedevjimmy.pesatrack.ui.screens.ActivityScreen
@@ -399,6 +400,12 @@ fun PesaTrackApp(
         composable("money-check") {
             AppScaffold(currentTab = null, showTopBar = false, onTabSelected = ::navigateToTab) { padding ->
                 MoneyCheckScreen(padding) { navController.popBackStack() }
+            }
+        }
+
+        composable("learnt-names") {
+            AppScaffold(currentTab = null, showTopBar = false, onTabSelected = ::navigateToTab) { padding ->
+                LearntNamesScreen(padding, { navController.popBackStack() }) { navController.navigate("review") { launchSingleTop = true } }
             }
         }
 
@@ -793,6 +800,7 @@ fun PesaTrackApp(
                     onGoalsClick = { navController.navigate("saving-goals") },
                     onHistoricalImportClick = { navController.navigate("historical-import") },
                     onMoneyCheckClick = { navController.navigate("money-check") { launchSingleTop = true } },
+                    onLearntNamesClick = { navController.navigate("learnt-names") { launchSingleTop = true } },
                     homeCache = homeScreenCache,
                     onPlanClick = { navigateToTab(MainTab.PLAN) },
                     onPayCycleClick = { navController.navigate("pay-cycle") },

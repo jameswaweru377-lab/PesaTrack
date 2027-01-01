@@ -2307,4 +2307,48 @@
     <string name="check_failed">The check could not be made.</string>
     <string name="check_no_access">PesaTrack is not allowed to read your messages, so it cannot list the ones it skipped.</string>
     <string name="home_balance_doubt">A balance is missing or old</string>
+    <string name="learnt_title">What PesaTrack has learnt</string>
+    <string name="learnt_row_line">Names it sorts for you, and how to change them</string>
+    <plurals name="learnt_names">
+        <item quantity="one">%1$d name</item>
+        <item quantity="other">%1$d names</item>
+    </plurals>
+    <string name="learnt_line">Payments to these sort themselves</string>
+    <string name="learnt_find">Find a name</string>
+    <string name="learnt_reading">Reading the names…</string>
+    <string name="learnt_failed">The names could not be read.</string>
+    <string name="learnt_none">No names yet</string>
+    <string name="learnt_none_line">PesaTrack learns when you choose Remember</string>
+    <string name="learnt_first">Teach it the first one</string>
+    <string name="learnt_first_line">Sort a payment, choose its group and turn on Remember. The name then shows here.</string>
+    <string name="learnt_sort">Sort a payment</string>
+    <plurals name="learnt_sorted">
+        <item quantity="one">Sorted %1$d payment</item>
+        <item quantity="other">Sorted %1$d payments</item>
+    </plurals>
+    <string name="learnt_sorted_none">No payments sorted yet</string>
+    <string name="learnt_with_phone">%1$s, %2$s</string>
+    <string name="learnt_goes">Goes to %1$s</string>
+    <string name="learnt_payments">Payments it sorted</string>
+    <string name="learnt_all">See all %1$d</string>
+    <string name="learnt_forget">Forget</string>
+    <string name="learnt_change">Change group</string>
+    <string name="learnt_where">%1$s now. Where should it go?</string>
+    <string name="learnt_only_new">Only new payments</string>
+    <string name="learnt_only_new_line">Old ones in Activity stay as they are</string>
+    <plurals name="learnt_old_too">
+        <item quantity="one">The %1$d it sorted too</item>
+        <item quantity="other">The %1$d it sorted too</item>
+    </plurals>
+    <string name="learnt_old_too_line">Ones you sorted yourself stay</string>
+    <string name="learnt_statements">Your saved statements use the new group too, except lines you sorted yourself.</string>
+    <string name="learnt_not_saved">That did not work. Nothing was changed.</string>
+    <string name="learnt_changed">%1$s now goes to %2$s</string>
+    <plurals name="learnt_moved">
+        <item quantity="one">%1$d old payment moved too</item>
+        <item quantity="other">%1$d old payments moved too</item>
+    </plurals>
+    <string name="learnt_forgotten">%1$s is forgotten</string>
+    <string name="learnt_unchanged">Old payments in Activity did not change</string>
+    <string name="learnt_undo_failed">Nothing was put back.</string>
 </resources>
