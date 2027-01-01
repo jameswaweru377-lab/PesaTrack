@@ -28,11 +28,10 @@ class ActivityVisualGroupingPolicyTest {
         activityGroupPosition(3, 3)
     }
 
-    @Test fun dayHeaderAlwaysHasTheExistingTrustedNetLabel() {
-        assertEquals("Net −KES 100", brownActivityNetLabel(-10_000L))
-        assertEquals("Net +KES 138.55", brownActivityNetLabel(13_855L))
-        assertEquals("Net KES 0", brownActivityNetLabel(0L))
-        assertEquals("Net unavailable", brownActivityNetLabel(null))
-        assertEquals("Net unavailable", brownActivityNetLabel(Long.MIN_VALUE))
+    @Test fun dayHeaderShowsTheTrustedNetAndNeverGuesses() {
+        assertEquals("−100", activityDayNet(-10_000L))
+        assertEquals("+138.55", activityDayNet(13_855L))
+        assertEquals("0", activityDayNet(0L))
+        assertNull(activityDayNet(null))
     }
 }

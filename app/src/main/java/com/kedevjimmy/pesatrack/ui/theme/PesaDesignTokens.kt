@@ -56,8 +56,6 @@ object PesaDesignTokens {
     val walletClasp = androidx.compose.ui.graphics.Color(0xFF0E7A56)
     val walletStitch = androidx.compose.ui.graphics.Color(0xFF5BD6A4)
     val walletMuted = androidx.compose.ui.graphics.Color(0xFFD5F5E8)
-    internal val walletCards = listOf(androidx.compose.ui.graphics.Color(0xFF12805B), androidx.compose.ui.graphics.Color(0xFF1A7DA3),
-        androidx.compose.ui.graphics.Color(0xFFB345B5), androidx.compose.ui.graphics.Color(0xFF6A5AF0))
     val putAwayBox = androidx.compose.ui.graphics.Color(0xFF6C6A8C)
     /** One page of a story: its colour, its ground, the line where they meet, and the ink. The same in light and dark. */
     internal data class StoryColors(val sky: androidx.compose.ui.graphics.Color, val ground: androidx.compose.ui.graphics.Color,
