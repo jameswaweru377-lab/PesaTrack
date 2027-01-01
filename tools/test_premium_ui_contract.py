@@ -472,14 +472,14 @@ class PremiumUiContractTest(unittest.TestCase):
         for key in ("brown-recent", "home-month"):
             self.assertIn(key, screen)
         self.assertIn("HomeMoneyLeftSheet(", screen)
-        self.assertIn("HomeDaySheet(", screen)
-        # The four buttons sit inside the money block, above the week.
+        # The four buttons sit inside the money block.
         self.assertIn("HomeQuickActions(", screen)
         self.assertIn("FinancialHealthEvidenceDialog(", source(SCREENS / "WellnessPage.kt"))
         v2 = source(SCREENS / "HomeV2.kt")
         wave = source(SCREENS / "HomeWave.kt")
         self.assertIn("fun HomeMoneyHero(", wave)
-        self.assertIn("fun HomeBars(", wave)
+        # The seven bars moved to Activity (owner decision, 1 January 2027).
+        self.assertNotIn("fun HomeBars(", wave)
         for text in (wave, v2, source(SCREENS / "HomeMonth.kt")):
             self.assertNotIn("Color(0x", text)
         self.assertIn("fun HomeQuickActions(", v2)

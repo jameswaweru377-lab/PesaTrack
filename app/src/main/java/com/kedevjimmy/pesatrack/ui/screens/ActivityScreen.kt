@@ -200,6 +200,8 @@ class ActivityScreenCache {
     var selectedMonthEpochMs: Long? = null
     var data: ActivityScreenData? = null
     var revision: Long = -1L
+    /** The last period shown and its ledger revision, so coming back to Activity does not start empty. */
+    internal var period: Pair<Long, ActivityV2Data>? = null
 
     private var coreRevision: Long = -1L
     private var coreMonth: Long? = null
@@ -684,16 +686,18 @@ fun ActivityScreen(
         return
     }
 
-    var activityPeriod by rememberSaveable { mutableStateOf(ReportPeriod.MONTH) }
+    var activityPeriod by rememberSaveable { mutableStateOf(if (openNeedsAttention) ReportPeriod.MONTH else ReportPeriod.WEEK) }
     var activityPeriodRetry by remember { mutableIntStateOf(0) }
     // Weeks are counted back from this one; months and years follow the chosen month.
     var weeksBack by rememberSaveable { mutableIntStateOf(0) }
-    val activityAnchor = remember(selectedMonthEpochMs, currentMonthEpochMs, activityPeriod, weeksBack) {
+    // A new day moves the week on, even when the app was left open overnight.
+    val today = reportPeriodRange(ReportPeriod.DAY, System.currentTimeMillis()).startEpochMs
+    val activityAnchor = remember(selectedMonthEpochMs, currentMonthEpochMs, activityPeriod, weeksBack, today) {
         if (activityPeriod == ReportPeriod.WEEK) activityWeekAnchor(System.currentTimeMillis(), weeksBack)
         else if (selectedMonthEpochMs == currentMonthEpochMs) System.currentTimeMillis() else selectedMonthEpochMs
     }
     val activityRange = rememberActivityV2Data(context, activityPeriod, activityAnchor,
-        ledgerUpdateState.revision, !payCycleMode, activityPeriodRetry)
+        ledgerUpdateState.revision, !payCycleMode, activityPeriodRetry, stateCache)
     val periodReady = if (payCycleMode)
         chosenCycle != null && loadedCycleStart == chosenCycle.startTransactionId && !cycleLoading && !cycleError
         else activityRange.snapshot != null || activityPeriod == ReportPeriod.MONTH

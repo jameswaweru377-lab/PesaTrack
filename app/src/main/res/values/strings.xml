@@ -246,11 +246,9 @@
     <!-- v2 plan and wallets -->
     <string name="home_greeting">Habari, %1$s</string>
     <string name="home_greeting_plain">Habari</string>
-    <string name="home_today">Leo</string>
     <string name="home_how">How we got your money left</string>
     <string name="home_short_by">Short by</string>
     <string name="home_see_accounts">See your accounts</string>
-    <string name="home_spent">Spent</string>
     <!-- What the finance manager says. -->
     <string name="home_month_where">Where %1$s went</string>
     <string name="home_change_month">Choose another month</string>
@@ -301,14 +299,7 @@
     <string name="home_safe_days">%1$d days to payday</string>
     <string name="home_safe_one_day">1 day to payday</string>
     <string name="home_per_day">%1$s a day. %2$s.</string>
-    <string name="home_week_spent">Last 7 days</string>
-    <string name="home_day_fees">%1$s of it was fees.</string>
     <string name="home_day_desc">%1$s, spent %2$s</string>
-    <string name="home_day_hidden_desc">%1$s, amount hidden</string>
-    <string name="home_day_unknown_desc">%1$s, spending unavailable</string>
-    <string name="home_day_none">No payments recorded on this day.</string>
-    <string name="home_day_uncounted">Money in, transfers, loans and refunds are listed but not added to what you spent.</string>
-    <string name="home_days_unavailable">Daily spending is unavailable right now.</string>
     <string name="welcome_greeting">Karibu</string>
     <string name="welcome_private">It all stays on this phone.</string>
     <string name="welcome_picture_description">Someone with an empty wallet says: %1$s PesaTrack answers: %2$s</string>
@@ -2032,9 +2023,6 @@
     <!-- /Statements -->
     <string name="note_partial_title">Some money may be missing</string>
     <string name="note_payday_title">About your money left</string>
-    <string name="note_bars_title">About these bars</string>
-    <string name="home_bars_compare">A taller bar means you spent more that day. Tap a bar to see what you paid.</string>
-    <string name="home_bars_hidden">Bars are the same height while amounts are hidden.</string>
     <string name="review_answer_other">Other</string>
     <string name="activity_v2_money_out">Money out</string>
     <string name="home_pill_per_day">%1$s a day</string>
