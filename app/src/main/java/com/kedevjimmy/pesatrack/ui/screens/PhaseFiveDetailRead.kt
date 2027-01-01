@@ -30,6 +30,8 @@ internal data class TransactionDetailSnapshot(
     val row: StoredTransaction,
     val annotation: TransactionAnnotation,
     val confirmedTransfer: Boolean,
+    /** Read with the rest: a Split button that came later would move the others under a finger. */
+    val canSplit: Boolean,
     val suggestion: PersonalLearningSuggestion?,
     val hasLearningPreference: Boolean,
     val appliedRule: SmartRule?,
@@ -59,10 +61,13 @@ internal fun transactionDetailSnapshot(context: Context, id: Long): TransactionD
     val row = store.getById(id) ?: return@synchronized null
     val learning = PersonalLearningStore.get(context)
     val accounts = AccountStore.get(context).listAccounts(enabledOnly = false)
+    val confirmedTransfer = OwnedTransferReviewStore(context).isConfirmedPair(id)
     TransactionDetailSnapshot(
         row = row,
         annotation = TransactionAnnotationStore.get(context).get(id),
-        confirmedTransfer = OwnedTransferReviewStore(context).isConfirmedPair(id),
+        confirmedTransfer = confirmedTransfer,
+        canSplit = !confirmedTransfer && canMakePersonalDebtLink(row) &&
+            EverydayMoneyStore(context).allocations(id).isEmpty() && PersonalReceivableStore(context).eventForTransaction(id) == null,
         suggestion = learning.suggestionFor(row),
         hasLearningPreference = learning.preferenceFor(row) != null,
         appliedRule = row.ruleId?.let(RuleStore.get(context)::getById),
