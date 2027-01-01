@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: sort payments by name (owner approved the drawing; review branch)_
+
+The Sort button now opens a list of who was paid, most payments first. One answer files every payment to that name, remembers it if "Do the same next time" is on, and can be undone. A business name with a clear word, such as "Petrol" or "Pharmacy", gets a suggested group that is never applied by itself. Money in and other special cases are still asked one at a time, and "Sort one by one" is there for a name that is not always the same thing. Loan and Gift are answered one at a time, so they are not on the list sheet. Not yet checked on a phone.
+
 _1 January 2027: one bad message no longer stops the rest (audit finding R1; owner asked for it; review branch)_
 
 If one message could not be saved, reading stopped there and started at the same message next time, so nothing after it was read. That message is now set aside and the rest are saved. Only its inbox number and time are kept, never its text. Home and "Does it add up?" show it, and a scan says how many there were. Each app update reads the last 200 days again, and a message saved then leaves the list. Reading still stops, and starts there again, when the phone is full, the database cannot be used, a permission is gone, or 20 messages fail in a row. "Add it" is not offered for a message set aside, because a later save would count it twice. Not yet checked on a phone.

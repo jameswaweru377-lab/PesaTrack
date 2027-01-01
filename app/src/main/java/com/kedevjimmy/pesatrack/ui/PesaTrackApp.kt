@@ -48,6 +48,7 @@ import com.kedevjimmy.pesatrack.ui.screens.BudgetScreen
 import com.kedevjimmy.pesatrack.ui.screens.DebtsScreen
 import com.kedevjimmy.pesatrack.ui.screens.DataHealthScreen
 import com.kedevjimmy.pesatrack.ui.screens.HistoricalImportScreen
+import com.kedevjimmy.pesatrack.ui.screens.SortByNamePage
 import com.kedevjimmy.pesatrack.ui.screens.FinancialInstitutionsRedesignScreen
 import com.kedevjimmy.pesatrack.ui.screens.IdentityReviewScreen
 import com.kedevjimmy.pesatrack.ui.screens.SalaryScreen
@@ -469,7 +470,7 @@ fun PesaTrackApp(
                 showTopBar = false,
                 useBrownHome = true
             ) { padding ->
-                ReviewQuestionScreen(
+                SortByNamePage(
                     scaffoldPadding = padding,
                     onBack = { navController.popBackStack() },
                     onTransactionClick = { id -> navController.navigate("transaction-detail/$id") },
