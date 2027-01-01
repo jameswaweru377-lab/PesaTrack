@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -206,6 +207,8 @@ fun HistoricalImportScreen(
                 PlanFactRow(stringResource(R.string.scan_new_other), done.otherFinancialRecordsAdded.toString())
                 PlanFactRow(stringResource(R.string.scan_read), done.matched.toString())
                 PlanFactRow(stringResource(R.string.scan_skipped), done.ignored.toString(), last = true)
+                if (done.setAside > 0) Text(pluralStringResource(R.plurals.check_not_saved, done.setAside, done.setAside) + ". " + stringResource(R.string.scan_not_saved_line),
+                    color = scheme.onSurface, style = MaterialTheme.typography.bodyMedium)
                 if (done.ledgerTransactionsAdded == 0 && !done.cancelled) Text(
                     stringResource(if (done.matched > 0) R.string.scan_nothing_new else R.string.scan_nothing_found),
                     color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)

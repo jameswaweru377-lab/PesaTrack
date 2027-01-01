@@ -2260,6 +2260,12 @@
         <item quantity="one">M-Pesa does not add up in %1$d place</item>
         <item quantity="other">M-Pesa does not add up in %1$d places</item>
     </plurals>
+    <plurals name="check_not_saved">
+        <item quantity="one">%1$d message could not be saved</item>
+        <item quantity="other">%1$d messages could not be saved</item>
+    </plurals>
+    <string name="check_set_aside">This one could not be saved. PesaTrack tries again after each app update.</string>
+    <string name="scan_not_saved_line">See \"Does it add up?\" in Money messages.</string>
     <string name="check_home_line">A message may have been missed, so your balance or Money left may be wrong.</string>
     <string name="check_home_open">See what happened</string>
     <string name="check_gaps">Not explained</string>
