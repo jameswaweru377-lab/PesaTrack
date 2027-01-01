@@ -3,6 +3,7 @@ package com.kedevjimmy.pesatrack.ui.screens
 import android.content.Context
 import com.kedevjimmy.pesatrack.data.local.verifiedPayee
 import com.kedevjimmy.pesatrack.domain.ingestion.FinancialSmsSenderPolicy
+import com.kedevjimmy.pesatrack.ingestion.cameFromMessage
 import com.kedevjimmy.pesatrack.ingestion.readAll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -385,7 +386,7 @@ private fun ReviewQuestionBody(
             ?.let { stringResource(R.string.review_name_from, it.sender) })
     when {
         messages == null -> ReviewMessageNote(R.string.det_message_loading)
-        messages.isEmpty() -> if (!transaction.transactionCode.isNullOrBlank()) ReviewMessageNote(R.string.review_message_missing)
+        messages.isEmpty() -> if (!transaction.transactionCode.isNullOrBlank() || cameFromMessage(transaction.sourceKind)) ReviewMessageNote(R.string.review_message_missing)
         else -> messages.forEach { message ->
             ReviewMessageCard(message, listOfNotNull(transaction.transactionCode, paidAccount, transaction.verifiedPayee))
         }

@@ -2824,7 +2824,7 @@ class TransactionStore private constructor(context: Context) {
         }
     }
 
-    private fun externalReferencesForTransaction(
+    internal fun externalReferencesForTransaction(
         transactionId: Long
     ): Set<String> =
         database.readableDatabase.rawQuery(
