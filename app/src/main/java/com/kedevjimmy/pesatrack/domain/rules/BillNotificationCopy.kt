@@ -11,32 +11,36 @@ object BillNotificationCopy {
         else -> category.name.replace('_', ' ')
     }
 
-    fun description(category: TransactionCategory): String = when (category) {
-        TransactionCategory.RENT -> "Your scheduled rent is coming up."
+    fun description(category: TransactionCategory, late: Boolean = false): String = when {
+        late -> "No payment seen yet. If you paid another way, mark it as paid."
+        category == TransactionCategory.RENT -> "Your scheduled rent is coming up."
         else -> "Your scheduled bill is coming up."
     }
 
-    fun headline(category: TransactionCategory): String = when (category) {
-        TransactionCategory.RENT -> "Rent due soon"
-        TransactionCategory.OTHER, TransactionCategory.UNCATEGORIZED -> "Bill due soon"
-        else -> "${badge(category).lowercase(Locale.ROOT).replaceFirstChar { it.titlecase(Locale.ROOT) }} due soon"
-    }
+    fun headline(category: TransactionCategory, late: Boolean = false): String =
+        badge(category).lowercase(Locale.ROOT).replaceFirstChar { it.titlecase(Locale.ROOT) } +
+            if (late) " not paid yet?" else " due soon"
 
     /** Calendar days, not 24-hour blocks, so tomorrow is not labelled today. */
     fun dueLabel(nowEpochMs: Long, dueEpochMs: Long): String {
-        val today = Calendar.getInstance().apply {
+        val today = Calendar.getInstance(LedgerClock.zone).apply {
             timeInMillis = nowEpochMs
             set(Calendar.HOUR_OF_DAY, 0)
             set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
         }
-        val due = Calendar.getInstance().apply {
+        val due = Calendar.getInstance(LedgerClock.zone).apply {
             timeInMillis = dueEpochMs
             set(Calendar.HOUR_OF_DAY, 0)
             set(Calendar.MINUTE, 0)
             set(Calendar.SECOND, 0)
             set(Calendar.MILLISECOND, 0)
+        }
+        if (due.before(today)) {
+            var late = 0
+            while (due.before(today) && late < 31) { due.add(Calendar.DAY_OF_MONTH, 1); late++ }
+            return if (late == 1) "Was due yesterday" else "Was due $late days ago"
         }
         var days = 0
         while (today.before(due) && days < 31) {

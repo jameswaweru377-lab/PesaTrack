@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: bill reminders cross the month end (audit finding P1; owner asked for the next fixes; review branch)_
+
+Rent due on the 1st used to be mentioned only on the day, because the reminder looked at the current month alone. It now looks into next month too, and leaves out a bill already paid ahead. A bill that was mentioned and then missed gets one follow-up, within three days: "Rent not paid yet?", which also says to mark it as paid if it was paid another way. A payment up to a tenth below the usual amount counts as paid for that follow-up. Bill days follow Kenya on any phone. Not yet checked on a phone.
+
 _1 January 2027: finding loans, redrawn (owner approved the drawing; review branch)_
 
 "Find loans and repayments" is now four pages: pick the person, tick the loans you sent, tick what they paid back, then check and save. Payments are grouped by phone number, and payments without a number join the same full name only when that name has one number. Two people who share a name stay apart. Nothing starts ticked. "Tick all" ticks the payments that are surely theirs, and unticking one of those marks it as a gift, which is now remembered for money they sent as well as money you sent. Each payment shows its own message, read from the phone only while it is on screen and never saved, or its line from a statement. A tap opens the whole message and lets you count only part of the payment. Payments found only in a PDF still have to be added to Activity first. The sums, the ledger and the database version are unchanged. Phone acceptance pending.
