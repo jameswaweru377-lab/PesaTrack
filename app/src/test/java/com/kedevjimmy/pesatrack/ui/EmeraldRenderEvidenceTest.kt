@@ -1287,6 +1287,8 @@ open class EmeraldRenderEvidenceTest {
         list.performScrollToNode(hasText(label(R.string.slide_hint)))
         captureModes("119-slide-hint")
         compose.runOnIdle { dark.value = false }
+        // Content above the hint can finish loading after the first scroll and push Close off screen, where a tap is lost.
+        list.performScrollToNode(hasContentDescription(label(R.string.slide_hint_close)))
         compose.onNodeWithContentDescription(label(R.string.slide_hint_close)).performClick()
         compose.waitUntil(20_000) { compose.onAllNodesWithText(label(R.string.slide_hint)).fetchSemanticsNodes().isEmpty() }
         val row = { compose.onAllNodes(hasText("Example Duka", substring = true) and hasClickAction()).onFirst() }
