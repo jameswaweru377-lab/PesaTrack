@@ -138,6 +138,9 @@ object PesaDesignTokens {
     /** v2 hero card and its caption chip. */
     val heroRadius = 28.dp
     val chipRadius = 12.dp
+    val boxRadius = 8.dp
+    /** Money spent, in a list on a dark card. */
+    val spentOnDark = androidx.compose.ui.graphics.Color(0xFFFF6B78)
     val lockKeypadKeySize = 56.dp
     val bottomBarHeight = 64.dp
     val selectedTabHeight = 48.dp

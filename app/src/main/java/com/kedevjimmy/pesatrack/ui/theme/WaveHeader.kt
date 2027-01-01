@@ -59,9 +59,9 @@ internal fun Modifier.waveHeader(ribbons: Boolean = false, fadeFrom: Float = 0.4
 
 /** The page's rounded top edge, laid over the bottom of the header. */
 @Composable
-internal fun WaveSheetEdge() = Box(Modifier.fillMaxWidth().height(PesaDesignTokens.heroRadius).background(
+internal fun WaveSheetEdge(radius: androidx.compose.ui.unit.Dp = PesaDesignTokens.heroRadius) = Box(Modifier.fillMaxWidth().height(radius).background(
     MaterialTheme.colorScheme.background,
-    RoundedCornerShape(topStart = PesaDesignTokens.heroRadius, topEnd = PesaDesignTokens.heroRadius)))
+    RoundedCornerShape(topStart = radius, topEnd = radius)))
 
 /** First-run pages meet the header in a curve instead of [WaveSheetEdge]. Drawn on a 390 by 50 board. */
 @Composable

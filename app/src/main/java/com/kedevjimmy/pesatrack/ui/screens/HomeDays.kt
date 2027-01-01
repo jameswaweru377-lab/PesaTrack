@@ -6,7 +6,7 @@ import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
 import com.kedevjimmy.pesatrack.domain.rules.LedgerClock
 import java.util.Calendar
 
-/** Bars on Home, ending today. */
+/** The days behind Home's figures, ending today. */
 internal const val HOME_DAYS = 7
 
 /**
@@ -18,7 +18,7 @@ internal data class HomeDay(
     val rows: List<StoredTransaction>, val allCounted: Boolean
 )
 
-/** Nairobi midnights: one per bar, then the end of today. */
+/** Nairobi midnights: one per day, then the end of today. */
 internal fun homeDayStarts(nowMs: Long): List<Long> {
     val day = Calendar.getInstance(LedgerClock.zone).apply {
         timeInMillis = nowMs

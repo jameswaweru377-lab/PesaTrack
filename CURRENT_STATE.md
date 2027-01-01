@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: Home and Activity changes after the phone check (owner request)_
+
+Activity opens on Week, which is now the seven days ending today, each bar with its amount; the Review page still opens on the month, and Reports keeps its calendar week. Money spent is red in the payment list, and the filters are boxes set a little higher. Home has less space above Money left, the manager's box has plain rounded corners, and the seven bars with their day sheet are gone, since Activity shows those days. A test holds Home's seven-day figure equal to Activity's week. Presentation only. Phone acceptance pending.
+
 _1 January 2027: bank receipts name payments; Review shows both messages (review branch)_
 
 Owner approved the drawing (1 January 2027). A receipt from the receiving bank carrying the same M-Pesa code now names who was paid, for Equity ("KES." with a dot was not read before), I&M and KCB wordings; amount, bank and account number must also match. Review shows M-Pesa's and the bank's messages as drop-downs, closed until tapped, read on demand and never stored. A saved name that is only a bank's account (such as "Equity Paybill Account") is no longer offered for "remember". Older payments are named when messages are next re-read. Own-account transfers and loan lenders are not part of this change. Phone acceptance pending.

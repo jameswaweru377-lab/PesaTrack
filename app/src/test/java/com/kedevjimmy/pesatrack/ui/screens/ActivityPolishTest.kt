@@ -61,6 +61,12 @@ class ActivityPolishTest {
 
     @Test fun earlierWeeksAreSevenDaysApart() {
         val now = date(2027, Calendar.JANUARY, 1, 12)
+        val seven = activityPeriodRange(ReportPeriod.WEEK, date(2027, Calendar.JANUARY, 1), zone)
+        assertEquals("It ends today, not on a Saturday", date(2026, Calendar.DECEMBER, 26) to date(2027, Calendar.JANUARY, 2),
+            seven.startEpochMs to seven.endExclusiveEpochMs)
+        assertEquals(seven.startEpochMs, activityPeriodRange(ReportPeriod.WEEK, activityWeekAnchor(date(2027, Calendar.JANUARY, 1), 1), zone).endExclusiveEpochMs)
+        assertEquals(7, activityFlowBuckets(ReportPeriod.WEEK, date(2027, Calendar.JANUARY, 1), date(2027, Calendar.JANUARY, 1) + 1, zone).size)
+        assertEquals(emptyList<String>(), activityLabelsAhead(ReportPeriod.WEEK, date(2027, Calendar.JANUARY, 1), date(2027, Calendar.JANUARY, 1) + 1, zone))
         assertEquals(now, activityWeekAnchor(now, 0))
         val week = reportPeriodRange(ReportPeriod.WEEK, now, zone)
         val before = reportPeriodRange(ReportPeriod.WEEK, activityWeekAnchor(now, 1), zone)

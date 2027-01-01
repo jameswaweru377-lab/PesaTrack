@@ -30,6 +30,7 @@ import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.domain.model.ReviewState
 import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
+import com.kedevjimmy.pesatrack.ui.theme.isWaveDark
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -149,7 +150,7 @@ private fun BrownActivityRowAmount(
         Text(amountLabel(item, direction)
             .replace("KES ", "").replace("+ ", "+").replace("- ", KesMoneyFormat.MINUS),
             modifier = Modifier.widthIn(max = 124.dp),
-            color = if (direction == MoneyDirection.EXPENSE && !refund) homeColors().ink
+            color = if (direction == MoneyDirection.EXPENSE && !refund && isWaveDark()) PesaDesignTokens.spentOnDark
                 else themeMoneyMovementColor(direction, refund),
             fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleSmall,
             maxLines = 2, overflow = TextOverflow.Ellipsis)

@@ -213,24 +213,6 @@ internal fun HomeMoneyLeftSheet(
     TextButton(onAccounts, Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)) { Text(stringResource(R.string.home_see_accounts)) }
 }
 
-/** One jar's payments. */
-@Composable
-internal fun HomeDaySheet(day: HomeDay, hidden: Boolean, onOpen: (Long) -> Unit, onDismiss: () -> Unit) =
-    HomeSheet(homeDayName(day.startMs, LocalConfiguration.current.locales[0], "EEEE d MMMM"), onDismiss) {
-        val quiet = MaterialTheme.colorScheme.onSurfaceVariant
-        val small = MaterialTheme.typography.bodySmall
-        HomeAmountRow(stringResource(R.string.home_spent), when {
-            day.spentMinor == null -> stringResource(R.string.money_left_unknown)
-            hidden -> HOME_MASK
-            else -> KesMoneyFormat.amount(day.spentMinor)
-        })
-        if (!hidden && day.spentMinor != null && day.feesMinor > 0L)
-            Text(stringResource(R.string.home_day_fees, KesMoneyFormat.amount(day.feesMinor)), color = quiet, style = small)
-        if (day.rows.isEmpty()) Text(stringResource(R.string.home_day_none), color = quiet, style = MaterialTheme.typography.bodyMedium)
-        else HomePayments(day.rows, onOpen, hidden)
-        if (day.rows.isNotEmpty() && !day.allCounted) Text(stringResource(R.string.home_day_uncounted), Modifier.padding(top = 8.dp), quiet, style = small)
-    }
-
 @Composable
 private fun HomeAmountRow(label: String, value: String) =
     Row(Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget).semantics(mergeDescendants = true) {},
