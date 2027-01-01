@@ -644,6 +644,7 @@ fun TransactionDetailScreen(
                 current.reviewState == ReviewState.EXCLUDED.name -> stringResource(R.string.det_not_counted)
                 current.relationType == TransactionStore.RELATION_REFUND -> stringResource(R.string.det_not_income)
                 kind == PaymentKind.OUT -> groupSpendingLine(spending)
+                current.category == TransactionCategory.SAVINGS.name -> stringResource(R.string.det_not_income)
                 current.category == TransactionCategory.INCOME.name && receivableLinks[current.id] == null -> stringResource(R.string.det_counted_in)
                 else -> ""
             }, !learningBusy, Modifier.testTag("payment-group")) { showCategoryPicker = true }
