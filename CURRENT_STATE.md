@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: money you received is no longer counted as sent (owner reported it on Find loans; review branch)_
+
+A saved category rule for a person, or sorting their payment into a spending group, turned money they sent you into spending. It then showed under "You sent" on Find loans and counted in spending. A rule now never turns a payment round, sorting money that arrived keeps it as money in, and payments already saved this way are put right when Home or Activity next loads. A group chosen by hand is kept. Payments already linked to a loan are left for the person to review. Bank messages that do not say which way the money went are unchanged. Not yet checked on a phone.
+
 _1 January 2027: M-Pesa balances that do not add up, and messages not read (audit finding M2; owner asked for it; review branch)_
 
 M-Pesa states the balance in most messages. The app now compares those balances with the saved payments for the last 30 days. When money left or came in without a record, Home shows a small card, which opens "Does it add up?". That page shows how much is missing, between which two times, and any message from that time that could not be read. "Add it" saves the missing amount as one M-Pesa payment with the name the person gives. "Mark as sorted" only hides the question. The page also lists other money messages that were not read, and it is always reachable from Profile, Money messages. Message text stays in the phone's inbox and is never copied into the ledger. It stays quiet around Fuliza, reversals and payments still in question, because the balance is not certain there. Not yet checked on a phone.
