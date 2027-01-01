@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: Review no longer drops its message drop-downs (owner report from the phone)_
+
+Review read the messages again after every ledger change and showed nothing while reading, or when none was found. It now reads once per payment and holds the place with "Reading the message" or "No message found". Why the phone showed none is not confirmed. Not yet checked on the phone.
+
 _1 January 2027: "Already paid", "Not paid" and "Was this your rent?" (owner approved the drawing; review branch)_
 
 Tapping a bill on Bills, or the next bill on Home, lets the person say it is paid or not paid; no payment is added or removed. When a recent payment is within a tenth of an unpaid bill and goes to a name the app does not know for it, Home asks once; yes links the payment and remembers the name. Marks and names live with the bill schedules, which the app's own backup does not include. Not yet checked on the phone.

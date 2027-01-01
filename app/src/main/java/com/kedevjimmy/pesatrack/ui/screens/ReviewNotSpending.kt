@@ -102,6 +102,14 @@ internal fun ReviewMessageCard(message: TransactionMessageEvidence, marked: List
     }
 }
 
+/** Holds the drop-down's place while there is no message to open. */
+@Composable
+internal fun ReviewMessageNote(text: Int) = Surface(Modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = MaterialTheme.colorScheme.surfaceVariant) {
+    Text(stringResource(text), Modifier.padding(PesaDesignTokens.cardContentPadding),
+        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+}
+
 @Composable
 internal fun ReviewGroupHeading(text: Int) = Text(stringResource(text), Modifier.semantics { heading() },
     style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)

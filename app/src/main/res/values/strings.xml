@@ -443,6 +443,7 @@
     <string name="review_other_checks">See other checks in Activity</string>
     <string name="review_done">Done</string>
     <string name="review_message">%1$s message</string>
+    <string name="review_message_missing">No message found. Open full details to see why.</string>
     <string name="review_message_open">Open</string>
     <string name="review_message_closed">Closed</string>
     <string name="review_paid_account">Account %1$s</string>
