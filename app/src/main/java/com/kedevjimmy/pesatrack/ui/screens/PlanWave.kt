@@ -85,7 +85,7 @@ internal fun PlanWaveBar(title: String, onBack: (() -> Unit)? = null, onPayday: 
 @Composable
 internal fun PlanWaveHero(
     left: MoneyLeft, road: PlanRoad, startMs: Long?, paydayMs: Long?, hidden: Boolean,
-    onDetails: () -> Unit, onPayday: () -> Unit
+    onDetails: () -> Unit, onPayday: () -> Unit, late: Boolean = false
 ) {
     val ink = PesaDesignTokens.waveOnHeader
     val pale = PesaDesignTokens.waveOnHeaderMuted
@@ -98,7 +98,7 @@ internal fun PlanWaveHero(
             val partial = left.partial || left.everydayMinor == null
             val notes = listOfNotNull(
                 if (partial) stringResource(if (left.partialShort) R.string.money_left_partial_short else R.string.money_left_partial) else null,
-                if (left.daysToPayday == null) stringResource(R.string.plan_when_payday) else null)
+                if (!road.hasPayday && !late) stringResource(R.string.plan_when_payday) else null)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.home_safe_title), color = pale, style = type.titleSmall)
                 if (notes.isNotEmpty()) NoteButton(stringResource(if (partial) R.string.note_partial_title else R.string.note_payday_title),
@@ -108,8 +108,18 @@ internal fun PlanWaveHero(
             val beside = Modifier.fillMaxWidth(if (planLargeText()) 1f else 0.8f).padding(top = 4.dp)
             val short = left.statedShortfallMinor
             val days = left.daysToPayday
+            val window = left.payday
             val line = when {
                 short != null -> stringResource(R.string.money_left_short, money(short))
+                late -> stringResource(R.string.salary_late)
+                left.daysLeftInMonth != null -> {
+                    val until = pluralStringResource(R.plurals.home_days_left_month, left.daysLeftInMonth, left.daysLeftInMonth)
+                    left.perDayMinor?.let { stringResource(R.string.home_per_day, money(it), until) } ?: until
+                }
+                window != null && planDay(window.startEpochMs) != planDay(window.endEpochMs) -> {
+                    val until = stringResource(R.string.home_pill_payday, paydayRange(window))
+                    left.perDayMinor?.let { stringResource(R.string.plan_about_per_day, money(it), until) } ?: until
+                }
                 days == null -> null
                 else -> {
                     val payday = when (days) {
@@ -122,14 +132,14 @@ internal fun PlanWaveHero(
             }
             line?.let { Text(it, beside, color = pale, style = type.bodyMedium) }
         }
-        PlanRoadScene(road)
+        PlanRoadScene(road, if (left.daysLeftInMonth != null) R.string.plan_road_month_end else R.string.plan_road_sign)
         Row(Modifier.fillMaxWidth().padding(horizontal = PesaDesignTokens.screenHorizontalPadding, vertical = 6.dp)) {
             Text(startMs?.let { planDate(it, "d MMM") } ?: stringResource(R.string.plan_road_today), Modifier.weight(1f),
                 color = pale, style = type.labelMedium)
             Text(paydayMs?.let { planDate(it, "d MMM") } ?: stringResource(R.string.plan_road_unknown),
                 color = pale, style = type.labelMedium)
         }
-        if (!road.hasPayday) Button(onPayday, Modifier.fillMaxWidth()
+        if (!road.hasPayday && !late) Button(onPayday, Modifier.fillMaxWidth()
             .padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(top = 4.dp, bottom = 12.dp)
             .heightIn(min = PesaDesignTokens.minimumTouchTarget), shape = MaterialTheme.shapes.small,
             colors = ButtonDefaults.buttonColors(containerColor = ink, contentColor = PesaDesignTokens.waveHeader)) {
@@ -166,7 +176,7 @@ internal fun PlanWaveParts(left: MoneyLeft, hidden: Boolean, onDetails: () -> Un
     }
     val parts = listOf(
         R.string.plan_in_accounts to value(left.everydayMinor, false),
-        (if (left.daysToPayday == null) R.string.plan_unpaid_bills else R.string.phase3_bills) to value(left.billsMinor, true),
+        (if (left.payday == null) R.string.plan_unpaid_bills else R.string.phase3_bills) to value(left.billsMinor, true),
         R.string.money_left_set_aside to value(left.setAsideMinor, true)
     )
     Column(Modifier.fillMaxWidth()) {

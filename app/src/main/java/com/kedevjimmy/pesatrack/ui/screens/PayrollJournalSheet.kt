@@ -37,7 +37,10 @@ private data class PayrollLineInput(val key: String=UUID.randomUUID().toString()
     val amount: String="",val type: PayrollLineType=PayrollLineType.OTHER,
     val role: PayrollLineRole=PayrollLineRole.EMPLOYEE_DEDUCTION)
 
-@Composable internal fun PayrollJournalSheet(onDismiss: ()->Unit, asPage: Boolean = false,
+/** Opens the page on its empty form instead of on a saved payslip. */
+internal const val NEW_PAYSLIP = "new"
+
+@Composable internal fun PayrollJournalSheet(onDismiss: ()->Unit, asPage: Boolean = false, startId: String? = null,
     scaffoldPadding: PaddingValues = PaddingValues()) {
     val context=LocalContext.current;val scope=rememberCoroutineScope();val store=remember {PayrollJournalStore(context)}
     var records by remember {mutableStateOf<List<PayrollRecord>>(emptyList())}
@@ -50,7 +53,7 @@ private data class PayrollLineInput(val key: String=UUID.randomUUID().toString()
     var expandedLineKey by remember { mutableStateOf<String?>(null) }
     var previewDetailsExpanded by remember { mutableStateOf(false) }
     var suggestions by remember {mutableStateOf<PayslipSuggestions?>(null)}
-    var reviewForm by remember {mutableStateOf(false)}
+    var reviewForm by remember {mutableStateOf(startId == NEW_PAYSLIP)}
     var reviewed by remember {mutableStateOf(false)};var busy by remember {mutableStateOf(false)}
     var error by remember {mutableStateOf<String?>(null)};var message by remember {mutableStateOf<String?>(null)}
     fun clear() {editing=null;employer="";period="";gross="";net="";lines=emptyList();expandedLineKey=null;previewDetailsExpanded=false;source=PayrollSource.MANUAL;reviewed=false;suggestions=null;reviewForm=false;error=null}
@@ -60,7 +63,17 @@ private data class PayrollLineInput(val key: String=UUID.randomUUID().toString()
         source=record.draft.source;lines=record.draft.lines.map {PayrollLineInput(label=it.label,amount=PayrollJournalPolicy.money(it.amountMinor),type=it.type,role=it.role)}
         expandedLineKey=null;reviewed=false;suggestions=null;reviewForm=true;error=null;message=null
     }
-    suspend fun refresh() {records=withContext(Dispatchers.IO) {store.records(200)}}
+    var salaryRule by remember {mutableStateOf<com.kedevjimmy.pesatrack.domain.model.SmartRule?>(null)}
+    var receipts by remember {mutableStateOf<List<com.kedevjimmy.pesatrack.data.local.SalaryReceipt>>(emptyList())}
+    suspend fun refresh() {
+        records=withContext(Dispatchers.IO) {store.records(200)}
+        if(!asPage)return
+        val (rule,received)=withContext(Dispatchers.IO) {
+            val rule=com.kedevjimmy.pesatrack.data.local.RuleStore.get(context).listRules(true).firstOrNull {it.startsPayCycle}
+            rule to rule?.let {com.kedevjimmy.pesatrack.data.local.SalaryReceiptRepository(context).receipts(it.id)}.orEmpty()
+        }
+        salaryRule=rule;receipts=received
+    }
     fun perform(action: suspend ()->Unit) {
         if(busy)return
         busy=true;error=null;message=null
@@ -374,11 +387,13 @@ private data class PayrollLineInput(val key: String=UUID.randomUUID().toString()
     }
     if (asPage) {
         if (!reviewForm && editing == null && suggestions == null) {
-            PaycheckDashboard(
+            PayslipPage(
                 records=records,
-                busy=busy,
-                pdfError=pdfImport.error,
-                error=error,
+                receipts=receipts,
+                rule=salaryRule,
+                startId=startId,
+                busy=busy||pdfImport.reading,
+                error=error ?: pdfImport.error,
                 message=message,
                 onBack=onDismiss,
                 onImport={pdfImport.choose()},
@@ -426,7 +441,7 @@ private data class PayrollLineInput(val key: String=UUID.randomUUID().toString()
                     item {
                         TextButton(enabled = !busy, onClick = {
                             clear(); message = null
-                        }) { Text("‹ Back to Paycheck Analysis") }
+                        }) { Text("‹ Back to payslips") }
                     }
                     details()
                 }

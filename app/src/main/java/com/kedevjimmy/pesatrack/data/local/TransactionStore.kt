@@ -812,7 +812,8 @@ class TransactionStore private constructor(context: Context) {
     fun latestSalaryReceipt(ruleId: String): StoredTransaction? = synchronized(CanonicalStoreLock.monitor) {
         database.readableDatabase.rawQuery(
             BASE_SELECT + " WHERE rule_id = ? AND direction = ? AND review_state != ?" +
-                " AND cycle_candidate_reason IS NULL ORDER BY occurred_at_epoch_ms DESC, id DESC LIMIT 1",
+                " AND cycle_candidate_reason IS NULL AND (cycle_override IS NULL OR cycle_override != '${PayCycleStore.OVERRIDE_ADDITIONAL_INCOME}')" +
+                " ORDER BY occurred_at_epoch_ms DESC, id DESC LIMIT 1",
             arrayOf(ruleId, MoneyDirection.INCOME.name, ReviewState.EXCLUDED.name)
         ).use { cursor -> if (cursor.moveToFirst()) cursor.toStoredTransaction() else null }
     }
@@ -929,7 +930,9 @@ class TransactionStore private constructor(context: Context) {
         occurredAtEpochMs: Long,
         label: String,
         matchedRule: SmartRule,
-        rebuildPayCycles: Boolean = true
+        rebuildPayCycles: Boolean = true,
+        /** False for extra money that came on its own, such as a bonus: it is income in the pay cycle already running. */
+        startsCycle: Boolean = true
     ): Boolean {
         synchronized(CanonicalStoreLock.monitor) {
         require(amountMinor > 0L) { "Income amount must be greater than zero." }
@@ -978,7 +981,7 @@ class TransactionStore private constructor(context: Context) {
         if (inserted && matchedRule.startsPayCycle) {
             val id = getByFingerprint(TransactionFingerprint.of(parsed, occurredAtEpochMs))!!.id
             ContentValues().apply {
-                put("cycle_override", PayCycleStore.OVERRIDE_FORCE_START)
+                put("cycle_override", if (startsCycle) PayCycleStore.OVERRIDE_FORCE_START else PayCycleStore.OVERRIDE_ADDITIONAL_INCOME)
                 put("review_state", ReviewState.USER_CLASSIFIED.name)
             }.also { database.writableDatabase.update("transactions", it, "id = ?", arrayOf(id.toString())) }
         }

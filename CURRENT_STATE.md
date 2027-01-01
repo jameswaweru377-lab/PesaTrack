@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: new Salary, payday question and Payslip pages; money counted to payday or by month (owner approved the drawings; review branch)_
+
+Setup asks the usual amount and the days salary usually comes, on the Salary page and once during first-time setup. From the first of those days Home asks "Has your salary come?"; after the last one it says the salary is late and gives no amount a day. Before that, the amount a day counts to the last usual day, unless one exact date was confirmed. Anyone with a salary counts payday to payday and everyone else by month; both can be changed in Profile, under "Count my money". Salary that is only expected is never counted as money. Faults fixed: a salary on the 1st no longer skips the next payday; a bonus added by hand no longer starts a new pay cycle; the time salary came is kept; payslips are checked against the salary received; and a payslip with a housing levy, HELB or rounding line, which could not be saved before, now can. The database layout is unchanged. Phone acceptance pending.
+
 _1 January 2027: Review no longer drops its message drop-downs (owner report from the phone)_
 
 Review read the messages again after every ledger change and showed nothing while reading, or when none was found. It now reads once per payment and holds the place with "Reading the message" or "No message found". Why the phone showed none is not confirmed. Not yet checked on the phone.

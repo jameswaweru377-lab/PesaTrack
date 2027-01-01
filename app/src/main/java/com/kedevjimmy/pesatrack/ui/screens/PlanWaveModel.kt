@@ -54,3 +54,10 @@ internal fun planDebts(accounts: List<DebtAccountSnapshot>): PlanDebts {
         }) return PlanDebts(PlanDebtState.UNSURE)
     return PlanDebts(PlanDebtState.OWED, total, open.any { it.balanceQuality == DebtBalanceQuality.ESTIMATED })
 }
+
+/** The start of the first or of the last day of this month in Kenya. */
+internal fun monthEdge(nowMs: Long, last: Boolean): Long = java.util.Calendar.getInstance(com.kedevjimmy.pesatrack.domain.rules.LedgerClock.zone).apply {
+    timeInMillis = nowMs
+    set(java.util.Calendar.DAY_OF_MONTH, if (last) getActualMaximum(java.util.Calendar.DAY_OF_MONTH) else 1)
+    set(java.util.Calendar.HOUR_OF_DAY, 0); set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+}.timeInMillis

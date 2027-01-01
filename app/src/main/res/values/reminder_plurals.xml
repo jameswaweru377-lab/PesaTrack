@@ -100,4 +100,12 @@
         <item quantity="one">Paid most often: %1$s, %2$d time</item>
         <item quantity="other">Paid most often: %1$s, %2$d times</item>
     </plurals>
+    <plurals name="salary_in_days">
+        <item quantity="one">In about %d day</item>
+        <item quantity="other">In about %d days</item>
+    </plurals>
+    <plurals name="home_days_left_month">
+        <item quantity="one">%d day left this month</item>
+        <item quantity="other">%d days left this month</item>
+    </plurals>
 </resources>

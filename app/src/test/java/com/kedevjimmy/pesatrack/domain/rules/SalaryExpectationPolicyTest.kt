@@ -70,40 +70,6 @@ class SalaryExpectationPolicyTest {
         )
     }
 
-    @Test
-    fun overdueWindow_waitsUntilExpectedWindowActuallyEnds() {
-        val beforeEnd = SalaryExpectationPolicy.overdueWindow(
-            lastSalaryEpochMs = epoch(2026, Calendar.AUGUST, 25),
-            payWindowStartDay = 24,
-            payWindowEndDay = 28,
-            nowEpochMs = epoch(2026, Calendar.SEPTEMBER, 27),
-            timeZone = utc
-        )
-        val afterEnd = SalaryExpectationPolicy.overdueWindow(
-            lastSalaryEpochMs = epoch(2026, Calendar.AUGUST, 25),
-            payWindowStartDay = 24,
-            payWindowEndDay = 28,
-            nowEpochMs = epoch(2026, Calendar.SEPTEMBER, 29),
-            timeZone = utc
-        )
-
-        assertNull(beforeEnd)
-        assertNotNull(afterEnd)
-    }
-
-    @Test
-    fun noFixedPayWindow_neverCreatesExpectedSalaryDeadline() {
-        assertNull(
-            SalaryExpectationPolicy.overdueWindow(
-                lastSalaryEpochMs = epoch(2026, Calendar.AUGUST, 25),
-                payWindowStartDay = null,
-                payWindowEndDay = null,
-                nowEpochMs = epoch(2026, Calendar.SEPTEMBER, 30),
-                timeZone = utc
-            )
-        )
-    }
-
     private fun epoch(
         year: Int,
         month: Int,

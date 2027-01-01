@@ -55,23 +55,6 @@ internal fun homeWeekSpent(days: List<HomeDay>): Long? {
     return CheckedMoney.orNull { CheckedMoney.sum(week.asSequence()) }
 }
 
-/**
- * The next payday and the days left to it. A confirmed payday comes with its days. Without one, the usual
- * [salaryDay] gives an expected date and no count, because nobody has confirmed it.
- */
-internal fun homePayday(confirmedMs: Long?, daysToPayday: Int?, salaryDay: Int?, nowMs: Long): Pair<Long, Int?>? {
-    if (confirmedMs != null && daysToPayday != null) return confirmedMs to daysToPayday
-    if (salaryDay == null) return null
-    val today = Calendar.getInstance(LedgerClock.zone).apply { timeInMillis = nowMs }
-    fun inMonth(ahead: Int) = (today.clone() as Calendar).apply {
-        set(Calendar.DAY_OF_MONTH, 1)
-        add(Calendar.MONTH, ahead)
-        set(Calendar.DAY_OF_MONTH, salaryDay.coerceIn(1, getActualMaximum(Calendar.DAY_OF_MONTH)))
-    }
-    val next = inMonth(0).takeIf { it.get(Calendar.DAY_OF_MONTH) >= today.get(Calendar.DAY_OF_MONTH) } ?: inMonth(1)
-    return next.timeInMillis to null
-}
-
 /** The middle one of the days with spending, so one rent day does not make every other day look cheap. */
 internal fun homeUsualDay(days: List<HomeDay>): Long? = middleDay(days.mapNotNull { it.spentMinor }.filter { it > 0L }.sorted())
 private fun middleDay(sorted: List<Long>): Long? = sorted.getOrNull((sorted.size - 1) / 2)

@@ -115,11 +115,12 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertNotIn("0xFFEDE6FF", activity)
         self.assertNotIn("0xFFE9E2FF", activity)
 
-    def test_paycheck_import_action_uses_coffee_instead_of_legacy_purple(self):
-        paycheck = source(SCREENS / "PaycheckDashboard.kt")
+    def test_payslip_page_uses_theme_colours_instead_of_legacy_purple(self):
+        paycheck = source(SCREENS / "PayslipPage.kt")
         self.assertNotIn("0xFF6833DB", paycheck)
         self.assertNotIn("0xFF4B319C", paycheck)
-        self.assertIn("PremiumVisualTokens.coffee", paycheck)
+        self.assertNotIn("Color(0x", paycheck)
+        self.assertIn("PesaDesignTokens.waveParts", paycheck)
 
     def test_reachable_concept_hero_and_tiles_use_shared_premium_palette(self):
         concepts = source(COMPONENTS / "ReferenceConceptComponents.kt")
@@ -512,9 +513,11 @@ class PremiumUiContractTest(unittest.TestCase):
         salary = source(SCREENS / "SalaryScreen.kt")
         payroll = source(SCREENS / "PayrollJournalSheet.kt")
         goal = source(SCREENS / "SavingGoalEditor.kt")
-        pay = source(SCREENS / "PaycheckDashboard.kt")
-        self.assertIn('tab = if (rule == null) "Source" else "Add salary"', salary)
-        self.assertIn("repository.recordManualSalary(minor, date, active)", salary)
+        pay = source(SCREENS / "PayslipPage.kt")
+        question = source(SCREENS / "SalaryQuestion.kt")
+        self.assertIn("if (shown != null && (editing || rule == null))", salary)
+        self.assertIn("SalaryQuestionSheet(rule)", salary)
+        self.assertIn("repository.recordManualSalary(answer.amountMinor, answer.atMs, rule, answer.extra)", question)
         self.assertIn("SalaryDatePickerPolicy.toReceiptMillis", source(SCREENS / "SalaryUiComponents.kt"))
         self.assertIn("payroll-reviewed", payroll)
         self.assertIn("payroll-save", payroll)
