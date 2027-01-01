@@ -85,7 +85,10 @@ internal class TransactionCategoryDecisions(private val context: Context) {
             ?: categoryStore.directionFor(
                 categoryId = canonicalId,
                 existingDirection = existingDirection
-            )
+            ).let {
+                // A group for spending does not turn money that arrived into money sent.
+                if (it == MoneyDirection.EXPENSE && current.type in setOf("RECEIVED", "DEPOSIT")) MoneyDirection.INCOME else it
+            }
         val hadLearningApplication = learning.applicationFor(current.id) != null
         val correctionAction = if (hadLearningApplication) {
             PersonalLearningPolicy.correctionAction(categoryId = canonicalId, direction = direction)

@@ -1539,7 +1539,16 @@ class TransactionStore private constructor(context: Context) {
                   AND direction = 'INCOME' AND review_state != 'USER_CLASSIFIED' AND review_state != 'EXCLUDED'
                   AND cycle_override IS NULL AND rule_id IN (SELECT id FROM smart_rules WHERE starts_pay_cycle = 1)
             """.trimIndent()).use { it.executeUpdateDelete() }
-            if (correctedSalary > 0) {
+            // Money that arrived, once counted as sent by a rule or a sorting choice. A chosen group is kept.
+            val correctedIncoming = database.writableDatabase.compileStatement("""
+                UPDATE transactions SET direction = 'INCOME', rule_id = NULL,
+                    category = CASE WHEN review_state = 'USER_CLASSIFIED' THEN category ELSE 'UNCATEGORIZED' END
+                WHERE type IN ('RECEIVED','DEPOSIT') AND direction = 'EXPENSE' AND review_state != 'EXCLUDED'
+                  AND relation_type IS NULL
+                  AND id NOT IN (SELECT linked_transaction_id FROM personal_receivable_events WHERE linked_transaction_id IS NOT NULL)
+                  AND id NOT IN (SELECT linked_transaction_id FROM debt_events WHERE linked_transaction_id IS NOT NULL)
+            """.trimIndent()).use { it.executeUpdateDelete() }
+            if (correctedSalary + correctedIncoming > 0) {
                 PayCycleStore.get(appContext).rebuild()
                 LedgerUpdateBus.notifyChanged()
             }
@@ -4339,7 +4348,7 @@ class TransactionStore private constructor(context: Context) {
         matchedRule: SmartRule?,
         occurredAtEpochMs: Long
     ): Classification {
-        if (matchedRule != null) {
+        if (matchedRule != null && SmartRuleEngine.fits(matchedRule, parsed.type)) {
             return Classification(
                 direction = matchedRule.direction,
                 category = matchedRule.category,
