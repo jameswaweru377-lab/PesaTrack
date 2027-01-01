@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: "Share out a month" reads one month on any phone (test failure on the last evening of a month; review branch)_
+
+Step one read the money that came in by the phone's own time zone, while the spending on step two already followed Kenyan time. On a phone set to another zone, money near midnight at a month's end counted in the wrong month. On the last evening of a month, a phone behind Kenya took last month's income and spending from two different months. Both now follow Kenyan months. Nothing changes on a phone set to Kenyan time, and no saved record is touched. Reports, Activity and other pages still follow the phone's zone. Not yet checked on a phone.
+
 _1 January 2027: what PesaTrack has learnt (owner approved the drawing; review branch)_
 
 Profile, Money messages has a new row that opens a list of every name the app remembers a spending group for, under its group, with how many payments it sorted and a search. Tapping a name shows those payments, and offers "Change group" and "Forget". A new group applies to new payments only, unless the person picks the ones it sorted too; payments sorted by hand or split never move. Forgetting leaves old payments in Activity as they are. Both can be undone for a few seconds. Saved statements are grouped by what is remembered at the time, so they follow a change straight away, and the page says so when there are any. Bill names are kept elsewhere and are not listed. No stored data format changes. Phone acceptance pending.
