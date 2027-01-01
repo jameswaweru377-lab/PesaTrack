@@ -42,6 +42,7 @@ class SalaryReceiptRepository(context: Context) {
                WHERE rule_id = ? AND direction = 'INCOME' AND review_state != 'EXCLUDED'
                  AND cycle_candidate_reason IS NULL
                  AND (cycle_override IS NULL OR cycle_override != 'ADDITIONAL_INCOME')
+                 AND ${PayCycleStore.IS_PAY}
                ORDER BY occurred_at_epoch_ms DESC, id DESC LIMIT 100""",
             arrayOf(ruleId)
         ).use { cursor -> buildList {

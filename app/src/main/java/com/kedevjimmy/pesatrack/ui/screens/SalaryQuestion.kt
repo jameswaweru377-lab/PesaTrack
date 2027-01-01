@@ -159,7 +159,7 @@ internal fun SalaryQuestion(
         if (paid == null) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.salary_extra_ask), color = scheme.onSurface, style = type.titleSmall, fontWeight = FontWeight.Bold)
             ExtraChoice(kind, { kind = it }, extraText, { extraText = it }, !busy)
-        }
+        } else ElsewhereNote()
         if (total != null && paid == null) {
             HorizontalDivider(color = scheme.outlineVariant)
             FlowRow(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) {
@@ -187,6 +187,11 @@ internal fun SalaryQuestion(
     }
 }
 
+/** Only money from the employer belongs with a salary. */
+@Composable
+private fun ElsewhereNote() = Text(stringResource(R.string.salary_extra_elsewhere), color = MaterialTheme.colorScheme.onSurfaceVariant,
+    style = MaterialTheme.typography.bodySmall)
+
 /** No, or what the extra money was, with its amount. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -200,6 +205,7 @@ internal fun ExtraChoice(kind: SalaryExtraKind?, onKind: (SalaryExtraKind?) -> U
                         selectedLabelColor = MaterialTheme.colorScheme.onPrimary))
             }
         }
+        ElsewhereNote()
         if (kind != null) SoftField(amount, onAmount, stringResource(kind.label()), Modifier.testTag("salary-extra"), enabled, money = true)
     }
 }

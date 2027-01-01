@@ -160,7 +160,7 @@ internal fun ReviewTileGrid(count: Int, columns: Int, tile: @Composable (Int, Mo
 @Composable
 internal fun ReviewMoneyInAnswers(ownMoneyAllowed: Boolean, enabled: Boolean, onAnswer: (MoneyInAnswer) -> Unit) {
     val answers = MoneyInAnswer.values().toList()
-    ReviewTileGrid(answers.size, columns = 2) { index, modifier ->
+    ReviewTileGrid(answers.size, columns = if (planLargeText()) 1 else 2) { index, modifier ->
         val answer = answers[index]
         val (label, visual) = when (answer) {
             MoneyInAnswer.INCOME -> stringResource(R.string.review_answer_income) to categoryIconVisual("Income")
@@ -168,6 +168,7 @@ internal fun ReviewMoneyInAnswers(ownMoneyAllowed: Boolean, enabled: Boolean, on
             MoneyInAnswer.PAYING_ME_BACK -> stringResource(R.string.review_answer_paying_back) to
                 CategoryIconVisual(Icons.Rounded.VolunteerActivism, categoryIconVisual("Family").tint)
             MoneyInAnswer.OWN_MONEY -> stringResource(R.string.review_answer_own_money) to categoryIconVisual("Transfer")
+            MoneyInAnswer.SAVINGS -> stringResource(R.string.review_answer_my_savings) to categoryIconVisual("Savings")
             MoneyInAnswer.OTHER -> stringResource(R.string.review_answer_other) to
                 CategoryIconVisual(Icons.Rounded.MoreHoriz, categoryIconVisual("Other").tint)
         }
