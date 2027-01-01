@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: what PesaTrack has learnt (owner approved the drawing; review branch)_
+
+Profile, Money messages has a new row that opens a list of every name the app remembers a spending group for, under its group, with how many payments it sorted and a search. Tapping a name shows those payments, and offers "Change group" and "Forget". A new group applies to new payments only, unless the person picks the ones it sorted too; payments sorted by hand or split never move. Forgetting leaves old payments in Activity as they are. Both can be undone for a few seconds. Saved statements are grouped by what is remembered at the time, so they follow a change straight away, and the page says so when there are any. Bill names are kept elsewhere and are not listed. No stored data format changes. Phone acceptance pending.
+
 _1 January 2027: one bad message no longer stops the rest (audit finding R1; owner asked for it; review branch)_
 
 If one message could not be saved, reading stopped there and started at the same message next time, so nothing after it was read. That message is now set aside and the rest are saved. Only its inbox number and time are kept, never its text. Home and "Does it add up?" show it, and a scan says how many there were. Each app update reads the last 200 days again, and a message saved then leaves the list. Reading still stops, and starts there again, when the phone is full, the database cannot be used, a permission is gone, or 20 messages fail in a row. "Add it" is not offered for a message set aside, because a later save would count it twice. Not yet checked on a phone.
