@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: bill reminders cross the month end (audit finding P1; owner asked for the next fixes; review branch)_
+
+Rent due on the 1st used to be mentioned only on the day, because the reminder looked at the current month alone. It now looks into next month too, and leaves out a bill already paid ahead. A bill that was mentioned and then missed gets one follow-up, within three days: "Rent not paid yet?", which also says to mark it as paid if it was paid another way. A payment up to a tenth below the usual amount counts as paid for that follow-up. Bill days follow Kenya on any phone. Not yet checked on a phone.
+
 _1 January 2027: cash taken from or given to an agent is read (owner confirmed "Withdraw Ksh" on their phone; review branch)_
 
 M-Pesa words these as "Withdraw Ksh… from 123456 - agent" and "Give Ksh… cash to agent". The app only knew "withdrawn from M-PESA at" and "deposited into your M-PESA", so it skipped them without a word, and the balance and Money left stayed too high. Both are now a move between M-Pesa and Cash: not spending and not income, with the transaction cost counted as a fee. The reading needs the confirmation and the new balance, so an advert or a failed request is not enough. Messages missed before are read by the repair that already runs once after an app update, up to 200 days back and never earlier than the person's own import. The owner has no deposit message, so that wording comes from eight public projects that agree (owner decision); see `docs/message-corpus-sources.md`.

@@ -15,7 +15,7 @@ class BillNotificationCopyTest {
     }
 
     @Test fun dueLabelUsesCalendarDaysRatherThanHoursUntilDue() {
-        val now = Calendar.getInstance().apply {
+        val now = Calendar.getInstance(LedgerClock.zone).apply {
             set(2026, Calendar.NOVEMBER, 13, 23, 0, 0)
             set(Calendar.MILLISECOND, 0)
         }
@@ -26,6 +26,15 @@ class BillNotificationCopyTest {
         assertEquals("Due tomorrow", BillNotificationCopy.dueLabel(now.timeInMillis, tomorrow.timeInMillis))
         tomorrow.add(Calendar.DAY_OF_MONTH, 2)
         assertEquals("Due in 3 days", BillNotificationCopy.dueLabel(now.timeInMillis, tomorrow.timeInMillis))
+    }
+
+    @Test fun aMissedBillSaysSoWithoutClaimingItWasNotPaid() {
+        val now = java.time.Instant.parse("2027-01-02T06:00:00Z").toEpochMilli()
+        assertEquals("Was due yesterday", BillNotificationCopy.dueLabel(now, java.time.Instant.parse("2027-01-01T20:59:00Z").toEpochMilli()))
+        assertEquals("Was due 2 days ago", BillNotificationCopy.dueLabel(now, java.time.Instant.parse("2026-12-31T20:59:00Z").toEpochMilli()))
+        assertEquals("Rent not paid yet?", BillNotificationCopy.headline(TransactionCategory.RENT, late = true))
+        assertEquals("No payment seen yet. If you paid another way, mark it as paid.",
+            BillNotificationCopy.description(TransactionCategory.RENT, late = true))
     }
 
     @Test fun merchantIsReadableAndDoesNotExposeTheAccountSuffix() {
