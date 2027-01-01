@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: A fuller Home (owner approved the drawing)_
+
+Under the four buttons Home now shows each everyday account and how old its balance is, one Coming up card for bills and payday, the last 7 days (total, a bar a day, where it went, unsorted money) and the latest three payments of the past 90 days, so nothing goes blank on the first of a month. The month card, its month picker and the separate not-sorted and next-bill cards are gone from Home; Reports still has months. A missing or old balance is said in words beside Money left. Not yet checked on the phone.
+
 _1 January 2027: a smoother opening that ends on the PIN page (owner approved a video; review branch)_
 
 Each ribbon is now one unbroken swirl into the middle. The logo turns out of it, the name joins it, then the logo unravels into the header's three waves. Only once they rest does the page fade in under them, without moving, and the PIN page's words and keypad fade in on top. The PIN header is a little taller, so the curve no longer slices its waves, and the lock window no longer grows in. The opening takes 3 seconds (2.55 before); a tap still skips it. Nothing about the lock changed. Not yet seen on a phone.

@@ -158,6 +158,8 @@ private fun HomeMoneyLeft(data: HomeSafeHeroData, hidden: Boolean, onOpen: () ->
             if (data.partial || data.partialShort) NoteButton(stringResource(R.string.note_partial_title), listOf(stringResource(
                 if (data.partialShort) R.string.money_left_partial_short else R.string.money_left_partial)), warning = true,
                 modifier = Modifier.height(28.dp).wrapContentSize(unbounded = true))
+            if (data.partial || data.partialShort) Text(stringResource(R.string.home_balance_doubt), color = PesaDesignTokens.waveOnHeaderMuted,
+                style = type.bodySmall)
         }
         Text(data.moneyLeftMinor?.let(money) ?: stringResource(R.string.money_left_unknown), color = ink,
             style = type.headlineLarge, fontWeight = FontWeight.ExtraBold)
@@ -189,7 +191,6 @@ private fun HomePills(data: HomeSafeHeroData, money: (Long) -> String) {
         data.stage == SalaryStage.DUE -> HomePill(stringResource(R.string.salary_any_day))
         payday != null && planDay(payday.startEpochMs) != planDay(payday.endEpochMs) -> {
             data.perDayMinor?.let { HomePill(stringResource(R.string.home_pill_about, money(it))) }
-            HomePill(stringResource(R.string.home_pill_payday, paydayRange(payday, short = true)))
         }
         days == 0 -> HomePill(stringResource(R.string.money_left_payday_today))
         days != null -> {

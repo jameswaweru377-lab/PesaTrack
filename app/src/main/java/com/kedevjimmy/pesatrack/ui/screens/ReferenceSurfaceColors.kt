@@ -46,5 +46,7 @@ internal data class ReferenceUpcomingEntry(
     val title: String,
     val whenText: String,
     val amount: String,
-    val isSalary: Boolean
+    val isSalary: Boolean,
+    /** [amount] is words inviting a tap, so it is never hidden. */
+    val amountIsAction: Boolean = false
 )
