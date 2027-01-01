@@ -278,7 +278,7 @@ private fun readStatement(c:Context,uri:Uri):String {
     val missing=toAdd.filter{!it.duplicate&&!it.possibleMatch}.map{it.row};val maybe=toAdd.filter{!it.duplicate&&it.possibleMatch}.map{it.row}
     if(missing.isNotEmpty()) try {
      withContext(Dispatchers.IO){store.importRows(accountId,missing,AccountType.MOBILE_WALLET,rejectPossibleMatches=true)}
-    }catch(e:CancellationException){throw e}catch(_:Exception){onChanged();inActivity=null;error=savedNotAdded;return@launch}
+    }catch(e:CancellationException){throw e}catch(_:Exception){invalidatePreview();onChanged();choose(missing+maybe);error=savedNotAdded;return@launch}
     invalidatePreview()
     onChanged()
     if(maybe.isNotEmpty()) {choose(maybe);return@launch}
