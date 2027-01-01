@@ -1316,7 +1316,7 @@ open class EmeraldRenderEvidenceTest {
     @Test fun openingFrames() {
         val now = mutableStateOf(0f)
         render { StartupOpening { now.value } }
-        listOf(14, 20, 28, 36, 46, 56, 68, 76, 82, 88, 94, 100).forEach { frame -> compose.runOnIdle { now.value = frame / 100f; dark.value = false }; // Some moments are one blue and the logo, so they hold few colours.
+        listOf(14, 20, 28, 36, 46, 56, 62, 68, 74, 80, 88, 100).forEach { frame -> compose.runOnIdle { now.value = frame / 100f; dark.value = false }; // Some moments are one blue and the logo, so they hold few colours.
             capture("93-opening-$frame-light", colours = 2); compose.runOnIdle { dark.value = true }; capture("93-opening-$frame-dark", colours = 2) }
     }
     @Test fun billQuestionCardPicture() {

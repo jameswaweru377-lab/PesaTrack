@@ -292,7 +292,7 @@ class MainActivity : ComponentActivity() {
                             // Hides the app and shows behind the system bars: navy above, the page's colour below.
                             androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.matchParentSize()) {
                                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth()
-                                    .height(PesaDesignTokens.lockHeaderHeight)
+                                    .height(com.kedevjimmy.pesatrack.ui.theme.lockHeaderHeight())
                                     .background(if (useDark) PesaDesignTokens.waveHeaderDark else PesaDesignTokens.waveHeader))
                                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth().weight(1f)
                                     .background(androidx.compose.material3.MaterialTheme.colorScheme.background))
