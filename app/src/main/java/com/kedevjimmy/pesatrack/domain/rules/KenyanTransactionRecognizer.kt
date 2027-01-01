@@ -30,14 +30,22 @@ object KenyanTransactionRecognizer {
         "voice bundle"
     )
 
+    // The payment is described before the new balance and cost. Adverts and daily limits come after them.
+    private val afterThePayment = Regex(
+        """\b(?:new\s+)?m-?pesa\s+balance\b|\btransaction\s+cost\b|\bamount\s+you\s+can\s+transact\b""",
+        RegexOption.IGNORE_CASE
+    )
+
     fun classify(
         parsed: ParsedMpesaTransaction
     ): BuiltInTransactionClassification? {
+        val aboutPayment = afterThePayment.find(parsed.rawMessage)
+            ?.let { parsed.rawMessage.substring(0, it.range.first) } ?: parsed.rawMessage
         val searchable =
             buildString {
                 append(parsed.counterparty.orEmpty())
                 append(' ')
-                append(parsed.rawMessage)
+                append(aboutPayment)
             }
                 .lowercase()
                 .replace(
@@ -49,7 +57,7 @@ object KenyanTransactionRecognizer {
         val entity =
             EntityIntelligence.resolve(
                 counterparty = parsed.counterparty,
-                rawMessage = parsed.rawMessage
+                rawMessage = aboutPayment
             )
 
         val explicitPhoneData =
