@@ -9,6 +9,7 @@ import com.kedevjimmy.pesatrack.domain.everyday.BudgetCadence
 import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
 import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
 import com.kedevjimmy.pesatrack.domain.model.KesMoneyInput
+import com.kedevjimmy.pesatrack.domain.rules.LedgerClock
 
 /** One group in the three-step budget. [savedMinor] is the limit it already has. */
 internal data class BudgetPlanGroup(val id: String, val name: String, val lastMonthMinor: Long, val savedMinor: Long?)
@@ -48,7 +49,8 @@ internal const val ERASE = "erase"
 /** Read only. */
 internal fun readBudgetPlan(context: Context): BudgetPlanStart {
     val reads = BudgetReadRepository(context)
-    val months = ReportsInsightsReader(context).load(ReportPeriod.SIX_MONTHS, System.currentTimeMillis()).months
+    // The same Kenyan months as the spending below, or a phone on another zone would mix two months.
+    val months = ReportsInsightsReader(context).load(ReportPeriod.SIX_MONTHS, System.currentTimeMillis(), LedgerClock.zone).months
     val income = months.filter { it.finished }.map { it.incomeMinor }
     val earned = income.filter { it > 0L }
     val last = reads.monthSpending(1)

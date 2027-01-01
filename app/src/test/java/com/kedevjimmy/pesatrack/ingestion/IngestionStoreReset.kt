@@ -4,6 +4,7 @@ import com.kedevjimmy.pesatrack.data.local.*
 
 /** A fresh Robolectric application must not reuse a prior fixture's database through a cached store. */
 internal fun resetIngestionStores() {
+    waitForBackgroundReads()
     PesaTrackDatabase.resetForTests()
     listOf(
         FinancialMessageIngestionCoordinator::class.java, FinancialIngestionDiagnosticsStore::class.java,
@@ -18,5 +19,18 @@ internal fun resetIngestionStores() {
             isAccessible = true
             set(null, null)
         }
+    }
+}
+
+/** Closing a page cannot stop a read already running, and that read could open the old database again after the reset. */
+private fun waitForBackgroundReads() {
+    val giveUpAt = System.nanoTime() + 20_000_000_000L
+    while (true) {
+        val running = Thread.getAllStackTraces().filter { (thread, stack) ->
+            thread.name.startsWith("DefaultDispatcher-worker") && stack.any { it.className.startsWith("com.kedevjimmy.pesatrack") }
+        }
+        if (running.isEmpty()) return
+        check(System.nanoTime() < giveUpAt) { "A background read never finished: ${running.values.first().joinToString("\n")}" }
+        Thread.sleep(10)
     }
 }

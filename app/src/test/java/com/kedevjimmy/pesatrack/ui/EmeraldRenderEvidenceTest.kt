@@ -86,12 +86,17 @@ open class EmeraldRenderEvidenceTest {
     /** Stores kept for the whole run would otherwise hand this test's database to the next class. */
     @org.junit.After fun leaveNothingBehind() = com.kedevjimmy.pesatrack.ingestion.resetIngestionStores()
 
-    /** Keeps a recent made-up payment inside this month, in the same order, on the first days of a month. */
+    /**
+     * Keeps a recent made-up payment inside this month, in the same order, on the first days of a month. Some pages
+     * follow the computer's zone and some follow Kenya, so it is this month in both.
+     */
     private fun thisMonth(at: Long): Long {
-        val start = java.util.Calendar.getInstance().apply {
-            set(java.util.Calendar.DAY_OF_MONTH, 1); set(java.util.Calendar.HOUR_OF_DAY, 0)
-            set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
-        }.timeInMillis
+        val start = listOf(java.util.TimeZone.getDefault(), com.kedevjimmy.pesatrack.domain.rules.LedgerClock.zone).maxOf { zone ->
+            java.util.Calendar.getInstance(zone).apply {
+                set(java.util.Calendar.DAY_OF_MONTH, 1); set(java.util.Calendar.HOUR_OF_DAY, 0)
+                set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+            }.timeInMillis
+        }
         return if (at >= start) at else start + (at - (start - 40 * 86_400_000L)) / 100_000
     }
 
@@ -121,7 +126,7 @@ open class EmeraldRenderEvidenceTest {
         return TransactionStore.get(context).recent().first { it.counterparty == "Example supermarket" }.id
     }
 
-    private fun render(screen: @Composable () -> Unit) {
+    protected fun render(screen: @Composable () -> Unit) {
         compose.setContent {
             val density = LocalDensity.current
             val configuration = Configuration(LocalConfiguration.current).apply { if (narrowLargeText) fontScale = 2f }
@@ -155,14 +160,18 @@ open class EmeraldRenderEvidenceTest {
         compose.runOnIdle { dark.value = true }
         capture("$name-dark", overlay)
     }
-    private fun ready(text: String) {
+    protected fun ready(text: String) {
+        val shown = { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
         if (narrowLargeText) {
-            try { compose.waitUntil(3000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() } }
-            catch (_: ComposeTimeoutException) {
-                compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(text, substring = true))
-            }
-        } else compose.waitUntil(20_000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+            // Text that loads on screen is left where it is; only text still missing is looked for by scrolling.
+            try { compose.waitUntil(3000) { shown() } }
+            catch (_: ComposeTimeoutException) { compose.waitUntil(20_000) { shown() || scrolledTo(text) } }
+        } else compose.waitUntil(20_000) { shown() }
     }
+    /** False while the page is still loading: there is nothing to scroll yet, or the text is not in it. */
+    private fun scrolledTo(text: String) =
+        try { compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(text, substring = true)); true }
+        catch (_: AssertionError) { false }
 
     @Test fun welcome() {
         val talk = mutableIntStateOf(0)
@@ -1137,7 +1146,7 @@ open class EmeraldRenderEvidenceTest {
         fixture()
         val store = EverydayMoneyStore(context)
         val wallet = AccountStore.get(context).listAccounts().first().id
-        val month = { back: Int -> java.util.Calendar.getInstance().apply { set(java.util.Calendar.DAY_OF_MONTH, 2); add(java.util.Calendar.MONTH, -back) }.timeInMillis }
+        val month = { back: Int -> java.util.Calendar.getInstance(com.kedevjimmy.pesatrack.domain.rules.LedgerClock.zone).apply { set(java.util.Calendar.DAY_OF_MONTH, 2); add(java.util.Calendar.MONTH, -back) }.timeInMillis }
         store.addEntry("plan-in-1", wallet, 8200000L, month(1), "Example Employer", TransactionCategory.INCOME.name, true)
         store.addEntry("plan-in-2", wallet, 7700000L, month(2), "Example Employer", TransactionCategory.INCOME.name, true)
         store.addEntry("plan-rent", wallet, 2400000L, month(1) + 1_000L, "Example Homes", TransactionCategory.RENT.name, false)
@@ -1587,5 +1596,21 @@ open class EmeraldRenderEvidenceTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class EmeraldNarrowEvidenceTest : EmeraldRenderEvidenceTest() {
     override val narrowLargeText = true
+
+    /** A busy computer can take longer than three seconds to load a page; until then there is nothing to scroll. */
+    @Test fun readyWaitsForAPageThatLoadsSlowly() {
+        val loaded = mutableStateOf(false)
+        render {
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Thread.sleep(4_000) }
+                loaded.value = true
+            }
+            if (loaded.value) androidx.compose.foundation.lazy.LazyColumn {
+                items(60) { androidx.compose.material3.Text("Row $it") }
+            }
+        }
+        ready("Row 59")
+        compose.onNodeWithText("Row 59").assertIsDisplayed()
+    }
     override val evidenceSuffix = "-360dp-2x"
 }
