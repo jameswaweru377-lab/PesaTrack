@@ -475,26 +475,6 @@ fun TransactionDetailScreen(
         val row = current ?: return@LaunchedEffect
         merchantRead = readDetail { store.earlierInSameDirection(row).filter { sameMerchant(row, it) } }
     }
-    val canSplit = current?.let { !confirmedTransfer && canMakePersonalDebtLink(it) } == true
-    var splitAvailable by remember(current?.id, ledgerUpdateState.revision, canSplit) {
-        mutableStateOf(false)
-    }
-    LaunchedEffect(current?.id, ledgerUpdateState.revision, canSplit) {
-        val row = current ?: return@LaunchedEffect
-        if (!canSplit) return@LaunchedEffect
-        splitAvailable = try {
-            withContext(Dispatchers.IO) {
-                com.kedevjimmy.pesatrack.data.local.EverydayMoneyStore(context)
-                    .allocations(row.id).isEmpty() &&
-                    com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore(context)
-                        .eventForTransaction(row.id) == null
-            }
-        } catch (cancelled: CancellationException) { throw cancelled }
-        catch (failure: Exception) {
-            android.util.Log.w("PesaTrackDetails", "Split eligibility unavailable")
-            false
-        }
-    }
     var spending by remember(current?.id, current?.category) { mutableStateOf<Long?>(null) }
     LaunchedEffect(current?.id, current?.category, ledgerUpdateState.revision) {
         val row = current ?: return@LaunchedEffect
@@ -564,7 +544,7 @@ fun TransactionDetailScreen(
     var chosenGroup by remember(transactionId, suggestedId) { mutableStateOf(suggestedId) }
     var rememberGroup by remember(transactionId) { mutableStateOf(true) }
     val groups = spendingTileIds(suggestedId, detail.spendingGroups).map { it to detail.categoryLabel(it) }
-    val canSplitNow = canSplit && splitAvailable && receivableLinks[current.id] == null
+    val canSplitNow = detail.canSplit && receivableLinks[current.id] == null
     var panel by remember(transactionId) { mutableStateOf<PaymentPanel?>(null) }
     val clipboard = LocalClipboardManager.current
     val portions = transactionDetailFulizaPortions(current.amountMinor, current.fulizaFinancedMinor)
