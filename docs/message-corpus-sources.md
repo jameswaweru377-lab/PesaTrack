@@ -29,6 +29,12 @@ Primary source:
 
 The Phase 2 templates for merchant payment, reversal, external account transfer, cash withdrawal, cash deposit, airtime, M-Shwari savings movement and Lock Savings release are authored from these sanitized fixtures.
 
+### M-Pesa cash at an agent
+
+- Withdrawal, "Withdraw Ksh… from 123456 - agent": wording confirmed by the owner on their phone, 1 January 2027; no message was shared.
+- Deposit, "Give Ksh… cash to agent": **PUBLIC_MESSAGE_SAMPLE**. The owner has no deposit message and decided on 1 January 2027 to use public examples if at least five agree. Eight independent public projects, with examples dated 2013 to 2026, give the same wording "Confirmed. On DATE at TIME Give Ksh… cash to AGENT New M-PESA balance is Ksh…": `pluspeople/pesaPi`, `peter-mghendi/Monday`, `Scuora/mchango`, `aresme/mpesa-ledger`, `lawre17/PesaLog`, `davidamunga/pesacast`, `pesaclarity/ujumbe-parsers` and `gkilleen33/quality-verification-app` (time running into "Give"). Some examples are made up by their authors. Newer ones may end "You can now access M-PESA via *334#".
+- Every test message is invented (`AgentCashLedgerTest`).
+
 ### KCB M-PESA product model
 
 Evidence class: **OFFICIAL_PRODUCT_RULE**
