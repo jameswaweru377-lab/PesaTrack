@@ -4,8 +4,11 @@ import android.app.Application
 import androidx.test.core.app.ApplicationProvider
 import com.kedevjimmy.pesatrack.domain.everyday.BudgetCadence
 import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
+import com.kedevjimmy.pesatrack.domain.rules.LedgerClock
 import com.kedevjimmy.pesatrack.ingestion.resetIngestionStores
 import com.kedevjimmy.pesatrack.ui.screens.readBudgetPlan
+import java.util.Calendar
+import java.util.TimeZone
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -46,5 +49,30 @@ class BudgetSaveAllTest {
         assertTrue(plan.groups.none { it.id == bus })
         assertEquals(listOf(CategoryStore.get(context).labelFor(bus)), plan.ownPeriod)
         assertEquals(mapOf(food to 1_000_000L), plan.firstShares())
+    }
+
+    @Test fun moneyInAndMoneyOutUseTheSameKenyanMonthOnAnyPhone() {
+        val phone = TimeZone.getDefault()
+        val wallet = AccountStore.DEFAULT_CASH_ID
+        // Midnight in Kenya at the start of last month, while a phone on UTC is still in the month before.
+        val lastMonth = Calendar.getInstance(LedgerClock.zone).apply {
+            set(Calendar.DAY_OF_MONTH, 1); set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0); add(Calendar.MONTH, -1)
+        }.timeInMillis
+        val store = EverydayMoneyStore(context)
+        val minute = 60_000L
+        store.addEntry("in-before", wallet, 7_000_000L, lastMonth - minute, "Example Employer", TransactionCategory.INCOME.name, true)
+        store.addEntry("in-after", wallet, 8_000_000L, lastMonth + minute, "Example Employer", TransactionCategory.INCOME.name, true)
+        store.addEntry("rent-before", wallet, 2_000_000L, lastMonth - minute, "Example Homes", TransactionCategory.RENT.name, false)
+        store.addEntry("rent-after", wallet, 2_400_000L, lastMonth + minute, "Example Homes", TransactionCategory.RENT.name, false)
+        try {
+            for (zone in listOf("UTC", "America/New_York", "Asia/Tokyo", "Africa/Nairobi")) {
+                TimeZone.setDefault(TimeZone.getTimeZone(zone))
+                val plan = readBudgetPlan(context)
+                assertEquals(zone, 8_000_000L, plan.lastIncomeMinor)
+                assertEquals(zone, 7_500_000L, plan.usualIncomeMinor)
+                assertEquals(zone, mapOf(TransactionCategory.RENT.name to 2_400_000L), plan.firstShares())
+            }
+        } finally { TimeZone.setDefault(phone) }
     }
 }

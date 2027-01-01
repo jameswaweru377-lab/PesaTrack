@@ -16,6 +16,7 @@ import com.kedevjimmy.pesatrack.domain.statements.SharedAccountingViewPolicy
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.Calendar
+import java.util.TimeZone
 
 internal data class ReportsInsightData(
     val range: ReportPeriodRange,
@@ -79,14 +80,14 @@ internal fun spendingChangeLabel(current: Long, previous: Long): String? {
 
 /** Existing Activity projection and categorization are read-only sources of truth. */
 internal class ReportsInsightsReader(private val context: Context) {
-    fun load(period: ReportPeriod, selectedEpochMs: Long): ReportsInsightData =
-        synchronized(CanonicalStoreLock.monitor) { readPeriod(period, selectedEpochMs) }
+    fun load(period: ReportPeriod, selectedEpochMs: Long, zone: TimeZone = TimeZone.getDefault()): ReportsInsightData =
+        synchronized(CanonicalStoreLock.monitor) { readPeriod(period, selectedEpochMs, zone) }
 
-    private fun readPeriod(period: ReportPeriod, selectedEpochMs: Long): ReportsInsightData {
+    private fun readPeriod(period: ReportPeriod, selectedEpochMs: Long, zone: TimeZone): ReportsInsightData {
         val now = System.currentTimeMillis()
-        val range = reportPeriodRange(period, selectedEpochMs)
+        val range = reportPeriodRange(period, selectedEpochMs, zone)
         val store = TransactionStore.get(context)
-        val window = reportComparisonWindow(period, range, now)
+        val window = reportComparisonWindow(period, range, now, zone)
         require(window.endExclusive > range.startEpochMs) { "Future period" }
         val snapshots = mutableMapOf<Pair<Long, Long>, ActivityLedgerSnapshot>()
         fun snapshot(start: Long, end: Long) = snapshots.getOrPut(start to end) {
@@ -123,7 +124,7 @@ internal class ReportsInsightsReader(private val context: Context) {
                 atMs = row.occurredAtEpochMs
             )
         }
-        val trend = reportTrendBuckets(period, selectedEpochMs)
+        val trend = reportTrendBuckets(period, selectedEpochMs, zone)
             .filter { it.startEpochMs < window.endExclusive }
             .map { bucket ->
                 val end = minOf(bucket.endExclusiveEpochMs, window.endExclusive)
@@ -136,7 +137,7 @@ internal class ReportsInsightsReader(private val context: Context) {
                 ReportTrendValue(bucket.label, ledger.summary.spentMinor)
             }
         val months = if (period != ReportPeriod.SIX_MONTHS && period != ReportPeriod.YEAR) emptyList() else
-            reportTrendBuckets(period, selectedEpochMs).filter { it.startEpochMs < window.endExclusive }.map { bucket ->
+            reportTrendBuckets(period, selectedEpochMs, zone).filter { it.startEpochMs < window.endExclusive }.map { bucket ->
                 val ledger = snapshot(bucket.startEpochMs, minOf(bucket.endExclusiveEpochMs, window.endExclusive))
                 val recorded = ledger.trustedTransactions.isNotEmpty()
                 ReportMonth(bucket.startEpochMs, bucket.label,
@@ -144,7 +145,7 @@ internal class ReportsInsightsReader(private val context: Context) {
                     if (recorded) groups(ledger).firstOrNull()?.first else null, bucket.endExclusiveEpochMs <= now, ledger.summary.incomeMinor)
             }
         val annualAccounting = if (period == ReportPeriod.YEAR) {
-            val year = Calendar.getInstance().apply { timeInMillis = selectedEpochMs }.get(Calendar.YEAR)
+            val year = Calendar.getInstance(zone).apply { timeInMillis = selectedEpochMs }.get(Calendar.YEAR)
             try {
                 SharedAccountingReportScopePolicy.forPeriod(
                     "Year", year, StatementMatchDecisionStore(context).read(year).sharedAccounting
