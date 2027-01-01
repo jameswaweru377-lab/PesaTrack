@@ -1161,6 +1161,24 @@ open class EmeraldRenderEvidenceTest {
         compose.waitUntil(20_000) { row().category == "SAVINGS" }
         assertEquals("TRANSFER", row().direction)
     }
+    @Test fun reviewKeepsItsMessageDropDown() {
+        payment("Example Shop", "EXPENSE", "UNCATEGORIZED", sampleMpesa)
+        val found = java.util.concurrent.CountDownLatch(1)
+        val reads = java.util.concurrent.atomic.AtomicInteger()
+        render {
+            com.kedevjimmy.pesatrack.ui.screens.ReviewQuestionScreen(PaddingValues(), {}, {}, {},
+                readMessages = { _, _ -> reads.incrementAndGet(); found.await()
+                    listOf(com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidence("MPESA", "TST00XXX01 Confirmed.", 0L, "TST00XXX01", emptyList())) })
+        }
+        ready(label(R.string.det_message_loading))
+        found.countDown()
+        val mpesa = context.getString(R.string.review_message, "M-Pesa")
+        ready(mpesa)
+        compose.runOnIdle { com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus.notifyChanged() }
+        compose.waitForIdle()
+        compose.onNodeWithText(mpesa).assertExists()
+        assertEquals("A ledger change does not read the inbox again", 1, reads.get())
+    }
     @Test fun homeShowsWhatIsNotSorted() {
         render { com.kedevjimmy.pesatrack.ui.screens.HomeNotSorted(540_000L, 4, false, {}) }
         ready(label(R.string.home_unsorted_sort))
