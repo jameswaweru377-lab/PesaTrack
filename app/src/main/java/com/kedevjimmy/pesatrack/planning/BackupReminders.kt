@@ -64,7 +64,7 @@ object BackupReminders {
                 now, prefs.getLong("enabled_at", 0),
                 prefs.getLong("last_verified_backup_at", 0),
                 prefs.getLong("last_shown_at", 0),
-                Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+                com.kedevjimmy.pesatrack.domain.rules.LedgerClock.phoneHour()
             )) return false
 
         PhoneNotificationChannels.ensure(context, PhoneAlertPolicy.BACKUP_CHANNEL, "Backup reminders")
