@@ -72,7 +72,8 @@ class AgentCashLedgerTest {
     }
 
     @Test fun depositMovesCashIntoTheWalletAndIsNotIncome() {
-        val row = only("TST12AGT02 Confirmed. On 3/9/26 at 8:15 AM Give Ksh3,000.50 cash to Example Agent Nairobi New M-PESA balance is Ksh9,112.50.")
+        val row = only("TST12AGT02 Confirmed. On 3/9/26 at 8:15 AM Give Ksh3,000.50 cash to Example Agent Nairobi New M-PESA balance is Ksh9,112.50. " +
+            "You can now access M-PESA via *334#")
         assertEquals("DEPOSIT", row.type)
         assertEquals("TRANSFER", row.direction)
         assertEquals(300_050L, row.amountMinor)
