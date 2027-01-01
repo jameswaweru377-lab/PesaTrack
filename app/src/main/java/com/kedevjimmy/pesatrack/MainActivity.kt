@@ -4,6 +4,7 @@ import android.os.Bundle
 import android.app.Activity
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.background
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.invisibleToUser
@@ -290,7 +291,8 @@ class MainActivity : ComponentActivity() {
                         if (appLocked || pinRecoveryAuthorized) {
                             // Hides the app and shows behind the system bars: navy above, the page's colour below.
                             androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.matchParentSize()) {
-                                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth().weight(1f)
+                                androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth()
+                                    .height(PesaDesignTokens.lockHeaderHeight)
                                     .background(if (useDark) PesaDesignTokens.waveHeaderDark else PesaDesignTokens.waveHeader))
                                 androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxWidth().weight(1f)
                                     .background(androidx.compose.material3.MaterialTheme.colorScheme.background))
