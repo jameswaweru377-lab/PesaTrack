@@ -1075,12 +1075,20 @@ open class EmeraldRenderEvidenceTest {
     }
     @Test fun reviewSortsSpending() {
         val id = payment("Example Shop", "EXPENSE", "UNCATEGORIZED", sampleMpesa)
-        val text = "TST00XXX01 Confirmed. Ksh1,240.00 paid to EXAMPLE SHOP. New M-PESA balance is Ksh1,720.00."
+        val text = "TST00XXX01 Confirmed. Ksh1,240.00 sent to Equity Paybill Account for account 1234567. New M-PESA balance is Ksh1,720.00."
+        val bank = "Confirmed. Payment of KES. 1,240.00 to EXAMPLE NAME Till No. 1234567 has been received. Ref. TST00XXX01."
         render {
             com.kedevjimmy.pesatrack.ui.screens.ReviewQuestionScreen(PaddingValues(), {}, {}, {},
-                readMessage = { _, _ -> com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidence("MPESA", text, 0L, "TST00XXX01", emptyList()) })
+                readMessages = { _, _ -> listOf("MPESA" to text, "Equity Bank" to bank).map { (sender, body) ->
+                    com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidence(sender, body, 0L, "TST00XXX01", emptyList()) } })
         }
-        ready(text)
+        val mpesa = context.getString(R.string.review_message, "M-Pesa")
+        ready(mpesa)
+        compose.onNodeWithText(text).assertDoesNotExist()
+        captureModes("139-review-closed")
+        compose.onNodeWithText(mpesa).performClick()
+        compose.onNodeWithText(context.getString(R.string.review_message, "Equity Bank")).performClick()
+        ready(bank)
         captureModes("140-review-message")
         compose.runOnIdle { dark.value = false }
         compose.onNodeWithText(label(R.string.review_answer_savings)).performScrollTo().performClick()

@@ -453,7 +453,11 @@
     <string name="review_show_skipped">Ask me about those now</string>
     <string name="review_other_checks">See other checks in Activity</string>
     <string name="review_done">Done</string>
-    <string name="review_message">The message from %1$s</string>
+    <string name="review_message">%1$s message</string>
+    <string name="review_message_open">Open</string>
+    <string name="review_message_closed">Closed</string>
+    <string name="review_paid_account">Account %1$s</string>
+    <string name="review_name_from">Name from %1$s\'s message</string>
     <string name="review_spending">Spending</string>
     <string name="review_not_spending">Not spending</string>
     <string name="review_answer_savings">Savings</string>

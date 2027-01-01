@@ -1092,8 +1092,7 @@ class TransactionStore private constructor(context: Context) {
                 row.reviewState !in setOf("AUTO_CLASSIFIED", "NEEDS_REVIEW") ||
                 row.relationType != null || row.ruleId != null || row.reversalOfCode != null ||
                 row.evidenceSource != null || row.evidenceLabel != null ||
-                !row.counterparty.orEmpty().startsWith(bank + " ", ignoreCase = true) ||
-                !row.counterparty.orEmpty().replace(" ", "").contains("paybill", ignoreCase = true)
+                com.kedevjimmy.pesatrack.ingestion.PartnerReceipt.bankOf(row.counterparty.orEmpty()) != bank
             ) return@synchronized false
             val values = ContentValues().apply {
                 put("evidence_label", label)
@@ -1799,7 +1798,7 @@ class TransactionStore private constructor(context: Context) {
         transactions
             .groupBy { item ->
                 ReviewTriagePolicy.identityKey(
-                    item.counterparty,
+                    item.verifiedPayee ?: item.counterparty,
                     item.counterpartyPhone
                 ) ?: "transaction:${item.id}"
             }
@@ -1807,7 +1806,7 @@ class TransactionStore private constructor(context: Context) {
                 val latest = representative(items)
                 ReviewGroup(
                     key = key,
-                    label = latest.counterparty
+                    label = latest.verifiedPayee ?: latest.counterparty
                         ?: latest.counterpartyPhone
                         ?: latest.type.lowercase()
                             .replace('_', ' ')
