@@ -262,17 +262,18 @@ open class EmeraldRenderEvidenceTest {
         val starts = homeDayStarts(System.currentTimeMillis())
         val week = spent.mapIndexed { index, amount -> HomeDay(starts[index], amount, 0L, emptyList(), true) }
         val month = homeMonth(mapOf("Home" to 1_750_000L, "Shopping" to 1_270_000L, "Transport" to 460_000L, "Eating out" to 390_000L,
-            "OTHER" to 150_000L), { it }, 4_055_000L, 35_000L)
+            "OTHER" to 150_000L), { it }, homeWeekSpent(week), 0L)
         render {
             androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
                 HomeMoneyHero(data, week, false, hidden, {}, question = if (!ask) null else ({ com.kedevjimmy.pesatrack.ui.screens.HomeSalaryQuestion({}, {}) })) { HomeQuickActions(3, {}, {}, {}, {}) }
                 androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 16.dp).padding(top = 10.dp),
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-                    com.kedevjimmy.pesatrack.ui.screens.HomeNextDue(
-                        ReferenceUpcomingEntry("Home Wi-Fi", "Mon 28 December", "KES 2,500", false), hidden) {}
-                    HomeMonthSection("December", 4_055_000L, month, hidden) {}
-                    HomeUpcoming(hidden, listOf(ReferenceUpcomingEntry("Water", "Wed 30 December", "KES 1,200", false),
-                        ReferenceUpcomingEntry("Payday", "Sat 9 January, 17 days to go", "KES 65,000", true)), {}, {}, {})
+                    com.kedevjimmy.pesatrack.ui.screens.HomeAccounts(listOf("M-Pesa" to 624_000L, "Example Bank" to 987_000L, "Example Savers" to null)
+                        .map { com.kedevjimmy.pesatrack.ui.screens.HomeAccount(it.first, it.second, starts.last() - 3 * 86_400_000L) }, hidden) {}
+                    HomeUpcoming(hidden, listOf(ReferenceUpcomingEntry("Home Wi-Fi", "Mon 28 December", "KES 2,500", false),
+                        ReferenceUpcomingEntry("Payday", "Sat 9 January, 17 days to go", "Add salary", true, true)), {}, {}, {})
+                    com.kedevjimmy.pesatrack.ui.screens.HomeWeekCard(week,
+                        com.kedevjimmy.pesatrack.ui.screens.HomeWeek(month, 1_290_000L, emptyList()), hidden) {}
                 }
             }
         }
@@ -1179,11 +1180,6 @@ open class EmeraldRenderEvidenceTest {
         compose.onNodeWithText(mpesa).assertExists()
         assertEquals("A ledger change does not read the inbox again", 1, reads.get())
     }
-    @Test fun homeShowsWhatIsNotSorted() {
-        render { com.kedevjimmy.pesatrack.ui.screens.HomeNotSorted(540_000L, 4, false, {}) }
-        ready(label(R.string.home_unsorted_sort))
-        captureModes("142-home-not-sorted")
-    }
     @Test fun reviewMoneyIn() {
         payment("Example Sender", "INCOME", "UNCATEGORIZED", sampleMpesa) { put("review_state", "NEEDS_REVIEW") }
         render { com.kedevjimmy.pesatrack.ui.screens.ReviewQuestionScreen(PaddingValues(), {}, {}, {}) }
@@ -1211,6 +1207,22 @@ open class EmeraldRenderEvidenceTest {
         compose.onNodeWithContentDescription("Advanced filters and tools").performClick()
         compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("M-Pesa"))
         captureModes("131-activity-filters")
+    }
+    @Test fun homeShowsTheWholePicture() {
+        val wallet = AccountOwnershipConsentStore(context).createOwnedAccount("Example M-Pesa", AccountType.MOBILE_WALLET)
+        AccountStore.get(context).updateDetails(wallet.id, "0700000000", 624_000, System.currentTimeMillis())
+        val old = System.currentTimeMillis() - 40L * 86_400_000L
+        payment("Example Old Duka", "EXPENSE", "SHOPPING", wallet.id) { put("occurred_at_epoch_ms", old); put("fingerprint", "old-one") }
+        payment("Example Supermarket", "EXPENSE", "GROCERIES", wallet.id) { put("transaction_code", "WHOLE1") }
+        render { PesaTrackApp(themeMode = if (dark.value) ThemeMode.DARK else ThemeMode.LIGHT,
+            onThemeModeChange = {}, setupComplete = true, onSetupComplete = {}) }
+        ready(label(R.string.home_accounts_title))
+        captureModes("143-home-top")
+        compose.runOnIdle { dark.value = false }
+        val home = compose.onAllNodes(hasScrollToNodeAction()).onFirst()
+        home.performScrollToNode(hasText(label(R.string.home_week_title)))
+        home.performScrollToNode(hasText("Example Old Duka", substring = true))
+        captureModes("144-home-lower")
     }
     @Test fun openingFrames() {
         val now = mutableStateOf(0f)

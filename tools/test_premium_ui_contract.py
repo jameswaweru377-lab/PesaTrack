@@ -47,7 +47,7 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertIn("0xFF059669", themes)
         self.assertGreaterEqual(contrast_ratio("06140E", "059669"), 4.5)
         home = source(SCREENS / "HomeScreen.kt")
-        order = [home.index(f'item(key = "{key}")') for key in ("brown-money-hero", "home-month", "home-upcoming", "brown-recent")]
+        order = [home.index(f'item(key = "{key}")') for key in ("brown-money-hero", "home-upcoming", "home-week", "brown-recent")]
         self.assertEqual(order, sorted(order))
         shell = source(COMPONENTS / "AppScaffold.kt")
         modal = shell[shell.index("if (toolsOpen)"):]
@@ -470,7 +470,7 @@ class PremiumUiContractTest(unittest.TestCase):
         # The set-aside part of the rule needs a way in.
         self.assertIn("showProtectionDialog = true", screen)
         # Accounts, debts and money wellness left Home for their own pages (owner decision, 23 December 2026).
-        for key in ("brown-recent", "home-month"):
+        for key in ("brown-recent", "home-week"):
             self.assertIn(key, screen)
         self.assertIn("HomeMoneyLeftSheet(", screen)
         # The four buttons sit inside the money block.
