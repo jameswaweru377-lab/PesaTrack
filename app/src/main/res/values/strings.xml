@@ -1314,6 +1314,9 @@
     <string name="upd_open_settings">Open settings</string>
     <string name="upd_failed_title">Update didn\'t finish</string>
     <string name="upd_failed">PesaTrack couldn\'t reach GitHub. Check your connection and try again.</string>
+    <string name="upd_busy">GitHub is limiting update checks from your network right now. Try again in about an hour, or on Wi-Fi.</string>
+    <string name="upd_github_error">GitHub didn\'t answer properly (code %1$d). Try again later.</string>
+    <string name="upd_secure">PesaTrack couldn\'t make a secure connection to GitHub. Check that your phone\'s date and time are right, then try again.</string>
     <string name="upd_retry">Try again</string>
     <string name="upd_close">Close</string>
     <string name="abt_made">Made with care in Kenya, for everyday money.</string>

@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.domain.ingestion
 
+import com.kedevjimmy.pesatrack.domain.rules.LedgerClock
 import java.text.ParseException
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -44,7 +45,8 @@ object TransactionDateResolver {
     fun resolve(
         occurredAtText: String?,
         fallbackEpochMs: Long,
-        timeZone: TimeZone = TimeZone.getDefault()
+        // Kenyan providers write Kenyan time, whatever the phone is set to.
+        timeZone: TimeZone = LedgerClock.zone
     ): Long {
         val value = occurredAtText
             ?.trim()

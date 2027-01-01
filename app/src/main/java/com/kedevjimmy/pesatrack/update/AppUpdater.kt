@@ -32,8 +32,27 @@ internal object AppUpdater {
     @Volatile
     var launchChecked = false
 
-    suspend fun newerRelease(): AppRelease? = withContext(Dispatchers.IO) {
-        val json = open(URL(AppUpdateRelease.RELEASE_API)) { it.inputStream.bufferedReader().use { r -> r.readText() } }
+    /**
+     * Asks GitHub for the release. The last answer and its ETag are kept, so an unchanged release
+     * comes back as 304, which GitHub does not count against the 60-an-hour limit for a network.
+     */
+    suspend fun newerRelease(context: Context): AppRelease? = withContext(Dispatchers.IO) {
+        val cache = context.getSharedPreferences("pesatrack_updates", Context.MODE_PRIVATE)
+        val cached = cache.getString("release", null)
+        val etag = cache.getString("etag", null)?.takeIf { cached != null }
+        val headers = etag?.let { mapOf("If-None-Match" to it) } ?: emptyMap()
+        val json = open(URL(AppUpdateRelease.RELEASE_API), headers) { connection ->
+            if (connection.responseCode == HttpsURLConnection.HTTP_NOT_MODIFIED) {
+                cached ?: throw IOException("No saved release for a 304 answer")
+            } else {
+                connection.inputStream.bufferedReader().use { it.readText() }.also { body ->
+                    // An answer that cannot be read is asked for again, not reused until the next release.
+                    connection.getHeaderField("ETag")?.takeIf { AppUpdateRelease.parse(body) != null }?.let { tag ->
+                        cache.edit().putString("etag", tag).putString("release", body).apply()
+                    }
+                }
+            }
+        }
         val release = AppUpdateRelease.parse(json)
         if (release == null) android.util.Log.w(TAG, "Update release could not be read")
         AppUpdateRelease.newerThan(release, BuildConfig.VERSION_CODE.toLong())
@@ -97,19 +116,23 @@ internal object AppUpdater {
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
     }
 
-    private fun <T> open(url: URL, read: (HttpsURLConnection) -> T): T {
+    private fun <T> open(url: URL, headers: Map<String, String> = emptyMap(), read: (HttpsURLConnection) -> T): T {
         check(AppUpdateRelease.isGitHubHost(url.host)) { "PesaTrack only downloads updates from GitHub." }
         val connection = url.openConnection() as HttpsURLConnection
         try {
             connection.connectTimeout = 15_000
             connection.readTimeout = 30_000
             connection.setRequestProperty("User-Agent", "PesaTrack-app-update")
+            headers.forEach(connection::setRequestProperty)
             val status = connection.responseCode
             // Redirects to GitHub's download hosts are followed; anywhere else is refused.
             check(AppUpdateRelease.isGitHubHost(connection.url.host)) { "PesaTrack only downloads updates from GitHub." }
-            if (status != HttpsURLConnection.HTTP_OK) {
+            if (status != HttpsURLConnection.HTTP_OK && status != HttpsURLConnection.HTTP_NOT_MODIFIED) {
                 android.util.Log.w(TAG, "GitHub answered $status")
-                throw IOException("GitHub answered $status")
+                throw GitHubStatusException(
+                    status,
+                    AppUpdateRelease.isRateLimited(status, connection.getHeaderField("X-RateLimit-Remaining"))
+                )
             }
             return read(connection)
         } finally {
@@ -154,3 +177,6 @@ internal object AppUpdater {
         }?.toSet()
     }
 }
+
+/** GitHub answered, but not with the release; [rateLimited] when its hourly limit for this network is used up. */
+internal class GitHubStatusException(val status: Int, val rateLimited: Boolean) : IOException("GitHub answered $status")

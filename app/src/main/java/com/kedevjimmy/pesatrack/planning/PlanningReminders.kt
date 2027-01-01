@@ -41,7 +41,7 @@ object PlanningReminders {
     fun check(c: Context) {
         if (!enabled(c,"budgets") && !enabled(c,"goals")) return
         val now = Calendar.getInstance()
-        if (now.get(Calendar.HOUR_OF_DAY) !in 8..20) return
+        if (com.kedevjimmy.pesatrack.domain.rules.LedgerClock.phoneHour() !in 8..20) return
         if (!PhoneNotificationChannels.canPost(c)) return
         val prefs=prefs(c)
         val month="${now.get(Calendar.YEAR)}-${now.get(Calendar.MONTH)}"

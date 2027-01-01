@@ -793,6 +793,26 @@ open class EmeraldRenderEvidenceTest {
         compose.onNodeWithText(label(R.string.planning_again)).assertExists()
         compose.onNodeWithText(label(R.string.learnt_none)).assertDoesNotExist()
     }
+    @Test fun updateCheckFailures() {
+        val error = mutableStateOf<Exception>(java.io.IOException())
+        var flow: com.kedevjimmy.pesatrack.ui.screens.AppUpdateFlow? = null
+        render {
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            val made = androidx.compose.runtime.remember { com.kedevjimmy.pesatrack.ui.screens.AppUpdateFlow(context, scope) { throw error.value }.also { flow = it } }
+            com.kedevjimmy.pesatrack.ui.screens.AppUpdateDialog(made)
+        }
+        compose.runOnIdle { flow!!.check(quiet = true) }
+        compose.onNodeWithText(label(R.string.upd_failed_title)).assertDoesNotExist()
+        fun status(code: Int, limited: Boolean) = com.kedevjimmy.pesatrack.update.GitHubStatusException(code, limited)
+        listOf(Triple("busy", status(403, true), label(R.string.upd_busy)), Triple("code", status(503, false), context.getString(R.string.upd_github_error, 503)),
+            Triple("secure", javax.net.ssl.SSLHandshakeException("invented detail"), label(R.string.upd_secure)),
+            Triple("offline", java.net.UnknownHostException("invented detail"), label(R.string.upd_failed))).forEach { (name, thrown, words) ->
+            compose.runOnIdle { dark.value = false; error.value = thrown; flow!!.check(quiet = false) }
+            ready(words)
+            compose.onAllNodesWithText("invented detail", substring = true).assertCountEquals(0)
+            captureModes("150-update-$name", overlay = true)
+        }
+    }
     @Test fun accountsLenderPage() {
         accountsFixture()
         render { DebtsScreen(PaddingValues(), {}) }

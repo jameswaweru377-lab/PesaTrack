@@ -104,7 +104,7 @@ object SmartNoticeCoordinator {
             (Build.VERSION.SDK_INT < 33 || ContextCompat.checkSelfPermission(c,Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED)
         val selected = SmartNotificationPolicy.choose(notices.map { it.candidate },
             notices.associate { it.candidate.key to prefs.state(it.candidate.key) },now,
-            Calendar.getInstance().get(Calendar.HOUR_OF_DAY),prefs.lastBanner(),prefs.snoozeUntil(),
+            com.kedevjimmy.pesatrack.domain.rules.LedgerClock.phoneHour(),prefs.lastBanner(),prefs.snoozeUntil(),
             ready,permitted,foreground,LedgerUpdateBus.state.value.isProcessing) ?: return@synchronized
         val notice = notices.first { it.candidate == selected }
         val title = when (selected.kind) {

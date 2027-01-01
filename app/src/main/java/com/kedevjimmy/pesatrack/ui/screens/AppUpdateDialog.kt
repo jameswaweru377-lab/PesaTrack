@@ -30,11 +30,13 @@ import com.kedevjimmy.pesatrack.domain.model.UserFacingError
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import com.kedevjimmy.pesatrack.update.AppRelease
 import com.kedevjimmy.pesatrack.update.AppUpdater
+import com.kedevjimmy.pesatrack.update.GitHubStatusException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.io.File
+import javax.net.ssl.SSLException
 
 internal sealed interface AppUpdateState {
     data object Idle : AppUpdateState
@@ -47,7 +49,8 @@ internal sealed interface AppUpdateState {
 }
 
 /** Checks GitHub for a newer PesaTrack, downloads it in the app and opens Android's installer. */
-internal class AppUpdateFlow(private val context: Context, private val scope: CoroutineScope) {
+internal class AppUpdateFlow(private val context: Context, private val scope: CoroutineScope,
+    private val newest: suspend () -> AppRelease? = { AppUpdater.newerRelease(context) }) {
     var state by mutableStateOf<AppUpdateState>(AppUpdateState.Idle)
         private set
     private var job: Job? = null
@@ -59,13 +62,13 @@ internal class AppUpdateFlow(private val context: Context, private val scope: Co
         if (!quiet) state = AppUpdateState.Checking
         job = scope.launch {
             state = try {
-                AppUpdater.newerRelease()?.let { AppUpdateState.Available(it) }
+                newest()?.let { AppUpdateState.Available(it) }
                     ?: if (quiet) AppUpdateState.Idle else AppUpdateState.UpToDate
             } catch (error: CancellationException) {
                 throw error
             } catch (error: Exception) {
                 android.util.Log.w("PesaTrackUpdate", "Update check failed: ${error.javaClass.simpleName}")
-                if (quiet) AppUpdateState.Idle else AppUpdateState.Failed(UserFacingError.message(error, failed))
+                if (quiet) AppUpdateState.Idle else AppUpdateState.Failed(reason(error))
             }
         }
     }
@@ -79,9 +82,17 @@ internal class AppUpdateFlow(private val context: Context, private val scope: Co
                 throw error
             } catch (error: Exception) {
                 android.util.Log.w("PesaTrackUpdate", "Update download failed: ${error.javaClass.simpleName}")
-                AppUpdateState.Failed(UserFacingError.message(error, failed))
+                AppUpdateState.Failed(reason(error))
             }
         }
+    }
+
+    /** Says why GitHub could not be used, so the person knows whether to wait or check the connection. */
+    private fun reason(error: Exception): String = when {
+        error is GitHubStatusException && error.rateLimited -> context.getString(R.string.upd_busy)
+        error is GitHubStatusException -> context.getString(R.string.upd_github_error, error.status)
+        error is SSLException -> context.getString(R.string.upd_secure)
+        else -> UserFacingError.message(error, failed)
     }
 
     fun install(apk: File) {
