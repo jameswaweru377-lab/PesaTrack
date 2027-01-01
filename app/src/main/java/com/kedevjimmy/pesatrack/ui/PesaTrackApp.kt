@@ -315,6 +315,7 @@ fun PesaTrackApp(
                             MainTab.ACCOUNTS
                         )
                     },
+                    onAccountClick = { accountId -> navController.navigate("account-detail/$accountId") },
                     onBillsClick = {
                         navController.navigate("bills")
                     },

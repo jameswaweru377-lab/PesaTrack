@@ -257,6 +257,7 @@
     <plurals name="home_to_sort"><item quantity="one">%1$d to sort</item><item quantity="other">%1$d to sort</item></plurals>
     <plurals name="home_days_to_go"><item quantity="one">%1$d day to go</item><item quantity="other">%1$d days to go</item></plurals>
     <string name="home_payday">Payday</string>
+    <string name="home_any_day">Any day now</string>
     <string name="home_not_set">Not set</string>
     <string name="home_bill">Bill</string>
     <string name="home_no_date">No date yet</string>
@@ -739,7 +740,11 @@
     <string name="acc_not_sure">Not sure yet</string>
     <string name="acc_none_found">None found</string>
     <string name="acc_investments">Investments</string>
-    <string name="acc_put_away">Put away</string>
+    <string name="acc_archive">Archive</string>
+    <string name="acc_open">Open</string>
+    <string name="acc_hold">Open or archive</string>
+    <string name="acc_more">More for this account</string>
+    <string name="acc_put_away">Archived accounts</string>
     <string name="acc_adds_up">How this adds up</string>
     <string name="acc_moved">Moved between your accounts</string>
     <string name="acc_see_all">See all</string>
@@ -750,7 +755,7 @@
     <string name="acc_asleep_no_amount">%1$s is asleep</string>
     <string name="acc_asleep_line">PesaTrack has seen nothing go in or out since %1$s.</string>
     <string name="acc_still_use">I still use it</string>
-    <string name="acc_put_it_away">Put it away</string>
+    <string name="acc_put_it_away">Archive it</string>
     <string name="acc_failed">Accounts could not load</string>
     <string name="acc_failed_line">Your saved data is unchanged. Any amounts below are from the last successful load.</string>
     <string name="acc_have">You have</string>
@@ -830,11 +835,11 @@
     <string name="acc_correct_line">If your bank or M-Pesa shows something else</string>
     <string name="acc_statement">Add a statement</string>
     <string name="acc_statement_line">Fills in anything that is missing</string>
-    <string name="acc_put_this_away">Put this account away</string>
+    <string name="acc_put_this_away">Archive this account</string>
     <string name="acc_put_this_away_line">You can bring it back any time</string>
     <string name="acc_not_live">PesaTrack reads your messages. It is not connected to your bank.</string>
     <string name="acc_details_failed">Couldn\'t load the latest account details. Your saved data is unchanged.</string>
-    <string name="acc_put_away_title">Put %1$s away?</string>
+    <string name="acc_put_away_title">Archive %1$s?</string>
     <string name="acc_put_away_body">It is left out of your totals and of your money left. You can bring it back any time. Past payments stay in Activity.</string>
     <string name="acc_bring_back">Bring back</string>
     <string name="acc_bring_back_title">Bring %1$s back?</string>
@@ -842,9 +847,9 @@
     <string name="acc_change_failed">Could not save this change. Try again.</string>
     <string name="acc_cancel">Cancel</string>
     <string name="acc_put_away_head">Accounts you stopped using. They are left out of your totals.</string>
-    <string name="acc_put_away_empty">The cupboard is empty.</string>
+    <string name="acc_put_away_empty">No archived accounts.</string>
     <string name="acc_put_away_note">Nothing is deleted. Old payments from these accounts stay in Activity.</string>
-    <string name="acc_put_one_away">Put an account away</string>
+    <string name="acc_put_one_away">Archive an account</string>
     <string name="acc_put_which">Which account did you stop using?</string>
     <string name="acc_last_balance">Last balance %1$s</string>
     <string name="acc_activity">Account activity</string>

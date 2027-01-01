@@ -6,6 +6,7 @@ import com.kedevjimmy.pesatrack.data.local.PaydayAccountSnapshot
 import com.kedevjimmy.pesatrack.domain.model.AccountType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -118,7 +119,6 @@ internal fun HomeQuickActions(
     }
 }
 
-/** The next thing due, high on the page. */
 /** The next bills and payday, on one card. */
 @Composable
 internal fun HomeUpcoming(
@@ -136,7 +136,7 @@ internal fun HomeUpcoming(
         Column(Modifier.padding(horizontal = 14.dp)) {
             upcoming.forEachIndexed { index, item ->
                 val amount = @Composable {
-                    Text(if (hidden && !item.amountIsAction) HOME_MASK else item.amount,
+                    Text(if (hidden && !item.amountIsWords) HOME_MASK else item.amount,
                         color = if (item.amountIsAction) scheme.primary else scheme.onSurface,
                         style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 }
@@ -160,44 +160,55 @@ internal fun HomeUpcoming(
 }
 
 /** One account's last known balance. */
-internal data class HomeAccount(val name: String, val balanceMinor: Long?, val asOfMs: Long?)
+internal data class HomeAccount(val id: String, val name: String, val balanceMinor: Long?, val asOfMs: Long?)
 
 /** Everyday accounts only, phone money first. */
 internal fun homeAccounts(snapshots: List<PaydayAccountSnapshot>): List<HomeAccount> = snapshots
     // Cash nobody has counted is not a gap worth a tile; a bank or phone balance that is missing is.
     .filter { it.spendability == PaydaySpendability.SPENDABLE && (it.balanceMinor != null || it.accountType != AccountType.CASH) }
     .sortedBy { if (it.accountType == AccountType.MOBILE_WALLET) 0 else 1 }
-    .map { HomeAccount(it.accountName, it.balanceMinor, it.referenceEpochMs) }
+    .map { HomeAccount(it.accountId, it.accountName, it.balanceMinor, it.referenceEpochMs) }
 
-/** Where the money is. Each balance says how old it is. */
-@OptIn(ExperimentalLayoutApi::class)
+/** Where the money is. Each balance says how old it is. A tap opens the account, and holding it offers to archive it. */
 @Composable
-internal fun HomeAccounts(accounts: List<HomeAccount>, hidden: Boolean, onAccounts: () -> Unit) = Column {
+internal fun HomeAccounts(accounts: List<HomeAccount>, hidden: Boolean, onAccounts: () -> Unit, onAccount: (String) -> Unit = {},
+    onHold: (String) -> Unit = {}) = Column {
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     PlanPageHeading(stringResource(R.string.home_accounts_title)) { TextButton(onAccounts) { Text(stringResource(R.string.home_accounts_open)) } }
     val starts = homeDayStarts(System.currentTimeMillis())
     val today = starts[starts.lastIndex - 1]
     val yesterday = starts[starts.lastIndex - 2]
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 3) {
-        accounts.forEach { account ->
-            Surface(onClick = onAccounts, modifier = Modifier.weight(1f).widthIn(min = 100.dp),
-                shape = RoundedCornerShape(PesaDesignTokens.chipRadius), color = scheme.surfaceVariant) {
-                Column(Modifier.padding(horizontal = 10.dp, vertical = 10.dp)) {
-                    Text(account.name, color = scheme.onSurfaceVariant, style = type.bodySmall, maxLines = 2,
-                        overflow = TextOverflow.Ellipsis)
-                    Text(when {
-                        account.balanceMinor == null -> stringResource(R.string.home_no_balance)
-                        hidden -> HOME_MASK
-                        else -> KesMoneyFormat.amount(account.balanceMinor)
-                    }, color = scheme.onSurface, style = type.titleSmall, fontWeight = FontWeight.Bold)
-                    val at = account.asOfMs
-                    if (account.balanceMinor != null && at != null) Text(when {
-                        at >= today -> stringResource(R.string.home_as_of_today)
-                        at >= yesterday -> stringResource(R.string.home_as_of_yesterday)
-                        else -> planDate(at, "d MMM")
-                    }, color = scheme.onSurfaceVariant, style = type.bodySmall)
+    val names = cardAccountNames(accounts.map { it.name })
+    val large = planLargeText()
+    val shape = RoundedCornerShape(PesaDesignTokens.chipRadius)
+    val hold = stringResource(R.string.acc_hold)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Four sit two by two, so none is stretched across a row of its own.
+        accounts.zip(names).chunked(if (large) 1 else if (accounts.size == 4) 2 else 3).forEach { row ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
+                row.forEach { (account, name) ->
+                    Column(Modifier.weight(1f).fillMaxHeight().clip(shape).background(scheme.surfaceVariant)
+                        .combinedClickable(role = Role.Button, onLongClickLabel = hold, onLongClick = { onHold(account.id) }) { onAccount(account.id) }
+                        .padding(horizontal = 8.dp, vertical = 10.dp)) {
+                        Row(Modifier.weight(1f), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                            AccountProviderMark(account.name, small = true)
+                            Text(name, color = scheme.onSurfaceVariant, style = type.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                        Text(when {
+                            account.balanceMinor == null -> stringResource(R.string.home_no_balance)
+                            hidden -> HOME_MASK
+                            else -> KesMoneyFormat.number(account.balanceMinor)
+                        }, Modifier.padding(top = 4.dp), color = scheme.onSurface, style = type.titleSmall, fontWeight = FontWeight.Bold)
+                        val at = account.asOfMs
+                        // The line stays when it is empty, so the amounts sit level.
+                        Text(when {
+                            account.balanceMinor == null || at == null -> ""
+                            at >= today -> stringResource(R.string.home_as_of_today)
+                            at >= yesterday -> stringResource(R.string.home_as_of_yesterday)
+                            else -> planDate(at, "d MMM")
+                        }, color = scheme.onSurfaceVariant, style = type.bodySmall)
+                    }
                 }
             }
         }

@@ -117,6 +117,21 @@ private fun Cupboard(names: List<String>) = BoxWithConstraints(Modifier.fillMaxW
     }
 }
 
+/** What holding an account offers: two buttons of one size. Archiving is asked about before it happens. */
+@Composable
+internal fun HeldAccountSheet(account: MoneyAccount, onOpen: () -> Unit, onDismiss: () -> Unit) {
+    var archiving by rememberSaveable(account.id) { mutableStateOf(false) }
+    // Archiving takes the account off the page under it, which would otherwise leave this waiting for it to come back.
+    DisposableEffect(account.id) { onDispose(onDismiss) }
+    if (archiving) return PutAwayDialog(account, putAway = true, onDismiss)
+    HomeSheet(cardAccountNames(listOf(account.name)).single(), onDismiss) {
+        val open = { onDismiss(); onOpen() }
+        // Cash is counted by hand, so there is nothing to archive.
+        if (account.type == AccountType.CASH) SoftButton(stringResource(R.string.acc_open), Modifier.fillMaxWidth(), onClick = open)
+        else SoftButtons(stringResource(R.string.acc_open) to open, stringResource(R.string.acc_archive) to { archiving = true })
+    }
+}
+
 /** Says what putting away, or bringing back, does to the totals before it happens. */
 @Composable
 internal fun PutAwayDialog(account: MoneyAccount, putAway: Boolean, onDismiss: () -> Unit) {
@@ -149,7 +164,7 @@ internal fun PutAwayDialog(account: MoneyAccount, putAway: Boolean, onDismiss: (
                         busy = false
                     }
                 }
-            }, enabled = !busy) { Text(stringResource(if (putAway) R.string.acc_put_away else R.string.acc_bring_back)) }
+            }, enabled = !busy) { Text(stringResource(if (putAway) R.string.acc_archive else R.string.acc_bring_back)) }
         },
         dismissButton = { TextButton(onDismiss, enabled = !busy) { Text(stringResource(R.string.acc_cancel)) } })
 }

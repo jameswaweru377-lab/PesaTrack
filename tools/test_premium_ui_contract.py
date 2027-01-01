@@ -490,7 +490,7 @@ class PremiumUiContractTest(unittest.TestCase):
     def test_accounts_keep_every_action(self):
         accounts = source(SCREENS / "AccountsAndDebtsScreens.kt")
         for needle in ("MpesaWallet(mpesa", "line.accountId?.let(onAccountClick)", "balanceDialogAccountId = line.accountId",
-                       "onDebtsClick, onOwedClick)", "onInvestments,", "onPutAway,", "onAddAccount", "onActivity,", "onServices)",
+                       "onDebtsClick, onOwedClick)", "onInvestments,", "ArchivedAccountsCard(archivedAccounts.map { it.name }, onPutAway)", "onAddAccount", "onActivity,", "onServices)",
                        "breakdown = true"):
             self.assertIn(needle, accounts)
         # Unknown balances stay unknown: no guessed amount is drawn on a card.

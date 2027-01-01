@@ -2,6 +2,7 @@ package com.kedevjimmy.pesatrack.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -34,6 +35,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.PaydayBalanceQuality
@@ -82,10 +84,11 @@ internal data class WalletCard(val name: String, val value: String, val onOpen: 
 /** M-Pesa with its balance, and what it holds elsewhere inside the same card. */
 @Composable
 internal fun MpesaWallet(line: AccountDisplayLine, cards: List<WalletCard>, hidden: Boolean, onOpen: () -> Unit, onAddBalance: () -> Unit,
-    onServices: () -> Unit) {
+    onServices: () -> Unit, onHold: () -> Unit = {}) {
     val type = MaterialTheme.typography
-    Surface(onOpen, Modifier.fillMaxWidth(), color = Color.Transparent, contentColor = Color.White, shape = MaterialTheme.shapes.large) {
-        Column(Modifier.background(Brush.linearGradient(listOf(PesaDesignTokens.walletClasp, PesaDesignTokens.walletFront)))
+    Surface(Modifier.fillMaxWidth(), color = Color.Transparent, contentColor = Color.White, shape = MaterialTheme.shapes.large) {
+        Column(Modifier.combinedClickable(role = Role.Button, onLongClickLabel = stringResource(R.string.acc_hold), onLongClick = onHold, onClick = onOpen)
+            .background(Brush.linearGradient(listOf(PesaDesignTokens.walletClasp, PesaDesignTokens.walletFront)))
             .padding(PesaDesignTokens.cardContentPadding)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
                 AccountProviderMark(line.name)
@@ -164,7 +167,8 @@ internal fun BalanceSplitBar(split: BalanceSplit) = Column(Modifier.fillMaxWidth
 /** A row with a mark, a name with a line under it, and a figure. */
 @Composable
 internal fun AccountRow(name: String, detail: String, value: String, mark: String = name, last: Boolean = false,
-    valueColor: Color = MaterialTheme.colorScheme.onSurface, action: Pair<String, () -> Unit>? = null, actionSays: String? = null, onOpen: (() -> Unit)?) {
+    valueColor: Color = MaterialTheme.colorScheme.onSurface, action: Pair<String, () -> Unit>? = null, actionSays: String? = null,
+    onHold: (() -> Unit)? = null, onOpen: (() -> Unit)?) {
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
     // Beside a name in the largest text there is no room, so the figure goes under it.
@@ -178,7 +182,8 @@ internal fun AccountRow(name: String, detail: String, value: String, mark: Strin
         else if (value.isNotEmpty()) Text(value, color = valueColor, style = type.titleSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
     }
     Column {
-        Row((if (onOpen != null) Modifier.clickable(role = Role.Button, onClick = onOpen) else Modifier).fillMaxWidth()
+        Row((if (onOpen != null) Modifier.combinedClickable(role = Role.Button, onLongClickLabel = onHold?.let { stringResource(R.string.acc_hold) },
+            onLongClick = onHold, onClick = onOpen) else Modifier).fillMaxWidth()
             .heightIn(min = PesaDesignTokens.bottomBarHeight).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(PesaDesignTokens.sectionGap)) {
             AccountProviderMark(mark)
@@ -190,6 +195,27 @@ internal fun AccountRow(name: String, detail: String, value: String, mark: Strin
             if (!below) figure()
         }
         if (!last) HorizontalDivider(color = scheme.outlineVariant)
+    }
+}
+
+/** The accounts put away, with their logos tucked behind one another. Opens the page that brings them back. */
+@Composable
+internal fun ArchivedAccountsCard(names: List<String>, onOpen: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(onOpen, Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = scheme.surfaceVariant) {
+        Row(Modifier.heightIn(min = PesaDesignTokens.bottomBarHeight).padding(14.dp), Arrangement.spacedBy(PesaDesignTokens.sectionGap), Alignment.CenterVertically) {
+            Row(horizontalArrangement = Arrangement.spacedBy((-10).dp)) {
+                names.take(3).forEach { name ->
+                    Box(Modifier.background(scheme.surfaceVariant, CircleShape).padding(2.dp)) { AccountProviderMark(name, Modifier.size(34.dp), small = true) }
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                Text(stringResource(R.string.acc_put_away), color = scheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(cardAccountNames(names).joinToString(", "), color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+            Icon(Icons.Rounded.ChevronRight, null, tint = scheme.onSurfaceVariant)
+        }
     }
 }
 

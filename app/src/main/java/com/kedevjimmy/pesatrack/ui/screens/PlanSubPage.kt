@@ -51,13 +51,13 @@ internal fun WavePage(
     action: String?, onAction: () -> Unit, listTag: String, actionEnabled: Boolean = true,
     barActions: @Composable RowScope.() -> Unit = {}, beside: (@Composable () -> Unit)? = null,
     scene: (@Composable () -> Unit)? = null, state: LazyListState = rememberLazyListState(), other: Pair<String, () -> Unit>? = null,
-    headRibbons: Boolean = true, above: (@Composable () -> Unit)? = null, content: LazyListScope.() -> Unit
+    headRibbons: Boolean = true, above: (@Composable () -> Unit)? = null, slim: SlimFigure? = null, content: LazyListScope.() -> Unit
 ) {
     WaveStatusBar.LightIcons()
     val side = PesaDesignTokens.screenHorizontalPadding
     Column(Modifier.fillMaxSize().waveHeader().padding(top = padding.calculateTopPadding())
         .background(MaterialTheme.colorScheme.background).imePadding()) {
-        PlanWaveBar(title, onBack, actions = barActions)
+        PlanWaveBar(title, onBack, slim = slim, actions = barActions)
         LazyColumn(Modifier.weight(1f).fillMaxWidth().testTag(listTag), state = state,
             contentPadding = PaddingValues(start = side, end = side,
                 bottom = 16.dp + if (action == null) padding.calculateBottomPadding() else 0.dp),

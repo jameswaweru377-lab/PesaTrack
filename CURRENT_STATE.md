@@ -4,6 +4,10 @@ _1 January 2027: waves sweep into a tall unlock header, and the fingerprint prom
 
 After the logo and name, layered waves sweep up from the lower left into a header of up to 44% of the screen and the page rises under them; the PIN page draws the same header. This replaces the logo unravelling into three waves. The opening takes 3.3 s. With fingerprint set up, Android's prompt now opens once each time the lock comes up; "Use PIN" leaves it closed and the button reopens it. How the lock accepts a PIN or fingerprint is unchanged. Not checked on a phone.
 
+_1 January 2027: account cards, archiving and the scrolling bar (owner request; review branch)_
+
+The cards under "Where your money is" are one height, carry a small round logo and name the bank without the country. A tap opens that account. Holding a card, or a row on Accounts, offers Open or Archive, and the account page has the same choice in a menu. "Put away" is now called "Archived accounts" and has a card below the accounts, shown only when there is one. Payday counts down when the days are known and the usual amount is not; it used to say "Not set". Plan and Accounts keep their big figure in the top bar while scrolling, as Home and Activity do. No figure is calculated differently. Phone acceptance pending.
+
 _1 January 2027: payments read from a bank's message show that message (owner reported; review branch)_
 
 A payment sent straight from Equity or another bank has no M-Pesa code at the start of its message, so the app saved it without one and then never looked for its message in Review or in the details. It now looks for the references saved with the payment, the bank's own and M-Pesa's, as whole words with the same amount. A bank message with no reference is found by its amount and the time it arrived, and never guessed when two fit. A reversal that only mentions the payment is not shown as its message. If nothing is found, Review says so. Messages are still read only from trusted senders, on demand, and never copied. No saved payment changed. Phone acceptance pending.
