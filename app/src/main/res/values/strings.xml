@@ -2091,8 +2091,10 @@
     </plurals>
     <string name="home_month_all">See everything</string>
     <string name="home_month_less">Show less</string>
-    <string name="home_thought_today">%1$s today</string>
-    <string name="home_thought_week">%1$s in the last 7 days</string>
+    <string name="home_spent_today">%1$s spent today</string>
+    <string name="home_spent_week">%1$s last 7 days</string>
+    <string name="home_spent_month">%1$s this month</string>
+    <string name="home_spent_year">%1$s this year</string>
     <string name="home_add_salary">Add salary to see how much a day</string>
     <string name="bill_already_paid">Already paid</string>
     <string name="bill_not_paid">Not paid</string>

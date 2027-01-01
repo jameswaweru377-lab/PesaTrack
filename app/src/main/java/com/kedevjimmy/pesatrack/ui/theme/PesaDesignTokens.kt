@@ -21,7 +21,7 @@ object PesaDesignTokens {
     val waveOnHeaderMuted = androidx.compose.ui.graphics.Color(0xFFDAD8FF)
     val waveTrack = androidx.compose.ui.graphics.Color(0xFF2B2580)
     val waveHeaderBar = androidx.compose.ui.graphics.Color(0xFF6A60E0)
-    /** The manager's thought bubble on the navy header, and the line across it. */
+    /** The spending cards on Home's navy header, and the line across them. */
     val thought = androidx.compose.ui.graphics.Color(0xFF4B3FC4)
     val thoughtLine = androidx.compose.ui.graphics.Color(0xFF8C82EA)
     val waveHeaderBarNow = androidx.compose.ui.graphics.Color(0xFF8FD0FF)

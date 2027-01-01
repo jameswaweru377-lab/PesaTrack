@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: two spending cards on Home (owner approved the drawing; review branch)_
+
+The finance manager and his thought bubble left the full Home header. Two cards of one size stand there: spent today and in the last 7 days, and this month and this year. The text is the size the bubble had. His face stays in the small bar that appears while scrolling. Month and year use the same totals as Activity. Until they are read the card shows "…", and a total that cannot be added up says "Unavailable". "Last 7 days" can be more than "this month" early in a month, because it counts days before it. Phone acceptance pending.
+
 _1 January 2027: bill reminders cross the month end (audit finding P1; owner asked for the next fixes; review branch)_
 
 Rent due on the 1st used to be mentioned only on the day, because the reminder looked at the current month alone. It now looks into next month too, and leaves out a bill already paid ahead. A bill that was mentioned and then missed gets one follow-up, within three days: "Rent not paid yet?", which also says to mark it as paid if it was paid another way. A payment up to a tenth below the usual amount counts as paid for that follow-up. Bill days follow Kenya on any phone. Not yet checked on a phone.

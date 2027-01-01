@@ -45,11 +45,12 @@ class HomeWaveTest {
     private val known = HomeSafeHeroData(1_240_000L, 4, 310_000L, null, false, false)
 
     private var hidden by mutableStateOf(false)
+    private var spent by mutableStateOf<HomeSpent?>(HomeSpent(4_250_000L, 31_875_000L))
 
     private fun show(data: HomeSafeHeroData, week: List<HomeDay>? = days, failed: Boolean = false) = compose.setContent {
         PesaTrackTheme {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                HomeMoneyHero(data, week, failed, hidden, {})
+                HomeMoneyHero(data, week, failed, spent, hidden, {})
             }
         }
     }
@@ -58,7 +59,7 @@ class HomeWaveTest {
         show(known)
         compose.onNodeWithText("KES 3,100 a day").assertExists()
         compose.onNodeWithText("days to payday", substring = true).assertExists()
-        compose.onNodeWithText("1,300 today", substring = true).assertExists()
+        compose.onNodeWithText("1,300 spent today", substring = true).assertExists()
         // The days live on Activity now.
         compose.onNodeWithContentDescription("Saturday 2 Jan", substring = true).assertDoesNotExist()
     }
@@ -74,7 +75,7 @@ class HomeWaveTest {
 
     @Test fun onceItIsDueOrLateThereIsNoDailyAmount() {
         var data by mutableStateOf(known.copy(payday = window, stage = com.kedevjimmy.pesatrack.domain.rules.SalaryStage.DUE))
-        compose.setContent { PesaTrackTheme { HomeMoneyHero(data, days, false, false, {}) } }
+        compose.setContent { PesaTrackTheme { HomeMoneyHero(data, days, false, spent, false, {}) } }
         compose.onNodeWithText("Payday any day now").assertExists()
         compose.onNodeWithText("a day", substring = true).assertDoesNotExist()
         data = known.copy(daysToPayday = null, perDayMinor = null, stage = com.kedevjimmy.pesatrack.domain.rules.SalaryStage.LATE)
@@ -93,7 +94,7 @@ class HomeWaveTest {
         assertEquals(7, days.size)
         assertEquals(700_000L, homeWeekSpent(days))
         show(known)
-        compose.onNodeWithText("7,000 in the last 7 days", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("7,000 last 7 days", useUnmergedTree = true).assertExists()
     }
 
     @Test fun aWeekWithAnUnknownOrHugeDayHasNoTotal() {
@@ -104,28 +105,38 @@ class HomeWaveTest {
     @Test fun hidingBalancesLeavesNoAmountOnScreenOrForAScreenReader() {
         hidden = true
         show(known)
-        listOf("KES", "1,300", "3,100").forEach { amount ->
+        listOf("KES", "1,300", "3,100", "42,500", "318,750").forEach { amount ->
             assertTrue(compose.onAllNodesWithText(amount, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
             compose.onNodeWithContentDescription(amount, substring = true).assertDoesNotExist()
         }
-        compose.onNodeWithText("•••••• today", substring = true).assertExists()
+        compose.onNodeWithText("•••••• spent today", substring = true).assertExists()
     }
 
     @Test fun missingFiguresAreSaidNotGuessed() {
         val week = listOf(days.first().copy(spentMinor = null)) + days.drop(1)
         show(known.copy(moneyLeftMinor = null, perDayMinor = null, daysToPayday = null, partial = true), week)
-        // The money left, and the week total in the bubble.
+        // The money left, and the week total on its card.
         compose.onNodeWithText("Unavailable", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("Unavailable in the last 7 days", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Unavailable last 7 days", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Some balances are missing or old, so they are left out.").assertDoesNotExist()
         // The warning is one tap away, behind the triangle.
         compose.onNodeWithContentDescription("Some money may be missing").performClick()
         compose.onNodeWithText("Some balances are missing or old, so they are left out.").assertExists()
     }
 
+    @Test fun theSecondCardWaitsThenSaysMonthAndYear() {
+        spent = null
+        show(known)
+        compose.onNodeWithText("… this month", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("0 this month", useUnmergedTree = true).assertDoesNotExist()
+        spent = HomeSpent(4_250_000L, null)
+        compose.onNodeWithText("42,500 this month", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Unavailable this year", useUnmergedTree = true).assertExists()
+    }
+
     @Test fun daysThatCannotBeReadAreNotShownAsZero() {
         show(known, week = null, failed = true)
-        compose.onNodeWithText("Unavailable today", substring = true).assertExists()
+        compose.onNodeWithText("Unavailable spent today", substring = true).assertExists()
         compose.onNodeWithText("0").assertDoesNotExist()
     }
 
@@ -206,6 +217,9 @@ class HomeWaveTest {
             val read = readHomeDays(app, now)
             assertEquals(listOf(51_000L, 20_000L, 0L), read.takeLast(3).map { it.spentMinor })
             assertEquals(71_000L, read.sumOf { it.spentMinor ?: 0L })
+            // The month and the year begin at midnight in Nairobi, and December belongs to neither.
+            assertEquals(HomeSpent(20_000L, 20_000L), readHomeSpent(app, now))
+            assertEquals(HomeSpent(141_000L, 141_000L), readHomeSpent(app, Instant.parse("2026-12-31T20:59:59Z").toEpochMilli()))
             // Activity opens on the same seven days, so both pages say the same amount.
             val week = activityPeriodRange(ReportPeriod.WEEK, now, com.kedevjimmy.pesatrack.domain.rules.LedgerClock.zone)
             assertEquals(homeDayStarts(now).let { it.first() to it.last() }, week.startEpochMs to week.endExclusiveEpochMs)

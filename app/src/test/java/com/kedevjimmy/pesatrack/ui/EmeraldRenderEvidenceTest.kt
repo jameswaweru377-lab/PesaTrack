@@ -268,7 +268,7 @@ open class EmeraldRenderEvidenceTest {
             "OTHER" to 150_000L), { it }, homeWeekSpent(week), 0L)
         render {
             androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
-                HomeMoneyHero(data, week, false, hidden, {}, question = if (!ask) null else ({ com.kedevjimmy.pesatrack.ui.screens.HomeSalaryQuestion({}, {}) })) { HomeQuickActions(3, {}, {}, {}, {}) }
+                HomeMoneyHero(data, week, false, com.kedevjimmy.pesatrack.ui.screens.HomeSpent(3_275_000L, 28_640_000L), hidden, {}, question = if (!ask) null else ({ com.kedevjimmy.pesatrack.ui.screens.HomeSalaryQuestion({}, {}) })) { HomeQuickActions(3, {}, {}, {}, {}) }
                 androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 16.dp).padding(top = 10.dp),
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
                     com.kedevjimmy.pesatrack.ui.screens.HomeAccounts(listOf("M-Pesa" to 624_000L, "Equity Bank Kenya" to null, "I&M Bank Kenya" to 1_987_055L)
