@@ -91,14 +91,14 @@ private fun loadActivityWeekBars(context: Context, period: ReportPeriod, anchor:
     return days.takeIf { it.isNotEmpty() }?.let { ActivityWeekBars(range.label, it, period, activityLabelsAhead(period, anchor, now)) }
 }
 
-/** Changing range or ledger revision immediately invalidates the old totals and chart. */
+/** A new range starts empty. A ledger change reloads the same range behind what is shown, so the list never blanks under a tap. */
 @Composable
 internal fun rememberActivityV2Data(
     context: Context, period: ReportPeriod, anchor: Long, revision: Long,
     enabled: Boolean, retry: Int, cache: ActivityScreenCache? = null
 ): ActivityV2Data {
     val range = remember(period, anchor) { activityPeriodRange(period, anchor) }
-    var data by remember(range, revision, enabled, retry) {
+    var data by remember(range, enabled, retry) {
         mutableStateOf(cache?.period?.takeIf { it.first == revision && it.second.range == range }?.second ?: ActivityV2Data(range)) }
     LaunchedEffect(range, revision, enabled, retry) {
         if (!enabled) return@LaunchedEffect
