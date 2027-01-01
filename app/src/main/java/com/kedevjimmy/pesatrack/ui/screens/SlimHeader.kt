@@ -28,6 +28,7 @@ import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import com.kedevjimmy.pesatrack.ui.theme.isWaveDark
 import com.kedevjimmy.pesatrack.ui.theme.waveRibbons
+import kotlinx.coroutines.launch
 
 /** What Home tells the bar above it, which belongs to the app frame. Without a [figure] the greeting stays. */
 @Stable
@@ -58,6 +59,18 @@ internal fun rememberSlimProgress(state: LazyListState, key: Any, above: Int, te
         val span = with(density) { 40.dp.toPx() };
         { slimProgress(state, key, foot, span) }
     }
+}
+
+/** The figure a bar shows once the big one has scrolled away. Without a [figure] the title stays. */
+@Stable
+internal class SlimFigure(val progress: () -> Float, val label: String, val figure: String?, val onTop: () -> Unit)
+
+/** For Plan and Accounts, whose big amount sits under one line of words at the top of item [key]. */
+@Composable
+internal fun rememberSlimFigure(state: LazyListState, key: Any, label: String, figure: String?): SlimFigure {
+    val scope = rememberCoroutineScope()
+    val progress = rememberSlimProgress(state, key, above = 44, text = 40)
+    return SlimFigure(progress, label, figure) { scope.launch { state.animateScrollToItem(0) } }
 }
 
 /** The title, until [figure] scrolls away under the bar. Then the figure takes its place, and a tap goes back to the top. */

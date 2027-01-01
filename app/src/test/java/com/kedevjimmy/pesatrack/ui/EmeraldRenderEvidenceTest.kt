@@ -257,6 +257,9 @@ open class EmeraldRenderEvidenceTest {
         }
         render { PlanScreen(PaddingValues(), stateCache = cache) }
     }
+    private var tapped: String? = null
+    private var held: String? = null
+
     /** Home in one moment. Every name, amount and date is made up. */
     private fun showHome(data: HomeSafeHeroData, spent: List<Long?>, hidden: Boolean = false, ask: Boolean = false) {
         val starts = homeDayStarts(System.currentTimeMillis())
@@ -268,10 +271,11 @@ open class EmeraldRenderEvidenceTest {
                 HomeMoneyHero(data, week, false, hidden, {}, question = if (!ask) null else ({ com.kedevjimmy.pesatrack.ui.screens.HomeSalaryQuestion({}, {}) })) { HomeQuickActions(3, {}, {}, {}, {}) }
                 androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 16.dp).padding(top = 10.dp),
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-                    com.kedevjimmy.pesatrack.ui.screens.HomeAccounts(listOf("M-Pesa" to 624_000L, "Example Bank" to 987_000L, "Example Savers" to null)
-                        .map { com.kedevjimmy.pesatrack.ui.screens.HomeAccount(it.first, it.second, starts.last() - 3 * 86_400_000L) }, hidden) {}
+                    com.kedevjimmy.pesatrack.ui.screens.HomeAccounts(listOf("M-Pesa" to 624_000L, "Equity Bank Kenya" to null, "I&M Bank Kenya" to 1_987_055L)
+                        .map { com.kedevjimmy.pesatrack.ui.screens.HomeAccount(it.first, it.first, it.second, starts.last() - 3 * 86_400_000L) }, hidden,
+                        {}, { tapped = it }) { held = it }
                     HomeUpcoming(hidden, listOf(ReferenceUpcomingEntry("Home Wi-Fi", "Mon 28 December", "KES 2,500", false),
-                        ReferenceUpcomingEntry("Payday", "Sat 9 January, 17 days to go", "Add salary", true, true)), {}, {}, {})
+                        ReferenceUpcomingEntry("Payday", "24 to 28 January", "In 23 days", true, amountIsWords = true)), {}, {}, {})
                     com.kedevjimmy.pesatrack.ui.screens.HomeWeekCard(week,
                         com.kedevjimmy.pesatrack.ui.screens.HomeWeek(month, 1_290_000L, emptyList()), hidden) {}
                 }
@@ -287,6 +291,33 @@ open class EmeraldRenderEvidenceTest {
         compose.runOnIdle { dark.value = false }
         compose.onNodeWithText("Payday").performScrollTo()
         captureModes("98-home-lower")
+    }
+    @Test fun planKeepsTheAmountWhileScrolling() {
+        showPlan(2_665_000, planned = true)
+        val bar = hasContentDescription(label(R.string.home_safe_title) + ", KES", substring = true)
+        compose.onNode(bar).assertDoesNotExist()
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(label(R.string.saying_plan)))
+        compose.onNode(bar).assertIsDisplayed()
+        captureModes("30-plan-scrolled")
+        compose.onNode(bar).performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(bar).fetchSemanticsNodes().isEmpty() }
+    }
+    @Test fun homeAccountCards() {
+        showHome(homeKnown, homeWeek)
+        val cards = listOf("M-Pesa", "Equity Bank", "I&M Bank").map { compose.onNode(hasText(it) and hasClickAction()).performScrollTo() }
+        val heights = cards.map { it.fetchSemanticsNode().size.height }
+        assertEquals("One height", 1, heights.toSet().size)
+        compose.onAllNodesWithText("Kenya", substring = true).assertCountEquals(0)
+        cards[1].performClick()
+        compose.runOnIdle { assertEquals("Equity Bank Kenya", tapped) }
+        cards[2].performTouchInput { longClick() }
+        compose.runOnIdle { assertEquals("I&M Bank Kenya", held) }
+        capture("98-home-accounts")
+    }
+    @Test fun homeCountdownIsNotHiddenWithTheAmounts() {
+        showHome(homeKnown, homeWeek, hidden = true)
+        compose.onNodeWithText("In 23 days").performScrollTo().assertIsDisplayed()
+        compose.onAllNodesWithText("KES 2,500").assertCountEquals(0)
     }
     @Test fun homeWithoutPayday() { showHome(homeKnown.copy(daysToPayday = null, perDayMinor = null), homeWeek); captureModes("98-home-no-payday") }
     @Test fun homeHeavyDay() { showHome(homeKnown.copy(daysToPayday = null, perDayMinor = null, partial = true), homeWeek.dropLast(1) + 430_000L); captureModes("98-home-heavy-day") }
@@ -551,6 +582,22 @@ open class EmeraldRenderEvidenceTest {
         render { AccountsScreen(PaddingValues()) }
         ready("Equity")
         captureModes("40-accounts")
+        compose.runOnIdle { dark.value = false }
+        compose.onAllNodesWithText(label(R.string.acc_put_away)).assertCountEquals(0)
+        compose.onNode(hasText("Equity") and hasClickAction()).performScrollTo().performTouchInput { longClick() }
+        ready(label(R.string.acc_open))
+        val choices = listOf(R.string.acc_open, R.string.acc_archive).map { compose.onNode(hasText(label(it)) and hasClickAction()) }
+        assertEquals("Two buttons of one size", 1, choices.map { it.fetchSemanticsNode().size }.toSet().size)
+        capture("40-accounts-held", overlay = true, colours = 4)
+        choices[1].performClick()
+        compose.onNodeWithText(context.getString(R.string.acc_put_away_title, "Equity Bank")).assertExists()
+        compose.onNode(hasText(label(R.string.acc_archive)) and hasClickAction()).performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(label(R.string.acc_put_away)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithText("Equity").assertCountEquals(0)
+        compose.onAllNodesWithText(label(R.string.acc_open)).assertCountEquals(0)
+        lower("40-accounts-archived", label(R.string.acc_put_away))
+        lower("40-accounts-scrolled", label(R.string.acc_adds_up))
+        compose.onNode(hasContentDescription(label(R.string.acc_all) + ", KES", substring = true)).assertIsDisplayed()
         lower("41-accounts-debts", label(R.string.acc_owed))
         lower("42-accounts-asleep", label(R.string.acc_still_use))
         compose.onNodeWithText(label(R.string.acc_still_use)).performScrollTo().performClick()
@@ -561,6 +608,10 @@ open class EmeraldRenderEvidenceTest {
         render { AccountDetailsRedesignScreen(PaddingValues(), id, {}, {}, {}, {}) }
         ready(label(R.string.acc_inside))
         captureModes("43-account-mpesa")
+        compose.onNodeWithContentDescription(label(R.string.acc_more)).performClick()
+        compose.onNodeWithText(label(R.string.acc_archive)).assertIsDisplayed().performClick()
+        compose.onNodeWithText(context.getString(R.string.acc_put_away_title, "M-Pesa")).assertExists()
+        compose.onNodeWithText(label(R.string.acc_cancel)).performClick()
         lower("44-account-mpesa-lower", label(R.string.acc_put_this_away))
     }
     private fun service(name: String, add: com.kedevjimmy.pesatrack.domain.model.MpesaService?, wait: String) {
@@ -668,7 +719,7 @@ open class EmeraldRenderEvidenceTest {
     }
     @Test fun accountsNewUserPage() {
         render { AccountsScreen(PaddingValues()) }
-        ready(label(R.string.acc_put_away))
+        ready(label(R.string.acc_adds_up))
         captureModes("55-accounts-new")
     }
     @Test fun reports() {

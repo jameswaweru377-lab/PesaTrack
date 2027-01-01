@@ -168,4 +168,21 @@ class AccountsWaveTest {
         assertEquals("0.000001", investmentUnits(1))
         assertEquals(R.string.inv_order, investmentEventLabel(InvestmentEventType.ORDER_SUBMITTED))
     }
+
+    @Test fun aCardNamesTheBankWithoutTheCountry() {
+        assertEquals(listOf("M-Pesa", "Equity Bank", "I&M Bank", "Co-op Bank"),
+            cardAccountNames(listOf("M-Pesa", "Equity Bank Kenya", "I&M Bank Kenya", "Co-operative Bank of Kenya")))
+        assertEquals("Two at one bank stay apart", listOf("Equity Bank ··· 111", "Equity Bank ··· 222"),
+            cardAccountNames(listOf("Equity Bank Kenya (•••• 0111)", "Equity Bank Kenya (•••• 0222)")))
+    }
+
+    @Test fun usualPaydaysCountDownAndOneConfirmedDayDoesNot() {
+        fun at(day: Int) = java.time.Instant.parse("2027-01-%02dT09:00:00Z".format(day)).toEpochMilli()
+        val usual = com.kedevjimmy.pesatrack.domain.rules.ExpectedPayWindow(at(24), at(28))
+        val waiting = com.kedevjimmy.pesatrack.domain.rules.SalaryStage.WAITING
+        assertEquals(23, daysToUsualPayday(usual, waiting, at(1)))
+        assertEquals(0, daysToUsualPayday(usual, com.kedevjimmy.pesatrack.domain.rules.SalaryStage.DUE, at(26)))
+        assertNull(daysToUsualPayday(usual, com.kedevjimmy.pesatrack.domain.rules.SalaryStage.LATE, at(30)))
+        assertNull(daysToUsualPayday(com.kedevjimmy.pesatrack.domain.rules.ExpectedPayWindow(at(25), at(25)), waiting, at(1)))
+    }
 }

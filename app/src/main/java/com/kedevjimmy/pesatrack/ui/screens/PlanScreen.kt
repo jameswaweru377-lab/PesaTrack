@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -367,6 +368,7 @@ fun PlanScreen(
         debts = debts,
         salaries = salaries
     )
+    val overviewList = rememberLazyListState()
     Column(Modifier.fillMaxSize().waveHeader().padding(scaffoldPadding).sageAppBackground(phaseTwoCanvasColor())) {
         PlanWaveBar(
             title = stringResource(when (page) {
@@ -374,6 +376,8 @@ fun PlanScreen(
                 PlanPage.DETAILS -> R.string.plan_breakdown
                 PlanPage.PAYDAY -> R.string.plan_change_payday
             }),
+            slim = if (page != PlanPage.OVERVIEW) null else rememberSlimFigure(overviewList, "plan-hero", stringResource(R.string.home_safe_title),
+                moneyLeft.leftMinor?.let { if (amountsHidden) PLAN_MASK else formatPlanMoney(it) }),
             onBack = if (page == PlanPage.OVERVIEW) null else ({ page = PlanPage.OVERVIEW }),
             onPayday = if (page != PlanPage.OVERVIEW) null else ({
                 if (payday != null && snapshot.cycle != null && onPayCycleClick != null) onPayCycleClick() else page = PlanPage.PAYDAY
@@ -382,6 +386,7 @@ fun PlanScreen(
         // Each page keeps its own place in the list.
         key(page) {
             LazyColumn(
+                state = if (page == PlanPage.OVERVIEW) overviewList else rememberLazyListState(),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(
                     start = PesaDesignTokens.screenHorizontalPadding, end = PesaDesignTokens.screenHorizontalPadding,
