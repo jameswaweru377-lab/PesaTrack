@@ -860,6 +860,16 @@ fun HomeScreen(
             homeDaysFailed = true
         }
     }
+    var homeSpent by remember { mutableStateOf<HomeSpent?>(null) }
+    LaunchedEffect(activitySnapshot, receivableShares) {
+        homeSpent = try {
+            withContext(Dispatchers.IO) { readHomeSpent(context.applicationContext) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            HomeSpent(null, null)
+        }
+    }
     var homeWeek by remember { mutableStateOf<HomeWeek?>(null) }
     LaunchedEffect(homeDays) {
         val days = homeDays ?: return@LaunchedEffect
@@ -993,7 +1003,7 @@ fun HomeScreen(
         }
         item(key = "brown-money-hero") {
             Box(Modifier.edgeToEdge(PesaDesignTokens.screenHorizontalPadding)) {
-                HomeMoneyHero(moneyData, homeDays, homeDaysFailed, balancesHidden, onOpen = { showMoneyLeft = true },
+                HomeMoneyHero(moneyData, homeDays, homeDaysFailed, homeSpent, balancesHidden, onOpen = { showMoneyLeft = true },
                     hasSalary = salaryRule != null, onSalary = onSalaryClick,
                     question = if (!askSalary) null else ({
                         HomeSalaryQuestion({ askingSalary = true }) { com.kedevjimmy.pesatrack.salary.SalaryReminders.defer(context) }
