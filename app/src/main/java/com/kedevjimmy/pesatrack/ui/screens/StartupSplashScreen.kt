@@ -21,12 +21,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.inset
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.input.pointer.pointerInput
@@ -42,13 +40,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import com.kedevjimmy.pesatrack.ui.theme.isWaveDark
-import com.kedevjimmy.pesatrack.ui.theme.waveRibbons
+import com.kedevjimmy.pesatrack.ui.theme.lockHeaderHeight
+import com.kedevjimmy.pesatrack.ui.theme.lockWaves
 import kotlin.math.min
 
-internal const val OPENING_MS = 2_550
-/** The swirl has its own clock, in seconds. The opening joins it here, and the logo starts to settle at [SETTLE]. */
-private const val START = 0.45f
-private const val SETTLE = 2.3f
+internal const val OPENING_MS = 3_300
+/** The opening's own clock, in seconds; the header's waves start to sweep up at [SWEEP]. */
+private const val LENGTH = 3.3f
+private const val SWEEP = 1.9f
 
 /**
  * Plays the opening once, then calls [onDone]. A tap ends it. A phone with animations turned off goes straight on.
@@ -67,44 +66,39 @@ fun StartupSplashScreen(onDone: () -> Unit) {
 }
 
 /**
- * The header's ribbons bend round a ring and wind into it, the circle they make unwinds into the logo, and the logo
- * settles into the header the next page starts with. Nothing of the person's money is on it.
+ * Ribbons spiral into the middle and the logo turns out of them. The unlock header's waves then sweep up from the
+ * lower left and the page rises under them. Nothing of the person's money is on it.
  */
 @Composable
 internal fun StartupOpening(modifier: Modifier = Modifier, progress: () -> Float) {
     val density = LocalDensity.current
-    val name = rememberTextMeasurer().measure("PesaTrack", MaterialTheme.typography.headlineLarge.copy(
-        color = PesaDesignTokens.waveOnHeader, fontWeight = FontWeight.Bold, fontSize = with(density) { 27.dp.toSp() }))
+    val name = rememberTextMeasurer().measure("PesaTrack", MaterialTheme.typography.titleLarge.copy(
+        color = PesaDesignTokens.waveOnHeader, fontWeight = FontWeight.Bold))
     val pieces = rememberWaveMark()
-    val logo = remember { TwistedLogo(pieces) }
     val ribbons = remember { SwirlRibbons() }
+    val headerHeight = lockHeaderHeight()
     val navy = if (isWaveDark()) PesaDesignTokens.waveHeaderDark else PesaDesignTokens.waveHeader
     val strength = if (isWaveDark()) 0.62f else 1f
     val page = MaterialTheme.colorScheme.background
     val statusBar = WindowInsets.statusBars.getTop(density).toFloat()
     Canvas(modifier.fillMaxSize().semantics { contentDescription = "PesaTrack" }) {
-        val now = lerp(START, SETTLE + 0.7f, progress())
-        // Drawn on a board 390 wide on a phone; wider screens get a wider board, not a giant ring.
+        val now = progress() * LENGTH
+        // Drawn on a board 390 wide on a phone; wider screens get a wider board, not a giant swirl.
         val unit = min(size.width / 390f, size.height / 700f)
-        val board = Size(size.width / unit, size.height / unit)
-        val middle = Offset(board.width / 2f, board.height * 0.44f)
-        val settle = openingPart(now, SETTLE, SETTLE + 0.7f)
+        val middle = Offset(size.width / 2f, size.height * 0.44f)
         drawRect(navy)
-        withTransform({ scale(unit, unit, Offset.Zero) }) {
-            ribbons.run { draw(now, board, middle, statusBar / unit, strength) }
-            ring(now, middle)
-            if (now < SETTLE) logo.run { draw(now, middle, navy) }
+        withTransform({ scale(unit, unit, Offset.Zero) }) { ribbons.run { draw(now, middle / unit, strength) } }
+        val header = headerHeight.toPx()
+        val curve = PesaDesignTokens.waveCurveHeight.toPx()
+        val arrived = openingPart(now, 2.3f, LENGTH)
+        // With very large text the PIN page has no waves, so these leave as the page arrives.
+        lockWaves(statusBar, header, navy, strength * if (fontScale > 1.35f) 1f - arrived else 1f) {
+            openingPart(now, SWEEP + 0.05f * it, 2.9f + 0.06f * it)
         }
-        val headerHeight = 300.dp.toPx()
-        // Three pages wide while they pour in from the top right corner, so their left end is never on screen.
-        if (settle > 0f) withTransform({
-            translate(top = lerp(-size.height * 1.5f, 0f, settle))
-            rotate(lerp(-30f, 0f, settle), Offset(size.width, 0f))
-        }) { inset(size.width * lerp(-2.4f, 0f, settle), 0f, 0f, size.height - lerp(size.height * 1.5f, headerHeight, settle)) { waveRibbons(strength, 0f) } }
-        risingPage(settle, headerHeight - 14.dp.toPx(), page)
-        mark(now, settle, middle * unit, unit, statusBar, name, pieces)
+        if (arrived > 0f) pageBelow(lerp(size.height, statusBar + header - curve, arrived), page)
+        mark(now, middle, unit, statusBar, name, pieces)
         // The phone's own start screen is this blue; fade from it rather than jump.
-        val start = 1f - openingPart(now, START, START + 0.25f)
+        val start = 1f - openingPart(now, 0f, 0.3f)
         if (start > 0f) drawRect(PesaDesignTokens.waveOpening, alpha = start)
     }
 }
@@ -112,47 +106,44 @@ internal fun StartupOpening(modifier: Modifier = Modifier, progress: () -> Float
 /** How far a step that runs from [from] to [to] has come. */
 internal fun openingPart(now: Float, from: Float, to: Float) = FastOutSlowInEasing.transform(((now - from) / (to - from)).coerceIn(0f, 1f))
 
-private fun DrawScope.risingPage(rise: Float, headerHeight: Float, page: Color) {
-    if (rise <= 0f) return
-    val curve = 44.dp.toPx()
-    val top = lerp(size.height + curve, headerHeight, rise)
-    // Steeper while it moves, the first-run curve when it rests.
-    val swing = curve * lerp(2.5f, 1f, rise)
+/** The page below the header, in the same curve as the header's edge, [from] down. It rises into its place. */
+private fun DrawScope.pageBelow(from: Float, page: Color) {
+    val curve = PesaDesignTokens.waveCurveHeight.toPx()
+    fun x(value: Float) = size.width * value / 390f
+    fun y(value: Float) = from + curve * value / 50f
     drawPath(Path().apply {
-        moveTo(0f, top)
-        cubicTo(size.width * 0.23f, top + swing * 0.3f, size.width * 0.44f, top, size.width * 0.62f, top - swing * 0.35f)
-        cubicTo(size.width * 0.8f, top - swing * 0.7f, size.width * 0.9f, top - swing * 0.75f, size.width, top - swing * 0.6f)
-        lineTo(size.width, size.height + swing)
-        lineTo(0f, size.height + swing)
+        moveTo(0f, y(34f))
+        cubicTo(x(90f), y(48f), x(170f), y(34f), x(240f), y(18f))
+        cubicTo(x(310f), y(2f), x(350f), y(0f), x(390f), y(6f))
+        lineTo(size.width, size.height)
+        lineTo(0f, size.height)
         close()
     }, page)
 }
 
-/**
- * The name appears under the finished logo from its first letter to its last; then both move to the header, side by
- * side. [middle] is where the ring is, in pixels, and [unit] the size of one step of the swirl's board.
- */
-private fun DrawScope.mark(now: Float, settle: Float, middle: Offset, unit: Float, statusBar: Float, name: TextLayoutResult, pieces: List<Path>) {
-    val shown = part(now, 1.95f, SETTLE)
-    if (shown <= 0f) return
-    val endSize = 64.dp.toPx() * 0.62f
-    val end = Offset(16.dp.toPx(), statusBar + 12.dp.toPx())
-    if (now >= SETTLE) {
-        // The twisted logo is exactly this once unwound: 1.12 board steps for each of the logo's own, round (46, 47).
-        val from = middle - Offset(46f, 47f) * (1.12f * unit)
-        val scale = lerp(1.12f * unit, endSize / LOGO_BOARD, settle)
-        withTransform({ translate(lerp(from.x, end.x, settle), lerp(from.y, end.y, settle)); scale(scale, scale, Offset.Zero) }) {
-            pieces.forEachIndexed { index, piece -> drawPath(piece, PesaDesignTokens.openingLogo[index]) }
+/** The logo turns out of the swirl, the name fades in beside it, and both glide to where the PIN page has them. */
+private fun DrawScope.mark(now: Float, middle: Offset, unit: Float, statusBar: Float, name: TextLayoutResult, pieces: List<Path>) {
+    val born = part(now, 0.9f, 1.55f)
+    if (born <= 0f) return
+    val out = 1f - (1f - born) * (1f - born) * (1f - born)
+    val logo = PesaDesignTokens.compactWordmarkLogoSize.toPx()
+    val gap = 6.dp.toPx()
+    val named = openingPart(now, 1.35f, 1.75f)
+    val glide = openingPart(now, SWEEP, 2.8f)
+    val big = 2.3f * unit / this.density
+    val scale = lerp(big, 1f, glide)
+    val left = lerp(middle.x - lerp(logo, logo + gap + name.size.width, named) * big / 2f, PesaDesignTokens.screenHorizontalPadding.toPx(), glide)
+    val centre = lerp(middle.y, statusBar + 12.dp.toPx() + logo / 2f, glide)
+    val grown = lerp(0.15f, 1f, out)
+    withTransform({ translate(left, centre - logo * scale / 2f); scale(scale, scale, Offset.Zero) }) {
+        withTransform({
+            rotate(lerp(-200f, 0f, out), Offset(logo / 2f, logo / 2f))
+            scale(grown, grown, Offset(logo / 2f, logo / 2f))
+            scale(logo / LOGO_BOARD, logo / LOGO_BOARD, Offset.Zero)
+        }) {
+            pieces.forEachIndexed { index, piece -> drawPath(piece, PesaDesignTokens.openingLogo[index], alpha = part(now, 0.9f, 1.15f)) }
         }
-    }
-    val width = name.size.width.toFloat()
-    val height = name.size.height.toFloat()
-    val scale = lerp(1f, 0.78f, settle)
-    val x = lerp(middle.x - width / 2f, end.x + endSize + 6.dp.toPx(), settle)
-    val y = lerp(middle.y + 82f * unit - height / 2f, end.y + (endSize - height * scale) / 2f, settle)
-    val front = shown * width * 1.4f
-    withTransform({ translate(x, y); scale(scale, scale, Offset.Zero) }) {
-        drawText(name, Brush.horizontalGradient(listOf(PesaDesignTokens.waveOnHeader, PesaDesignTokens.waveOnHeader.copy(alpha = 0f)), front - width * 0.4f, front))
+        if (named > 0f) translate(logo + gap + (1f - named) * 14.dp.toPx(), (logo - name.size.height) / 2f) { drawText(name, alpha = named) }
     }
 }
 

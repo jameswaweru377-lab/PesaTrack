@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material3.MaterialTheme
@@ -42,9 +43,9 @@ import com.kedevjimmy.pesatrack.ui.theme.Sky
 import com.kedevjimmy.pesatrack.ui.theme.SkySoft
 import com.kedevjimmy.pesatrack.ui.theme.VioletSoft
 
-/** All marks are rendered locally; the app never fetches provider imagery. */
+/** All marks are rendered locally; the app never fetches provider imagery. [small] is a round logo that sits beside a name. */
 @Composable
-internal fun AccountProviderMark(name: String, modifier: Modifier = Modifier) {
+internal fun AccountProviderMark(name: String, modifier: Modifier = Modifier, small: Boolean = false) {
     val lower = name.lowercase()
     val localLogo = when {
         "kcb" in lower || "m-pesa go" in lower -> null // Neither is the standalone M-Pesa wallet.
@@ -76,17 +77,17 @@ internal fun AccountProviderMark(name: String, modifier: Modifier = Modifier) {
         "branch" in lower || "loan" in lower -> Triple("↗", AmberSoft, Amber)
         else -> Triple("▤", VioletSoft, MaterialTheme.colorScheme.primary)
     }
-    Surface(modifier = modifier.size(46.dp), shape = RoundedCornerShape(15.dp), color = bg) {
+    Surface(modifier = modifier.size(if (small) 24.dp else 46.dp), shape = if (small) CircleShape else RoundedCornerShape(PesaDesignTokens.iconRadius), color = bg) {
         Box(contentAlignment = Alignment.Center) {
             if (localLogo != null) {
                 Image(painter = painterResource(localLogo), contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize().padding(4.dp))
+                    modifier = Modifier.fillMaxSize().padding(if (small) 2.dp else 4.dp))
             } else {
                 // A drawn logo keeps its size; the name beside it follows the phone's text size.
                 val density = LocalDensity.current
-                CompositionLocalProvider(LocalDensity provides Density(density.density, 1f)) { Text(label, color = ink,
-                    style = if (label.length > 3) MaterialTheme.typography.labelSmall
+                CompositionLocalProvider(LocalDensity provides Density(density.density, 1f)) { Text(if (small) label.take(1) else label, color = ink,
+                    style = if (small || label.length > 3) MaterialTheme.typography.labelSmall
                         else MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.ExtraBold, maxLines = 1) }
             }

@@ -86,6 +86,15 @@ open class EmeraldRenderEvidenceTest {
     /** Stores kept for the whole run would otherwise hand this test's database to the next class. */
     @org.junit.After fun leaveNothingBehind() = com.kedevjimmy.pesatrack.ingestion.resetIngestionStores()
 
+    /** Keeps a recent made-up payment inside this month, in the same order, on the first days of a month. */
+    private fun thisMonth(at: Long): Long {
+        val start = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.DAY_OF_MONTH, 1); set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        return if (at >= start) at else start + (at - (start - 40 * 86_400_000L)) / 100_000
+    }
+
     private fun fixture(): Long {
         val consent = AccountOwnershipConsentStore(context)
         val wallet = consent.createOwnedAccount("Example M-Pesa wallet", AccountType.MOBILE_WALLET)
@@ -97,13 +106,13 @@ open class EmeraldRenderEvidenceTest {
         accounts.updateDetails(bank.id, "SYNTHETIC001", 8120000, now + 1000)
         accounts.updateDetails(savings.id, "SYNTHETIC002", 2500000, now + 1000)
         val store = EverydayMoneyStore(context)
-        store.addEntry("visual-fixture-in", wallet.id, 13500000, now - 86400000,
+        store.addEntry("visual-fixture-in", wallet.id, 13500000, thisMonth(now - 86400000),
             "Example income", TransactionCategory.INCOME.name, true)
-        store.addEntry("visual-fixture-out", wallet.id, 485000, now,
+        store.addEntry("visual-fixture-out", wallet.id, 485000, thisMonth(now),
             "Example supermarket", TransactionCategory.GROCERIES.name, false)
-        store.addEntry("visual-fixture-bills", wallet.id, 390000, now - 2 * 86400000L,
+        store.addEntry("visual-fixture-bills", wallet.id, 390000, thisMonth(now - 2 * 86400000L),
             "Example electricity", TransactionCategory.ELECTRICITY.name, false)
-        store.addEntry("visual-fixture-transport", bank.id, 225000, now - 4 * 86400000L,
+        store.addEntry("visual-fixture-transport", bank.id, 225000, thisMonth(now - 4 * 86400000L),
             "Example bus", TransactionCategory.TRANSPORT.name, false)
         BudgetStore.get(context).save(TransactionCategory.GROCERIES.name, 2200000)
         BudgetStore.get(context).save(TransactionCategory.TRANSPORT.name, 1500000)
@@ -248,22 +257,27 @@ open class EmeraldRenderEvidenceTest {
         }
         render { PlanScreen(PaddingValues(), stateCache = cache) }
     }
+    private var tapped: String? = null
+    private var held: String? = null
+
     /** Home in one moment. Every name, amount and date is made up. */
-    private fun showHome(data: HomeSafeHeroData, spent: List<Long?>, hidden: Boolean = false) {
+    private fun showHome(data: HomeSafeHeroData, spent: List<Long?>, hidden: Boolean = false, ask: Boolean = false) {
         val starts = homeDayStarts(System.currentTimeMillis())
         val week = spent.mapIndexed { index, amount -> HomeDay(starts[index], amount, 0L, emptyList(), true) }
         val month = homeMonth(mapOf("Home" to 1_750_000L, "Shopping" to 1_270_000L, "Transport" to 460_000L, "Eating out" to 390_000L,
-            "OTHER" to 150_000L), { it }, 4_055_000L, 35_000L)
+            "OTHER" to 150_000L), { it }, homeWeekSpent(week), 0L)
         render {
             androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.verticalScroll(rememberScrollState())) {
-                HomeMoneyHero(data, week, false, hidden, {}, {}) { HomeQuickActions(3, {}, {}, {}, {}) }
+                HomeMoneyHero(data, week, false, com.kedevjimmy.pesatrack.ui.screens.HomeSpent(3_275_000L, 28_640_000L), hidden, {}, question = if (!ask) null else ({ com.kedevjimmy.pesatrack.ui.screens.HomeSalaryQuestion({}, {}) })) { HomeQuickActions(3, {}, {}, {}, {}) }
                 androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(horizontal = 16.dp).padding(top = 10.dp),
                     verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
-                    com.kedevjimmy.pesatrack.ui.screens.HomeNextDue(
-                        ReferenceUpcomingEntry("Home Wi-Fi", "Mon 28 December", "KES 2,500", false), hidden) {}
-                    HomeMonthSection("December", 4_055_000L, month, hidden) {}
-                    HomeUpcoming(hidden, listOf(ReferenceUpcomingEntry("Water", "Wed 30 December", "KES 1,200", false),
-                        ReferenceUpcomingEntry("Payday", "Sat 9 January, 17 days to go", "KES 65,000", true)), {}, {}, {})
+                    com.kedevjimmy.pesatrack.ui.screens.HomeAccounts(listOf("M-Pesa" to 624_000L, "Equity Bank Kenya" to null, "I&M Bank Kenya" to 1_987_055L)
+                        .map { com.kedevjimmy.pesatrack.ui.screens.HomeAccount(it.first, it.first, it.second, starts.last() - 3 * 86_400_000L) }, hidden,
+                        {}, { tapped = it }) { held = it }
+                    HomeUpcoming(hidden, listOf(ReferenceUpcomingEntry("Home Wi-Fi", "Mon 28 December", "KES 2,500", false),
+                        ReferenceUpcomingEntry("Payday", "24 to 28 January", "In 23 days", true, amountIsWords = true)), {}, {}, {})
+                    com.kedevjimmy.pesatrack.ui.screens.HomeWeekCard(week,
+                        com.kedevjimmy.pesatrack.ui.screens.HomeWeek(month, 1_290_000L, emptyList()), hidden) {}
                 }
             }
         }
@@ -278,11 +292,44 @@ open class EmeraldRenderEvidenceTest {
         compose.onNodeWithText("Payday").performScrollTo()
         captureModes("98-home-lower")
     }
+    @Test fun planKeepsTheAmountWhileScrolling() {
+        showPlan(2_665_000, planned = true)
+        val bar = hasContentDescription(label(R.string.home_safe_title) + ", KES", substring = true)
+        compose.onNode(bar).assertDoesNotExist()
+        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(label(R.string.saying_plan)))
+        compose.onNode(bar).assertIsDisplayed()
+        captureModes("30-plan-scrolled")
+        compose.onNode(bar).performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(bar).fetchSemanticsNodes().isEmpty() }
+    }
+    @Test fun homeAccountCards() {
+        showHome(homeKnown, homeWeek)
+        val cards = listOf("M-Pesa", "Equity Bank", "I&M Bank").map { compose.onNode(hasText(it) and hasClickAction()).performScrollTo() }
+        val heights = cards.map { it.fetchSemanticsNode().size.height }
+        assertEquals("One height", 1, heights.toSet().size)
+        compose.onAllNodesWithText("Kenya", substring = true).assertCountEquals(0)
+        cards[1].performClick()
+        compose.runOnIdle { assertEquals("Equity Bank Kenya", tapped) }
+        cards[2].performTouchInput { longClick() }
+        compose.runOnIdle { assertEquals("I&M Bank Kenya", held) }
+        capture("98-home-accounts")
+    }
+    @Test fun homeCountdownIsNotHiddenWithTheAmounts() {
+        showHome(homeKnown, homeWeek, hidden = true)
+        compose.onNodeWithText("In 23 days").performScrollTo().assertIsDisplayed()
+        compose.onAllNodesWithText("KES 2,500").assertCountEquals(0)
+    }
     @Test fun homeWithoutPayday() { showHome(homeKnown.copy(daysToPayday = null, perDayMinor = null), homeWeek); captureModes("98-home-no-payday") }
     @Test fun homeHeavyDay() { showHome(homeKnown.copy(daysToPayday = null, perDayMinor = null, partial = true), homeWeek.dropLast(1) + 430_000L); captureModes("98-home-heavy-day") }
     @Test fun homeShort() { showHome(homeKnown.copy(moneyLeftMinor = 0, perDayMinor = 0, shortfallMinor = 320_000), homeWeek); captureModes("98-home-short") }
     @Test fun homeHidden() { showHome(homeKnown, homeWeek, hidden = true); captureModes("98-home-hidden") }
     @Test fun homeLongAmounts() { showHome(homeKnown.copy(moneyLeftMinor = 124_845_050), listOf(0, null, 23_045_050, 1_231_000, 0, 1_045_075, 11_250_025)); captureModes("98-home-long") }
+    private val usualDays = com.kedevjimmy.pesatrack.domain.rules.ExpectedPayWindow(
+        java.time.Instant.parse("2027-01-24T21:00:00Z").toEpochMilli(), java.time.Instant.parse("2027-01-28T20:00:00Z").toEpochMilli())
+    @Test fun homeUsualDays() { showHome(homeKnown.copy(payday = usualDays, stage = com.kedevjimmy.pesatrack.domain.rules.SalaryStage.WAITING), homeWeek); captureModes("98-home-usual-days") }
+    @Test fun homeSalaryDue() { showHome(homeKnown.copy(payday = usualDays, stage = com.kedevjimmy.pesatrack.domain.rules.SalaryStage.DUE), homeWeek, ask = true); captureModes("98-home-salary-due") }
+    @Test fun homeSalaryLate() { showHome(homeKnown.copy(daysToPayday = null, perDayMinor = null, stage = com.kedevjimmy.pesatrack.domain.rules.SalaryStage.LATE), homeWeek, ask = true); captureModes("98-home-salary-late") }
+    @Test fun homeByMonth() { showHome(homeKnown.copy(daysToPayday = null, daysLeftInMonth = 17), homeWeek); captureModes("98-home-by-month") }
     @Test fun homeSheets() {
         val left = com.kedevjimmy.pesatrack.domain.rules.MoneyLeftPolicy.calculate(
             listOf(com.kedevjimmy.pesatrack.domain.rules.PlanSpendableAccount("wallet", 2_665_000, false)),
@@ -367,14 +414,27 @@ open class EmeraldRenderEvidenceTest {
         val rule = rules.save(name = "Salary", counterpartyContains = "", counterpartyExact = "SAVANNA TRADERS", displayLabel = "Savanna Traders",
             category = TransactionCategory.INCOME, direction = com.kedevjimmy.pesatrack.domain.model.MoneyDirection.INCOME,
             preset = com.kedevjimmy.pesatrack.domain.model.RulePreset.SALARY, startsPayCycle = true, accountId = bank,
-            payWindowStartDay = 8, payWindowEndDay = 12)
+            payWindowStartDay = 8, payWindowEndDay = 12, plannedAmountMinor = 6_500_000)
         val water = com.kedevjimmy.pesatrack.data.local.PlanningRuleRepository(context).save("Example water", "Example water", 120_000, true, null)
         context.getSharedPreferences("bill_schedules", Context.MODE_PRIVATE).edit().putInt("day:${water.id}",
             java.util.Calendar.getInstance(com.kedevjimmy.pesatrack.domain.rules.LedgerClock.zone).apply { timeInMillis = now + 5 * day }
                 .get(java.util.Calendar.DAY_OF_MONTH)).commit()
         val salaries = com.kedevjimmy.pesatrack.data.local.SalaryReceiptRepository(context)
         listOf(65, 65, 62, 60, 60, 60).forEachIndexed { index, thousand ->
-            assertTrue(salaries.recordManualSalary(thousand * 100_000L, now - (13 + 30L * index) * day, rule))
+            val extra = com.kedevjimmy.pesatrack.data.local.SalaryExtra(500_000, com.kedevjimmy.pesatrack.data.local.SalaryExtraKind.BONUS).takeIf { index == 0 }
+            val at = now - (13 + 30L * index) * day
+            val amount = thousand * 100_000L + (extra?.amountMinor ?: 0L)
+            assertTrue(salaries.recordManualSalary(amount, at, rule, extra))
+            if (index < 2) {
+                val off = listOf(com.kedevjimmy.pesatrack.domain.payroll.PayrollLineType.TAX to 1_095_000L, com.kedevjimmy.pesatrack.domain.payroll.PayrollLineType.NSSF to 432_000L,
+                    com.kedevjimmy.pesatrack.domain.payroll.PayrollLineType.HEALTH to 243_000L, com.kedevjimmy.pesatrack.domain.payroll.PayrollLineType.HOUSING_LEVY to 133_000L)
+                // The older payslip says 5,000 more than what came in.
+                val net = amount + if (index == 1) 500_000L else 0L
+                com.kedevjimmy.pesatrack.data.local.PayrollJournalStore(context).save(com.kedevjimmy.pesatrack.domain.payroll.PayrollDraft("Savanna Traders",
+                    com.kedevjimmy.pesatrack.domain.payroll.PayslipMatchPolicy.salaryMonth(at, 8, 12), net + off.sumOf { it.second }, net,
+                    com.kedevjimmy.pesatrack.domain.payroll.PayrollSource.MANUAL, off.map { com.kedevjimmy.pesatrack.domain.payroll.PayrollLine(it.first.title,
+                        it.first, com.kedevjimmy.pesatrack.domain.payroll.PayrollLineRole.EMPLOYEE_DEDUCTION, it.second) }), true, null)
+            }
         }
         com.kedevjimmy.pesatrack.data.local.SalaryForecastRepository(context).confirm(now + 17 * day, 6_500_000, null, 0,
             com.kedevjimmy.pesatrack.data.local.PayCycleStore.get(context).snapshot(now).cycle?.startTransactionId)
@@ -391,11 +451,43 @@ open class EmeraldRenderEvidenceTest {
     @Test fun planSalary() {
         salaryFixture()
         render { SalaryScreen(PaddingValues()) }
-        ready("Savanna Traders")
+        ready(label(R.string.salary_last))
         captureModes("31-plan-salary")
-        compose.onNodeWithText(label(R.string.salary_add_received)).performClick()
-        ready(label(R.string.salary_add_line))
-        captureModes("32-plan-salary-add")
+        lower("31-plan-salary-lower", label(R.string.salary_add_payslip))
+    }
+    @Test fun planSalarySetup() {
+        fixture()
+        val bank = AccountStore.get(context).listAccounts(false).filter { it.name == "Example bank" }
+        render { com.kedevjimmy.pesatrack.ui.screens.SalarySetupPage(com.kedevjimmy.pesatrack.ui.screens.SalarySetup("", "", 0, 25, 28, false), "Savanna Traders",
+            6_500_000, bank, bank.first().id, false, false, null, PaddingValues(), {}) {} }
+        ready(label(R.string.salary_who))
+        captureModes("32-salary-setup")
+        lower("32-salary-setup-lower", label(R.string.salary_save))
+    }
+    @Test fun salaryQuestion() {
+        val rule = com.kedevjimmy.pesatrack.domain.model.SmartRule("salary", "", TransactionCategory.INCOME, displayLabel = "Savanna Traders", plannedAmountMinor = 6_500_000)
+        render { com.kedevjimmy.pesatrack.ui.screens.SalaryQuestion(rule, "Example bank", emptyList(), null, false, null, {}, {}, {},
+            java.time.Instant.parse("2026-12-26T04:42:00Z").toEpochMilli()) }
+        compose.onNodeWithText("Bonus").performScrollTo().performClick()
+        compose.onNodeWithTag("salary-extra").performTextInput("5000")
+        compose.onNodeWithText(label(R.string.salary_ask)).performScrollTo()
+        captureModes("33-salary-question")
+        compose.runOnIdle { dark.value = false }
+        compose.onNodeWithText(label(R.string.salary_not_yet)).performScrollTo()
+        captureModes("33-salary-question-lower")
+    }
+    @Test fun payslip() {
+        salaryFixture()
+        render { com.kedevjimmy.pesatrack.ui.screens.PayrollJournalSheet({}, asPage = true) }
+        ready(label(R.string.payslip_says))
+        captureModes("34-payslip")
+        lower("34-payslip-lower", label(R.string.payslip_type))
+    }
+    @Test fun moneyPeriod() {
+        salaryFixture()
+        render { com.kedevjimmy.pesatrack.ui.screens.MoneyPeriodPage(PaddingValues()) {} }
+        ready(label(R.string.count_payday))
+        captureModes("35-count-money")
     }
     @Test fun planDebts() {
         fun lender(name: String) = com.kedevjimmy.pesatrack.domain.interpretation.FinancialAccountReference(entityKey = "synthetic:$name",
@@ -433,7 +525,8 @@ open class EmeraldRenderEvidenceTest {
         return id
     }
     private fun entry(token: String, account: String, amount: Long, days: Long, name: String, category: TransactionCategory, income: Boolean = false) =
-        EverydayMoneyStore(context).addEntry(token, account, amount, daysAgo(days) - 3_600_000, name, category.name, income)
+        EverydayMoneyStore(context).addEntry(token, account, amount,
+            (daysAgo(days) - 3_600_000).let { if (days < 28) thisMonth(it) else it }, name, category.name, income)
     private fun sql(statement: String) = PesaTrackDatabase.get(context).writableDatabase.execSQL(statement)
     private fun invest(ticker: String, shares: Long, days: Long, stage: com.kedevjimmy.pesatrack.domain.interpretation.SemanticInvestmentStage, code: String) {
         val span = com.kedevjimmy.pesatrack.domain.interpretation.MessageSpan(0, 1)
@@ -489,7 +582,23 @@ open class EmeraldRenderEvidenceTest {
         render { AccountsScreen(PaddingValues()) }
         ready("Equity")
         captureModes("40-accounts")
-        lower("41-accounts-scale", label(R.string.acc_owed))
+        compose.runOnIdle { dark.value = false }
+        compose.onAllNodesWithText(label(R.string.acc_put_away)).assertCountEquals(0)
+        compose.onNode(hasText("Equity") and hasClickAction()).performScrollTo().performTouchInput { longClick() }
+        ready(label(R.string.acc_open))
+        val choices = listOf(R.string.acc_open, R.string.acc_archive).map { compose.onNode(hasText(label(it)) and hasClickAction()) }
+        assertEquals("Two buttons of one size", 1, choices.map { it.fetchSemanticsNode().size }.toSet().size)
+        capture("40-accounts-held", overlay = true, colours = 4)
+        choices[1].performClick()
+        compose.onNodeWithText(context.getString(R.string.acc_put_away_title, "Equity Bank")).assertExists()
+        compose.onNode(hasText(label(R.string.acc_archive)) and hasClickAction()).performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(label(R.string.acc_put_away)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithText("Equity").assertCountEquals(0)
+        compose.onAllNodesWithText(label(R.string.acc_open)).assertCountEquals(0)
+        lower("40-accounts-archived", label(R.string.acc_put_away))
+        lower("40-accounts-scrolled", label(R.string.acc_adds_up))
+        compose.onNode(hasContentDescription(label(R.string.acc_all) + ", KES", substring = true)).assertIsDisplayed()
+        lower("41-accounts-debts", label(R.string.acc_owed))
         lower("42-accounts-asleep", label(R.string.acc_still_use))
         compose.onNodeWithText(label(R.string.acc_still_use)).performScrollTo().performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText(label(R.string.acc_still_use)).fetchSemanticsNodes().isEmpty() }
@@ -499,6 +608,10 @@ open class EmeraldRenderEvidenceTest {
         render { AccountDetailsRedesignScreen(PaddingValues(), id, {}, {}, {}, {}) }
         ready(label(R.string.acc_inside))
         captureModes("43-account-mpesa")
+        compose.onNodeWithContentDescription(label(R.string.acc_more)).performClick()
+        compose.onNodeWithText(label(R.string.acc_archive)).assertIsDisplayed().performClick()
+        compose.onNodeWithText(context.getString(R.string.acc_put_away_title, "M-Pesa")).assertExists()
+        compose.onNodeWithText(label(R.string.acc_cancel)).performClick()
         lower("44-account-mpesa-lower", label(R.string.acc_put_this_away))
     }
     private fun service(name: String, add: com.kedevjimmy.pesatrack.domain.model.MpesaService?, wait: String) {
@@ -596,6 +709,85 @@ open class EmeraldRenderEvidenceTest {
         captureModes("52-owed-person")
         lower("53-owed-person-lower", label(R.string.owed_find))
     }
+    @Test fun findLoansPages() {
+        accountsFixture()
+        val mpesa = AccountStore.get(context).listAccounts(true).first { it.type == AccountType.MOBILE_WALLET }.id
+        listOf(50_000L to 16, 120_000L to 23, 30_000L to 80, 200_000L to 143, 15_000L to 183).forEachIndexed { index, (amount, days) ->
+            entry("invented-lent-$index", mpesa, amount, days.toLong(), "Njeri Example", TransactionCategory.OTHER) }
+        listOf(100_000L to 12, 50_000L to 57, 25_000L to 98).forEachIndexed { index, (amount, days) ->
+            entry("invented-back-$index", mpesa, amount, days.toLong(), "Njeri Example", TransactionCategory.OTHER, true) }
+        sql("UPDATE transactions SET type = 'SENT_MONEY', source_kind = 'sms', counterparty_phone = '0700000003' WHERE counterparty = 'Njeri Example'")
+        render { ReceivableHistoryReview(null, onDismiss = {}, onSaved = {}, readMessage = { row ->
+            val amount = com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat.number(row.amountMinor)
+            com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidenceResult(com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidence("MPESA",
+                "TST0XX01 Confirmed. Ksh$amount.00 " + (if (row.direction == "EXPENSE") "sent to" else "received from") +
+                    " NJERI EXAMPLE 0700000003 on this day at 6:12 PM. New M-PESA balance is Ksh1,000.00.", row.occurredAtEpochMs, null, listOf(row.amountMinor)))
+        }) }
+        ready(label(R.string.find_often))
+        captureModes("130-find-people", overlay = true)
+        compose.runOnIdle { dark.value = false }
+        compose.onNodeWithTag("find-loans-people").performScrollToNode(hasAnyDescendant(hasText("Njeri Example")))
+        compose.onNode(hasText("Njeri Example") and hasClickAction()).performScrollTo().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(context.getString(R.string.find_ticked, 0, 5)).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("receivable-history-list").performScrollToNode(hasTestTag("select-page-loans"))
+        compose.onNodeWithTag("select-page-loans").performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("TST0XX01", substring = true).fetchSemanticsNodes().isNotEmpty() || narrowLargeText }
+        captureModes("131-find-sent", overlay = true)
+        compose.runOnIdle { dark.value = false }
+        if (narrowLargeText) return
+        compose.onNode(hasText("1,200") and hasClickAction()).performClick()
+        ready(label(R.string.find_was_gift))
+        captureModes("132-find-payment", overlay = true)
+        compose.runOnIdle { dark.value = false }
+        compose.onNode(hasText(label(R.string.find_was_gift)) and hasClickAction()).performClick()
+        compose.onNode(hasText(label(R.string.find_done)) and hasClickAction()).performClick()
+        compose.onNode(hasText(label(R.string.find_next_back)) and hasClickAction()).performClick()
+        ready(label(R.string.find_which_back))
+        compose.onAllNodes(isToggleable()).onFirst().performClick()
+        captureModes("133-find-back", overlay = true)
+        compose.runOnIdle { dark.value = false }
+        compose.onNode(hasText(label(R.string.find_next)) and hasClickAction()).performClick()
+        ready(label(R.string.find_nothing_saved))
+        captureModes("134-find-check", overlay = true)
+    }
+    @Test fun learntNamesPages() {
+        accountsFixture()
+        val mpesa = AccountStore.get(context).listAccounts(true).first { it.type == AccountType.MOBILE_WALLET }.id
+        val decisions = com.kedevjimmy.pesatrack.ui.screens.TransactionCategoryDecisions(context)
+        listOf("Kwa Sample Cafe" to TransactionCategory.EATING_OUT, "Mary Example" to TransactionCategory.EATING_OUT, "Sample Supermarket" to TransactionCategory.GROCERIES,
+            "Example Greens" to TransactionCategory.GROCERIES, "Example Shuttle" to TransactionCategory.TRANSPORT).forEachIndexed { index, (name, group) ->
+            repeat(4 + index) { entry("invented-learnt-$index-$it", mpesa, 20_000L + 5_000L * it, 3L + 9 * it, name, TransactionCategory.OTHER) }
+            sql("UPDATE transactions SET review_state = 'NEEDS_REVIEW', rule_id = NULL WHERE counterparty = '$name'")
+            val first = TransactionStore.get(context).categoryLearningCandidates().last { it.counterparty == name }.id
+            check(!decisions.sortOne(first, group.name, remember = true)!!.onlyThis)
+        }
+        render { com.kedevjimmy.pesatrack.ui.screens.LearntNamesScreen(androidx.compose.foundation.layout.PaddingValues(), {}, {}) }
+        ready(context.resources.getQuantityString(R.plurals.learnt_names, 5, 5))
+        captureModes("140-learnt-names")
+        compose.runOnIdle { dark.value = false }
+        compose.onNodeWithTag("learnt-names").performScrollToNode(hasAnyDescendant(hasText("Mary Example")))
+        compose.onNode(hasText("Mary Example") and hasClickAction()).performScrollTo().performClick()
+        val change = hasText(label(R.string.learnt_change)) and hasClickAction()
+        compose.waitUntil(20_000) { compose.onAllNodes(change and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        captureModes("141-learnt-name", overlay = true)
+        compose.runOnIdle { dark.value = false }
+        compose.onNode(change).performScrollTo().performClick()
+        ready(label(R.string.learnt_only_new))
+        compose.onNode(hasText("Family", substring = true) and isSelectable()).performScrollTo().performClick()
+        captureModes("142-learnt-change", overlay = true)
+        compose.runOnIdle { dark.value = false }
+        compose.onNode(hasText(label(R.string.check_save)) and hasClickAction()).performScrollTo().performClick()
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(label(R.string.slide_undo)).fetchSemanticsNodes().isNotEmpty() }
+        captureModes("143-learnt-done")
+    }
+    @Test fun learntNamesEmptyAndFailed() {
+        val failed = mutableStateOf(false)
+        render { com.kedevjimmy.pesatrack.ui.screens.LearntNamesPage(if (failed.value) null else emptyList(), failed.value, "", {}, androidx.compose.foundation.layout.PaddingValues(), {}, {}, {}, {}) }
+        captureModes("144-learnt-empty")
+        compose.runOnIdle { dark.value = false; failed.value = true }
+        compose.onNodeWithText(label(R.string.planning_again)).assertExists()
+        compose.onNodeWithText(label(R.string.learnt_none)).assertDoesNotExist()
+    }
     @Test fun accountsLenderPage() {
         accountsFixture()
         render { DebtsScreen(PaddingValues(), {}) }
@@ -606,7 +798,7 @@ open class EmeraldRenderEvidenceTest {
     }
     @Test fun accountsNewUserPage() {
         render { AccountsScreen(PaddingValues()) }
-        ready(label(R.string.acc_put_away))
+        ready(label(R.string.acc_adds_up))
         captureModes("55-accounts-new")
     }
     @Test fun reports() {
@@ -763,7 +955,11 @@ open class EmeraldRenderEvidenceTest {
         captureModes(picture)
     }
     private fun ownBank(): String = AccountOwnershipConsentStore(context).createOwnedAccount("Example bank", AccountType.BANK).id
-    private fun end(text: Int) = compose.onNodeWithTag("transaction-details-list").performScrollToNode(hasText(label(text)))
+    /** Opens one of the page's small buttons or rows. */
+    private fun openMore(text: Int) {
+        compose.onNodeWithTag("transaction-details-list").performScrollToNode(hasText(label(text)))
+        compose.onNode(hasText(label(text)) and hasClickAction()).performClick()
+    }
 
     @Test fun paymentScrolledDown() {
         val earlier = System.currentTimeMillis() - 9 * 86_400_000L
@@ -773,8 +969,10 @@ open class EmeraldRenderEvidenceTest {
         com.kedevjimmy.pesatrack.data.local.TransactionAnnotationStore.get(context).saveNote(id, "Snacks for the office")
         paymentPage(id, "80-payment", "Sample Mart")
         compose.runOnIdle { dark.value = false }
-        end(R.string.det_not_spending)
-        captureModes("81-payment-end")
+        openMore(R.string.det_paid_before)
+        ready(context.getString(R.string.det_before, "Sample Mart"))
+        ready(context.getString(R.string.det_times_total, "4 times", "KES 4,960"))
+        captureModes("81-payment-before", overlay = true)
         com.kedevjimmy.pesatrack.data.local.TransactionAnnotationStore.get(context).saveNote(id, "")
     }
     @Test fun scanMyMessages() {
@@ -812,7 +1010,8 @@ open class EmeraldRenderEvidenceTest {
         captureModes("122-real-names")
         compose.runOnIdle { dark.value = false; open.value = ids[1] }
         ready("Shares sold")
-        compose.onNode(hasText(context.getString(R.string.det_got, "1,240")) and hasAnySibling(hasText("M-Pesa")), useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("transaction-details-list").performScrollToNode(hasText(label(R.string.det_reached)))
+        compose.onNode(hasText(label(R.string.det_reached)) and hasAnySibling(hasText("M-Pesa")), useUnmergedTree = true).assertExists()
         captureModes("122-shares-sold")
         compose.runOnIdle { dark.value = false; open.value = ids[2] }
         ready("Loan repayment")
@@ -822,11 +1021,34 @@ open class EmeraldRenderEvidenceTest {
     }
     @Test fun paymentNeedsAnswer() = paymentPage(payment("Sample Mart", "EXPENSE", "UNCATEGORIZED", sampleMpesa) {
         put("review_state", "NEEDS_REVIEW"); put("balance_minor", 815_000L) }, "82-payment-question", label(R.string.det_what_for))
+    @Test fun paymentDetailsOpenFromTheBottom() {
+        val id = payment("Sample Mart", "EXPENSE", "UNCATEGORIZED", sampleMpesa) { put("balance_minor", 815_000L) }
+        render { TransactionDetailScreen(PaddingValues(), id, {}) }
+        ready(label(R.string.det_what_for))
+        assertTrue("The code waits until Details is opened", compose.onAllNodesWithText("SAMPLE11EX").fetchSemanticsNodes().isEmpty())
+        if (!narrowLargeText) compose.onNodeWithText("Transport").performClick()
+        captureModes("82-payment-chosen")
+        compose.runOnIdle { dark.value = false }
+        openMore(R.string.det_details)
+        ready(label(R.string.det_left_after))
+        compose.onNodeWithText("SAMPLE11EX").assertExists()
+        captureModes("82-payment-details", overlay = true)
+    }
+    @Test fun paymentFixListsWhatCanBePutRight() {
+        val id = payment("Sample Mart", "EXPENSE", "SHOPPING", sampleMpesa) { put("review_state", "USER_CLASSIFIED") }
+        render { TransactionDetailScreen(PaddingValues(), id, {}) }
+        ready("Sample Mart")
+        openMore(R.string.det_action_fix)
+        ready(label(R.string.det_not_spending))
+        captureModes("82-payment-fix", overlay = true)
+        assertTrue(TransactionStore.get(context).getById(id)?.direction == "EXPENSE")
+    }
     @Test fun paymentAnswerIsSavedWithoutChangingMoney() {
         val id = payment("Sample Mart", "EXPENSE", "UNCATEGORIZED", sampleMpesa) { put("review_state", "NEEDS_REVIEW") }
         render { TransactionDetailScreen(PaddingValues(), id, {}) }
         ready(label(R.string.det_what_for))
-        compose.onNodeWithText(label(R.string.det_pick_one)).assertIsNotEnabled()
+        // The button comes with the first choice, so there is never one that does nothing.
+        assertTrue(compose.onAllNodesWithText(context.getString(R.string.det_save_as, ""), substring = true).fetchSemanticsNodes().isEmpty())
         val list = compose.onNodeWithTag("transaction-details-list")
         list.performScrollToNode(hasText("Transport"))
         compose.onNodeWithText("Transport").performClick()
@@ -857,17 +1079,25 @@ open class EmeraldRenderEvidenceTest {
         ownBank()
         val id = payment("Sample Mart", "EXPENSE", "SHOPPING", null)
         paymentPage(id, "83-payment-account", label(R.string.det_which_out))
-        val list = compose.onNodeWithTag("transaction-details-list")
-        list.performScrollToNode(hasText(label(R.string.det_save_account)))
+        compose.runOnIdle { dark.value = false }
+        openMore(R.string.det_which_out)
+        ready(label(R.string.det_save_account))
         compose.onNodeWithText(label(R.string.det_save_account)).assertIsNotEnabled()
-        compose.onNodeWithText("Example").performClick()
-        compose.onNodeWithText(label(R.string.det_save_account)).performClick()
+        compose.onNodeWithText("Example").performScrollTo().performClick()
+        captureModes("83-payment-account-open", overlay = true)
+        compose.onNodeWithText(label(R.string.det_save_account)).performScrollTo().performClick()
         compose.waitUntil(20_000) { TransactionStore.get(context).getById(id)?.accountId != null }
         assertTrue(TransactionStore.get(context).getById(id)?.amountMinor == 124_000L)
         compose.waitUntil(20_000) { compose.onAllNodesWithText(label(R.string.det_which_out)).fetchSemanticsNodes().isEmpty() }
     }
     @Test fun paymentMoneyIn() = paymentPage(payment("Asha Sample", "INCOME", "INCOME", sampleMpesa) {
         put("type", "RECEIVED"); put("amount_minor", 250_000L); put("balance_minor", 1_065_000L) }, "84-money-in", "Asha Sample")
+    @Test fun paymentSavingsPaidBackAreNotCalledIncome() {
+        val id = payment("Sample Chama", "INCOME", "SAVINGS", sampleMpesa) { put("type", "RECEIVED"); put("review_state", "USER_CLASSIFIED") }
+        render { TransactionDetailScreen(PaddingValues(), id, {}) }
+        ready(label(R.string.det_not_income))
+        assertTrue(compose.onAllNodesWithText(label(R.string.det_counted_in)).fetchSemanticsNodes().isEmpty())
+    }
     @Test fun paymentMoved() = paymentPage(payment("M-PESA", "TRANSFER", "TRANSFER", ownBank()) {
         put("type", "OTHER"); put("amount_minor", 500_000L); put("fee_minor", 3_500L); put("linked_account_id", sampleMpesa); put("review_state", "USER_CLASSIFIED") },
         "85-moved-money", label(R.string.det_still_yours))
@@ -986,8 +1216,8 @@ open class EmeraldRenderEvidenceTest {
         val id = payment("Sample Mart and General Supplies", "EXPENSE", "SHOPPING", sampleMpesa) { put("review_state", "USER_CLASSIFIED"); put("fee_minor", 2_300L); put("counterparty_phone", "0700000000") }
         render { TransactionDetailScreen(PaddingValues(), id, {}) }
         ready("Sample Mart")
-        val entry = hasText(label(R.string.slip_title)) and hasClickAction()
-        compose.onNodeWithTag("transaction-details-list").performScrollToNode(entry)
+        val entry = hasText(label(R.string.det_action_slip)) and hasClickAction()
+        compose.onNodeWithTag("transaction-details-list").performScrollToNode(hasText(label(R.string.det_action_slip)))
         compose.onNode(entry).performClick()
         ready(label(R.string.slip_paid))
         compose.onNodeWithText(label(R.string.rcp_save)).assertIsEnabled()
@@ -1075,12 +1305,20 @@ open class EmeraldRenderEvidenceTest {
     }
     @Test fun reviewSortsSpending() {
         val id = payment("Example Shop", "EXPENSE", "UNCATEGORIZED", sampleMpesa)
-        val text = "TST00XXX01 Confirmed. Ksh1,240.00 paid to EXAMPLE SHOP. New M-PESA balance is Ksh1,720.00."
+        val text = "TST00XXX01 Confirmed. Ksh1,240.00 sent to Equity Paybill Account for account 1234567. New M-PESA balance is Ksh1,720.00."
+        val bank = "Confirmed. Payment of KES. 1,240.00 to EXAMPLE NAME Till No. 1234567 has been received. Ref. TST00XXX01."
         render {
             com.kedevjimmy.pesatrack.ui.screens.ReviewQuestionScreen(PaddingValues(), {}, {}, {},
-                readMessage = { _, _ -> com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidence("MPESA", text, 0L, "TST00XXX01", emptyList()) })
+                readMessages = { _, _ -> listOf("MPESA" to text, "Equity Bank" to bank).map { (sender, body) ->
+                    com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidence(sender, body, 0L, "TST00XXX01", emptyList()) } })
         }
-        ready(text)
+        val mpesa = context.getString(R.string.review_message, "M-Pesa")
+        ready(mpesa)
+        compose.onNodeWithText(text).assertDoesNotExist()
+        captureModes("139-review-closed")
+        compose.onNodeWithText(mpesa).performClick()
+        compose.onNodeWithText(context.getString(R.string.review_message, "Equity Bank")).performClick()
+        ready(bank)
         captureModes("140-review-message")
         compose.runOnIdle { dark.value = false }
         compose.onNodeWithText(label(R.string.review_answer_savings)).performScrollTo().performClick()
@@ -1092,10 +1330,23 @@ open class EmeraldRenderEvidenceTest {
         compose.waitUntil(20_000) { row().category == "SAVINGS" }
         assertEquals("TRANSFER", row().direction)
     }
-    @Test fun homeShowsWhatIsNotSorted() {
-        render { com.kedevjimmy.pesatrack.ui.screens.HomeNotSorted(540_000L, 4, false, {}) }
-        ready(label(R.string.home_unsorted_sort))
-        captureModes("142-home-not-sorted")
+    @Test fun reviewKeepsItsMessageDropDown() {
+        payment("Example Shop", "EXPENSE", "UNCATEGORIZED", sampleMpesa)
+        val found = java.util.concurrent.CountDownLatch(1)
+        val reads = java.util.concurrent.atomic.AtomicInteger()
+        render {
+            com.kedevjimmy.pesatrack.ui.screens.ReviewQuestionScreen(PaddingValues(), {}, {}, {},
+                readMessages = { _, _ -> reads.incrementAndGet(); found.await()
+                    listOf(com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidence("MPESA", "TST00XXX01 Confirmed.", 0L, "TST00XXX01", emptyList())) })
+        }
+        ready(label(R.string.det_message_loading))
+        found.countDown()
+        val mpesa = context.getString(R.string.review_message, "M-Pesa")
+        ready(mpesa)
+        compose.runOnIdle { com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus.notifyChanged() }
+        compose.waitForIdle()
+        compose.onNodeWithText(mpesa).assertExists()
+        assertEquals("A ledger change does not read the inbox again", 1, reads.get())
     }
     @Test fun reviewMoneyIn() {
         payment("Example Sender", "INCOME", "UNCATEGORIZED", sampleMpesa) { put("review_state", "NEEDS_REVIEW") }
@@ -1103,22 +1354,63 @@ open class EmeraldRenderEvidenceTest {
         ready(label(R.string.review_answer_other))
         captureModes("130-review-money-in")
     }
-    @Test fun activityBreakdownOpen() {
+    @Test fun activityPeriodsAndFilters() {
         fixture()
+        val wallet = AccountStore.get(context).listAccounts().first().id
+        repeat(6) { payment("Example Duka ${it + 1}", "EXPENSE", "SHOPPING", wallet) { put("fingerprint", "polish-$it"); put("transaction_code", "POLISH$it") } }
+        render { ActivityScreen(PaddingValues(), onTransactionClick = {}) }
+        ready(label(R.string.activity_v2_income))
+        compose.onNodeWithContentDescription(label(R.string.activity_later)).assertIsNotEnabled()
+        compose.onNodeWithContentDescription(label(R.string.activity_earlier)).performClick()
+        compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription(label(R.string.activity_later)) and isEnabled()).fetchSemanticsNodes().size == 1 }
+        compose.onNodeWithContentDescription(label(R.string.activity_later)).performClick()
+        listOf(R.string.activity_v2_week to "132-activity-week", R.string.activity_v2_year to "133-activity-year").forEach { (period, name) ->
+            compose.runOnIdle { dark.value = false }
+            ready(label(period))
+            compose.onNodeWithText(label(period)).performClick()
+            ready(label(R.string.activity_v2_income))
+            captureModes(name)
+        }
+        compose.runOnIdle { dark.value = false }
+        compose.onNodeWithContentDescription("Advanced filters and tools").performClick()
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("M-Pesa"))
+        captureModes("131-activity-filters")
+    }
+    @Test fun homeShowsTheWholePicture() {
+        val wallet = AccountOwnershipConsentStore(context).createOwnedAccount("Example M-Pesa", AccountType.MOBILE_WALLET)
+        AccountStore.get(context).updateDetails(wallet.id, "0700000000", 624_000, System.currentTimeMillis())
+        val old = System.currentTimeMillis() - 40L * 86_400_000L
+        payment("Example Old Duka", "EXPENSE", "SHOPPING", wallet.id) { put("occurred_at_epoch_ms", old); put("fingerprint", "old-one") }
+        payment("Example Supermarket", "EXPENSE", "GROCERIES", wallet.id) { put("transaction_code", "WHOLE1") }
         render { PesaTrackApp(themeMode = if (dark.value) ThemeMode.DARK else ThemeMode.LIGHT,
             onThemeModeChange = {}, setupComplete = true, onSetupComplete = {}) }
-        compose.onNode((hasText(label(R.string.nav_activity)) or hasContentDescription(label(R.string.nav_activity))) and hasClickAction()).performClick()
-        ready(label(R.string.activity_v2_show_breakdown))
-        compose.onNodeWithText(label(R.string.activity_v2_show_breakdown)).performClick()
-        ready(label(R.string.activity_v2_money_out))
-        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(label(R.string.activity_v2_money_out)))
-        captureModes("131-activity-breakdown")
+        ready(label(R.string.home_accounts_title))
+        captureModes("143-home-top")
+        compose.runOnIdle { dark.value = false }
+        val home = compose.onAllNodes(hasScrollToNodeAction()).onFirst()
+        home.performScrollToNode(hasText(label(R.string.home_week_title)))
+        home.performScrollToNode(hasText("Example Old Duka", substring = true))
+        captureModes("144-home-lower")
     }
     @Test fun openingFrames() {
         val now = mutableStateOf(0f)
         render { StartupOpening { now.value } }
-        listOf(4, 12, 20, 28, 36, 44, 52, 62, 72, 80, 88, 100).forEach { frame -> compose.runOnIdle { now.value = frame / 100f; dark.value = false }; // The first moments are one plain blue, so they hold few colours.
+        listOf(14, 20, 28, 36, 46, 56, 62, 68, 74, 80, 88, 100).forEach { frame -> compose.runOnIdle { now.value = frame / 100f; dark.value = false }; // Some moments are one blue and the logo, so they hold few colours.
             capture("93-opening-$frame-light", colours = 2); compose.runOnIdle { dark.value = true }; capture("93-opening-$frame-dark", colours = 2) }
+    }
+    @Test fun billQuestionCardPicture() {
+        render { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
+            com.kedevjimmy.pesatrack.ui.screens.BillQuestionCard("Rent", "KES 15,000", "Example Caretaker", {}, {})
+        } }
+        ready("Was this your Rent?")
+        captureModes("125-bill-question")
+    }
+    @Test fun billMarkSheetPicture() {
+        render { androidx.compose.material3.Surface {
+            com.kedevjimmy.pesatrack.ui.screens.BillMarkContent("Rent", "KES 15,000", false, {}, "See all bills", {}, {})
+        } }
+        ready("Already paid")
+        captureModes("126-bill-already-paid")
     }
     // A short screen, so Home still scrolls far enough with its amounts hidden.
     @org.robolectric.annotation.Config(qualifiers = "+h560dp")
@@ -1159,8 +1451,9 @@ open class EmeraldRenderEvidenceTest {
         captureModes("118-activity-slim")
         compose.runOnIdle { dark.value = false }
         // The filters stay within reach under the bar.
-        compose.onNodeWithText("Money in").assertIsDisplayed().performClick()
-        ready("Example income")
+        compose.onNodeWithText(label(R.string.activity_chip_in)).assertIsDisplayed().performClick()
+        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Example Duka", substring = true)).fetchSemanticsNodes().isEmpty() }
+        list.performScrollToNode(hasText("Example income", substring = true))
     }
     @Test fun slideToSort() {
         fixture()
@@ -1174,6 +1467,8 @@ open class EmeraldRenderEvidenceTest {
         list.performScrollToNode(hasText(label(R.string.slide_hint)))
         captureModes("119-slide-hint")
         compose.runOnIdle { dark.value = false }
+        // Content above the hint can finish loading after the first scroll and push Close off screen, where a tap is lost.
+        list.performScrollToNode(hasContentDescription(label(R.string.slide_hint_close)))
         compose.onNodeWithContentDescription(label(R.string.slide_hint_close)).performClick()
         compose.waitUntil(20_000) { compose.onAllNodesWithText(label(R.string.slide_hint)).fetchSemanticsNodes().isEmpty() }
         val row = { compose.onAllNodes(hasText("Example Duka", substring = true) and hasClickAction()).onFirst() }
@@ -1200,8 +1495,11 @@ open class EmeraldRenderEvidenceTest {
         compose.waitUntil(20_000) { compose.onAllNodesWithText(label(R.string.slide_done)).fetchSemanticsNodes().isEmpty() }
         assertTrue("Sliding never opens the payment", opened.isEmpty())
         // The list draws the three payments again without a group.
-        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Example Duka", substring = true) and hasText("Shopping") and hasClickAction()).fetchSemanticsNodes().isEmpty() &&
-            compose.onAllNodes(hasText("Example Duka", substring = true) and hasText("Uncategorized") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(20_000) { runCatching {
+            list.performScrollToNode(hasText("Example Duka", substring = true) and hasText("Uncategorized", substring = true))
+        }.isSuccess }
+        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Example Duka", substring = true) and hasText("Shopping", substring = true) and hasClickAction()).fetchSemanticsNodes().isEmpty() &&
+            compose.onAllNodes(hasText("Example Duka", substring = true) and hasText("Uncategorized", substring = true) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         list.performScrollToNode(hasText("Example Duka", substring = true))
         row().performClick()
         compose.runOnIdle { assertEquals("Tapping still does", 1, opened.size) }
@@ -1231,14 +1529,6 @@ open class EmeraldRenderEvidenceTest {
                 list.performScrollToNode(hasText("Example supermarket"))
                 captureModes("01-home-lower")
                 compose.runOnIdle { dark.value = false }
-                list.performScrollToIndex(0)
-                compose.onNode(hasContentDescription(homeDayName(System.currentTimeMillis() - 60_000, java.util.Locale.getDefault()), substring = true)).performScrollTo().performClick()
-                ready("Example supermarket")
-                captureModes("01-home-day", overlay = true)
-                // The day's list lies over Home, which can show the same payment.
-                compose.onAllNodesWithText("Example supermarket").onLast().performClick()
-                compose.waitUntil(20_000) { compose.onAllNodesWithText(label(R.string.home_spent)).fetchSemanticsNodes().isEmpty() }
-                compose.runOnIdle { dark.value = false; compose.activity.onBackPressedDispatcher.onBackPressed() }
             }
         }
         compose.onNode((hasText(label(R.string.nav_home)) or hasContentDescription(label(R.string.nav_home))) and hasClickAction()).performClick()

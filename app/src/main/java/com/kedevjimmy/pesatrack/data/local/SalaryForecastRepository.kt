@@ -14,6 +14,7 @@ import com.kedevjimmy.pesatrack.domain.rules.SalaryForecastCommitment
 import com.kedevjimmy.pesatrack.domain.rules.SalaryForecastFacts
 import com.kedevjimmy.pesatrack.domain.rules.SalaryForecastPolicy
 import com.kedevjimmy.pesatrack.domain.rules.SalaryForecastResult
+import com.kedevjimmy.pesatrack.domain.rules.SalaryReminderPolicy
 import com.kedevjimmy.pesatrack.domain.rules.SalarySpendingCycle
 import com.kedevjimmy.pesatrack.planning.BillCadence
 import com.kedevjimmy.pesatrack.planning.BillSchedules
@@ -158,6 +159,12 @@ class SalaryForecastRepository(context: Context) {
     ): MoneyLeftCommitments {
         val matchingCycle = prefs.getLong("next_cycle_start", -1L) ==
             (snapshot.cycle?.startTransactionId ?: -1L)
+        val confirmed = if (matchingCycle) storedConfirmation()?.dateEpochMs else null
+        val rule = RuleStore.get(appContext).listRules(enabledOnly = true).filter { it.startsPayCycle }.singleOrNull()
+        val salary = rule?.let {
+            SalaryReminderPolicy.outlook(TransactionStore.get(appContext).latestSalaryReceipt(it.id)?.occurredAtEpochMs,
+                it.payWindowStartDay, it.payWindowEndDay, nowEpochMs)
+        }
         val paidLastMonth = if (snapshot.cycle == null || bills.isEmpty()) emptyMap()
             else BillSchedules(appContext).paidLastMonth(bills, nowEpochMs)
         return MoneyLeftCommitments(
@@ -169,8 +176,10 @@ class SalaryForecastRepository(context: Context) {
                 .map { it.remainingMinor } +
                 listOf(loanRepaymentsStillDue(matchingCycle)).filter { it > 0L },
             setAsideMinor = snapshot.userProtectedMinor,
-            confirmedPaydayEpochMs = if (matchingCycle) storedConfirmation()?.dateEpochMs else null,
-            cycleStartEpochMs = snapshot.cycle?.startEpochMs
+            confirmedPaydayEpochMs = confirmed,
+            cycleStartEpochMs = snapshot.cycle?.startEpochMs,
+            salary = salary,
+            byMonth = MoneyPeriod.byMonth(appContext, hasPayday = rule != null || confirmed != null)
         )
     }
 

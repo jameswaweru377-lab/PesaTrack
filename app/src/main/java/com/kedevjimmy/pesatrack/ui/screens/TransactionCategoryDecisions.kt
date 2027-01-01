@@ -33,6 +33,8 @@ internal fun offersCategoryMemory(
     item: StoredTransaction, canonicalId: String, direction: MoneyDirection
 ): Boolean =
     item.ruleId == null && item.relationType == null &&
+        // "Equity Paybill Account" is how many different people get paid, so it cannot be remembered.
+        com.kedevjimmy.pesatrack.ingestion.PartnerReceipt.bankOf(item.counterparty.orEmpty()) == null &&
         item.direction == MoneyDirection.EXPENSE.name &&
         item.category in setOf(TransactionCategory.OTHER.name, TransactionCategory.UNCATEGORIZED.name) &&
         item.reviewState in setOf(ReviewState.NEEDS_REVIEW.name, ReviewState.AUTO_CLASSIFIED.name) &&
@@ -69,8 +71,8 @@ internal class TransactionCategoryDecisions(private val context: Context) {
      * Saves [categoryId] for this one transaction. When a learned category had been applied,
      * it is corrected first, and the kind of correction is returned for the screen's message.
      * The direction is normally worked out from the category; Review passes [directionOverride]
-     * only to keep a loan
-     * received as money in, the way lender loans are saved.
+     * only to keep a loan received as money in, the way lender loans are saved. Savings that came in
+     * stay money in wherever they are sorted, so they are never added to what was put aside.
      */
     fun classifyOnly(
         current: StoredTransaction, categoryId: String, directionOverride: MoneyDirection? = null
@@ -78,10 +80,15 @@ internal class TransactionCategoryDecisions(private val context: Context) {
         val existingDirection = runCatching { MoneyDirection.valueOf(current.direction) }
             .getOrDefault(MoneyDirection.NEUTRAL)
         val canonicalId = categoryStore.canonicalId(categoryId)
-        val direction = directionOverride ?: categoryStore.directionFor(
-            categoryId = canonicalId,
-            existingDirection = existingDirection
-        )
+        val direction = directionOverride
+            ?: existingDirection.takeIf { it == MoneyDirection.INCOME && canonicalId == TransactionCategory.SAVINGS.name }
+            ?: categoryStore.directionFor(
+                categoryId = canonicalId,
+                existingDirection = existingDirection
+            ).let {
+                // A group for spending does not turn money that arrived into money sent.
+                if (it == MoneyDirection.EXPENSE && current.type in setOf("RECEIVED", "DEPOSIT")) MoneyDirection.INCOME else it
+            }
         val hadLearningApplication = learning.applicationFor(current.id) != null
         val correctionAction = if (hadLearningApplication) {
             PersonalLearningPolicy.correctionAction(categoryId = canonicalId, direction = direction)

@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.planning
 
+import com.kedevjimmy.pesatrack.domain.model.ReviewState
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -33,6 +34,14 @@ data class BillScheduleConfig(
     val dueDayOfWeek: Int?,
     val reminders: Boolean
 )
+
+data class BillQuestion(
+    val rule: SmartRule, val transactionId: Long, val payee: String, val amountMinor: Long, val paymentKey: String
+)
+
+private const val DAY_MS = 86_400_000L
+private const val LATE_DAYS = 3
+private const val SENT = "sent:"
 
 data class ScheduledBill(
     val rule: SmartRule,
@@ -145,13 +154,15 @@ class BillSchedules(private val context: Context) {
                     (it.plannedAmountMinor ?: 0L) > 0L &&
                     isExplicitBill(it.id)
             }
+        val ahead = aheadBefore(explicitBillRules, monthStart(now), now)
         return explicitBillRules
             .map { rule ->
                 buildScheduledBill(
                     rule = rule,
                     trusted = trusted,
                     monthReference = now,
-                    candidateBillRules = explicitBillRules
+                    candidateBillRules = explicitBillRules,
+                    ahead = ahead[rule.id] ?: 0L
                 )
             }
             .sortedWith(
@@ -295,128 +306,78 @@ class BillSchedules(private val context: Context) {
             ) as NotificationManager
         PhoneNotificationChannels.ensure(context, PhoneAlertPolicy.BILL_CHANNEL, "Upcoming bills")
 
-        val now = Calendar.getInstance()
+        val now = System.currentTimeMillis()
+        remindersDue(now).forEach { (bill, dueEpochMs, late) ->
+            val key = (if (late) "late:" else SENT) + bill.rule.id + ":" + dueEpochMs
+            if (prefs.getBoolean(key, false)) return@forEach
 
-        val globalReminderOn =
-            globalRemindersEnabled()
-        val leadDays =
-            globalReminderLeadDays()
-
-        list(now.timeInMillis)
-            .filter {
-                (
-                    it.reminders ||
-                        globalReminderOn
-                    ) &&
-                    it.dueThisMonth &&
-                    it.remainingMinor > 0L
+            val open = PendingIntent.getActivity(
+                context,
+                921,
+                Intent(context, MainActivity::class.java)
+                    .putExtra(OPEN_BILLS, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+            )
+            val category = bill.rule.category
+            val headline = BillNotificationCopy.headline(category, late)
+            val notice = PhoneNoticeDesign.apply(
+                NotificationCompat.Builder(context, PhoneAlertPolicy.BILL_CHANNEL),
+                context,
+                BillNotificationCopy.badge(category),
+                headline,
+                BillNotificationCopy.merchant(bill.rule.displayLabel, bill.rule.name) +
+                    " • " + BillNotificationCopy.dueLabel(now, dueEpochMs),
+                "View bill",
+                if (category == TransactionCategory.RENT) PhoneNoticeDesign.Illustration.HOME
+                else PhoneNoticeDesign.Illustration.BELL,
+                open,
+                supportingText = BillNotificationCopy.description(category, late)
+            ).setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setPublicVersion(PhoneNotificationChannels.privatePublicVersion(
+                    context, PhoneAlertPolicy.BILL_CHANNEL
+                )).build()
+            try {
+                manager.notify(bill.rule.id + dueEpochMs, 921, notice)
+                LocalNotificationInboxStore.record(context,
+                    (if (late) "bill-late:" else "bill:") + "${bill.rule.id}:$dueEpochMs", "BILLS",
+                    headline,
+                    if (late) BillNotificationCopy.description(category, late) else "Review your upcoming payment.", "bills")
+            } catch (_: SecurityException) {
+                return@forEach
             }
-            .forEach { bill ->
-                    val planned =
-                        bill.rule.plannedAmountMinor
-                            ?: return@forEach
-                    val config =
-                        config(bill.rule.id)
-                    val paidOccurrences =
-                        if (planned > 0L) {
-                            (
-                                bill.paidMinor /
-                                    planned
-                                ).toInt()
-                        } else {
-                            0
-                        }
+            prefs.edit().putBoolean(key, true).apply()
+        }
+    }
 
-                    occurrenceDates(
-                        config,
-                        now.timeInMillis
-                    )
-                        .drop(paidOccurrences)
-                        .forEach { dueEpochMs ->
-                            val delta =
-                                dueEpochMs -
-                                    now.timeInMillis
-                            if (
-                                delta !in
-                                0..
-                                    TimeUnit.DAYS
-                                        .toMillis(
-                                            leadDays.toLong()
-                                        )
-                            ) {
-                                return@forEach
-                            }
+    internal data class DueReminder(val bill: ScheduledBill, val dueEpochMs: Long, val late: Boolean)
 
-                            val key =
-                                "sent:" +
-                                    bill.rule.id +
-                                    ":" +
-                                    dueEpochMs
-                            if (
-                                prefs.getBoolean(
-                                    key,
-                                    false
-                                )
-                            ) {
-                                return@forEach
-                            }
-
-                            val open =
-                                PendingIntent
-                                    .getActivity(
-                                        context,
-                                        921,
-                                        Intent(
-                                            context,
-                                            MainActivity::class.java
-                                        )
-                                            .putExtra(
-                                                OPEN_BILLS,
-                                                true
-                                            )
-                                            .addFlags(
-                                                Intent.FLAG_ACTIVITY_SINGLE_TOP
-                                            ),
-                                        PendingIntent.FLAG_IMMUTABLE or
-                                            PendingIntent.FLAG_UPDATE_CURRENT
-                                    )
-
-                            val category = bill.rule.category
-                            val notice = PhoneNoticeDesign.apply(
-                                NotificationCompat.Builder(context, PhoneAlertPolicy.BILL_CHANNEL),
-                                context,
-                                BillNotificationCopy.badge(category),
-                                BillNotificationCopy.headline(category),
-                                BillNotificationCopy.merchant(bill.rule.displayLabel, bill.rule.name) +
-                                    " • " + BillNotificationCopy.dueLabel(now.timeInMillis, dueEpochMs),
-                                "View bill",
-                                if (category == TransactionCategory.RENT) PhoneNoticeDesign.Illustration.HOME
-                                else PhoneNoticeDesign.Illustration.BELL,
-                                open,
-                                supportingText = BillNotificationCopy.description(category)
-                            ).setAutoCancel(true)
-                                .setPriority(NotificationCompat.PRIORITY_HIGH)
-                                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-                                .setPublicVersion(PhoneNotificationChannels.privatePublicVersion(
-                                    context, PhoneAlertPolicy.BILL_CHANNEL
-                                )).build()
-                            try {
-                                manager.notify(bill.rule.id + dueEpochMs, 921, notice)
-                                LocalNotificationInboxStore.record(context,
-                                    "bill:${bill.rule.id}:$dueEpochMs", "BILLS",
-                                    BillNotificationCopy.headline(category),
-                                    "Review your upcoming payment.", "bills")
-                            } catch (_: SecurityException) {
-                                return@forEach
-                            }
-                            prefs.edit()
-                                .putBoolean(
-                                    key,
-                                    true
-                                )
-                                .apply()
-                        }
-            }
+    /** Bills to mention at [now]: due within the chosen days, next month's included, or just missed. */
+    internal fun remindersDue(now: Long): List<DueReminder> {
+        val everyBill = globalRemindersEnabled()
+        val bills = list(now).filter { it.reminders || everyBill }
+        if (bills.isEmpty()) return emptyList()
+        val soon = now..now + globalReminderLeadDays() * DAY_MS
+        val missed = now - LATE_DAYS * DAY_MS until now
+        val nextMonth = monthStart(now).apply { add(Calendar.MONTH, 1) }.timeInMillis
+        val lastMonth = monthStart(now).apply { add(Calendar.MONTH, -1) }.timeInMillis
+        val paidBefore = if (monthStart(now).timeInMillis > missed.first) paidLastMonth(bills, now) else emptyMap()
+        return bills.flatMap { bill ->
+            val each = bill.rule.plannedAmountMinor?.takeIf { it > 0L } ?: return@flatMap emptyList()
+            val config = config(bill.rule.id)
+            val due = occurrenceDates(config, now)
+            val coming = (due + occurrenceDates(config, nextMonth)).drop((bill.paidMinor / each).toInt())
+                .filter { it in soon }.map { DueReminder(bill, it, late = false) }
+            // A bill that came to a little less than planned is paid, not missed.
+            val late = due.drop(((bill.paidMinor + each / 10) / each).toInt()).filter { it in missed }
+            // Last month's last bill can be missed too, unless this month's money may have been for it.
+            val lateBefore = if (bill.paidMinor > 0L) emptyList() else occurrenceDates(config, lastMonth)
+                .drop((((paidBefore[bill.rule.id] ?: 0L) + each / 10) / each).toInt()).filter { it in missed }
+            // Only a bill already mentioned is followed up, so one added today is not called missed.
+            coming + (lateBefore + late).filter { prefs.getBoolean(SENT + bill.rule.id + ":" + it, false) }.map { DueReminder(bill, it, late = true) }
+        }
     }
 
     private fun isExplicitBill(
@@ -433,39 +394,139 @@ class BillSchedules(private val context: Context) {
                 "weekday:$ruleId"
             )
 
-    /** What was paid towards each of [bills] in the Kenyan calendar month before [now]. */
+    /** What counts towards each of [bills] in the Kenyan calendar month before [now]. */
     fun paidLastMonth(bills: List<ScheduledBill>, now: Long): Map<String, Long> {
-        val month = Calendar.getInstance(LedgerClock.zone).apply {
-            timeInMillis = now
-            set(Calendar.DAY_OF_MONTH, 1)
-            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        }
+        val month = monthStart(now)
         val monthStart = month.timeInMillis
+        val lastMonth = (month.clone() as Calendar).apply { add(Calendar.MONTH, -1) }
         val trusted = TransactionStore.get(context).activitySnapshotBetween(
-            month.apply { add(Calendar.MONTH, -1) }.timeInMillis, monthStart,
-            now, LedgerClock.zone, performMaintenance = false
+            lastMonth.timeInMillis, monthStart, now, LedgerClock.zone, performMaintenance = false
         ).trustedTransactions
         val rules = bills.map { it.rule }
-        return rules.associate { it.id to paidMinor(it, trusted, rules) }
+        val ahead = aheadBefore(rules, lastMonth, now)
+        return rules.associate {
+            it.id to counted(it, lastMonth.timeInMillis, paidMinor(it, trusted, rules) + (ahead[it.id] ?: 0L))
+        }
+    }
+
+    private fun monthStart(at: Long): Calendar = Calendar.getInstance(LedgerClock.zone).apply {
+        timeInMillis = at
+        set(Calendar.DAY_OF_MONTH, 1)
+        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+    }
+
+    /** What each bill had already been paid ahead when [month] began, from the three months before. */
+    private fun aheadBefore(rules: List<SmartRule>, month: Calendar, now: Long): Map<String, Long> {
+        if (rules.isEmpty()) return emptyMap()
+        val starts = (3 downTo 0).map { back ->
+            (month.clone() as Calendar).apply { add(Calendar.MONTH, -back) }.timeInMillis
+        }
+        val trusted = TransactionStore.get(context).activitySnapshotBetween(
+            starts.first(), starts.last(), now, LedgerClock.zone, performMaintenance = false
+        ).trustedTransactions
+        return rules.associate { rule ->
+            val config = config(rule.id)
+            val each = rule.plannedAmountMinor ?: 0L
+            rule.id to BillAdvancePolicy.ahead(starts.zipWithNext { from, to ->
+                each * occurrenceDates(config, from).size to counted(rule, from, paidMinor(
+                    rule, trusted.filter { it.occurredAtEpochMs >= from && it.occurredAtEpochMs < to }, rules))
+            }, each)
+        }
     }
 
     private fun paidMinor(
         rule: SmartRule, trusted: List<StoredTransaction>, candidates: List<SmartRule>
-    ): Long = trusted.filter {
-        it.direction == MoneyDirection.EXPENSE.name && BillPaymentMatchingPolicy.matches(
-            transactionRuleId = it.ruleId, rule = rule, counterparty = it.counterparty,
-            counterpartyPhone = it.counterpartyPhone, amountMinor = it.amountMinor,
-            candidateBills = candidates
-        )
-    }.sumOf { it.amountMinor }
+    ): Long {
+        val otherNames = prefs.getStringSet("names:${rule.id}", emptySet()).orEmpty()
+        return trusted.filter {
+            it.direction == MoneyDirection.EXPENSE.name && (BillPaymentMatchingPolicy.matches(
+                transactionRuleId = it.ruleId, rule = rule, counterparty = it.counterparty,
+                counterpartyPhone = it.counterpartyPhone, amountMinor = it.amountMinor,
+                candidateBills = candidates
+            ) || (it.ruleId.isNullOrBlank() && payeeKey(it.counterparty) in otherNames))
+        }.sumOf { it.amountMinor }
+    }
+
+    private fun payeeKey(name: String?): String = name.orEmpty().trim().lowercase().replace(Regex("\\s+"), " ")
+
+    private fun markKey(ruleId: String, at: Long): String = monthStart(at).let {
+        "mark:$ruleId:${it.get(Calendar.YEAR)}-${it.get(Calendar.MONTH) + 1}"
+    }
+
+    /** [paid] plus what the person said by hand about that month, in whole bills. */
+    private fun counted(rule: SmartRule, month: Long, paid: Long): Long =
+        (paid + prefs.getInt(markKey(rule.id, month), 0) * (rule.plannedAmountMinor ?: 0L)).coerceAtLeast(0L)
+
+    /** "Already paid": one more of this month's bills counts as paid. No money moves. */
+    fun markPaid(ruleId: String, now: Long = System.currentTimeMillis()) = mark(ruleId, now, 1)
+
+    /** "Not paid": as many are taken back as it takes for one to be asked for again. */
+    fun markNotPaid(bill: ScheduledBill, now: Long = System.currentTimeMillis()) {
+        val each = bill.rule.plannedAmountMinor?.takeIf { it > 0L } ?: return
+        val over = bill.paidMinor - (bill.expectedMinor - each)
+        if (over > 0L) mark(bill.rule.id, now, -((over + each - 1L) / each).toInt())
+    }
+
+    private fun mark(ruleId: String, now: Long, steps: Int) {
+        val key = markKey(ruleId, now)
+        prefs.edit().putInt(key, prefs.getInt(key, 0) + steps).apply()
+        LedgerUpdateBus.notifyChanged()
+    }
+
+    /**
+     * One recent payment close to an unpaid bill, sent to a name the app does not know for it. Near the
+     * end of a month the next month's bill is asked about too, because people pay early.
+     */
+    fun question(now: Long = System.currentTimeMillis()): BillQuestion? {
+        val bills = list(now)
+        if (bills.isEmpty()) return null
+        val recent = TransactionStore.get(context).activitySnapshotBetween(
+            now - 10 * DAY_MS, now + 1L, now, LedgerClock.zone, performMaintenance = false
+        ).trustedTransactions.sortedByDescending { it.occurredAtEpochMs }
+        val said = prefs.getStringSet("not_a_bill", emptySet()).orEmpty()
+        val rules = bills.map { it.rule }
+        val nextMonth = monthStart(now).apply { add(Calendar.MONTH, 1) }.timeInMillis
+        for (bill in bills) {
+            val each = bill.rule.plannedAmountMinor ?: continue
+            val next = occurrenceDates(config(bill.rule.id), nextMonth).firstOrNull()
+            val wanted = bill.expectedMinor + if (next != null && next - now <= 10 * DAY_MS) each else 0L
+            if (bill.paidMinor >= wanted) continue
+            val payment = recent.firstOrNull {
+                it.direction == MoneyDirection.EXPENSE.name && it.ruleId.isNullOrBlank() &&
+                    !it.counterparty.isNullOrBlank() && it.fingerprintKey() !in said &&
+                    it.amountMinor in (each - each / 10)..(each + each / 10) &&
+                    (it.reviewState != ReviewState.USER_CLASSIFIED.name || it.category == bill.rule.category.name) &&
+                    rules.none { rule -> paidMinor(rule, listOf(it), rules) > 0L }
+            } ?: continue
+            return BillQuestion(bill.rule, payment.id, payment.counterparty.orEmpty(), payment.amountMinor, payment.fingerprintKey())
+        }
+        return null
+    }
+
+    /** Yes links the payment to the bill and keeps the name for next time; no stops asking about it. */
+    fun answer(question: BillQuestion, yes: Boolean) {
+        if (yes) {
+            val key = "names:${question.rule.id}"
+            prefs.edit().putStringSet(key, prefs.getStringSet(key, emptySet()).orEmpty() + payeeKey(question.payee)).apply()
+            if (!TransactionStore.get(context).applyRuleToTransaction(question.transactionId, question.rule))
+                LedgerUpdateBus.notifyChanged()
+        } else {
+            prefs.edit().putStringSet("not_a_bill", prefs.getStringSet("not_a_bill", emptySet()).orEmpty() + question.paymentKey).apply()
+            LedgerUpdateBus.notifyChanged()
+        }
+    }
+
+    // A row id can be reused after a restore; the time and amount cannot point at another payment.
+    private fun StoredTransaction.fingerprintKey(): String = "$occurredAtEpochMs:$amountMinor"
 
     private fun buildScheduledBill(
         rule: SmartRule,
         trusted:
             List<StoredTransaction>,
         monthReference: Long,
-        candidateBillRules: List<SmartRule>
+        candidateBillRules: List<SmartRule>,
+        ahead: Long
     ): ScheduledBill {
         val config = config(rule.id)
         val occurrenceDates =
@@ -479,7 +540,7 @@ class BillSchedules(private val context: Context) {
         val expected =
             planned *
                 occurrenceDates.size
-        val paid = paidMinor(rule, trusted, candidateBillRules)
+        val paid = counted(rule, monthReference, paidMinor(rule, trusted, candidateBillRules) + ahead)
         val remaining =
             (expected - paid)
                 .coerceAtLeast(0L)
@@ -522,7 +583,7 @@ class BillSchedules(private val context: Context) {
         monthReference: Long
     ): List<Long> {
         val month =
-            Calendar.getInstance()
+            Calendar.getInstance(LedgerClock.zone)
                 .apply {
                     timeInMillis =
                         monthReference

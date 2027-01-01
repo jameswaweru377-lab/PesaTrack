@@ -4,6 +4,102 @@ _31 December 2026: update check says why it failed (review branch)_
 
 When Check for updates fails, PesaTrack now says why: GitHub limiting checks from the network (it allows 60 an hour per network, and a mobile network's address is often shared by many phones), another GitHub error with its code, a secure-connection problem, or no connection. The app keeps GitHub's last answer and asks only whether it changed, which GitHub does not count against that limit. No permission, money, database or backup change. Phone acceptance pending.
 
+_1 January 2027: what PesaTrack has learnt (owner approved the drawing; review branch)_
+
+Profile, Money messages has a new row that opens a list of every name the app remembers a spending group for, under its group, with how many payments it sorted and a search. Tapping a name shows those payments, and offers "Change group" and "Forget". A new group applies to new payments only, unless the person picks the ones it sorted too; payments sorted by hand or split never move. Forgetting leaves old payments in Activity as they are. Both can be undone for a few seconds. Saved statements are grouped by what is remembered at the time, so they follow a change straight away, and the page says so when there are any. Bill names are kept elsewhere and are not listed. No stored data format changes. Phone acceptance pending.
+
+_1 January 2027: one bad message no longer stops the rest (audit finding R1; owner asked for it; review branch)_
+
+If one message could not be saved, reading stopped there and started at the same message next time, so nothing after it was read. That message is now set aside and the rest are saved. Only its inbox number and time are kept, never its text. Home and "Does it add up?" show it, and a scan says how many there were. Each app update reads the last 200 days again, and a message saved then leaves the list. Reading still stops, and starts there again, when the phone is full, the database cannot be used, a permission is gone, or 20 messages fail in a row. "Add it" is not offered for a message set aside, because a later save would count it twice. Not yet checked on a phone.
+
+_1 January 2027: money you received is no longer counted as sent (owner reported it on Find loans; review branch)_
+
+A saved category rule for a person, or sorting their payment into a spending group, turned money they sent you into spending. It then showed under "You sent" on Find loans and counted in spending. A rule now never turns a payment round, sorting money that arrived keeps it as money in, and payments already saved this way are put right when Home or Activity next loads. A group chosen by hand is kept. Payments already linked to a loan are left for the person to review. Bank messages that do not say which way the money went are unchanged. Not yet checked on a phone.
+
+_1 January 2027: M-Pesa balances that do not add up, and messages not read (audit finding M2; owner asked for it; review branch)_
+
+M-Pesa states the balance in most messages. The app now compares those balances with the saved payments for the last 30 days. When money left or came in without a record, Home shows a small card, which opens "Does it add up?". That page shows how much is missing, between which two times, and any message from that time that could not be read. "Add it" saves the missing amount as one M-Pesa payment with the name the person gives. "Mark as sorted" only hides the question. The page also lists other money messages that were not read, and it is always reachable from Profile, Money messages. Message text stays in the phone's inbox and is never copied into the ledger. It stays quiet around Fuliza, reversals and payments still in question, because the balance is not certain there. Not yet checked on a phone.
+
+_1 January 2027: two spending cards on Home (owner approved the drawing; review branch)_
+
+The finance manager and his thought bubble left the full Home header. Two cards of one size stand there: spent today and in the last 7 days, and this month and this year. The text is the size the bubble had. His face stays in the small bar that appears while scrolling. Month and year use the same totals as Activity. Until they are read the card shows "…", and a total that cannot be added up says "Unavailable". "Last 7 days" can be more than "this month" early in a month, because it counts days before it. Phone acceptance pending.
+
+_1 January 2027: bill reminders cross the month end (audit finding P1; owner asked for the next fixes; review branch)_
+
+Rent due on the 1st used to be mentioned only on the day, because the reminder looked at the current month alone. It now looks into next month too, and leaves out a bill already paid ahead. A bill that was mentioned and then missed gets one follow-up, within three days: "Rent not paid yet?", which also says to mark it as paid if it was paid another way. A payment up to a tenth below the usual amount counts as paid for that follow-up. Bill days follow Kenya on any phone. Not yet checked on a phone.
+
+_1 January 2027: finding loans, redrawn (owner approved the drawing; review branch)_
+
+"Find loans and repayments" is now four pages: pick the person, tick the loans you sent, tick what they paid back, then check and save. Payments are grouped by phone number, and payments without a number join the same full name only when that name has one number. Two people who share a name stay apart. Nothing starts ticked. "Tick all" ticks the payments that are surely theirs, and unticking one of those marks it as a gift, which is now remembered for money they sent as well as money you sent. Each payment shows its own message, read from the phone only while it is on screen and never saved, or its line from a statement. A tap opens the whole message and lets you count only part of the payment. Payments found only in a PDF still have to be added to Activity first. The sums, the ledger and the database version are unchanged. Phone acceptance pending.
+
+_1 January 2027: adverts no longer choose the category (audit finding M4; owner asked for the next fixes; review branch)_
+
+M-Pesa puts adverts such as "Buy airtime and data bundles" after the balance. The app searched the whole message, so money from a friend or a supermarket payment could be filed as Phone and data. It now reads only the part before the new balance or transaction cost. Payments saved earlier with the wrong category are not changed. Not yet checked on a phone.
+
+_1 January 2027: cash taken from or given to an agent is read (owner confirmed "Withdraw Ksh" on their phone; review branch)_
+
+M-Pesa words these as "Withdraw Ksh… from 123456 - agent" and "Give Ksh… cash to agent". The app only knew "withdrawn from M-PESA at" and "deposited into your M-PESA", so it skipped them without a word, and the balance and Money left stayed too high. Both are now a move between M-Pesa and Cash: not spending and not income, with the transaction cost counted as a fee. The reading needs the confirmation and the new balance, so an advert or a failed request is not enough. Messages missed before are read by the repair that already runs once after an app update, up to 200 days back and never earlier than the person's own import. The owner has no deposit message, so that wording comes from eight public projects that agree (owner decision); see `docs/message-corpus-sources.md`.
+
+_1 January 2027: a Paybill payment to a lender is a repayment (audit finding M3; owner asked for the next fixes; review branch)_
+
+Paying a company that only lends was already a repayment when the message said "paid to", but the usual Paybill wording is "sent to NAME for account NUMBER". The app took that for money sent to a person, so the repayment counted as spending. The words "for account" now show it is a Paybill. Only the listed companies that do nothing but lend are affected: banks, Branch, Hustler Fund, unknown lenders, people who share a lender's name, and payments the person sorted stay as they were. When the app reads messages again after the update, earlier payments of this kind become repayments too. Phone acceptance pending.
+
+_1 January 2027: waves sweep into a tall unlock header, and the fingerprint prompt opens by itself (owner sent a reference video and asked to merge)_
+
+After the logo and name, layered waves sweep up from the lower left into a header of up to 44% of the screen and the page rises under them; the PIN page draws the same header. This replaces the logo unravelling into three waves. The opening takes 3.3 s. With fingerprint set up, Android's prompt now opens once each time the lock comes up; "Use PIN" leaves it closed and the button reopens it. How the lock accepts a PIN or fingerprint is unchanged. Not checked on a phone.
+
+_1 January 2027: account cards, archiving and the scrolling bar (owner request; review branch)_
+
+The cards under "Where your money is" are one height, carry a small round logo and name the bank without the country. A tap opens that account. Holding a card, or a row on Accounts, offers Open or Archive, and the account page has the same choice in a menu. "Put away" is now called "Archived accounts" and has a card below the accounts, shown only when there is one. Payday counts down when the days are known and the usual amount is not; it used to say "Not set". Plan and Accounts keep their big figure in the top bar while scrolling, as Home and Activity do. No figure is calculated differently. Phone acceptance pending.
+
+_1 January 2027: payments read from a bank's message show that message (owner reported; review branch)_
+
+A payment sent straight from Equity or another bank has no M-Pesa code at the start of its message, so the app saved it without one and then never looked for its message in Review or in the details. It now looks for the references saved with the payment, the bank's own and M-Pesa's, as whole words with the same amount. A bank message with no reference is found by its amount and the time it arrived, and never guessed when two fit. A reversal that only mentions the payment is not shown as its message. If nothing is found, Review says so. Messages are still read only from trusted senders, on demand, and never copied. No saved payment changed. Phone acceptance pending.
+
+_1 January 2027: A fuller Home (owner approved the drawing)_
+
+Under the four buttons Home now shows each everyday account and how old its balance is, one Coming up card for bills and payday, the last 7 days (total, a bar a day, where it went, unsorted money) and the latest three payments of the past 90 days, so nothing goes blank on the first of a month. The month card, its month picker and the separate not-sorted and next-bill cards are gone from Home; Reports still has months. A missing or old balance is said in words beside Money left. Not yet checked on the phone.
+
+_1 January 2027: a smoother opening that ends on the PIN page (owner approved a video; review branch)_
+
+Each ribbon is now one unbroken swirl into the middle. The logo turns out of it, the name joins it, then the logo unravels into the header's three waves. Only once they rest does the page fade in under them, without moving, and the PIN page's words and keypad fade in on top. The PIN header is a little taller, so the curve no longer slices its waves, and the lock window no longer grows in. The opening takes 3 seconds (2.55 before); a tap still skips it. Nothing about the lock changed. Not yet seen on a phone.
+
+_1 January 2027: the Payment page fits one screen (owner chose drawing 1, "One screen"; review branch)_
+
+The street picture is gone. The top shows the amount, who it went to, when and from which account. An unsorted payment asks "What was it for?" first, and the Save button appears with the first choice. Split, Note, Slip and Fix are four small buttons. Details or Message, Paid before, "Which account paid?" and "What is not right?" open from the bottom, so nothing waits at the end of a long page. "Paid before" now counts every earlier payment going the same way, not only those among the newest 250 records. The group line gives the total for the month the payment was made in, in Nairobi time. A payment still waiting to be sorted has no Slip button, as before. No saved record or the database layout is changed. Phone acceptance pending.
+
+_1 January 2027: "My savings" for money coming in, and "Other from work" in the salary question (owner request; review branch)_
+
+Review can now say that money received was the person's own savings paid back. It stays money in, and is not income, salary or money newly put aside; choosing Savings for money in on the payment page does the same. Money from the employer that was sorted as savings or a loan no longer starts a pay cycle or shows as a salary. In the salary question "Other" is now "Other from work", with a line saying money from elsewhere is added separately. Interest inside one savings payout is not split out. The database layout is unchanged. Phone acceptance pending.
+
+_1 January 2027: new Salary, payday question and Payslip pages; money counted to payday or by month (owner approved the drawings; review branch)_
+
+Setup asks the usual amount and the days salary usually comes, on the Salary page and once during first-time setup. From the first of those days Home asks "Has your salary come?"; after the last one it says the salary is late and gives no amount a day. Before that, the amount a day counts to the last usual day, unless one exact date was confirmed. Anyone with a salary counts payday to payday and everyone else by month; both can be changed in Profile, under "Count my money". Salary that is only expected is never counted as money. Faults fixed: a salary on the 1st no longer skips the next payday; a bonus added by hand no longer starts a new pay cycle; the time salary came is kept; payslips are checked against the salary received; and a payslip with a housing levy, HELB or rounding line, which could not be saved before, now can. The database layout is unchanged. Phone acceptance pending.
+
+_1 January 2027: Review no longer drops its message drop-downs (owner report from the phone)_
+
+Review read the messages again after every ledger change and showed nothing while reading, or when none was found. It now reads once per payment and holds the place with "Reading the message" or "No message found". Why the phone showed none is not confirmed. Not yet checked on the phone.
+
+_1 January 2027: "Already paid", "Not paid" and "Was this your rent?" (owner approved the drawing; review branch)_
+
+Tapping a bill on Bills, or the next bill on Home, lets the person say it is paid or not paid; no payment is added or removed. When a recent payment is within a tenth of an unpaid bill and goes to a name the app does not know for it, Home asks once; yes links the payment and remembers the name. Marks and names live with the bill schedules, which the app's own backup does not include. Not yet checked on the phone.
+
+_1 January 2027: Home and Activity changes after the phone check (owner request)_
+
+Activity opens on Week, which is now the seven days ending today, each bar with its amount; the Review page still opens on the month, and Reports keeps its calendar week. Money spent is red in the payment list, and the filters are boxes set a little higher. Home has less space above Money left, the manager's box has plain rounded corners, and the seven bars with their day sheet are gone, since Activity shows those days. A test holds Home's seven-day figure equal to Activity's week. Presentation only. Phone acceptance pending.
+
+_1 January 2027: bank receipts name payments; Review shows both messages (review branch)_
+
+Owner approved the drawing (1 January 2027). A receipt from the receiving bank carrying the same M-Pesa code now names who was paid, for Equity ("KES." with a dot was not read before), I&M and KCB wordings; amount, bank and account number must also match. Review shows M-Pesa's and the bank's messages as drop-downs, closed until tapped, read on demand and never stored. A saved name that is only a bank's account (such as "Equity Paybill Account") is no longer offered for "remember". Older payments are named when messages are next re-read. Own-account transfers and loan lenders are not part of this change. Phone acceptance pending.
+
+_1 January 2027: Activity and Accounts polished (owner approved the drawings)_
+
+Activity's bars name their days and carry a rounded amount, with the biggest one lit; weeks still to come keep their place without an amount. Money in, Moved and Fees are always shown, replacing "Show breakdown" with its comparison and balance. The filters are All, Out, In, Moved and Review; M-Pesa, Fees and money in to sort moved behind the filter button. Review carries a count, or "!" when only unsorted received money waits, replacing the incoming-funds card. Payments take two lines in one card per day, and arrows step through weeks, months, years and pay cycles. Accounts splits the known total into what can be used and what is saved, says how many balances are known, puts services inside one M-Pesa card, and shows banks with cash, debts and the other links in short boxes. Money between own accounts this month uses the same records as the page it opens. Presentation only. Phone acceptance pending.
+
+_1 January 2027: a bill paid early counts for the next month (owner request; review branch)_
+
+Payments were counted only in the calendar month they were made, so January's rent paid on 31 December was asked for again. A whole extra payment from the last three months now covers the next bill; price differences and fees never add up into a free month, and a missed month is settled first. Not covered: part of a bill paid early, and changing by hand whether a bill was paid. Not yet checked on the phone.
+
 _31 December 2026: the manager thinks the spending on Home (owner approved the drawing)_
 
 The waves behind Money left are faded and the manager's comments are gone: a thought bubble shows what was spent today and in the last 7 days, and his face still follows the day. Add, Sort, Budgets and Reports sit right under the money block, above the bars. With no confirmed payday, a button asks for the salary or the payday, replacing the earlier rule that Home never asks. Presentation only. Not yet checked on the phone.

@@ -292,6 +292,37 @@ class TruePayeeTest {
         }
     }
 
+    /** The usual Paybill wording is "sent to", and the account is often the person's own phone number. */
+    private fun sentToPaybill(name: String, account: String) =
+        paid(name).replace(" paid to ", " sent to ").replace("0712000001", account)
+
+    @Test fun aPaybillPaymentToALenderIsARepaymentWhateverTheAccountNumber() {
+        listOf("0712000001", "254712000001", "1234567", "LN-00012").forEach { account ->
+            setup()
+            repeat(2) { receive(sentToPaybill("TALA", account)) }
+            assertEquals(account, 90_000L, history("TALA_LOAN").single().amountMinor)
+            row().let { assertEquals("DEBT_REPAYMENT", it.relationType); assertEquals("TRANSFER", it.direction) }
+            assertEquals(0L, store.activitySnapshot(at).summary.spentMinor)
+        }
+    }
+
+    @Test fun aPaybillPaymentToABankOrUnprovenLenderIsNotARepayment() {
+        listOf("KCB", "TALA HARDWARE", "BRANCH INTERNATIONAL", "EXAMPLE CREDIT LIMITED").forEach { name ->
+            setup()
+            receive(sentToPaybill(name, "0712000001"))
+            assertNull(name, row().relationType); assertEquals("EXPENSE", row().direction)
+        }
+    }
+
+    @Test fun aPaymentThePersonSortedStaysAsTheyLeftItWhenReadAgain() {
+        receive(sentToPaybill("KCB", "0712000001"))
+        update(row().id, "counterparty" to "TALA for account")
+        store.classifyManually(row().id, com.kedevjimmy.pesatrack.domain.model.TransactionCategory.OTHER,
+            com.kedevjimmy.pesatrack.domain.model.MoneyDirection.EXPENSE)
+        receive(sentToPaybill("TALA", "0712000001"))
+        assertNull(row().relationType); assertEquals("EXPENSE", row().direction)
+    }
+
     @Test fun aPersonOrABankWithALendersNameIsNotARepayment() {
         listOf("TST77LEN01 Confirmed. Ksh900.00 sent to TALA 0712000001 on 3/9/26 at 9:00 AM. New M-PESA balance is Ksh820.00. Transaction cost, Ksh0.00.",
             paid("KCB"), paid("TALA HARDWARE")).forEach {

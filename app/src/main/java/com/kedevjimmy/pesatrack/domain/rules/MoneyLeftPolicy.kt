@@ -12,7 +12,11 @@ data class MoneyLeftCommitments(
     val setAsideMinor: Long = 0L,
     val confirmedPaydayEpochMs: Long? = null,
     /** Last month's bills due from this day on stay reserved until they are paid. */
-    val cycleStartEpochMs: Long? = null
+    val cycleStartEpochMs: Long? = null,
+    /** The usual payday range and where it stands. A confirmed date comes before it. */
+    val salary: SalaryOutlook? = null,
+    /** Count to the end of the month instead of to payday. */
+    val byMonth: Boolean = false
 )
 
 /** Where known: [leftMinor] - [shortfallMinor] = [everydayMinor] - [billsMinor] - [setAsideMinor]. */
@@ -26,7 +30,11 @@ internal data class MoneyLeft(
     val perDayMinor: Long?,
     val accounts: PlanSpendableBalance,
     /** The bills with a date inside [billsMinor], soonest first. Costs without a date are only in the total. */
-    val dueBills: List<SalaryForecastCommitment> = emptyList()
+    val dueBills: List<SalaryForecastCommitment> = emptyList(),
+    /** The payday counted to: one confirmed day, or the usual range, counted to its last day. Null when there is none or it is late. */
+    val payday: ExpectedPayWindow? = null,
+    /** Days from today to the end of the month, when money is counted by month. */
+    val daysLeftInMonth: Int? = null
 ) {
     val partial: Boolean get() = leftMinor != null && accounts.spendablePartial
     /** An exact gap is only known when no everyday balance was left out. */
@@ -38,8 +46,9 @@ internal data class MoneyLeft(
 /**
  * The one "money left" figure (owner decision, 22 December 2026): money in everyday accounts now,
  * minus bills due before payday, minus money set aside. Per day divides it by the days to the
- * confirmed payday. Without a current confirmed payday, this month's unpaid bills are reserved
- * and no daily amount is given.
+ * payday: the confirmed date, or the last day of the usual range (owner decision, 1 January 2027).
+ * Without either, this month's unpaid bills are reserved and no daily amount is given. Counted by
+ * month, the days run to the end of the month. Salary that is only expected is never money left.
  */
 internal object MoneyLeftPolicy {
     private val dayMs = TimeUnit.DAYS.toMillis(1)
@@ -48,8 +57,10 @@ internal object MoneyLeftPolicy {
         accounts: List<PlanSpendableAccount>, commitments: MoneyLeftCommitments, nowEpochMs: Long
     ): MoneyLeft {
         val balances = PlanSpendableBalancePolicy.calculate(accounts, 0L, nowEpochMs)
-        val payday = commitments.confirmedPaydayEpochMs?.takeIf { isCurrent(it, nowEpochMs) }
-        val dueBills = dueBills(commitments, payday, nowEpochMs)
+        val window = if (commitments.byMonth) null else
+            commitments.confirmedPaydayEpochMs?.takeIf { isCurrent(it, nowEpochMs) }?.let { ExpectedPayWindow(it, it) }
+                ?: commitments.salary?.window?.takeIf { it.endEpochMs >= nowEpochMs }
+        val dueBills = dueBills(commitments, window?.endEpochMs, nowEpochMs)
         val bills = if (dueBills == null || commitments.undatedMinor.any { it < 0L }) null else CheckedMoney.orNull {
             CheckedMoney.sum((dueBills.map { it.amountMinor } + commitments.undatedMinor).asSequence())
         }
@@ -60,7 +71,9 @@ internal object MoneyLeftPolicy {
                     CheckedMoney.negate(commitments.setAsideMinor))
             }
         val split = net?.let(PlanningAvailabilityPolicy::from)
-        val days = payday?.let { (dayIndex(it) - dayIndex(nowEpochMs)).toInt() }
+        val days = window?.let { (dayIndex(it.endEpochMs) - dayIndex(nowEpochMs)).toInt() }
+        val monthDays = if (commitments.byMonth) daysLeftInMonth(nowEpochMs) else null
+        val counted = days ?: monthDays
         return MoneyLeft(
             leftMinor = split?.availableMinor,
             shortfallMinor = split?.shortfallMinor ?: 0L,
@@ -69,11 +82,19 @@ internal object MoneyLeftPolicy {
             setAsideMinor = commitments.setAsideMinor,
             daysToPayday = days,
             // On payday itself the whole amount is for today.
-            perDayMinor = if (split == null || days == null) null
-                else split.availableMinor / maxOf(1, days),
+            perDayMinor = if (split == null || counted == null) null
+                else split.availableMinor / maxOf(1, counted),
             accounts = balances,
-            dueBills = dueBills.orEmpty()
+            dueBills = dueBills.orEmpty(),
+            payday = window,
+            daysLeftInMonth = monthDays
         )
+    }
+
+    /** Today counts, so there is one day left on the last day. */
+    private fun daysLeftInMonth(now: Long): Int = Calendar.getInstance(LedgerClock.zone).run {
+        timeInMillis = now
+        getActualMaximum(Calendar.DAY_OF_MONTH) - get(Calendar.DAY_OF_MONTH) + 1
     }
 
     private fun isCurrent(payday: Long, now: Long): Boolean =

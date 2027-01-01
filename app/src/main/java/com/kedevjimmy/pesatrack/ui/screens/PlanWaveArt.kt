@@ -42,11 +42,11 @@ import com.kedevjimmy.pesatrack.ui.theme.isWaveDark
 
 /** Decoration: the text above it says the days, and the bills are listed below. */
 @Composable
-internal fun PlanRoadScene(road: PlanRoad) {
+internal fun PlanRoadScene(road: PlanRoad, signText: Int = R.string.plan_road_sign) {
     val matatu = painterResource(R.drawable.plan_matatu)
     val icons = road.pins.map { rememberVectorPainter(categoryIconVisual(planBillFriendlyName(it.label)).icon) }
     val measurer = rememberTextMeasurer()
-    val sign = stringResource(R.string.plan_road_sign)
+    val sign = stringResource(signText)
     val bold = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold)
     Canvas(Modifier.fillMaxWidth().aspectRatio(390f / 121f)) {
         val unit = size.width / 390f

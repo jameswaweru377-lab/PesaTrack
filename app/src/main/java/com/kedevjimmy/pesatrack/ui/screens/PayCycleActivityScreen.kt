@@ -70,12 +70,12 @@ internal fun PayCycleActivityScreen(scaffoldPadding: PaddingValues, onCalendar: 
                 val planning = cycles.snapshot(now)
                 val commitments = SalaryForecastRepository(context)
                     .moneyLeftCommitments(planning, BillSchedules(context).list(now))
-                val left = MoneyLeftPolicy.calculate(emptyList(), commitments, now)
+                val left = MoneyLeftPolicy.calculate(emptyList(), commitments.copy(byMonth = false), now)
                 CyclePageData(all, ledger,
                     prior?.let { store.activitySnapshotBetween(it.startEpochMs, it.endEpochMs ?: (now + 1), performMaintenance = false) },
                     CategoryStore.get(context).all().associate { it.id to it.label },
                     AccountStore.get(context).listAccounts(false).associate { it.id to it.type }, planning,
-                    commitments.confirmedPaydayEpochMs.takeIf { left.daysToPayday != null }, left.daysToPayday, left.dueBills, now)
+                    left.payday?.endEpochMs, left.daysToPayday, left.dueBills, now)
             }
         } catch (cancelled: CancellationException) { throw cancelled
         } catch (exception: Exception) {

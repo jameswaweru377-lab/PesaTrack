@@ -548,7 +548,7 @@ class PersonalLearningStore private constructor(
         )
     }
 
-    private fun rememberForIdentity(
+    internal fun rememberForIdentity(
         identityId: String,
         transactionId: Long,
         categoryId: String,
@@ -644,7 +644,7 @@ class PersonalLearningStore private constructor(
         )
     }
 
-    private fun forgetPreference(
+    internal fun forgetPreference(
         identityId: String
     ): Boolean =
         database.writableDatabase
@@ -654,7 +654,7 @@ class PersonalLearningStore private constructor(
                 arrayOf(identityId)
             ) > 0
 
-    private fun preferenceForIdentity(
+    internal fun preferenceForIdentity(
         identityId: String
     ): PersonalLearningPreference? =
         database.readableDatabase

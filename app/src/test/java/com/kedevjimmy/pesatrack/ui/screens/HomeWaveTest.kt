@@ -14,7 +14,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollTo
 import com.kedevjimmy.pesatrack.data.local.PesaTrackDatabase
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
@@ -46,24 +45,48 @@ class HomeWaveTest {
     private val known = HomeSafeHeroData(1_240_000L, 4, 310_000L, null, false, false)
 
     private var hidden by mutableStateOf(false)
-    private var tapped: HomeDay? = null
+    private var spent by mutableStateOf<HomeSpent?>(HomeSpent(4_250_000L, 31_875_000L))
 
     private fun show(data: HomeSafeHeroData, week: List<HomeDay>? = days, failed: Boolean = false) = compose.setContent {
         PesaTrackTheme {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                HomeMoneyHero(data, week, failed, hidden, {}, { tapped = it })
+                HomeMoneyHero(data, week, failed, spent, hidden, {})
             }
         }
     }
 
-    @Test fun aTapOnABarGivesThatDay() {
+    @Test fun todayIsWrittenAndTheBarsAreGone() {
         show(known)
         compose.onNodeWithText("KES 3,100 a day").assertExists()
         compose.onNodeWithText("days to payday", substring = true).assertExists()
-        compose.onNodeWithText("1,300 today", substring = true).assertExists()
-        compose.onNodeWithContentDescription("Saturday 2 Jan, spent KES 1,300").assertExists()
-        compose.onNodeWithContentDescription("Thursday 31 Dec, spent KES 1,100").performScrollTo().performClick()
-        assertEquals(days[4], tapped)
+        compose.onNodeWithText("1,300 spent today", substring = true).assertExists()
+        // The days live on Activity now.
+        compose.onNodeWithContentDescription("Saturday 2 Jan", substring = true).assertDoesNotExist()
+    }
+
+    private val window = com.kedevjimmy.pesatrack.domain.rules.ExpectedPayWindow(
+        Instant.parse("2027-01-24T21:00:00Z").toEpochMilli(), Instant.parse("2027-01-28T20:59:00Z").toEpochMilli())
+
+    @Test fun beforeTheUsualDaysItSaysAboutHowMuchADay() {
+        show(known.copy(payday = window, stage = com.kedevjimmy.pesatrack.domain.rules.SalaryStage.WAITING))
+        compose.onNodeWithText("About KES 3,100 a day").assertExists()
+        compose.onNodeWithText("Payday 25 to 28 Jan").assertDoesNotExist()
+    }
+
+    @Test fun onceItIsDueOrLateThereIsNoDailyAmount() {
+        var data by mutableStateOf(known.copy(payday = window, stage = com.kedevjimmy.pesatrack.domain.rules.SalaryStage.DUE))
+        compose.setContent { PesaTrackTheme { HomeMoneyHero(data, days, false, spent, false, {}) } }
+        compose.onNodeWithText("Payday any day now").assertExists()
+        compose.onNodeWithText("a day", substring = true).assertDoesNotExist()
+        data = known.copy(daysToPayday = null, perDayMinor = null, stage = com.kedevjimmy.pesatrack.domain.rules.SalaryStage.LATE)
+        compose.onNodeWithText("Salary is late").assertExists()
+        compose.onNodeWithText("a day", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun byMonthItCountsToTheEndOfTheMonth() {
+        show(known.copy(daysToPayday = null, daysLeftInMonth = 30))
+        compose.onNodeWithText("KES 3,100 a day").assertExists()
+        compose.onNodeWithText("30 days left this month").assertExists()
     }
 
     @Test fun theWeekTotalIsTheSumOfTheSevenJars() {
@@ -71,7 +94,7 @@ class HomeWaveTest {
         assertEquals(7, days.size)
         assertEquals(700_000L, homeWeekSpent(days))
         show(known)
-        compose.onNodeWithText("7,000 in the last 7 days", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("7,000 last 7 days", useUnmergedTree = true).assertExists()
     }
 
     @Test fun aWeekWithAnUnknownOrHugeDayHasNoTotal() {
@@ -82,31 +105,38 @@ class HomeWaveTest {
     @Test fun hidingBalancesLeavesNoAmountOnScreenOrForAScreenReader() {
         hidden = true
         show(known)
-        listOf("KES", "1,300", "3,100").forEach { amount ->
+        listOf("KES", "1,300", "3,100", "42,500", "318,750").forEach { amount ->
             assertTrue(compose.onAllNodesWithText(amount, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
             compose.onNodeWithContentDescription(amount, substring = true).assertDoesNotExist()
         }
-        compose.onNodeWithContentDescription("Saturday 2 Jan, amount hidden").assertExists()
-        compose.onNodeWithText("•••••• today", substring = true).assertExists()
+        compose.onNodeWithText("•••••• spent today", substring = true).assertExists()
     }
 
     @Test fun missingFiguresAreSaidNotGuessed() {
         val week = listOf(days.first().copy(spentMinor = null)) + days.drop(1)
         show(known.copy(moneyLeftMinor = null, perDayMinor = null, daysToPayday = null, partial = true), week)
-        // The money left, and the week total in the bubble.
+        // The money left, and the week total on its card.
         compose.onNodeWithText("Unavailable", useUnmergedTree = true).assertExists()
-        compose.onNodeWithText("Unavailable in the last 7 days", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Unavailable last 7 days", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("Some balances are missing or old, so they are left out.").assertDoesNotExist()
         // The warning is one tap away, behind the triangle.
         compose.onNodeWithContentDescription("Some money may be missing").performClick()
         compose.onNodeWithText("Some balances are missing or old, so they are left out.").assertExists()
-        compose.onNodeWithContentDescription("Sunday 27 Dec, spending unavailable").assertExists()
+    }
+
+    @Test fun theSecondCardWaitsThenSaysMonthAndYear() {
+        spent = null
+        show(known)
+        compose.onNodeWithText("… this month", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("0 this month", useUnmergedTree = true).assertDoesNotExist()
+        spent = HomeSpent(4_250_000L, null)
+        compose.onNodeWithText("42,500 this month", useUnmergedTree = true).assertExists()
+        compose.onNodeWithText("Unavailable this year", useUnmergedTree = true).assertExists()
     }
 
     @Test fun daysThatCannotBeReadAreNotShownAsZero() {
         show(known, week = null, failed = true)
-        compose.onNodeWithText("Daily spending is unavailable right now.").assertExists()
-        compose.onNodeWithText("Unavailable today", substring = true).assertExists()
+        compose.onNodeWithText("Unavailable spent today", substring = true).assertExists()
         compose.onNodeWithText("0").assertDoesNotExist()
     }
 
@@ -118,10 +148,6 @@ class HomeWaveTest {
 
     @Test fun withoutAPaydayHomeAsksForTheSalary() {
         show(known.copy(perDayMinor = null, daysToPayday = null))
-        // What the bars mean is one tap away, not a line on the page.
-        compose.onNodeWithText("taller bar", substring = true).assertDoesNotExist()
-        compose.onNodeWithContentDescription("About these bars").performClick()
-        compose.onNodeWithText("taller bar", substring = true).assertExists()
         compose.onNodeWithText("Add salary to see how much a day").assertExists()
         compose.onNodeWithText("a day until", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Slow down", substring = true).assertDoesNotExist()
@@ -191,6 +217,14 @@ class HomeWaveTest {
             val read = readHomeDays(app, now)
             assertEquals(listOf(51_000L, 20_000L, 0L), read.takeLast(3).map { it.spentMinor })
             assertEquals(71_000L, read.sumOf { it.spentMinor ?: 0L })
+            // The month and the year begin at midnight in Nairobi, and December belongs to neither.
+            assertEquals(HomeSpent(20_000L, 20_000L), readHomeSpent(app, now))
+            assertEquals(HomeSpent(141_000L, 141_000L), readHomeSpent(app, Instant.parse("2026-12-31T20:59:59Z").toEpochMilli()))
+            // Activity opens on the same seven days, so both pages say the same amount.
+            val week = activityPeriodRange(ReportPeriod.WEEK, now, com.kedevjimmy.pesatrack.domain.rules.LedgerClock.zone)
+            assertEquals(homeDayStarts(now).let { it.first() to it.last() }, week.startEpochMs to week.endExclusiveEpochMs)
+            assertEquals(homeWeekSpent(read), activityTickerMoneyOut(TransactionStore.get(app)
+                .activitySnapshotBetween(week.startEpochMs, week.endExclusiveEpochMs, now, performMaintenance = false).summary))
         } finally {
             PesaTrackDatabase.resetForTests()
             app.deleteDatabase("pesatrack.db")

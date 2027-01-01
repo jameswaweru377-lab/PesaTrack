@@ -43,7 +43,10 @@ class PrivateSmsImportContract(unittest.TestCase):
     def test_original_message_reference_is_filtered_before_any_trusted_body_is_returned(self):
         evidence = source(INGESTION, "TransactionMessageEvidenceReader.kt")
         reader = source(INGESTION, "SelectiveSmsInboxReader.kt")
-        self.assertIn("bodyContainsReference = code", evidence)
+        # Every lookup, by a payment's references or by its amount, goes through one filtered query.
+        self.assertEqual(1, evidence.count(".scan("))
+        self.assertIn("bodyContainsReference = reference", evidence)
+        self.assertIn("reference: String)", evidence)
         self.assertIn("trustedSmsBodyQuery", reader)
         self.assertIn("bodyContainsReference", reader)
 

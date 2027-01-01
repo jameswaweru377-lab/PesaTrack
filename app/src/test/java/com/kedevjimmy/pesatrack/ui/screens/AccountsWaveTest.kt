@@ -117,13 +117,23 @@ class AccountsWaveTest {
         assertEquals(recent, TransactionStore.get(context).lastMovedAt()[bank.id])
     }
 
-    @Test fun debtsLeanOnlyByWhatIsKnown() {
-        assertEquals(0f, debtTilt(0, 0), 0f)
-        assertEquals(1f, debtTilt(500, 0), 0f)
-        assertEquals(-0.5f, debtTilt(500, 1_000), 0.001f)
-        assertEquals(0, debtCoins(0, 500))
-        assertEquals(1, debtCoins(1, 1_000_000))
-        assertEquals(5, debtCoins(1_000, 10))
+    @Test fun theBarIsDrawnOnlyWhenBothPartsAreKnownAndAddUp() {
+        val split = balanceSplit(2_665_000, 820_000)!!
+        assertEquals(BalanceSplit(1_845_000, 820_000), split)
+        assertEquals("The two parts are the total", 2_665_000L, split.useMinor + split.savedMinor)
+        assertNull("Savings could not be read", balanceSplit(2_665_000, null))
+        assertNull("Nothing is saved", balanceSplit(2_665_000, 0))
+        assertNull("Everything is saved", balanceSplit(500, 500))
+        assertNull("An overdraft elsewhere is not a share", balanceSplit(300, 500))
+    }
+
+    @Test fun savingsInsideMpesaUseAShortName() {
+        assertEquals("Lock Savings", insideMpesaName("M-Shwari Lock Savings"))
+        assertEquals("M-Shwari", insideMpesaName("M-Shwari"))
+        assertEquals("KCB M-Pesa", insideMpesaName("KCB M-Pesa"))
+    }
+
+    @Test fun onlyKnownDebtsAreAdded() {
         fun person(left: Long?) = ReceivablePerson("p$left", "Sample", null, left, null)
         assertEquals(OwedTotals(700, 2, 1), owedTotals(listOf(person(500), person(200), person(0), person(null))))
         assertEquals(OwedTotals(null, 0, 1), owedTotals(listOf(person(null))))
@@ -157,5 +167,22 @@ class AccountsWaveTest {
         assertEquals("1,204.5", investmentUnits(1_204_500_000))
         assertEquals("0.000001", investmentUnits(1))
         assertEquals(R.string.inv_order, investmentEventLabel(InvestmentEventType.ORDER_SUBMITTED))
+    }
+
+    @Test fun aCardNamesTheBankWithoutTheCountry() {
+        assertEquals(listOf("M-Pesa", "Equity Bank", "I&M Bank", "Co-op Bank"),
+            cardAccountNames(listOf("M-Pesa", "Equity Bank Kenya", "I&M Bank Kenya", "Co-operative Bank of Kenya")))
+        assertEquals("Two at one bank stay apart", listOf("Equity Bank ··· 111", "Equity Bank ··· 222"),
+            cardAccountNames(listOf("Equity Bank Kenya (•••• 0111)", "Equity Bank Kenya (•••• 0222)")))
+    }
+
+    @Test fun usualPaydaysCountDownAndOneConfirmedDayDoesNot() {
+        fun at(day: Int) = java.time.Instant.parse("2027-01-%02dT09:00:00Z".format(day)).toEpochMilli()
+        val usual = com.kedevjimmy.pesatrack.domain.rules.ExpectedPayWindow(at(24), at(28))
+        val waiting = com.kedevjimmy.pesatrack.domain.rules.SalaryStage.WAITING
+        assertEquals(23, daysToUsualPayday(usual, waiting, at(1)))
+        assertEquals(0, daysToUsualPayday(usual, com.kedevjimmy.pesatrack.domain.rules.SalaryStage.DUE, at(26)))
+        assertNull(daysToUsualPayday(usual, com.kedevjimmy.pesatrack.domain.rules.SalaryStage.LATE, at(30)))
+        assertNull(daysToUsualPayday(com.kedevjimmy.pesatrack.domain.rules.ExpectedPayWindow(at(25), at(25)), waiting, at(1)))
     }
 }

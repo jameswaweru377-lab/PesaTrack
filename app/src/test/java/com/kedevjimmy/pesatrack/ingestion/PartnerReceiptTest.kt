@@ -30,6 +30,23 @@ class PartnerReceiptTest {
             "Ksh 250.00 sent to JANE DEMO on 02/01/2027 at 12:00 PM. M-PESA ref DEMO11AAA6."))
     }
 
+    private fun joined(sent: String, sender: String, back: String, minor: Long) = PartnerReceipt.match(
+        listOfNotNull(PartnerReceipt.parse("MPESA", sent), PartnerReceipt.parse(sender, back)), minor)
+
+    @Test fun eachBanksReceiptNamesWhoWasPaid() {
+        fun sent(to: String, account: String) =
+            "TST00XXX01 Confirmed. Ksh100.00 sent to $to for account $account on 1/1/27 at 1:00 PM New M-PESA balance is Ksh1.00."
+        assertEquals("EXAMPLE NAME", joined(sent("Equity Paybill Account", "1234567"), "Equity Bank",
+            "Confirmed. Payment of KES. 100.00 to EXAMPLE NAME Till No. 1234567 has been received. Ref. TST00XXX01 on 01-01-2027 at 13:00. Thank you.", 10_000L))
+        assertEquals("EXAMPLE NAME", joined(sent("IM BANK C2B", "123456"), "IANDMBANK",
+            "KES 100.00 paid to EXAMPLE NAME (Acc 123456) on 01/01/27 at 1:00 PM Ref: TST00XXX01. Enquiries, call 0700000000.", 10_000L))
+        val kcb = "Ksh 100.00 received in a/c EXAMPLE NAME 123***4567 on 01/01/2027 01:00 PM. M-PESA Ref TST00XXX01. To reverse, forward this SMS."
+        assertEquals("EXAMPLE NAME", joined(sent("KCB Paybill", "1230004567"), "KCB", kcb, 10_000L))
+        assertNull("Another account", joined(sent("KCB Paybill", "1230009999"), "KCB", kcb, 10_000L))
+        assertNull("Another code", joined(sent("KCB Paybill", "1230004567"), "KCB", kcb.replace("XXX01", "XXX02"), 10_000L))
+        assertNull("Not a bank", PartnerReceipt.parse("MPESA", sent("Example Power", "123456")))
+    }
+
     @Test fun timeAndAmountAreInsufficient() {
         for (conflict in listOf(bank.replace("001234", "1234"), bank.replace("XZ0", "YY0"),
                 bank.replace("85", "86"))) {

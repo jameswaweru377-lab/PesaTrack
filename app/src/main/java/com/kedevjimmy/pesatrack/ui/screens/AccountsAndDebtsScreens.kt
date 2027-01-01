@@ -7,6 +7,7 @@ import com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore
 import com.kedevjimmy.pesatrack.data.local.PaydaySpendability
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.material3.Surface
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Button
 import androidx.compose.foundation.layout.RowScope
@@ -22,10 +23,14 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.res.stringResource
 import com.kedevjimmy.pesatrack.R
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.Calculate
 import androidx.compose.material.icons.rounded.Savings
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.Icon
@@ -109,7 +114,7 @@ class DebtsScreenCache {
 }
 
 /** What Accounts shows beside the balances. A null part could not be read. */
-internal data class AccountsExtras(val positions: List<ObservedInvestmentPosition> = emptyList(), val moves: List<AccountMove> = emptyList(),
+internal data class AccountsExtras(val positions: List<ObservedInvestmentPosition> = emptyList(), val movedMinor: Long? = null,
     val owe: DebtTotals? = null, val owed: OwedTotals? = null,
     val lastMoved: Map<String, Long> = emptyMap(), val stillUsed: Map<String, Long> = emptyMap())
 
@@ -119,7 +124,12 @@ private fun readAccountsExtras(context: Context): AccountsExtras {
     }
     val lastMoved = part { TransactionStore.get(context).lastMovedAt() }.orEmpty()
     return AccountsExtras(part { InvestmentStore.get(context).observedPositions() }.orEmpty(),
-        part { accountMoves(TransactionStore.get(context).recent(250), FinancialUnderstandingStore.get(context).confirmedAccountIds()).take(3) }.orEmpty(),
+        part {
+            // This month only, from the same trusted records as the page this line opens, so the two figures match.
+            val now = System.currentTimeMillis()
+            movedThisMonth(accountMoves(TransactionStore.get(context).activitySnapshotBetween(nairobiMonthStart(now), now + 1, performMaintenance = false)
+                .trustedTransactions, FinancialUnderstandingStore.get(context).confirmedAccountIds()), now)
+        },
         part { debtTotals(DebtStore.get(context).accounts().filter { it.isActive }) },
         part { owedTotals(PersonalReceivableStore(context).people()) }, lastMoved,
         BalanceAccountVisibility(context).stillUsed(lastMoved.keys))
@@ -135,13 +145,14 @@ fun AccountsScreen(
     onInvestments: () -> Unit = {},
     onPutAway: () -> Unit = {},
     onActivity: () -> Unit = {},
-    onTransactionClick: (Long) -> Unit = {},
+    onServices: () -> Unit = {},
     stateCache: AccountsScreenCache? = null
 ) {
     var amountsHidden by balanceMaskState()
     var breakdown by remember { mutableStateOf(false) }
     var balanceDialogAccountId by rememberSaveable { mutableStateOf<String?>(null) }
     var putAwayId by rememberSaveable { mutableStateOf<String?>(null) }
+    var heldId by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val accountStore = remember { AccountStore.get(context) }
@@ -250,12 +261,15 @@ fun AccountsScreen(
         } finally { accountsLoading = false }
     }
     val title = stringResource(R.string.nav_accounts)
+    val list = rememberLazyListState()
+    val slim = rememberSlimFigure(list, "plan-page-head", stringResource(R.string.acc_all),
+        if (!accountsLoaded) null else balanceSummary.totalMinor?.let { if (amountsHidden) PLAN_MASK else KesMoneyFormat.amount(it) })
     val actions: @Composable RowScope.() -> Unit = {
-        IconButton(onClick = { amountsHidden = !amountsHidden }) {
+        IconButton(onClick = { amountsHidden = !amountsHidden }, modifier = Modifier.slimButton(slim.progress)) {
             Icon(if (amountsHidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                 stringResource(if (amountsHidden) R.string.plan_show_amounts else R.string.plan_hide_amounts), tint = PesaDesignTokens.waveOnHeader)
         }
-        IconButton(onClick = onAddAccount) { Icon(Icons.Rounded.Add, stringResource(R.string.acc_add), tint = PesaDesignTokens.waveOnHeader) }
+        IconButton(onClick = onAddAccount, modifier = Modifier.slimButton(slim.progress)) { Icon(Icons.Rounded.Add, stringResource(R.string.acc_add), tint = PesaDesignTokens.waveOnHeader) }
     }
     val lines = accountDisplayLines(presentations)
     val sleepers = remember(presentations, evidence, extras) {
@@ -263,8 +277,9 @@ fun AccountsScreen(
             evidence.filter { it.quality == PaydayBalanceQuality.OBSERVED || it.quality == PaydayBalanceQuality.USER_ENTERED }
                 .mapNotNull { row -> row.referenceEpochMs?.let { row.accountId to it } }.toMap(), extras.stillUsed, System.currentTimeMillis())
     }
-    WavePage(title, accountsHead(balanceSummary, evidence, accountsLoaded, amountsHidden), scaffoldPadding, null, null, {}, "accounts-page",
-        barActions = actions) {
+    val split = if (accountsLoaded && !amountsHidden) accountsSplit(balanceSummary, evidence) else null
+    WavePage(title, accountsHead(balanceSummary, split, accountsLoaded), scaffoldPadding, null, null, {}, "accounts-page",
+        barActions = actions, scene = split?.let { { BalanceSplitBar(it) } }, state = list, slim = slim) {
         if (accountsError) item {
             Column {
                 Text(stringResource(R.string.acc_failed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleSmall)
@@ -291,12 +306,12 @@ fun AccountsScreen(
             val invested = stringResource(R.string.acc_invested)
             val noBalance = stringResource(R.string.acc_no_balance)
             val fund = extras.positions.filter { investmentTicker(it.label) == "ZIIDI" && inside.none { line -> line.name == MpesaService.ZIIDI.title } }.map { WalletCard("Ziidi", invested, onInvestments) }
-            MpesaWallet(mpesa, fund + inside.reversed().map { line ->
-                WalletCard(shortAccountName(line.name), line.balanceMinor?.let { shownMoney(it, amountsHidden) } ?: noBalance) { open(line) }
-            }, amountsHidden, { open(mpesa) }) { addBalance(mpesa) }
+            MpesaWallet(mpesa, fund + inside.map { line ->
+                WalletCard(insideMpesaName(line.name), line.balanceMinor?.let { shownMoney(it, amountsHidden) } ?: noBalance) { open(line) }
+            }, amountsHidden, { open(mpesa) }, { addBalance(mpesa) }, onServices) { heldId = mpesa.accountId }
         }
         val rest = lines - inside.toSet() - setOfNotNull(mpesa)
-        val (banks, others) = rest.partition { it.type == AccountType.BANK }
+        val (banks, others) = rest.partition { it.type == AccountType.BANK || it.type == AccountType.CASH }
         val repeated = rest.groupingBy { shortAccountName(it.name) }.eachCount().filterValues { it > 1 }.keys
         listOf(R.string.acc_banks to banks, R.string.acc_others to others).forEach { (heading, rows) ->
             if (rows.isNotEmpty() || (heading == R.string.acc_banks && lines.isNotEmpty())) item(key = "accounts-$heading") {
@@ -304,41 +319,38 @@ fun AccountsScreen(
                     PlanPageHeading(stringResource(heading)) {
                         if (heading == R.string.acc_banks) TextButton(onAddAccount) { Text(stringResource(R.string.acc_add_bank), fontWeight = FontWeight.Bold) }
                     }
-                    rows.forEachIndexed { index, line ->
-                        val quiet = sleepers.firstOrNull { it.account.id == line.accountId }
-                        AccountRow(shortAccountName(line.name).takeIf { it !in repeated } ?: compactAccountLabel(line.name),
-                            if (quiet != null) stringResource(R.string.acc_quiet_since, planDate(quiet.sinceMs, "MMMM"))
-                            else balanceSource(line.balanceMinor, line.quality, line.observedAt),
-                            line.balanceMinor?.let { shownMoney(it, amountsHidden) }.orEmpty(), line.name, index == rows.lastIndex,
-                            action = if (line.balanceMinor == null) stringResource(R.string.acc_add_balance) to { addBalance(line) } else null) { open(line) }
+                    if (rows.isNotEmpty()) Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.large) {
+                        Column(Modifier.padding(horizontal = 14.dp)) {
+                            rows.forEachIndexed { index, line ->
+                                val quiet = sleepers.firstOrNull { it.account.id == line.accountId }
+                                AccountRow(shortAccountName(line.name).takeIf { it !in repeated } ?: compactAccountLabel(line.name),
+                                    if (quiet != null) stringResource(R.string.acc_quiet_since, planDate(quiet.sinceMs, "MMMM"))
+                                    else balanceSource(line.balanceMinor, line.quality, line.observedAt),
+                                    line.balanceMinor?.let { shownMoney(it, amountsHidden) }.orEmpty(), line.name, index == rows.lastIndex,
+                                    action = if (line.balanceMinor == null) stringResource(R.string.svc_add_short) to { addBalance(line) } else null,
+                                    actionSays = stringResource(R.string.acc_add_balance), onHold = { heldId = line.accountId }) { open(line) }
+                            }
+                        }
                     }
                 }
             }
         }
-        item(key = "accounts-scale") { DebtScale(extras.owe, extras.owed, amountsHidden, onDebtsClick, onOwedClick) }
-        item(key = "accounts-links") {
+        if (archivedAccounts.isNotEmpty()) item(key = "accounts-archived") { ArchivedAccountsCard(archivedAccounts.map { it.name }, onPutAway) }
+        item(key = "accounts-debts") {
             Column {
-                PlanLinkRow(stringResource(R.string.acc_investments),
-                    extras.positions.map { investmentCompanyName(it.label).removeSuffix(" Money Market Fund").removeSuffix(" Group") }.distinct()
-                        .take(3).joinToString(", ").ifEmpty { stringResource(R.string.acc_investments_none) }, onInvestments)
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                PlanLinkRow(stringResource(R.string.acc_put_away), if (archivedAccounts.isEmpty()) stringResource(R.string.acc_put_away_none)
-                    else pluralStringResource(R.plurals.acc_put_away_count, archivedAccounts.size, archivedAccounts.size), onPutAway)
-                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                PlanLinkRow(stringResource(R.string.acc_adds_up), stringResource(R.string.acc_adds_up_line)) { breakdown = true }
+                PlanPageHeading(stringResource(R.string.acc_debts))
+                DebtTiles(extras.owe, extras.owed, amountsHidden, onDebtsClick, onOwedClick)
             }
         }
-        item(key = "accounts-moves") {
-            val names = (presentations.flatMap { it.group.accounts } + archivedAccounts).associate { it.id to shortAccountName(it.name) }
-            Column {
-                PlanPageHeading(stringResource(R.string.acc_moved)) {
-                    TextButton(onActivity) { Text(stringResource(R.string.acc_see_all), fontWeight = FontWeight.Bold) }
-                }
-                if (extras.moves.isEmpty()) Text(stringResource(R.string.acc_activity_none), color = MaterialTheme.colorScheme.onSurfaceVariant)
-                extras.moves.forEachIndexed { index, move ->
-                    AccountMoveRow(move, names, planDate(move.atMs, "EEE d MMMM"), amountsHidden, index == extras.moves.lastIndex) { onTransactionClick(move.id) }
-                }
-            }
+        item(key = "accounts-links") {
+            RowBox(
+                ProfileItem(Icons.AutoMirrored.Rounded.TrendingUp, stringResource(R.string.acc_investments), "", onInvestments,
+                    extras.positions.map { investmentCompanyName(it.label).removeSuffix(" Money Market Fund").removeSuffix(" Group") }.distinct()
+                        .let { names -> if (names.size > 1) pluralStringResource(R.plurals.inv_count, names.size, names.size) else names.firstOrNull() }
+                        ?: stringResource(R.string.acc_investments_empty)),
+                ProfileItem(Icons.Rounded.SwapHoriz, stringResource(R.string.acc_moved_short), "", onActivity,
+                    extras.movedMinor?.let { stringResource(R.string.acc_this_month, shownMoney(it, amountsHidden)) }),
+                ProfileItem(Icons.Rounded.Calculate, stringResource(R.string.acc_adds_up), "", { breakdown = true }))
         }
         items(sleepers, key = { "asleep-${it.account.id}" }) { sleeper ->
             SleepingAccountCard(sleeper, lines.firstOrNull { it.accountId == sleeper.account.id }?.balanceMinor, amountsHidden,
@@ -349,23 +361,25 @@ fun AccountsScreen(
     }
     if (breakdown) BalanceOverview(balanceSummary, evidence, archivedAccounts.map { it.name }, amountsHidden) { breakdown = false }
     balanceDialogAccountId?.let { accountId -> AccountBalanceCheckSheet(accountId) { balanceDialogAccountId = null } }
+    presentations.flatMap { it.group.accounts }.firstOrNull { it.id == heldId }?.let { HeldAccountSheet(it, { onAccountClick(it.id) }) { heldId = null } }
     sleepers.firstOrNull { it.account.id == putAwayId }?.let { PutAwayDialog(it.account, putAway = true) { putAwayId = null } }
 }
 
+/** Savings that are not everyday money, taken out of the same known total that the page shows. */
+private fun accountsSplit(summary: VerifiedAccountBalanceSummary, evidence: List<PaydayAccountSnapshot>): BalanceSplit? = summary.totalMinor?.let { total ->
+    balanceSplit(total, CheckedMoney.orNull { CheckedMoney.sum(evidence.asSequence().filter { it.spendability == PaydaySpendability.PROTECTED }
+        .mapNotNull(VerifiedAccountBalancePolicy::trustedAmount)) })
+}
+
 @Composable
-private fun accountsHead(summary: VerifiedAccountBalanceSummary, evidence: List<PaydayAccountSnapshot>, loaded: Boolean, hidden: Boolean): PlanPageHead {
+private fun accountsHead(summary: VerifiedAccountBalanceSummary, split: BalanceSplit?, loaded: Boolean): PlanPageHead {
     val label = stringResource(R.string.acc_all)
     if (!loaded) return PlanPageHead(label, stringResource(R.string.debts_not_read), "")
     val total = summary.totalMinor ?: return PlanPageHead(label, stringResource(R.string.acc_unknown), stringResource(R.string.acc_none_line))
-    val saved = CheckedMoney.orNull { CheckedMoney.sum(evidence.asSequence().filter { it.spendability == PaydaySpendability.PROTECTED }
-        .mapNotNull(VerifiedAccountBalancePolicy::trustedAmount)) }
-    val use = saved?.let { CheckedMoney.orNull { CheckedMoney.subtract(total, it) } }
-    return PlanPageHead(label, if (hidden) PLAN_MASK else KesMoneyFormat.amount(total), when {
-        !summary.complete -> ""
-        hidden || use == null || saved == 0L -> stringResource(R.string.acc_every_balance)
-        else -> stringResource(R.string.acc_to_use, KesMoneyFormat.number(use), KesMoneyFormat.number(saved))
-    }, warning = if (summary.complete) null
-        else stringResource(R.string.acc_some_balances, summary.recordedCount, summary.accountCount))
+    return PlanPageHead(label, if (balanceMaskState().value) PLAN_MASK else KesMoneyFormat.amount(total),
+        if (summary.complete && split == null) stringResource(R.string.acc_every_balance) else "",
+        warning = if (summary.complete) null else stringResource(R.string.acc_some_balances, summary.recordedCount, summary.accountCount),
+        warningLabel = if (summary.complete) null else stringResource(R.string.acc_known_count, summary.recordedCount, summary.accountCount))
 }
 
 @Composable

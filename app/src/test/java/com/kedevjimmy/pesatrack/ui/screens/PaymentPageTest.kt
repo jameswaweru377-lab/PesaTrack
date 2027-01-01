@@ -2,8 +2,6 @@ package com.kedevjimmy.pesatrack.ui.screens
 
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
-import com.kedevjimmy.pesatrack.domain.model.AccountType
-import com.kedevjimmy.pesatrack.domain.model.MoneyAccount
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -48,12 +46,13 @@ class PaymentPageTest {
         assertEquals(null, slipStamp(row("NEUTRAL", "OTHER"), PaymentKind.OTHER, false))
     }
 
-    @Test fun anUnknownAccountIsNeverDrawnAsARealOne() {
-        assertEquals(PaymentPlace.UNKNOWN, accountPlace(null))
-        assertEquals(PaymentPlace.KIOSK, accountPlace(MoneyAccount("a", "M-Pesa", AccountType.MOBILE_WALLET)))
-        assertEquals("KCB M-Pesa is a bank product", PaymentPlace.BANK, accountPlace(MoneyAccount("b", "KCB M-Pesa", AccountType.MOBILE_WALLET)))
-        assertEquals(PaymentPlace.JAR, accountPlace(MoneyAccount("c", "Sample savings", AccountType.SAVINGS)))
-        assertEquals(PaymentPlace.PERSON, otherPlace("SENT_MONEY"))
-        assertEquals(PaymentPlace.SHOP, otherPlace("PAY_BILL"))
+    @Test fun earlierPaymentsNeedTheSamePersonOrShop() {
+        val mart = row()
+        assertTrue(sameMerchant(mart, row().copy(counterparty = " sample mart ")))
+        assertFalse(sameMerchant(mart, row().copy(counterparty = "Sample Market")))
+        assertFalse("No name is never a match", sameMerchant(row().copy(counterparty = null), row().copy(counterparty = null)))
+        val asha = row().copy(counterparty = "Asha Sample", counterpartyPhone = "0700 000 001")
+        assertTrue(sameMerchant(asha, asha.copy(counterparty = "ASHA S", counterpartyPhone = "0700000001")))
+        assertFalse("Two people can share a name", sameMerchant(asha, asha.copy(counterpartyPhone = "0700000002")))
     }
 }

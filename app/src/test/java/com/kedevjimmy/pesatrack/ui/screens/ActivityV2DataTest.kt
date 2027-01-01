@@ -19,11 +19,4 @@ class ActivityV2DataTest {
         assertTrue(anchor in year.startEpochMs until year.endExclusiveEpochMs)
         assertTrue(year.startEpochMs < month.startEpochMs)
     }
-
-    @Test fun curveQueriesStrictlyIncreasingEndpointsAndExactEnd() {
-        assertEquals(listOf(12L, 14L, 16L, 18L, 21L), activityCurveEnds(10L, 21L))
-        assertEquals(listOf(11L), activityCurveEnds(10L, 11L))
-        assertTrue(activityCurveEnds(10L, 10L).isEmpty())
-        assertTrue(activityCurveEnds(11L, 10L).isEmpty())
-    }
 }

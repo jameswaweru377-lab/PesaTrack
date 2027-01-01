@@ -18,7 +18,9 @@ import com.kedevjimmy.pesatrack.data.local.AccountStore
 import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
 import com.kedevjimmy.pesatrack.data.local.RuleStore
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
+import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.domain.rules.SalaryReminderPolicy
+import com.kedevjimmy.pesatrack.domain.rules.SalaryStage
 import com.kedevjimmy.pesatrack.domain.rules.PhoneAlertPolicy
 import com.kedevjimmy.pesatrack.planning.PhoneNotificationChannels
 import com.kedevjimmy.pesatrack.planning.PhoneNoticeDesign
@@ -53,7 +55,7 @@ object SalaryReminders {
     }
     fun defer(context: Context) {
         preferences(context).edit().putLong("salary_prompt_deferred_until",
-            System.currentTimeMillis() + TimeUnit.DAYS.toMillis(3)).apply()
+            System.currentTimeMillis() + TimeUnit.DAYS.toMillis(1)).apply()
         NotificationManagerCompat.from(context).cancel(910)
         LedgerUpdateBus.notifyChanged()
     }
@@ -116,11 +118,12 @@ object SalaryReminders {
         val rules = RuleStore.get(context).listRules(true).filter { it.startsPayCycle }
         for (rule in rules) {
             val lastSalary = TransactionStore.get(context).latestSalaryReceipt(rule.id)?.occurredAtEpochMs
-            val window = SalaryReminderPolicy.dueWindow(lastSalary, rule.payWindowStartDay, rule.payWindowEndDay, now) ?: continue
+            val outlook = SalaryReminderPolicy.outlook(lastSalary, rule.payWindowStartDay, rule.payWindowEndDay, now) ?: continue
+            if (outlook.stage == SalaryStage.WAITING) continue
             val key = "salary_notification_${rule.id}"
-            val signature = "${window.startEpochMs}:${lastSalary ?: 0}"
+            val signature = "${outlook.window.startEpochMs}:${lastSalary ?: 0}:${outlook.stage}"
             val lastNotifiedAt = prefs.getLong("${key}_at", 0)
-            // One alert per window. 'Not yet received' explicitly allows a follow-up after three days.
+            // One alert when the days begin and one when they have passed. 'Not yet' asks again the next day.
             val deferred = prefs.getLong("salary_prompt_deferred_until", 0)
             if (prefs.getString(key, null) == signature && !(deferred > lastNotifiedAt && now >= deferred)) continue
             PhoneNotificationChannels.ensure(context, CHANNEL, "Salary checks")
@@ -129,18 +132,19 @@ object SalaryReminders {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             val defer = PendingIntent.getBroadcast(context, 911, Intent(context, SalaryReminderReceiver::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+            val title = context.getString(R.string.salary_ask)
             val notification = PhoneNoticeDesign.apply(
                 NotificationCompat.Builder(context, CHANNEL), context,
-                "SALARY", "Has your salary arrived?",
-                "No salary entry found after your expected payday.",
-                "Add salary", PhoneNoticeDesign.Illustration.WALLET, open
+                "SALARY", title,
+                context.getString(if (outlook.stage == SalaryStage.LATE) R.string.salary_alert_late else R.string.salary_alert_due),
+                context.getString(R.string.salary_yes_came), PhoneNoticeDesign.Illustration.WALLET, open
             )
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE).setContentIntent(open).setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setPublicVersion(PhoneNotificationChannels.privatePublicVersion(context, CHANNEL))
-                // "Add salary" is already the primary pill inside the expanded
+                // "Yes" is already the primary pill inside the expanded
                 // notification. Only expose the separate defer action to Android.
-                .addAction(0, "Not yet received", defer).build()
+                .addAction(0, context.getString(R.string.salary_not_yet), defer).build()
             try {
                 NotificationManagerCompat.from(context).notify(910, notification)
             } catch (_: SecurityException) {
@@ -149,7 +153,7 @@ object SalaryReminders {
             }
             prefs.edit().putString(key, signature).putLong("${key}_at", now).apply()
             LocalNotificationInboxStore.record(context, "salary:$key:$signature", "SALARY",
-                "Has your salary arrived?", "Check your expected payday.", "salary", now)
+                title, context.getString(R.string.salary_alert_inbox), "salary", now)
             return true
         }
         return false

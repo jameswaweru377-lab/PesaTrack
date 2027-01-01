@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,6 +52,7 @@ import com.kedevjimmy.pesatrack.domain.rules.MoneyLeftCommitments
 import com.kedevjimmy.pesatrack.domain.rules.MoneyLeftPolicy
 import com.kedevjimmy.pesatrack.domain.rules.PlanningAvailabilityPolicy
 import com.kedevjimmy.pesatrack.domain.rules.PlanSpendableAccount
+import com.kedevjimmy.pesatrack.domain.rules.SalaryStage
 import com.kedevjimmy.pesatrack.planning.BillSchedules
 import com.kedevjimmy.pesatrack.planning.ScheduledBill
 import java.text.SimpleDateFormat
@@ -331,7 +333,7 @@ fun PlanScreen(
         setAside = formatPlanMoney(moneyLeft.setAsideMinor),
         shortfall = moneyLeft.statedShortfallMinor?.let(::formatPlanMoney),
         spendablePartialShort = moneyLeft.partialShort,
-        paydayConfirmed = moneyLeft.daysToPayday != null,
+        paydayConfirmed = moneyLeft.payday != null,
         spendablePartial = moneyLeft.partial,
         starting = formatPlanMoney(snapshot.startingFundsMinor),
         committed = formatPlanMoney(snapshot.remainingCommitmentsMinor),
@@ -348,10 +350,13 @@ fun PlanScreen(
         week = week
     )
 
-    val payday = moneyLeftCommitments.confirmedPaydayEpochMs?.takeIf { moneyLeft.daysToPayday != null }
-    val cycleStart = moneyLeftCommitments.cycleStartEpochMs
-    val road = remember(payday, cycleStart, moneyLeft.dueBills, planDay(now)) {
-        planRoad(now, cycleStart, payday, moneyLeft.dueBills)
+    val payday = moneyLeft.payday?.endEpochMs
+    val byMonth = moneyLeft.daysLeftInMonth != null
+    // By month the road runs from the 1st to the last day, and stands still on payday.
+    val cycleStart = if (byMonth) monthEdge(now, last = false) else moneyLeftCommitments.cycleStartEpochMs
+    val roadEnd = if (byMonth) monthEdge(now, last = true) else payday
+    val road = remember(roadEnd, cycleStart, moneyLeft.dueBills, planDay(now)) {
+        planRoad(now, cycleStart, roadEnd, moneyLeft.dueBills)
     }
     val tiles = PlanTiles(
         budget = budgetPace,
@@ -363,6 +368,7 @@ fun PlanScreen(
         debts = debts,
         salaries = salaries
     )
+    val overviewList = rememberLazyListState()
     Column(Modifier.fillMaxSize().waveHeader().padding(scaffoldPadding).sageAppBackground(phaseTwoCanvasColor())) {
         PlanWaveBar(
             title = stringResource(when (page) {
@@ -370,6 +376,8 @@ fun PlanScreen(
                 PlanPage.DETAILS -> R.string.plan_breakdown
                 PlanPage.PAYDAY -> R.string.plan_change_payday
             }),
+            slim = if (page != PlanPage.OVERVIEW) null else rememberSlimFigure(overviewList, "plan-hero", stringResource(R.string.home_safe_title),
+                moneyLeft.leftMinor?.let { if (amountsHidden) PLAN_MASK else formatPlanMoney(it) }),
             onBack = if (page == PlanPage.OVERVIEW) null else ({ page = PlanPage.OVERVIEW }),
             onPayday = if (page != PlanPage.OVERVIEW) null else ({
                 if (payday != null && snapshot.cycle != null && onPayCycleClick != null) onPayCycleClick() else page = PlanPage.PAYDAY
@@ -378,6 +386,7 @@ fun PlanScreen(
         // Each page keeps its own place in the list.
         key(page) {
             LazyColumn(
+                state = if (page == PlanPage.OVERVIEW) overviewList else rememberLazyListState(),
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 contentPadding = PaddingValues(
                     start = PesaDesignTokens.screenHorizontalPadding, end = PesaDesignTokens.screenHorizontalPadding,
@@ -394,7 +403,8 @@ fun PlanScreen(
                     PlanPage.OVERVIEW -> {
                         item(key = "plan-hero") {
                             Box(Modifier.edgeToEdge(PesaDesignTokens.screenHorizontalPadding)) {
-                                PlanWaveHero(moneyLeft, road, cycleStart.takeIf { payday != null }, payday, amountsHidden,
+                                PlanWaveHero(moneyLeft, road, cycleStart.takeIf { roadEnd != null }, roadEnd, amountsHidden,
+                                    late = payday == null && moneyLeftCommitments.salary?.stage == SalaryStage.LATE,
                                     onDetails = { page = PlanPage.DETAILS }, onPayday = { page = PlanPage.PAYDAY })
                             }
                         }

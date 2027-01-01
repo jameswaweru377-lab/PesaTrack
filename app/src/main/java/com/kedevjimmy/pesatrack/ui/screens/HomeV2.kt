@@ -1,7 +1,12 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
+import com.kedevjimmy.pesatrack.data.local.PaydaySpendability
+import com.kedevjimmy.pesatrack.data.local.PaydayAccountSnapshot
+import com.kedevjimmy.pesatrack.domain.model.AccountType
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -114,79 +119,101 @@ internal fun HomeQuickActions(
     }
 }
 
-/** The next thing due, high on the page. */
+/** The next bills and payday, on one card. */
 @Composable
-internal fun HomeNextDue(item: ReferenceUpcomingEntry, hidden: Boolean, onOpen: () -> Unit) {
+internal fun HomeUpcoming(
+    hidden: Boolean, upcoming: List<ReferenceUpcomingEntry>,
+    onPlan: () -> Unit, onBill: (Int) -> Unit, onSalary: () -> Unit
+) = Column {
     val scheme = MaterialTheme.colorScheme
-    // More room above and below than between other sections, so it does not crowd the buttons or the month.
-    Surface(onClick = onOpen, modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-        shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = scheme.surfaceVariant) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            CategoryMark(categoryIconVisual(if (item.isSalary) "Income" else item.title))
-            Column(Modifier.weight(1f)) {
-                Text(item.title, color = scheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(if (item.isSalary) item.whenText else stringResource(R.string.home_next_bill, item.whenText),
-                    color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+    PlanPageHeading(stringResource(R.string.home_upcoming_title)) { TextButton(onPlan) { Text(stringResource(R.string.rpt_see_all)) } }
+    if (upcoming.isEmpty()) {
+        Text(stringResource(R.string.home_upcoming_empty), color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        return@Column
+    }
+    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
+    Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = scheme.surfaceVariant) {
+        Column(Modifier.padding(horizontal = 14.dp)) {
+            upcoming.forEachIndexed { index, item ->
+                val amount = @Composable {
+                    Text(if (hidden && !item.amountIsWords) HOME_MASK else item.amount,
+                        color = if (item.amountIsAction) scheme.primary else scheme.onSurface,
+                        style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                }
+                Row(Modifier.fillMaxWidth()
+                    .clickable(role = Role.Button, onClick = { if (item.isSalary) onSalary() else onBill(index) })
+                    .heightIn(min = 60.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CategoryMark(categoryIconVisual(if (item.isSalary) "Income" else item.title))
+                    Column(Modifier.weight(1f)) {
+                        Text(item.title, color = scheme.onSurface, maxLines = if (large) 3 else 1, overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(item.whenText, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                        if (large) amount()
+                    }
+                    if (!large) amount()
+                }
+                if (index != upcoming.lastIndex) HorizontalDivider(color = scheme.outlineVariant)
             }
-            Text(if (hidden) HOME_MASK else item.amount, color = scheme.onSurface,
-                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         }
     }
 }
 
-/** The next bills and payday. */
+/** One account's last known balance. */
+internal data class HomeAccount(val id: String, val name: String, val balanceMinor: Long?, val asOfMs: Long?)
+
+/** Everyday accounts only, phone money first. */
+internal fun homeAccounts(snapshots: List<PaydayAccountSnapshot>): List<HomeAccount> = snapshots
+    // Cash nobody has counted is not a gap worth a tile; a bank or phone balance that is missing is.
+    .filter { it.spendability == PaydaySpendability.SPENDABLE && (it.balanceMinor != null || it.accountType != AccountType.CASH) }
+    .sortedBy { if (it.accountType == AccountType.MOBILE_WALLET) 0 else 1 }
+    .map { HomeAccount(it.accountId, it.accountName, it.balanceMinor, it.referenceEpochMs) }
+
+/** Where the money is. Each balance says how old it is. A tap opens the account, and holding it offers to archive it. */
 @Composable
-internal fun HomeUpcoming(
-    hidden: Boolean, upcoming: List<ReferenceUpcomingEntry>,
-    onPlan: () -> Unit, onBills: () -> Unit, onSalary: () -> Unit
-) = Column {
+internal fun HomeAccounts(accounts: List<HomeAccount>, hidden: Boolean, onAccounts: () -> Unit, onAccount: (String) -> Unit = {},
+    onHold: (String) -> Unit = {}) = Column {
     val scheme = MaterialTheme.colorScheme
-    PlanPageHeading(stringResource(R.string.home_upcoming_title)) { TextButton(onPlan) { Text(stringResource(R.string.rpt_see_all)) } }
-    if (upcoming.isEmpty()) Text(stringResource(R.string.home_upcoming_empty), color = scheme.onSurfaceVariant,
-        style = MaterialTheme.typography.bodyMedium)
-    val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
-    upcoming.forEachIndexed { index, item ->
-        val amount = @Composable {
-            Text(if (hidden) HOME_MASK else item.amount, color = scheme.onSurface, style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold)
-        }
-        Row(Modifier.fillMaxWidth().clickable(role = Role.Button, onClick = if (item.isSalary) onSalary else onBills)
-            .heightIn(min = 60.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            CategoryMark(categoryIconVisual(if (item.isSalary) "Income" else item.title))
-            Column(Modifier.weight(1f)) {
-                Text(item.title, color = scheme.onSurface, maxLines = if (large) 3 else 1, overflow = TextOverflow.Ellipsis,
-                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text(item.whenText, color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
-                if (large) amount()
+    val type = MaterialTheme.typography
+    PlanPageHeading(stringResource(R.string.home_accounts_title)) { TextButton(onAccounts) { Text(stringResource(R.string.home_accounts_open)) } }
+    val starts = homeDayStarts(System.currentTimeMillis())
+    val today = starts[starts.lastIndex - 1]
+    val yesterday = starts[starts.lastIndex - 2]
+    val names = cardAccountNames(accounts.map { it.name })
+    val large = planLargeText()
+    val shape = RoundedCornerShape(PesaDesignTokens.chipRadius)
+    val hold = stringResource(R.string.acc_hold)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        // Four sit two by two, so none is stretched across a row of its own.
+        accounts.zip(names).chunked(if (large) 1 else if (accounts.size == 4) 2 else 3).forEach { row ->
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), Arrangement.spacedBy(8.dp)) {
+                row.forEach { (account, name) ->
+                    Column(Modifier.weight(1f).fillMaxHeight().clip(shape).background(scheme.surfaceVariant)
+                        .combinedClickable(role = Role.Button, onLongClickLabel = hold, onLongClick = { onHold(account.id) }) { onAccount(account.id) }
+                        .padding(horizontal = 8.dp, vertical = 10.dp)) {
+                        Row(Modifier.weight(1f), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                            AccountProviderMark(account.name, small = true)
+                            Text(name, color = scheme.onSurfaceVariant, style = type.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        }
+                        Text(when {
+                            account.balanceMinor == null -> stringResource(R.string.home_no_balance)
+                            hidden -> HOME_MASK
+                            else -> KesMoneyFormat.number(account.balanceMinor)
+                        }, Modifier.padding(top = 4.dp), color = scheme.onSurface, style = type.titleSmall, fontWeight = FontWeight.Bold)
+                        val at = account.asOfMs
+                        // The line stays when it is empty, so the amounts sit level.
+                        Text(when {
+                            account.balanceMinor == null || at == null -> ""
+                            at >= today -> stringResource(R.string.home_as_of_today)
+                            at >= yesterday -> stringResource(R.string.home_as_of_yesterday)
+                            else -> planDate(at, "d MMM")
+                        }, color = scheme.onSurfaceVariant, style = type.bodySmall)
+                    }
+                }
             }
-            if (!large) amount()
         }
-        if (index != upcoming.lastIndex) HorizontalDivider(color = scheme.outlineVariant)
     }
 }
 
 @Composable
 internal fun phaseTwoCanvasColor(): androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.background
-
-
-/** How much of the month's spending has no name yet, and the way to name it. */
-@Composable
-internal fun HomeNotSorted(amountMinor: Long, count: Int, hidden: Boolean, onSort: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Surface(onClick = onSort, modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
-        color = scheme.surfaceVariant) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.home_unsorted_amount, if (hidden) "••••" else formatKesAmount(amountMinor)),
-                    color = scheme.onSurface, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(pluralStringResource(R.plurals.home_unsorted_count, count, count), color = scheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall)
-            }
-            Text(stringResource(R.string.home_unsorted_sort), color = scheme.primary, style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.ExtraBold)
-        }
-    }
-}

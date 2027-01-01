@@ -106,6 +106,17 @@ class RuleStore private constructor(context: Context) {
     }
     }
 
+    /** Keeps the usual salary when it was first given somewhere else, such as on Plan. */
+    fun setUsualAmount(id: String, amountMinor: Long) {
+        require(amountMinor > 0L) { "Enter an amount above zero." }
+        synchronized(CanonicalStoreLock.monitor) {
+            database.writableDatabase.update("smart_rules", ContentValues().apply {
+                put("planned_amount_minor", amountMinor)
+                put("updated_at_epoch_ms", System.currentTimeMillis())
+            }, "id = ?", arrayOf(id))
+        }
+    }
+
     fun save(
         name: String,
         counterpartyContains: String,

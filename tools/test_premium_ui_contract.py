@@ -47,7 +47,7 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertIn("0xFF059669", themes)
         self.assertGreaterEqual(contrast_ratio("06140E", "059669"), 4.5)
         home = source(SCREENS / "HomeScreen.kt")
-        order = [home.index(f'item(key = "{key}")') for key in ("brown-money-hero", "home-month", "home-upcoming", "brown-recent")]
+        order = [home.index(f'item(key = "{key}")') for key in ("brown-money-hero", "home-upcoming", "home-week", "brown-recent")]
         self.assertEqual(order, sorted(order))
         shell = source(COMPONENTS / "AppScaffold.kt")
         modal = shell[shell.index("if (toolsOpen)"):]
@@ -68,12 +68,13 @@ class PremiumUiContractTest(unittest.TestCase):
 
     def test_payment_page_uses_the_wave_frame_and_its_own_words(self):
         screen = source(SCREENS / "TransactionDetailScreen.kt")
-        self.assertIn("PaymentScene(", screen)
-        for key in ("sources", "message", "facts", "fixes"):
+        self.assertNotIn("PaymentScene(", screen)
+        self.assertIn("PaymentActions(", screen)
+        for key in ("group-question", "actions", "facts", "more"):
             self.assertIn(f'item(key = "{key}")', screen)
         self.assertNotIn("Color(0x", screen + source(SCREENS / "PaymentPage.kt") + source(SCREENS / "TransactionSagePreview.kt"))
-        for art in ("street", "shilling", "shop", "person", "unknown"):
-            self.assertTrue((ROOT / f"app/src/main/res/drawable/payment_{art}.xml").exists())
+        for panel in ("DETAILS", "BEFORE", "ACCOUNT", "FIX"):
+            self.assertIn(f"PaymentPanel.{panel} -> HomeSheet(", screen)
 
     def test_material_light_theme_uses_shared_neutral_palette(self):
         theme = source(THEME / "Theme.kt")
@@ -115,11 +116,12 @@ class PremiumUiContractTest(unittest.TestCase):
         self.assertNotIn("0xFFEDE6FF", activity)
         self.assertNotIn("0xFFE9E2FF", activity)
 
-    def test_paycheck_import_action_uses_coffee_instead_of_legacy_purple(self):
-        paycheck = source(SCREENS / "PaycheckDashboard.kt")
+    def test_payslip_page_uses_theme_colours_instead_of_legacy_purple(self):
+        paycheck = source(SCREENS / "PayslipPage.kt")
         self.assertNotIn("0xFF6833DB", paycheck)
         self.assertNotIn("0xFF4B319C", paycheck)
-        self.assertIn("PremiumVisualTokens.coffee", paycheck)
+        self.assertNotIn("Color(0x", paycheck)
+        self.assertIn("PesaDesignTokens.waveParts", paycheck)
 
     def test_reachable_concept_hero_and_tiles_use_shared_premium_palette(self):
         concepts = source(COMPONENTS / "ReferenceConceptComponents.kt")
@@ -177,7 +179,7 @@ class PremiumUiContractTest(unittest.TestCase):
         welcome = source(SCREENS / "PesaTrackWelcomePage.kt")
         for file in (splash, welcome):
             self.assertNotIn("onboarding_cafe_clean", file)
-        self.assertIn("waveRibbons(", splash)
+        self.assertIn("lockWaves(", splash)
         self.assertIn('contentDescription = "PesaTrack"', splash)
         self.assertNotIn("PremiumVisualTokens", splash)
         self.assertIn("stringResource(R.string.welcome_safe_spend_title)", welcome)
@@ -469,17 +471,17 @@ class PremiumUiContractTest(unittest.TestCase):
         # The set-aside part of the rule needs a way in.
         self.assertIn("showProtectionDialog = true", screen)
         # Accounts, debts and money wellness left Home for their own pages (owner decision, 23 December 2026).
-        for key in ("brown-recent", "home-month"):
+        for key in ("brown-recent", "home-week"):
             self.assertIn(key, screen)
         self.assertIn("HomeMoneyLeftSheet(", screen)
-        self.assertIn("HomeDaySheet(", screen)
-        # The four buttons sit inside the money block, above the week.
+        # The four buttons sit inside the money block.
         self.assertIn("HomeQuickActions(", screen)
         self.assertIn("FinancialHealthEvidenceDialog(", source(SCREENS / "WellnessPage.kt"))
         v2 = source(SCREENS / "HomeV2.kt")
         wave = source(SCREENS / "HomeWave.kt")
         self.assertIn("fun HomeMoneyHero(", wave)
-        self.assertIn("fun HomeBars(", wave)
+        # The seven bars moved to Activity (owner decision, 1 January 2027).
+        self.assertNotIn("fun HomeBars(", wave)
         for text in (wave, v2, source(SCREENS / "HomeMonth.kt")):
             self.assertNotIn("Color(0x", text)
         self.assertIn("fun HomeQuickActions(", v2)
@@ -488,7 +490,7 @@ class PremiumUiContractTest(unittest.TestCase):
     def test_accounts_keep_every_action(self):
         accounts = source(SCREENS / "AccountsAndDebtsScreens.kt")
         for needle in ("MpesaWallet(mpesa", "line.accountId?.let(onAccountClick)", "balanceDialogAccountId = line.accountId",
-                       "onDebtsClick, onOwedClick)", "onInvestments)", "onPutAway)", "onAddAccount", "onTransactionClick(move.id)",
+                       "onDebtsClick, onOwedClick)", "onInvestments,", "ArchivedAccountsCard(archivedAccounts.map { it.name }, onPutAway)", "onAddAccount", "onActivity,", "onServices)",
                        "breakdown = true"):
             self.assertIn(needle, accounts)
         # Unknown balances stay unknown: no guessed amount is drawn on a card.
@@ -512,9 +514,11 @@ class PremiumUiContractTest(unittest.TestCase):
         salary = source(SCREENS / "SalaryScreen.kt")
         payroll = source(SCREENS / "PayrollJournalSheet.kt")
         goal = source(SCREENS / "SavingGoalEditor.kt")
-        pay = source(SCREENS / "PaycheckDashboard.kt")
-        self.assertIn('tab = if (rule == null) "Source" else "Add salary"', salary)
-        self.assertIn("repository.recordManualSalary(minor, date, active)", salary)
+        pay = source(SCREENS / "PayslipPage.kt")
+        question = source(SCREENS / "SalaryQuestion.kt")
+        self.assertIn("if (shown != null && (editing || rule == null))", salary)
+        self.assertIn("SalaryQuestionSheet(rule)", salary)
+        self.assertIn("repository.recordManualSalary(answer.amountMinor, answer.atMs, rule, answer.extra)", question)
         self.assertIn("SalaryDatePickerPolicy.toReceiptMillis", source(SCREENS / "SalaryUiComponents.kt"))
         self.assertIn("payroll-reviewed", payroll)
         self.assertIn("payroll-save", payroll)

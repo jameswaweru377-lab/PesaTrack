@@ -21,7 +21,7 @@ object PesaDesignTokens {
     val waveOnHeaderMuted = androidx.compose.ui.graphics.Color(0xFFDAD8FF)
     val waveTrack = androidx.compose.ui.graphics.Color(0xFF2B2580)
     val waveHeaderBar = androidx.compose.ui.graphics.Color(0xFF6A60E0)
-    /** The manager's thought bubble on the navy header, and the line across it. */
+    /** The spending cards on Home's navy header, and the line across them. */
     val thought = androidx.compose.ui.graphics.Color(0xFF4B3FC4)
     val thoughtLine = androidx.compose.ui.graphics.Color(0xFF8C82EA)
     val waveHeaderBarNow = androidx.compose.ui.graphics.Color(0xFF8FD0FF)
@@ -56,8 +56,6 @@ object PesaDesignTokens {
     val walletClasp = androidx.compose.ui.graphics.Color(0xFF0E7A56)
     val walletStitch = androidx.compose.ui.graphics.Color(0xFF5BD6A4)
     val walletMuted = androidx.compose.ui.graphics.Color(0xFFD5F5E8)
-    internal val walletCards = listOf(androidx.compose.ui.graphics.Color(0xFF12805B), androidx.compose.ui.graphics.Color(0xFF1A7DA3),
-        androidx.compose.ui.graphics.Color(0xFFB345B5), androidx.compose.ui.graphics.Color(0xFF6A5AF0))
     val putAwayBox = androidx.compose.ui.graphics.Color(0xFF6C6A8C)
     /** One page of a story: its colour, its ground, the line where they meet, and the ink. The same in light and dark. */
     internal data class StoryColors(val sky: androidx.compose.ui.graphics.Color, val ground: androidx.compose.ui.graphics.Color,
@@ -109,6 +107,7 @@ object PesaDesignTokens {
     val waveBandHeight = 96.dp
     val profilePhoto = 112.dp
     val waveCurveHeight = 44.dp
+    val lockHeaderHeight = 204.dp
     val screenHorizontalPadding =
         16.dp
     val screenVerticalPadding =
@@ -140,6 +139,9 @@ object PesaDesignTokens {
     /** v2 hero card and its caption chip. */
     val heroRadius = 28.dp
     val chipRadius = 12.dp
+    val boxRadius = 8.dp
+    /** Money spent, in a list on a dark card. */
+    val spentOnDark = androidx.compose.ui.graphics.Color(0xFFFF6B78)
     val lockKeypadKeySize = 56.dp
     val bottomBarHeight = 64.dp
     val selectedTabHeight = 48.dp

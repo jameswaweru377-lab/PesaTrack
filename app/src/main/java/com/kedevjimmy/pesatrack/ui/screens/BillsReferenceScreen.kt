@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import kotlinx.coroutines.launch
 import com.kedevjimmy.pesatrack.R
 import androidx.compose.ui.res.stringResource
 
@@ -211,6 +212,8 @@ fun BillsRemindersScreen(
     var sort by remember { mutableStateOf(BillSort.DUE_DATE) }
     var sortExpanded by remember { mutableStateOf(false) }
     var voiceAdd by remember { mutableStateOf(false) }
+    var marking by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
+    val markScope = androidx.compose.runtime.rememberCoroutineScope()
 
     LaunchedEffect(revision.revision, monthOffset, retryLoad) {
         loadError = null
@@ -248,6 +251,19 @@ fun BillsRemindersScreen(
     fun openBill(ruleId: String) {
         editingBill = bills.firstOrNull { it.rule.id == ruleId }?.rule ?: return
         billEditor = true
+    }
+
+    marking?.let { (ruleId, paid) ->
+        val bill = bills.firstOrNull { it.rule.id == ruleId } ?: return@let
+        val due = toPay.lines.firstOrNull { it.ruleId == ruleId }
+        BillMarkSheet(planBillFriendlyName(bill.rule.displayLabel ?: bill.rule.name),
+            if (paid) stringResource(R.string.bill_paid_detail, KesMoneyFormat.amount(bill.expectedMinor))
+            else KesMoneyFormat.amount(due?.amountMinor ?: bill.remainingMinor),
+            paid, {
+                markScope.launch(Dispatchers.IO) {
+                    if (paid) schedules.markNotPaid(bill) else schedules.markPaid(ruleId)
+                }
+            }, stringResource(R.string.bill_edit), { openBill(ruleId) }, { marking = null })
     }
 
     if (voiceAdd) {
@@ -324,7 +340,7 @@ fun BillsRemindersScreen(
                 upcomingBills.forEachIndexed { index, line ->
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     PlanBillRow(planBillFriendlyName(line.name), line.dueMs, KesMoneyFormat.number(line.amountMinor), todayMs) {
-                        openBill(line.ruleId)
+                        if (monthOffset == 0) marking = line.ruleId to false else openBill(line.ruleId)
                     }
                 }
             }
@@ -335,7 +351,9 @@ fun BillsRemindersScreen(
                 settledBills.forEachIndexed { index, bill ->
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     PlanBillRow(planBillFriendlyName(bill.rule.displayLabel ?: bill.rule.name), null,
-                        KesMoneyFormat.number(bill.expectedMinor), todayMs, paid = true) { openBill(bill.rule.id) }
+                        KesMoneyFormat.number(bill.expectedMinor), todayMs, paid = true) {
+                        if (monthOffset == 0) marking = bill.rule.id to true else openBill(bill.rule.id)
+                    }
                 }
             }
         }

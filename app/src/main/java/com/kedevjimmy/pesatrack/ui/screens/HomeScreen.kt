@@ -2,22 +2,14 @@ package com.kedevjimmy.pesatrack.ui.screens
 
 import com.kedevjimmy.pesatrack.data.local.isNotSorted
 
-import com.kedevjimmy.pesatrack.data.local.isLivingExpense
 import com.kedevjimmy.pesatrack.ui.components.LocalAppAddDestination
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 import com.kedevjimmy.pesatrack.ui.theme.sageAppBackground
-import com.kedevjimmy.pesatrack.domain.model.AccountType
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -26,26 +18,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.AddCircle
-import androidx.compose.material.icons.rounded.ChevronRight
-import androidx.compose.material.icons.rounded.Insights
-import androidx.compose.material.icons.rounded.ReceiptLong
-import androidx.compose.material.icons.rounded.SouthWest
-import androidx.compose.material.icons.rounded.NorthEast
-import androidx.compose.material.icons.rounded.TrackChanges
 import androidx.compose.material.icons.rounded.*
-import androidx.compose.material.icons.automirrored.rounded.FactCheck
-import androidx.compose.material.icons.rounded.Person
-import androidx.compose.material3.Icon
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.res.pluralStringResource
@@ -58,11 +35,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.data.local.PersonalReceivableStore
@@ -92,31 +67,16 @@ import com.kedevjimmy.pesatrack.data.local.PayCycleSnapshot
 import com.kedevjimmy.pesatrack.data.local.PayCycleStore
 import com.kedevjimmy.pesatrack.data.local.RelationshipReviewStore
 import com.kedevjimmy.pesatrack.data.local.RuleStore
-import com.kedevjimmy.pesatrack.data.local.SalaryCycleCandidate
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.domain.model.MoneyAccount
 import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
 import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
-import com.kedevjimmy.pesatrack.domain.model.checkedMoneySumOf
-import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.domain.model.ReviewState
 import com.kedevjimmy.pesatrack.domain.model.SmartRule
-import com.kedevjimmy.pesatrack.domain.rules.AccountDisplayPolicy
-import com.kedevjimmy.pesatrack.domain.rules.AccountIdentityPresentation
-import com.kedevjimmy.pesatrack.domain.rules.SalaryExpectationPolicy
+import com.kedevjimmy.pesatrack.domain.rules.SalaryStage
 import com.kedevjimmy.pesatrack.planning.HomeBalanceReviewNotification
 import com.kedevjimmy.pesatrack.planning.BillSchedules
 import com.kedevjimmy.pesatrack.planning.ScheduledBill
-import com.kedevjimmy.pesatrack.ui.components.AvailableToLiveHero
-import com.kedevjimmy.pesatrack.ui.components.ConceptEmeraldHero
-import com.kedevjimmy.pesatrack.ui.components.ConceptMetricTile
-import com.kedevjimmy.pesatrack.ui.components.ConceptProgressCard
-import com.kedevjimmy.pesatrack.ui.components.FundingGapCard
-import com.kedevjimmy.pesatrack.ui.components.IconBubble
-import com.kedevjimmy.pesatrack.ui.components.PesaCard
-import com.kedevjimmy.pesatrack.ui.components.PesaTrackTopBar
-import com.kedevjimmy.pesatrack.ui.components.SmartInsightCard
-import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -253,11 +213,13 @@ fun HomeScreen(
     onTransactionClick: (Long) -> Unit = {},
     onPlanClick: () -> Unit = {},
     onAccountsClick: () -> Unit = {},
+    onAccountClick: (String) -> Unit = {},
     onSalaryClick: () -> Unit = {},
     onBillsClick: () -> Unit = {},
     onGoalsClick: () -> Unit = {},
     onBudgetClick: () -> Unit = {},
     onReportsClick: () -> Unit = {},
+    onMoneyCheckClick: () -> Unit = {},
     stateCache: HomeScreenCache? = null
 ) {
     var addingEntry by remember { mutableStateOf(false) }
@@ -309,9 +271,12 @@ fun HomeScreen(
     LaunchedEffect(ledgerUpdateState.revision) {
         salaryPromptDeferredUntil = preferences.getLong("salary_prompt_deferred_until", 0L)
     }
-    var showManualSalaryDialog by remember {
-        mutableStateOf(false)
+    var markingNextBill by remember { mutableStateOf<ScheduledBill?>(null) }
+    var billQuestion by remember { mutableStateOf<com.kedevjimmy.pesatrack.planning.BillQuestion?>(null) }
+    LaunchedEffect(ledgerUpdateState.revision) {
+        billQuestion = withContext(Dispatchers.IO) { runCatching { billSchedules.question() }.getOrNull() }
     }
+    var askingSalary by remember { mutableStateOf(false) }
     var showProtectionDialog by remember {
         mutableStateOf(false)
     }
@@ -753,23 +718,11 @@ fun HomeScreen(
         mutableStateOf(stateCache?.investmentsFor(ledgerUpdateState.revision))
     }
     var showInvestments by remember { mutableStateOf(false) }
-    var showHomeMonthPicker by remember { mutableStateOf(false) }
-    var selectedHomeMonthOffset by remember { mutableStateOf(0) }
     val historyDayKey = remember {
         java.util.Calendar.getInstance().run {
             get(java.util.Calendar.YEAR) * 1000 + get(java.util.Calendar.DAY_OF_YEAR)
         }
     }
-    val cachedHistory = remember(stateCache, ledgerUpdateState.revision, historyDayKey) {
-        stateCache?.historyFor(ledgerUpdateState.revision, 0, historyDayKey)
-    }
-    var pastMonthSnapshot by remember {
-        mutableStateOf<ActivityLedgerSnapshot?>(cachedHistory?.selected)
-    }
-    var finishedMonthOffset by remember {
-        mutableStateOf<Int?>(if (cachedHistory != null) 0 else null)
-    }
-    var historicalLoadFailed by remember { mutableStateOf(false) }
     LaunchedEffect(ledgerUpdateState.revision) {
         val revision = ledgerUpdateState.revision
         val existing = stateCache?.investmentsFor(revision)
@@ -786,81 +739,34 @@ fun HomeScreen(
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { observedPositions = null }
     }
-    LaunchedEffect(selectedHomeMonthOffset, ledgerUpdateState.revision, historyDayKey) {
+    // Money habits on Profile compares this month with the same days of the one before.
+    LaunchedEffect(ledgerUpdateState.revision, historyDayKey) {
         val requestedRevision = ledgerUpdateState.revision
-        val requestedOffset = selectedHomeMonthOffset
-        val cached = stateCache?.historyFor(requestedRevision, requestedOffset, historyDayKey)
-        if (cached != null) {
-            pastMonthSnapshot = cached.selected
-            finishedMonthOffset = requestedOffset
-            historicalLoadFailed = false
-            return@LaunchedEffect
-        }
-        finishedMonthOffset = null
-        historicalLoadFailed = false
+        if (stateCache?.historyFor(requestedRevision, 0, historyDayKey) != null) return@LaunchedEffect
         try {
-            val historical = withContext(Dispatchers.IO) {
+            val previous = withContext(Dispatchers.IO) {
                 val today = java.util.Calendar.getInstance()
-                val monthStart = (today.clone() as java.util.Calendar).apply {
+                val priorStart = (today.clone() as java.util.Calendar).apply {
                     set(java.util.Calendar.DAY_OF_MONTH, 1)
+                    add(java.util.Calendar.MONTH, -1)
                     set(java.util.Calendar.HOUR_OF_DAY, 0)
                     set(java.util.Calendar.MINUTE, 0)
                     set(java.util.Calendar.SECOND, 0)
                     set(java.util.Calendar.MILLISECOND, 0)
-                    add(java.util.Calendar.MONTH, -selectedHomeMonthOffset)
                 }
-                val next = (monthStart.clone() as java.util.Calendar).apply {
-                    add(java.util.Calendar.MONTH, 1)
-                }
-                val end = if (selectedHomeMonthOffset == 0)
-                    today.timeInMillis + 1L else next.timeInMillis
-                val priorStart = (monthStart.clone() as java.util.Calendar).apply {
-                    add(java.util.Calendar.MONTH, -1)
-                }
-                val priorEnd = if (selectedHomeMonthOffset == 0) {
-                    (priorStart.clone() as java.util.Calendar).apply {
-                        set(java.util.Calendar.DAY_OF_MONTH,
-                            minOf(today.get(java.util.Calendar.DAY_OF_MONTH),
-                                getActualMaximum(java.util.Calendar.DAY_OF_MONTH)))
-                        set(java.util.Calendar.HOUR_OF_DAY,
-                            today.get(java.util.Calendar.HOUR_OF_DAY))
-                        set(java.util.Calendar.MINUTE, today.get(java.util.Calendar.MINUTE))
-                        set(java.util.Calendar.SECOND, today.get(java.util.Calendar.SECOND))
-                    }.timeInMillis + 1L
-                } else monthStart.timeInMillis
-                val previous = transactionStore.activitySnapshotBetween(
-                    priorStart.timeInMillis, priorEnd, performMaintenance = false
-                )
-                val selected = if (selectedHomeMonthOffset == 0) null
-                else transactionStore.activitySnapshotBetween(
-                    monthStart.timeInMillis, end, performMaintenance = false
-                )
-                selected to previous
+                val priorEnd = (priorStart.clone() as java.util.Calendar).apply {
+                    set(java.util.Calendar.DAY_OF_MONTH, minOf(today.get(java.util.Calendar.DAY_OF_MONTH),
+                        getActualMaximum(java.util.Calendar.DAY_OF_MONTH)))
+                    set(java.util.Calendar.HOUR_OF_DAY, today.get(java.util.Calendar.HOUR_OF_DAY))
+                    set(java.util.Calendar.MINUTE, today.get(java.util.Calendar.MINUTE))
+                    set(java.util.Calendar.SECOND, today.get(java.util.Calendar.SECOND))
+                }.timeInMillis + 1L
+                transactionStore.activitySnapshotBetween(priorStart.timeInMillis, priorEnd, performMaintenance = false)
             }
-            if (LedgerUpdateBus.state.value.revision != requestedRevision ||
-                selectedHomeMonthOffset != requestedOffset) return@LaunchedEffect
-            pastMonthSnapshot = historical.first
-            finishedMonthOffset = requestedOffset
-            stateCache?.saveHistory(requestedRevision, requestedOffset, historyDayKey,
-                HomeHistorySnapshots(historical.first, historical.second))
+            if (LedgerUpdateBus.state.value.revision != requestedRevision) return@LaunchedEffect
+            stateCache?.saveHistory(requestedRevision, 0, historyDayKey, HomeHistorySnapshots(null, previous))
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) {
-            pastMonthSnapshot = null
-            historicalLoadFailed = true
-        }
-    }
-
-    val expectedSalaryPrompt = remember(
-        cycleSnapshot,
-        salaryRule,
-        salaryPromptDeferredUntil
-    ) {
-        expectedSalaryPrompt(
-            cycleSnapshot = cycleSnapshot,
-            salaryRule = salaryRule,
-            nowEpochMs = System.currentTimeMillis(),
-            deferredUntilEpochMs = salaryPromptDeferredUntil
-        )
+        catch (_: Exception) { }
     }
 
     if (!homeLoaded) {
@@ -891,62 +797,6 @@ fun HomeScreen(
                 it.heldIds
             }
             .toSet()
-    val recentCanonicalTransactions =
-        activitySnapshot.trustedTransactions
-            .asSequence()
-            .filter {
-                it.reviewState !=
-                    ReviewState.EXCLUDED.name
-            }
-            .filter {
-                it.id !in
-                    heldDuplicateIds
-            }
-            .sortedByDescending {
-                it.occurredAtEpochMs
-            }
-            .take(5)
-            .toList()
-    val activeSalaryRule =
-        salaryRule
-    if (
-        showManualSalaryDialog &&
-        activeSalaryRule != null &&
-        expectedSalaryPrompt != null
-    ) {
-        ManualSalaryEntryDialog(
-            prompt = expectedSalaryPrompt,
-            onDismiss = {
-                showManualSalaryDialog = false
-            },
-            onSave = { amountMinor, occurredAtEpochMs ->
-                val inserted = transactionStore.insertManualIncome(
-                    amountMinor = amountMinor,
-                    occurredAtEpochMs = occurredAtEpochMs,
-                    label =
-                        activeSalaryRule
-                            .displayLabel
-                            ?: activeSalaryRule
-                                .name
-                                .ifBlank {
-                                    "Salary"
-                                },
-                    matchedRule =
-                        activeSalaryRule
-                )
-                if (inserted) {
-                    preferences.edit()
-                        .remove("salary_prompt_deferred_until")
-                        .apply()
-                    salaryPromptDeferredUntil = 0L
-                    showManualSalaryDialog = false
-                    refresh()
-                }
-                inserted
-            }
-        )
-    }
-
     val balanceNow = System.currentTimeMillis()
     val currentAccountMoney = VerifiedAccountBalancePolicy.planAccounts(
         balanceAccounts, confirmedAccountIds, accountBalanceSnapshots, balanceNow
@@ -997,36 +847,9 @@ fun HomeScreen(
         )
     }
 
-    val homeConfigurationLocale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-    val selectedCalendar = remember(selectedHomeMonthOffset) {
-        Calendar.getInstance().apply {
-            set(Calendar.DAY_OF_MONTH, 1)
-            add(Calendar.MONTH, -selectedHomeMonthOffset)
-        }
-    }
-    val selectedMonthText = monthLabel(selectedCalendar.timeInMillis)
-    val chosenActivity = if(selectedHomeMonthOffset == 0) activitySnapshot
-        else if(finishedMonthOffset == selectedHomeMonthOffset) pastMonthSnapshot
-        else null
     if (addingEntry) ManualEntrySheet(onDismiss = { addingEntry = false }, onChanged = { refresh() })
-    // The last month stays on screen while a new one is read; it is only drawn when its total still matches.
-    var homeMonth by remember { mutableStateOf<HomeMonth?>(null) }
-    LaunchedEffect(chosenActivity, receivableShares) {
-        val snapshot = chosenActivity ?: return@LaunchedEffect
-        try {
-            homeMonth = withContext(Dispatchers.IO) { readHomeMonth(context.applicationContext, snapshot) }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            homeMonth = null
-        }
-    }
-    val selectedSpending = chosenActivity?.summary?.let { summary ->
-        RecordedOutflowPolicy.available(summary.spentMinor, summary.feesMinor)
-    }
     var homeDays by remember { mutableStateOf<List<HomeDay>?>(null) }
     var homeDaysFailed by remember { mutableStateOf(false) }
-    var pickedDayMs by rememberSaveable { mutableStateOf<Long?>(null) }
     LaunchedEffect(activitySnapshot, receivableShares) {
         try {
             homeDays = withContext(Dispatchers.IO) { readHomeDays(context.applicationContext) }
@@ -1038,31 +861,29 @@ fun HomeScreen(
             homeDaysFailed = true
         }
     }
+    var homeSpent by remember { mutableStateOf<HomeSpent?>(null) }
+    LaunchedEffect(activitySnapshot, receivableShares) {
+        homeSpent = try {
+            withContext(Dispatchers.IO) { readHomeSpent(context.applicationContext) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            HomeSpent(null, null)
+        }
+    }
+    var homeWeek by remember { mutableStateOf<HomeWeek?>(null) }
+    LaunchedEffect(homeDays) {
+        val days = homeDays ?: return@LaunchedEffect
+        try {
+            homeWeek = withContext(Dispatchers.IO) { readHomeWeek(context.applicationContext, days, heldDuplicateIds.toSet()) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            homeWeek = null
+        }
+    }
     var showMoneyLeft by remember { mutableStateOf(false) }
-    val pickedDay = homeDays?.firstOrNull { it.startMs == pickedDayMs }
-    if(showHomeMonthPicker) AlertDialog(
-        onDismissRequest={showHomeMonthPicker=false},
-        title={Text("Choose month")},
-        text={
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                (0..8).forEach { offset ->
-                    val c=Calendar.getInstance().apply {
-                        set(Calendar.DAY_OF_MONTH,1)
-                        add(Calendar.MONTH,-offset)
-                    }
-                    TextButton(onClick={
-                        selectedHomeMonthOffset=offset
-                        showHomeMonthPicker=false
-                    },modifier=Modifier.fillMaxWidth()){
-                        Text(monthLabel(c.timeInMillis))
-                    }
-                }
-                Text(stringResource(R.string.home_month_meaning), style=MaterialTheme.typography.bodySmall,
-                    color=MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        },
-        confirmButton={TextButton(onClick={showHomeMonthPicker=false}){Text("Close")}}
-    )
+    var heldAccountId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     if(showInvestments) HomeInvestmentsDialog(
         positions=observedPositions.orEmpty(),
         onDismiss={showInvestments=false}
@@ -1080,6 +901,16 @@ fun HomeScreen(
         }
     }
     val dayStart = homeDayStarts(balanceNow).let { it[it.lastIndex - 1] }
+    // A confirmed day still ahead comes before the usual days, so nothing is asked until then.
+    val salary = moneyLeftCommitments.salary.takeUnless {
+        moneyLeftCommitments.confirmedPaydayEpochMs?.let { planDay(it) > planDay(balanceNow) } == true
+    }
+    val stage = salary?.stage
+    val askSalary = salaryRule != null && (stage == SalaryStage.DUE || stage == SalaryStage.LATE) &&
+        cycleSnapshot.pendingSalary == null && balanceNow >= salaryPromptDeferredUntil
+    salaryRule?.takeIf { askingSalary }?.let { rule ->
+        SalaryQuestionSheet(rule) { recorded -> askingSalary = false; if (recorded) refresh() }
+    }
     val upcomingReferenceItems = upcomingBills.sortedBy { it.nextDueEpochMs ?: Long.MAX_VALUE }.take(2).map { bill ->
         val due = bill.nextDueEpochMs
         ReferenceUpcomingEntry(
@@ -1093,18 +924,30 @@ fun HomeScreen(
             amount = KesMoneyFormat.amount(bill.remainingMinor),
             isSalary = false
         )
-    } + listOfNotNull(homePayday(moneyLeftCommitments.confirmedPaydayEpochMs, moneyLeft.daysToPayday,
-        salaryRule?.payWindowStartDay, balanceNow)?.let { (payday, days) ->
-        val date = planDate(payday, "EEE d MMMM")
+    } + listOfNotNull((moneyLeft.payday ?: salary?.window)?.let { window ->
+        val days = moneyLeft.daysToPayday
+        val usualSalary = salaryRule?.plannedAmountMinor?.takeIf { it > 0L }
+        val wait = daysToUsualPayday(window, stage, balanceNow)
         ReferenceUpcomingEntry(
             title = stringResource(R.string.home_payday),
-            whenText = when (days) {
-                null -> stringResource(R.string.home_payday_expected, date)
-                0 -> stringResource(R.string.money_left_payday_today)
-                else -> date + ", " + pluralStringResource(R.plurals.home_days_to_go, days, days)
+            whenText = when {
+                stage == SalaryStage.LATE -> stringResource(R.string.salary_late)
+                // The one day the person confirmed is counted down. The usual days are only named.
+                days == null || planDay(window.startEpochMs) != planDay(window.endEpochMs) -> paydayRange(window)
+                days == 0 -> stringResource(R.string.money_left_payday_today)
+                else -> planDate(window.endEpochMs, "EEE d MMMM") + ", " + pluralStringResource(R.plurals.home_days_to_go, days, days)
             },
-            amount = salaryRule?.plannedAmountMinor?.let(KesMoneyFormat::amount) ?: stringResource(R.string.home_not_set),
-            isSalary = true
+            amount = when {
+                usualSalary != null -> KesMoneyFormat.amount(usualSalary)
+                salaryRule == null -> stringResource(R.string.home_add_salary)
+                // The days are known and only the amount is not, so the row counts down instead.
+                wait == null -> ""
+                wait == 0 -> stringResource(R.string.home_any_day)
+                else -> pluralStringResource(R.plurals.home_in_days, wait, wait)
+            },
+            isSalary = true,
+            amountIsAction = salaryRule == null,
+            amountIsWords = usualSalary == null
         )
     })
     val hiddenSections = hiddenHomeSections()
@@ -1114,19 +957,20 @@ fun HomeScreen(
         perDayMinor = moneyLeft.perDayMinor,
         shortfallMinor = moneyLeft.statedShortfallMinor,
         partial = moneyLeft.partial || moneyLeft.everydayMinor == null,
-        partialShort = moneyLeft.partialShort
+        partialShort = moneyLeft.partialShort,
+        payday = moneyLeft.payday,
+        stage = stage,
+        daysLeftInMonth = moneyLeft.daysLeftInMonth
     )
     if (showMoneyLeft) HomeMoneyLeftSheet(moneyLeft, balancesHidden,
         onSetAside = if (cycleSnapshot.cycle != null) ({ showMoneyLeft = false; showProtectionDialog = true }) else null,
         onAccounts = { showMoneyLeft = false; onAccountsClick() }, onDismiss = { showMoneyLeft = false })
-    pickedDay?.let { day ->
-        HomeDaySheet(day, balancesHidden, onOpen = { pickedDayMs = null; onTransactionClick(it) }, onDismiss = { pickedDayMs = null })
-    }
+    balanceAccounts.firstOrNull { it.id == heldAccountId }?.let { HeldAccountSheet(it, { onAccountClick(it.id) }) { heldAccountId = null } }
     val homeList = rememberLazyListState()
     val slimHome = LocalSlimHome.current
     if (slimHome != null) {
         val scope = rememberCoroutineScope()
-        val progress = rememberSlimProgress(homeList, "brown-money-hero", above = 14, text = 66)
+        val progress = rememberSlimProgress(homeList, "brown-money-hero", above = 8, text = 60)
         val figure = when {
             moneyData.moneyLeftMinor == null -> stringResource(R.string.money_left_unknown)
             balancesHidden -> HOME_MASK
@@ -1138,6 +982,13 @@ fun HomeScreen(
             slimHome.progress = progress
             slimHome.toTop = { scope.launch { homeList.animateScrollToItem(0) } }
         }
+    }
+    val moneyCheck = rememberHomeMoneyCheck(ledgerUpdateState.revision, homeLoaded && !ledgerUpdateState.isProcessing)
+    markingNextBill?.let { bill ->
+        BillMarkSheet(planBillFriendlyName(bill.rule.displayLabel ?: bill.rule.name),
+            if (balancesHidden) HOME_MASK else KesMoneyFormat.amount(bill.remainingMinor), false,
+            { homeScope.launch(Dispatchers.IO) { billSchedules.markPaid(bill.rule.id) } },
+            stringResource(R.string.bill_see_all), onBillsClick, { markingNextBill = null })
     }
     LazyColumn(
         state = homeList,
@@ -1154,8 +1005,11 @@ fun HomeScreen(
         }
         item(key = "brown-money-hero") {
             Box(Modifier.edgeToEdge(PesaDesignTokens.screenHorizontalPadding)) {
-                HomeMoneyHero(moneyData, homeDays, homeDaysFailed, balancesHidden, onOpen = { showMoneyLeft = true },
-                    onDay = { pickedDayMs = it.startMs }, hasSalary = salaryRule != null, onSalary = onSalaryClick) {
+                HomeMoneyHero(moneyData, homeDays, homeDaysFailed, homeSpent, balancesHidden, onOpen = { showMoneyLeft = true },
+                    hasSalary = salaryRule != null, onSalary = onSalaryClick,
+                    question = if (!askSalary) null else ({
+                        HomeSalaryQuestion({ askingSalary = true }) { com.kedevjimmy.pesatrack.salary.SalaryReminders.defer(context) }
+                    })) {
                     val unsorted = activitySnapshot.trustedTransactions.count {
                         it.reviewState != ReviewState.NEEDS_REVIEW.name && it.isNotSorted()
                     }
@@ -1167,152 +1021,32 @@ fun HomeScreen(
                 }
             }
         }
-        val showUpcoming = HomeSection.UPCOMING.name !in hiddenSections
-        val nextDue = upcomingReferenceItems.firstOrNull().takeIf { showUpcoming }
-        if (nextDue != null) item(key = "home-next") {
-            HomeNextDue(nextDue, balancesHidden, if (nextDue.isSalary) onSalaryClick else onBillsClick)
+        moneyCheck?.let { found -> item(key = "home-money-check") { HomeMoneyCheckCard(found, balancesHidden, onMoneyCheckClick) } }
+        billQuestion?.let { asked ->
+            item(key = "home-bill-question") {
+                val answer = { yes: Boolean ->
+                    billQuestion = null
+                    homeScope.launch(Dispatchers.IO) { billSchedules.answer(asked, yes) }
+                    Unit
+                }
+                BillQuestionCard(planBillFriendlyName(asked.rule.displayLabel ?: asked.rule.name),
+                    if (balancesHidden) HOME_MASK else KesMoneyFormat.amount(asked.amountMinor), asked.payee,
+                    { answer(true) }, { answer(false) })
+            }
         }
-        if (HomeSection.MONTH.name !in hiddenSections) item(key = "home-month") {
-            val sameYear = selectedCalendar.get(Calendar.YEAR) == Calendar.getInstance().get(Calendar.YEAR)
-            HomeMonthSection(planDate(selectedCalendar.timeInMillis, if (sameYear) "MMMM" else "MMMM yyyy"),
-                selectedSpending, homeMonth, balancesHidden) { showHomeMonthPicker = true }
+        val accounts = homeAccounts(accountBalanceSnapshots.filter { it.accountId !in archivedBalanceAccounts })
+        if (accounts.isNotEmpty()) item(key = "home-accounts") { HomeAccounts(accounts, balancesHidden, onAccountsClick, onAccountClick) { heldAccountId = it } }
+        if (HomeSection.UPCOMING.name !in hiddenSections) item(key = "home-upcoming") {
+            HomeUpcoming(balancesHidden, upcomingReferenceItems, onPlanClick, { index ->
+                val bill = upcomingBills.sortedBy { it.nextDueEpochMs ?: Long.MAX_VALUE }.getOrNull(index)
+                if (bill == null) onBillsClick() else markingNextBill = bill
+            }, onSalaryClick)
         }
-        val notSorted = chosenActivity?.trustedTransactions.orEmpty().filter { it.isNotSorted() }
-            .map { it.amountMinor - (receivableShares[it.id]?.lentMinor ?: 0L) }.filter { it > 0L }
-        if (HomeSection.MONTH.name !in hiddenSections && notSorted.isNotEmpty()) item(key = "home-not-sorted") {
-            HomeNotSorted(notSorted.sum(), notSorted.size, balancesHidden, onAttentionClick)
-        }
-        // The first one is already on its card above.
-        val later = upcomingReferenceItems.drop(1)
-        if (showUpcoming && (later.isNotEmpty() || upcomingReferenceItems.isEmpty())) item(key = "home-upcoming") {
-            HomeUpcoming(balancesHidden, later, onPlanClick, onBillsClick, onSalaryClick)
+        if (HomeSection.MONTH.name !in hiddenSections) item(key = "home-week") {
+            HomeWeekCard(homeDays, homeWeek, balancesHidden, onReportsClick)
         }
         if (HomeSection.RECENT.name !in hiddenSections) item(key = "brown-recent") {
-            BrownHomeRecent(recentCanonicalTransactions, onTransactionClick, onActivityClick, balancesHidden)
-        }
-    }
-}
-
-@Composable
-private fun PendingSalaryCard(
-    candidate: SalaryCycleCandidate,
-    onStartCycle: () -> Unit,
-    onKeepAsIncome: () -> Unit
-) {
-    PesaCard {
-        Column(Modifier.padding(15.dp)) {
-            Text(
-                "Salary check",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.secondary
-            )
-            Text(
-                candidate.label + " • " + formatMoney(candidate.amountMinor),
-                modifier = Modifier.padding(top = 6.dp),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                candidate.reason,
-                modifier = Modifier.padding(top = 3.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(
-                modifier = Modifier.padding(top = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                androidx.compose.material3.OutlinedButton(
-                    onClick = onKeepAsIncome,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Extra income")
-                }
-                androidx.compose.material3.Button(
-                    onClick = onStartCycle,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Start cycle")
-                }
-            }
-        }
-    }
-}
-
-private data class ExpectedSalaryPrompt(
-    val windowStartEpochMs: Long,
-    val windowEndEpochMs: Long,
-    val currentCycleStartEpochMs: Long
-)
-
-private fun expectedSalaryPrompt(
-    cycleSnapshot: PayCycleSnapshot,
-    salaryRule: SmartRule?,
-    nowEpochMs: Long,
-    deferredUntilEpochMs: Long
-): ExpectedSalaryPrompt? {
-    val cycle = cycleSnapshot.cycle ?: return null
-    if (cycleSnapshot.pendingSalary != null) return null
-    if (nowEpochMs < deferredUntilEpochMs) return null
-
-    val window = SalaryExpectationPolicy.overdueWindow(
-        lastSalaryEpochMs = cycle.startEpochMs,
-        payWindowStartDay = salaryRule?.payWindowStartDay,
-        payWindowEndDay = salaryRule?.payWindowEndDay,
-        nowEpochMs = nowEpochMs
-    ) ?: return null
-
-    return ExpectedSalaryPrompt(
-        windowStartEpochMs = window.startEpochMs,
-        windowEndEpochMs = window.endEpochMs,
-        currentCycleStartEpochMs = cycle.startEpochMs
-    )
-}
-
-@Composable
-private fun ExpectedSalaryCard(
-    prompt: ExpectedSalaryPrompt,
-    onAddSalary: () -> Unit,
-    onNotPaidYet: () -> Unit
-) {
-    PesaCard {
-        Column(Modifier.padding(15.dp)) {
-            Text(
-                "Salary not detected",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.secondary
-            )
-            Text(
-                "Your usual payday window ended " +
-                    formatShortDate(prompt.windowEndEpochMs) +
-                    ".",
-                modifier = Modifier.padding(top = 6.dp),
-                style = MaterialTheme.typography.titleMedium
-            )
-            Text(
-                "PesaTrack is still using the pay cycle that started " +
-                    formatShortDate(prompt.currentCycleStartEpochMs) +
-                    ". No future salary has been added.",
-                modifier = Modifier.padding(top = 4.dp),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-            Row(
-                modifier = Modifier.padding(top = 10.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onNotPaidYet,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Not yet received")
-                }
-                Button(
-                    onClick = onAddSalary,
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text("Add salary")
-                }
-            }
+            BrownHomeRecent(homeWeek?.latest.orEmpty(), onTransactionClick, onActivityClick, balancesHidden)
         }
     }
 }
@@ -1473,135 +1207,7 @@ private fun ProtectMoneyDialog(
     )
 }
 
-@Composable
-private fun ManualSalaryEntryDialog(
-    prompt: ExpectedSalaryPrompt,
-    onDismiss: () -> Unit,
-    onSave: (Long, Long) -> Boolean
-) {
-    val currentLocale =
-        androidx.compose.ui.platform
-            .LocalConfiguration
-            .current
-            .locales[0]
-    var amount by remember(prompt.windowEndEpochMs) {
-        mutableStateOf("")
-    }
-    var date by remember(
-        prompt.windowEndEpochMs,
-        currentLocale
-    ) {
-        mutableStateOf(
-            SimpleDateFormat(
-                "dd/MM/yyyy",
-                currentLocale
-            ).format(Date(prompt.windowEndEpochMs))
-        )
-    }
-    var error by remember(prompt.windowEndEpochMs) {
-        mutableStateOf<String?>(null)
-    }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Add salary manually") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "Only add this if the salary actually arrived and is not already visible in Activity. If the payment is there, classify that transaction instead. The date you enter becomes the start of the new pay cycle.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                OutlinedTextField(
-                    value = amount,
-                    onValueChange = {
-                        amount = it
-                        error = null
-                    },
-                    label = { Text("Salary amount") },
-                    prefix = { Text("KES ") },
-                    keyboardOptions = KeyboardOptions(
-                        keyboardType = KeyboardType.Decimal
-                    ),
-                    visualTransformation = MoneyGroupingVisualTransformation,
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
-                )
-                OutlinedTextField(
-                    value = date,
-                    onValueChange = {
-                        date = it
-                        error = null
-                    },
-                    label = { Text("Date salary arrived") },
-                    placeholder = { Text("25/09/2026") },
-                    supportingText = {
-                        Text("Day / month / year")
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                    singleLine = true
-                )
-                error?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancel")
-            }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val amountMinor =
-                        parseHomeMoneyMinor(amount)
-                    val occurredAt =
-                        parseHomeDate(date)
-
-                    error = when {
-                        amountMinor == null ->
-                            com.kedevjimmy.pesatrack.domain.model.KesMoneyInput.FORMAT_MESSAGE
-                        amountMinor <= 0L ->
-                            "Enter a salary amount above zero."
-                        occurredAt == null ->
-                            "Enter a valid date, for example 25/09/2026."
-                        occurredAt >
-                            System.currentTimeMillis() ->
-                            "Salary cannot be dated in the future."
-                        occurredAt <=
-                            prompt.currentCycleStartEpochMs ->
-                            "The new salary must be after the current cycle started."
-                        !onSave(
-                            amountMinor,
-                            occurredAt
-                        ) ->
-                            "That salary entry is already recorded."
-                        else -> null
-                    }
-                }
-            ) {
-                Text("Add salary")
-            }
-        }
-    )
-}
-
 private fun parseHomeMoneyMinor(raw: String): Long? = com.kedevjimmy.pesatrack.domain.model.KesMoneyInput.parse(raw)
-
-private fun parseHomeDate(raw: String): Long? =
-    runCatching {
-        SimpleDateFormat(
-            "d/M/yyyy",
-            Locale.getDefault()
-        ).apply {
-            isLenient = false
-        }.parse(raw.trim())?.time
-    }.getOrNull()
 
 private fun homeInsight(
     cycleSnapshot: PayCycleSnapshot,

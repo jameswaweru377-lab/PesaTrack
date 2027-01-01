@@ -31,6 +31,8 @@ fun ProfileScreen(
     onDataHealthClick: () -> Unit = {},
     onGoalsClick: () -> Unit = {},
     onHistoricalImportClick: () -> Unit = {},
+    onMoneyCheckClick: () -> Unit = {},
+    onLearntNamesClick: () -> Unit = {},
     homeCache: HomeScreenCache? = null,
     onPlanClick: () -> Unit = {},
     onPayCycleClick: () -> Unit = {},
@@ -65,19 +67,26 @@ fun ProfileScreen(
         }
         "security" -> AppLockPage(scaffoldPadding, back, open)
         "backup" -> BackupHomePage(scaffoldPadding, back)
+        "count" -> MoneyPeriodPage(scaffoldPadding, back)
         "appearance" -> ProfileAppearancePage(scaffoldPadding, back, themeMode, onThemeModeChange)
         "notifications" -> RemindersPage(scaffoldPadding, back)
         "support" -> HelpPage(scaffoldPadding, back, onDataHealthClick, { open("access") }, { open("privacy") }, onHistoricalImportClick)
         "about" -> ProfileAboutPage(scaffoldPadding, back, open)
         "privacy" -> PrivacyPage(scaffoldPadding, back, open)
         "archive" -> StatementArchivePrivacyPage(scaffoldPadding, back)
-        "access" -> MoneyAccessPage(scaffoldPadding, back, onHistoricalImportClick)
+        "access" -> MoneyAccessPage(scaffoldPadding, back, onHistoricalImportClick, onMoneyCheckClick, onLearntNamesClick)
         "policy" -> LegalInformationPage(scaffoldPadding, back, LegalNotice.PRIVACY)
         "terms" -> LegalInformationPage(scaffoldPadding, back, LegalNotice.TERMS)
         "financial_notice" -> LegalInformationPage(scaffoldPadding, back, LegalNotice.FINANCIAL)
         else -> {
             val returns = returnsToPage()
             var habits by remember(revision.revision, homeCache) { mutableStateOf<ProfileMoneyHabitsPresentation?>(null) }
+            var byMonth by remember { mutableStateOf<Boolean?>(null) }
+            LaunchedEffect(revision.revision) {
+                byMonth = try { withContext(Dispatchers.IO) { countsByMonth(context) }
+                } catch (cancelled: CancellationException) { throw cancelled
+                } catch (_: Exception) { null }
+            }
             LaunchedEffect(revision.revision, homeCache) {
                 habits = try {
                     withContext(Dispatchers.IO) { presentProfileMoneyHabits(profileFinancialSignals(context, homeCache, revision.revision)) }
@@ -89,7 +98,7 @@ fun ProfileScreen(
             }
             ProfileHome(scaffoldPadding, remember(returns) { readProfileCare(context) }, habits, startAtSettings = initialPage == "settings", open = open,
                 onReports = onReportsClick, onStatements = onStatementsClick,
-                onPayCycle = onPayCycleClick, onSorting = onSmartRulesClick)
+                onPayCycle = onPayCycleClick, onSorting = onSmartRulesClick, byMonth = byMonth)
         }
     }
 }

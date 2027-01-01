@@ -1,6 +1,10 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import android.content.Context
+import com.kedevjimmy.pesatrack.data.local.verifiedPayee
+import com.kedevjimmy.pesatrack.domain.ingestion.FinancialSmsSenderPolicy
+import com.kedevjimmy.pesatrack.ingestion.cameFromMessage
+import com.kedevjimmy.pesatrack.ingestion.readAll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -63,8 +67,10 @@ private data class ReviewQueue(val groups: List<ReviewGroup> = emptyList(), val 
     val failed: Boolean = false)
 
 /** The transaction shown for the current group, with what the answers need to know about it. */
+private val accountPaid = Regex("""for\s+account\s+([A-Z0-9]{3,32})""", RegexOption.IGNORE_CASE)
+
 private data class ReviewItem(val transaction: StoredTransaction, val suggestedCategoryId: String?,
-    val confirmedTransfer: Boolean, val accountName: String?, val message: TransactionMessageEvidence? = null)
+    val confirmedTransfer: Boolean, val accountName: String?)
 
 /** Waiting for "only this one" or "remember for matches" on a spending category. */
 private data class PendingMemory(val item: StoredTransaction, val categoryId: String,
@@ -82,8 +88,8 @@ fun ReviewQuestionScreen(
     onBack: () -> Unit,
     onTransactionClick: (Long) -> Unit,
     onOtherChecks: () -> Unit,
-    readMessage: (Context, StoredTransaction) -> TransactionMessageEvidence? =
-        { from, payment -> TransactionMessageEvidenceReader(from).read(payment).message }
+    readMessages: (Context, StoredTransaction) -> List<TransactionMessageEvidence> =
+        { from, payment -> TransactionMessageEvidenceReader(from).readAll(payment) }
 ) {
     val context = LocalContext.current
     val store = remember { TransactionStore.get(context) }
@@ -104,17 +110,21 @@ fun ReviewQuestionScreen(
     }
     val group = nextReviewGroup(queue.groups, skipped)
     LaunchedEffect(group?.representativeTransactionId, ledger.revision, reload) {
-        item = null
-        val id = group?.representativeTransactionId ?: return@LaunchedEffect
+        val id = group?.representativeTransactionId
+        if (item?.transaction?.id != id) item = null
+        if (id == null) return@LaunchedEffect
         item = try { withContext(Dispatchers.IO) { loadReviewItem(context, store, id) } }
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { null }
-        // The question shows at once; the message joins it when it has been found.
-        val shown = item ?: return@LaunchedEffect
-        val message = try { withContext(Dispatchers.IO) { readMessage(context, shown.transaction) } }
+    }
+    // The question shows at once. Reading the inbox can take a while, so it is tied to the
+    // payment alone: a ledger change must not start it again.
+    var found by remember { mutableStateOf<Pair<Long, List<TransactionMessageEvidence>>?>(null) }
+    LaunchedEffect(item?.transaction?.id) {
+        val shown = item?.transaction ?: return@LaunchedEffect
+        found = shown.id to try { withContext(Dispatchers.IO) { readMessages(context, shown) } }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { null }
-        item = shown.copy(message = message)
+        catch (_: Exception) { emptyList() }
     }
     val progress = if (queue.loaded && !queue.failed && group != null)
         reviewProgress(answered, queue.groups, skipped) else null
@@ -132,7 +142,7 @@ fun ReviewQuestionScreen(
             group == null -> ReviewAllDone(skipped.size, onAskAgain = { skipped = emptySet() },
                 onOtherChecks = onOtherChecks, onBack = onBack)
             current == null || current.transaction.id != group.representativeTransactionId -> ReviewLoading()
-            else -> ReviewQuestion(current, group,
+            else -> ReviewQuestion(current, found?.takeIf { it.first == current.transaction.id }?.second, group,
                 onSaved = { answered++; reload++ },
                 onAskLater = { skipped = skipped + group.key },
                 onOpenDetails = { onTransactionClick(current.transaction.id) })
@@ -273,7 +283,7 @@ private class ReviewAnswerActions(
 /** One question with its answers, and the dialogs those answers can open. */
 @Composable
 private fun ReviewQuestion(
-    current: ReviewItem, group: ReviewGroup,
+    current: ReviewItem, messages: List<TransactionMessageEvidence>?, group: ReviewGroup,
     onSaved: () -> Unit, onAskLater: () -> Unit, onOpenDetails: () -> Unit
 ) {
     val context = LocalContext.current
@@ -285,7 +295,7 @@ private fun ReviewQuestion(
             RememberCategoryRepository(context), current.transaction, saveError, onSaved)
     }
     val cannotLend = stringResource(R.string.review_cannot_lend)
-    ReviewQuestionBody(current, group, categoryStore, actions.busy, actions.error,
+    ReviewQuestionBody(current, messages, group, categoryStore, actions.busy, actions.error,
         onMoneyIn = actions::answerMoneyIn,
         onCategory = { actions.chooseCategory(it.id) },
         onMore = { actions.chooserOpen = true },
@@ -352,7 +362,7 @@ private fun ReviewAnswerDialogs(actions: ReviewAnswerActions, categoryStore: Cat
 /** Card, question, answers and the two quiet actions under them. */
 @Composable
 private fun ReviewQuestionBody(
-    current: ReviewItem, group: ReviewGroup, categoryStore: CategoryStore, busy: Boolean, error: String?,
+    current: ReviewItem, messages: List<TransactionMessageEvidence>?, group: ReviewGroup, categoryStore: CategoryStore, busy: Boolean, error: String?,
     onMoneyIn: (MoneyInAnswer) -> Unit, onCategory: (PesaCategory) -> Unit, onMore: () -> Unit,
     onNotSpending: (NotSpendingAnswer) -> Unit, onAskLater: () -> Unit, onOpenDetails: () -> Unit
 ) {
@@ -366,9 +376,21 @@ private fun ReviewQuestionBody(
         ReviewQuestionKind.OTHER -> R.string.review_question_other
     })
     // Without a message there is no name to show; the question says what happened.
-    ReviewTransactionCard(transaction, group.label, if (unseen) null else group.label, question,
-        group.transactionCount, kind == ReviewQuestionKind.MONEY_IN)
-    current.message?.let { ReviewMessageCard(it) }
+    val name = transaction.paymentDisplayName() ?: group.label
+    val paidAccount = messages?.firstNotNullOfOrNull { accountPaid.find(it.body)?.groupValues?.get(1) }
+    val bankMessage = messages?.firstOrNull { FinancialSmsSenderPolicy.normalize(it.sender) != "MPESA" }
+    ReviewTransactionCard(transaction, name, if (unseen) null else name, question,
+        group.transactionCount, kind == ReviewQuestionKind.MONEY_IN,
+        detail = paidAccount?.let { stringResource(R.string.review_paid_account, it) },
+        source = bankMessage?.takeIf { transaction.verifiedPayee != null }
+            ?.let { stringResource(R.string.review_name_from, it.sender) })
+    when {
+        messages == null -> ReviewMessageNote(R.string.det_message_loading)
+        messages.isEmpty() -> if (!transaction.transactionCode.isNullOrBlank() || cameFromMessage(transaction.sourceKind)) ReviewMessageNote(R.string.review_message_missing)
+        else -> messages.forEach { message ->
+            ReviewMessageCard(message, listOfNotNull(transaction.transactionCode, paidAccount, transaction.verifiedPayee))
+        }
+    }
     when (kind) {
         ReviewQuestionKind.MONEY_IN -> ReviewMoneyInAnswers(
             ownMoneyAllowed = canMarkOwnTransfer(transaction) && !current.confirmedTransfer,

@@ -17,6 +17,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.platform.LocalContext
 import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
+import com.kedevjimmy.pesatrack.ui.screens.NEW_PAYSLIP
 import com.kedevjimmy.pesatrack.ui.screens.monthStart
 import com.kedevjimmy.pesatrack.ui.screens.readActivityCoreForMonth
 import kotlinx.coroutines.CancellationException
@@ -38,6 +39,8 @@ import com.kedevjimmy.pesatrack.ui.screens.AccountActivityScreen
 import com.kedevjimmy.pesatrack.ui.screens.AccountsScreen
 import com.kedevjimmy.pesatrack.ui.screens.InvestmentsScreen
 import com.kedevjimmy.pesatrack.ui.screens.MpesaServicesScreen
+import com.kedevjimmy.pesatrack.ui.screens.LearntNamesScreen
+import com.kedevjimmy.pesatrack.ui.screens.MoneyCheckScreen
 import com.kedevjimmy.pesatrack.ui.screens.PutAwayScreen
 import com.kedevjimmy.pesatrack.ui.screens.ActivityScreen
 import com.kedevjimmy.pesatrack.ui.screens.ActivityScreenCache
@@ -314,6 +317,7 @@ fun PesaTrackApp(
                             MainTab.ACCOUNTS
                         )
                     },
+                    onAccountClick = { accountId -> navController.navigate("account-detail/$accountId") },
                     onBillsClick = {
                         navController.navigate("bills")
                     },
@@ -326,6 +330,7 @@ fun PesaTrackApp(
                     onReportsClick = {
                         navController.navigate("reports")
                     },
+                    onMoneyCheckClick = { navController.navigate("money-check") { launchSingleTop = true } },
                     stateCache =
                         homeScreenCache
                 )
@@ -335,15 +340,17 @@ fun PesaTrackApp(
         composable("salary") {
             AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, currentTab = null, showTopBar = false, onTabSelected = ::navigateToTab) { padding ->
                 SalaryScreen(padding, onBack = { navController.popBackStack() },
-                    onPaycheckClick = { navController.navigate("paycheck-analysis") })
+                    onPayslip = { id -> navController.navigate("paycheck-analysis?payslip=" + android.net.Uri.encode(id ?: NEW_PAYSLIP)) })
             }
         }
 
-        composable("paycheck-analysis") {
-            AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, currentTab = MainTab.ACTIVITY, onTabSelected = ::navigateToTab) { padding ->
+        composable("paycheck-analysis?payslip={payslip}",
+            arguments = listOf(androidx.navigation.navArgument("payslip") { nullable = true; defaultValue = null })) { entry ->
+            AppScaffold(onProfileClick = { navController.navigate("profile") { launchSingleTop = true } }, onPaycheckClick = { navController.navigate("paycheck-analysis") { launchSingleTop = true } }, currentTab = null, showTopBar = false, onTabSelected = ::navigateToTab) { padding ->
                 PayrollJournalSheet(
                     onDismiss = { navController.popBackStack() },
                     asPage = true,
+                    startId = entry.arguments?.getString("payslip"),
                     scaffoldPadding = padding
                 )
             }
@@ -365,7 +372,7 @@ fun PesaTrackApp(
                     onInvestments = { navController.navigate("investments") },
                     onPutAway = { navController.navigate("put-away") },
                     onActivity = { navController.navigate("account-activity") },
-                    onTransactionClick = { id -> navController.navigate("transaction-detail/$id") }
+                    onServices = { navController.navigate("mpesa-services") }
                 )
             }
         }
@@ -386,6 +393,18 @@ fun PesaTrackApp(
         composable("investments") {
             AppScaffold(currentTab = null, showTopBar = false, onTabSelected = ::navigateToTab) { padding ->
                 InvestmentsScreen(padding) { navController.popBackStack() }
+            }
+        }
+
+        composable("money-check") {
+            AppScaffold(currentTab = null, showTopBar = false, onTabSelected = ::navigateToTab) { padding ->
+                MoneyCheckScreen(padding) { navController.popBackStack() }
+            }
+        }
+
+        composable("learnt-names") {
+            AppScaffold(currentTab = null, showTopBar = false, onTabSelected = ::navigateToTab) { padding ->
+                LearntNamesScreen(padding, { navController.popBackStack() }) { navController.navigate("review") { launchSingleTop = true } }
             }
         }
 
@@ -779,6 +798,8 @@ fun PesaTrackApp(
                     onDataHealthClick = { navController.navigate("data-health") },
                     onGoalsClick = { navController.navigate("saving-goals") },
                     onHistoricalImportClick = { navController.navigate("historical-import") },
+                    onMoneyCheckClick = { navController.navigate("money-check") { launchSingleTop = true } },
+                    onLearntNamesClick = { navController.navigate("learnt-names") { launchSingleTop = true } },
                     homeCache = homeScreenCache,
                     onPlanClick = { navigateToTab(MainTab.PLAN) },
                     onPayCycleClick = { navController.navigate("pay-cycle") },

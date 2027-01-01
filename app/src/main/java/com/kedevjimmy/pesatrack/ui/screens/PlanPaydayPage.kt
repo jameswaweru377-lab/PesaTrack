@@ -31,8 +31,10 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
 import com.kedevjimmy.pesatrack.data.local.PayCycleSnapshot
+import com.kedevjimmy.pesatrack.data.local.RuleStore
 import com.kedevjimmy.pesatrack.data.local.SalaryForecastRead
 import com.kedevjimmy.pesatrack.data.local.SalaryForecastRepository
+import com.kedevjimmy.pesatrack.domain.model.SmartRule
 import com.kedevjimmy.pesatrack.domain.rules.SalaryForecastStatus
 import java.math.BigDecimal
 import java.util.Date
@@ -51,6 +53,7 @@ internal fun PlanPaydayPage(snapshot: PayCycleSnapshot, onSaved: () -> Unit, onP
     val revision by LedgerUpdateBus.state.collectAsState()
     val cycleStartId = snapshot.cycle?.startTransactionId
     var current by remember { mutableStateOf<SalaryForecastRead?>(null) }
+    var salaryRule by remember { mutableStateOf<SmartRule?>(null) }
     var error by remember { mutableStateOf(false) }
     var retry by remember { mutableIntStateOf(0) }
     var showEvidence by remember { mutableStateOf(false) }
@@ -58,7 +61,11 @@ internal fun PlanPaydayPage(snapshot: PayCycleSnapshot, onSaved: () -> Unit, onP
     LaunchedEffect(cycleStartId, revision.revision, retry) {
         error = false
         try {
-            current = withContext(Dispatchers.IO) { repository.read(snapshot) }
+            val (rule, read) = withContext(Dispatchers.IO) {
+                RuleStore.get(context).listRules(true).firstOrNull { it.startsPayCycle } to repository.read(snapshot)
+            }
+            salaryRule = rule
+            current = read
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
@@ -80,7 +87,7 @@ internal fun PlanPaydayPage(snapshot: PayCycleSnapshot, onSaved: () -> Unit, onP
                 stringResource(R.string.planning_expired), color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.bodyMedium)
             // Opening it for another pay cycle starts the form again.
-            key(cycleStartId) { ForecastConfirmationForm(repository, read, cycleStartId, onSaved) }
+            key(cycleStartId) { ForecastConfirmationForm(repository, read, cycleStartId, salaryRule, onSaved) }
             TextButton(onClick = { showEvidence = !showEvidence }) {
                 Text(stringResource(when {
                     showEvidence -> R.string.planning_hide
@@ -99,13 +106,15 @@ private fun ForecastConfirmationForm(
     repository: SalaryForecastRepository,
     read: SalaryForecastRead,
     cycleStartId: Long?,
+    salaryRule: SmartRule?,
     onSaved: () -> Unit
 ) {
+    val context = LocalContext.current
     val ctx = androidx.compose.ui.platform.LocalResources.current
     val scope = rememberCoroutineScope()
     var date by remember { mutableStateOf(read.confirmation?.dateEpochMs
         ?: read.result.paydayStartEpochMs ?: System.currentTimeMillis()) }
-    var expected by remember { mutableStateOf(read.confirmation?.amountMinor?.let(::forecastInputMoney).orEmpty()) }
+    var expected by remember { mutableStateOf((read.confirmation?.amountMinor ?: salaryRule?.plannedAmountMinor)?.let(::forecastInputMoney).orEmpty()) }
     var balance by remember { mutableStateOf("") }
     var debtDue by remember { mutableStateOf(read.confirmedDebtDueMinor?.let(::forecastInputMoney).orEmpty()) }
     var busy by remember { mutableStateOf(false) }
@@ -150,7 +159,11 @@ private fun ForecastConfirmationForm(
                 busy = true
                 scope.launch {
                     try {
-                        withContext(Dispatchers.IO) { repository.confirm(date, amount, cash, debt, cycleStartId) }
+                        withContext(Dispatchers.IO) {
+                            repository.confirm(date, amount, cash, debt, cycleStartId)
+                            // The first amount given becomes the usual one. Later ones are for that payday only.
+                            salaryRule?.takeIf { it.plannedAmountMinor == null }?.let { RuleStore.get(context).setUsualAmount(it.id, amount) }
+                        }
                         onSaved()
                     } catch (cancelled: CancellationException) { throw cancelled
                     } catch (invalid: IllegalArgumentException) {

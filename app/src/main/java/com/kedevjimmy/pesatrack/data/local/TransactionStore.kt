@@ -812,7 +812,9 @@ class TransactionStore private constructor(context: Context) {
     fun latestSalaryReceipt(ruleId: String): StoredTransaction? = synchronized(CanonicalStoreLock.monitor) {
         database.readableDatabase.rawQuery(
             BASE_SELECT + " WHERE rule_id = ? AND direction = ? AND review_state != ?" +
-                " AND cycle_candidate_reason IS NULL ORDER BY occurred_at_epoch_ms DESC, id DESC LIMIT 1",
+                " AND cycle_candidate_reason IS NULL AND (cycle_override IS NULL OR cycle_override != '${PayCycleStore.OVERRIDE_ADDITIONAL_INCOME}')" +
+                " AND ${PayCycleStore.IS_PAY}" +
+                " ORDER BY occurred_at_epoch_ms DESC, id DESC LIMIT 1",
             arrayOf(ruleId, MoneyDirection.INCOME.name, ReviewState.EXCLUDED.name)
         ).use { cursor -> if (cursor.moveToFirst()) cursor.toStoredTransaction() else null }
     }
@@ -875,6 +877,7 @@ class TransactionStore private constructor(context: Context) {
                 FROM transactions
                 WHERE direction = ?
                   AND review_state != ?
+                  AND ${PayCycleStore.IS_PAY}
                   AND occurred_at_epoch_ms >= ?
                   AND COALESCE(
                         counterparty,
@@ -929,7 +932,9 @@ class TransactionStore private constructor(context: Context) {
         occurredAtEpochMs: Long,
         label: String,
         matchedRule: SmartRule,
-        rebuildPayCycles: Boolean = true
+        rebuildPayCycles: Boolean = true,
+        /** False for extra money that came on its own, such as a bonus: it is income in the pay cycle already running. */
+        startsCycle: Boolean = true
     ): Boolean {
         synchronized(CanonicalStoreLock.monitor) {
         require(amountMinor > 0L) { "Income amount must be greater than zero." }
@@ -978,7 +983,7 @@ class TransactionStore private constructor(context: Context) {
         if (inserted && matchedRule.startsPayCycle) {
             val id = getByFingerprint(TransactionFingerprint.of(parsed, occurredAtEpochMs))!!.id
             ContentValues().apply {
-                put("cycle_override", PayCycleStore.OVERRIDE_FORCE_START)
+                put("cycle_override", if (startsCycle) PayCycleStore.OVERRIDE_FORCE_START else PayCycleStore.OVERRIDE_ADDITIONAL_INCOME)
                 put("review_state", ReviewState.USER_CLASSIFIED.name)
             }.also { database.writableDatabase.update("transactions", it, "id = ?", arrayOf(id.toString())) }
         }
@@ -1092,8 +1097,7 @@ class TransactionStore private constructor(context: Context) {
                 row.reviewState !in setOf("AUTO_CLASSIFIED", "NEEDS_REVIEW") ||
                 row.relationType != null || row.ruleId != null || row.reversalOfCode != null ||
                 row.evidenceSource != null || row.evidenceLabel != null ||
-                !row.counterparty.orEmpty().startsWith(bank + " ", ignoreCase = true) ||
-                !row.counterparty.orEmpty().replace(" ", "").contains("paybill", ignoreCase = true)
+                com.kedevjimmy.pesatrack.ingestion.PartnerReceipt.bankOf(row.counterparty.orEmpty()) != bank
             ) return@synchronized false
             val values = ContentValues().apply {
                 put("evidence_label", label)
@@ -1142,6 +1146,16 @@ class TransactionStore private constructor(context: Context) {
                 while (cursor.moveToNext()) add(cursor.toStoredTransaction())
             }
         }
+    }
+
+    /** Every earlier record going the same way that may be the same person or shop. The caller compares names and numbers. */
+    fun earlierInSameDirection(row: StoredTransaction): List<StoredTransaction> = synchronized(CanonicalStoreLock.monitor) {
+        database.readableDatabase.rawQuery(
+            BASE_SELECT + """ WHERE direction = ? AND review_state != 'EXCLUDED' AND id != ? AND occurred_at_epoch_ms <= ?
+                AND (counterparty_phone IS NOT NULL OR TRIM(counterparty) = ? COLLATE NOCASE)
+                ORDER BY occurred_at_epoch_ms DESC, id DESC""",
+            arrayOf(row.direction, row.id.toString(), row.occurredAtEpochMs.toString(), row.counterparty?.trim().orEmpty())
+        ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.toStoredTransaction()) } }
     }
 
     /** When money last went in or out of each account, including payments still waiting for review. */
@@ -1525,7 +1539,16 @@ class TransactionStore private constructor(context: Context) {
                   AND direction = 'INCOME' AND review_state != 'USER_CLASSIFIED' AND review_state != 'EXCLUDED'
                   AND cycle_override IS NULL AND rule_id IN (SELECT id FROM smart_rules WHERE starts_pay_cycle = 1)
             """.trimIndent()).use { it.executeUpdateDelete() }
-            if (correctedSalary > 0) {
+            // Money that arrived, once counted as sent by a rule or a sorting choice. A chosen group is kept.
+            val correctedIncoming = database.writableDatabase.compileStatement("""
+                UPDATE transactions SET direction = 'INCOME', rule_id = NULL,
+                    category = CASE WHEN review_state = 'USER_CLASSIFIED' THEN category ELSE 'UNCATEGORIZED' END
+                WHERE type IN ('RECEIVED','DEPOSIT') AND direction = 'EXPENSE' AND review_state != 'EXCLUDED'
+                  AND relation_type IS NULL
+                  AND id NOT IN (SELECT linked_transaction_id FROM personal_receivable_events WHERE linked_transaction_id IS NOT NULL)
+                  AND id NOT IN (SELECT linked_transaction_id FROM debt_events WHERE linked_transaction_id IS NOT NULL)
+            """.trimIndent()).use { it.executeUpdateDelete() }
+            if (correctedSalary + correctedIncoming > 0) {
                 PayCycleStore.get(appContext).rebuild()
                 LedgerUpdateBus.notifyChanged()
             }
@@ -1799,7 +1822,7 @@ class TransactionStore private constructor(context: Context) {
         transactions
             .groupBy { item ->
                 ReviewTriagePolicy.identityKey(
-                    item.counterparty,
+                    item.verifiedPayee ?: item.counterparty,
                     item.counterpartyPhone
                 ) ?: "transaction:${item.id}"
             }
@@ -1807,7 +1830,7 @@ class TransactionStore private constructor(context: Context) {
                 val latest = representative(items)
                 ReviewGroup(
                     key = key,
-                    label = latest.counterparty
+                    label = latest.verifiedPayee ?: latest.counterparty
                         ?: latest.counterpartyPhone
                         ?: latest.type.lowercase()
                             .replace('_', ' ')
@@ -2810,7 +2833,7 @@ class TransactionStore private constructor(context: Context) {
         }
     }
 
-    private fun externalReferencesForTransaction(
+    internal fun externalReferencesForTransaction(
         transactionId: Long
     ): Set<String> =
         database.readableDatabase.rawQuery(
@@ -4325,7 +4348,7 @@ class TransactionStore private constructor(context: Context) {
         matchedRule: SmartRule?,
         occurredAtEpochMs: Long
     ): Classification {
-        if (matchedRule != null) {
+        if (matchedRule != null && SmartRuleEngine.fits(matchedRule, parsed.type)) {
             return Classification(
                 direction = matchedRule.direction,
                 category = matchedRule.category,

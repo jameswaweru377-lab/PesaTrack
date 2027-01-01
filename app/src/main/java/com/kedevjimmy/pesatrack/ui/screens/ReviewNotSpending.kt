@@ -1,5 +1,13 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.domain.ingestion.FinancialSmsSenderPolicy
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -62,16 +70,44 @@ internal fun readSpentChange(store: TransactionStore, payment: StoredTransaction
     return SpentChange(before, if (counted) maxOf(0L, before - payment.amountMinor) else before, payment.occurredAtEpochMs)
 }
 
+/** One message, closed until tapped. [marked] picks out what joins it to the payment. */
 @Composable
-internal fun ReviewMessageCard(message: TransactionMessageEvidence) {
+internal fun ReviewMessageCard(message: TransactionMessageEvidence, marked: List<String>) {
+    var open by rememberSaveable(message.body) { mutableStateOf(false) }
+    val from = if (FinancialSmsSenderPolicy.normalize(message.sender) == "MPESA") "M-Pesa" else message.sender
+    val state = stringResource(if (open) R.string.review_message_open else R.string.review_message_closed)
+    val highlight = SpanStyle(background = MaterialTheme.colorScheme.primary.copy(alpha = 0.22f), fontWeight = FontWeight.Bold)
     Surface(Modifier.fillMaxWidth(), shape = RoundedCornerShape(PesaDesignTokens.cardRadius),
         color = MaterialTheme.colorScheme.surfaceVariant) {
-        Column(Modifier.padding(PesaDesignTokens.cardContentPadding), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(R.string.review_message, message.sender), color = MaterialTheme.colorScheme.primary,
-                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
-            Text(message.body, color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodySmall)
+        Column {
+            Row(Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open }
+                .semantics { stateDescription = state }
+                .heightIn(min = PesaDesignTokens.minimumTouchTarget)
+                .padding(horizontal = PesaDesignTokens.cardContentPadding),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.review_message, from), Modifier.weight(1f), color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+                Icon(if (open) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, null, tint = MaterialTheme.colorScheme.primary)
+            }
+            if (open) Text(buildAnnotatedString {
+                append(message.body)
+                marked.filter { it.isNotBlank() }.forEach { word ->
+                    val at = message.body.indexOf(word, ignoreCase = true)
+                    if (at >= 0) addStyle(highlight, at, at + word.length)
+                }
+            }, Modifier.padding(start = PesaDesignTokens.cardContentPadding, end = PesaDesignTokens.cardContentPadding,
+                bottom = PesaDesignTokens.cardContentPadding),
+                color = MaterialTheme.colorScheme.onSurface, style = MaterialTheme.typography.bodySmall)
         }
     }
+}
+
+/** Holds the drop-down's place while there is no message to open. */
+@Composable
+internal fun ReviewMessageNote(text: Int) = Surface(Modifier.fillMaxWidth(),
+    shape = RoundedCornerShape(PesaDesignTokens.cardRadius), color = MaterialTheme.colorScheme.surfaceVariant) {
+    Text(stringResource(text), Modifier.padding(PesaDesignTokens.cardContentPadding),
+        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
 }
 
 @Composable

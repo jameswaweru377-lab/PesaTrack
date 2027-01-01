@@ -57,6 +57,44 @@ class MoneyLeftPolicyTest {
         assertEquals(value.leftMinor, value.everydayMinor!! - value.billsMinor!! - value.setAsideMinor)
     }
 
+    private val usual = SalaryOutlook(ExpectedPayWindow(eat(2026, 12, 25, 0), eat(2026, 12, 28, 23, 59)), SalaryStage.WAITING)
+
+    private fun salaried(salary: SalaryOutlook?, confirmed: Long? = null, byMonth: Boolean = false, at: Long = now) = MoneyLeftPolicy.calculate(
+        listOf(wallet, bank), MoneyLeftCommitments(listOf(monthly("internet", 300_000L, 26)), confirmedPaydayEpochMs = confirmed,
+            salary = salary, byMonth = byMonth), at)
+
+    @Test fun `the usual days count to the last one so the money lasts`() {
+        val value = salaried(usual)
+        assertEquals(18, value.daysToPayday)
+        assertEquals(300_000L, value.billsMinor)
+        assertEquals(3_200_000L / 18, value.perDayMinor)
+        assertEquals(usual.window, value.payday)
+        // Salary that is only expected is never in the money left.
+        assertEquals(3_200_000L, value.leftMinor)
+    }
+
+    @Test fun `a confirmed day comes before the usual days`() {
+        val value = salaried(usual, confirmed = eat(2026, 12, 20))
+        assertEquals(10, value.daysToPayday)
+        assertEquals(eat(2026, 12, 20), value.payday?.endEpochMs)
+    }
+
+    @Test fun `a late salary gives no daily amount`() {
+        val value = salaried(usual.copy(stage = SalaryStage.LATE), at = eat(2026, 12, 29))
+        assertNull(value.daysToPayday)
+        assertNull(value.perDayMinor)
+        assertNull(value.payday)
+        assertEquals(3_200_000L, value.leftMinor)
+    }
+
+    @Test fun `by month counts to the last day and ignores payday`() {
+        val value = salaried(usual, confirmed = eat(2026, 12, 20), byMonth = true)
+        assertNull(value.daysToPayday)
+        assertEquals(22, value.daysLeftInMonth)
+        assertEquals(3_200_000L / 22, value.perDayMinor)
+        assertEquals(1, salaried(null, byMonth = true, at = eat(2026, 12, 31, 23)).daysLeftInMonth)
+    }
+
     @Test fun `listed bills are the dated part of the bills taken off`() {
         val value = left(bills = listOf(monthly("internet", 300_000L, 20), monthly("water", 120_000L, 15, paid = 20_000L),
             monthly("after-payday", 90_000L, 28), monthly("paid", 50_000L, 12, paid = 50_000L)), undated = listOf(40_000L))

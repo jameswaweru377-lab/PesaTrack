@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 
 internal enum class HomeSection(val label: String) {
-    MONTH("Where the month went"), UPCOMING("Coming up"), RECENT("Latest payments")
+    MONTH("Last 7 days"), UPCOMING("Coming up"), RECENT("Latest payments")
 }
 
 @Composable

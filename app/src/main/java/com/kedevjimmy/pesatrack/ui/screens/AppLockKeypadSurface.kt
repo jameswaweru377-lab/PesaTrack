@@ -1,5 +1,13 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Animatable
+import com.kedevjimmy.pesatrack.ui.theme.lockHeaderHeight
+import com.kedevjimmy.pesatrack.ui.theme.lockWaves
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.verticalScroll
@@ -56,6 +64,8 @@ import com.kedevjimmy.pesatrack.ui.theme.WaveCurveEdge
 import com.kedevjimmy.pesatrack.ui.theme.isWaveDark
 import com.kedevjimmy.pesatrack.ui.theme.waveHeader
 
+private const val ARRIVE_MS = 300
+
 /** Daily unlock surface; the existing PIN and biometric policies remain in AppLockScreen. */
 @Composable
 internal fun AppLockKeypadSurface(
@@ -76,19 +86,23 @@ internal fun AppLockKeypadSurface(
     onRecover: () -> Unit
 ) {
     val blockerInteraction = remember { MutableInteractionSource() }
+    // The opening ends on this page's header and page colour; only what it did not show fades in.
+    val shown = remember { Animatable(0f) }
+    LaunchedEffect(Unit) { shown.animateTo(1f, tween(ARRIVE_MS)) }
+    val arrive = Modifier.graphicsLayer { alpha = shown.value }
     LockWindowBars()
     BoxWithConstraints(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)
         .clickable(interactionSource = blockerInteraction, indication = null) {}
         .navigationBarsPadding().imePadding()) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.SpaceBetween) {
-            LockBrandHeader()
-            LockPinPrompt(enteredDigits, expectedDigits, checking, error, legacyHint)
-            Box(Modifier.widthIn(max = 420.dp).padding(horizontal = 24.dp)) {
+            LockBrandHeader(arrive)
+            Box(arrive) { LockPinPrompt(enteredDigits, expectedDigits, checking, error, legacyHint) }
+            Box(arrive.widthIn(max = 420.dp).padding(horizontal = 24.dp)) {
                 if (keyboardMode) LockAlternatePinField(pinText, onKeyboardPinChange)
                 else LockNumberPad(biometricAvailable, onDigit, onDelete, onFingerprint)
             }
-            LockRecoveryFooter(recoveryAvailable, keyboardMode, onRecover, onToggleKeyboard)
+            Box(arrive) { LockRecoveryFooter(recoveryAvailable, keyboardMode, onRecover, onToggleKeyboard) }
         }
     }
 }
@@ -101,6 +115,8 @@ internal fun LockWindowBars() {
     SideEffect {
         val window = (view.parent as? DialogWindowProvider)?.window ?: return@SideEffect
         window.setDimAmount(0f)
+        // The system's own grow-in would move the header the opening has just settled.
+        window.setWindowAnimations(0)
         WindowCompat.getInsetsController(window, view).run { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = !dark }
     }
 }
@@ -130,18 +146,26 @@ private fun LockAlternatePinField(pin: String, onPinChange: (String) -> Unit) {
 }
 
 @Composable
-private fun LockBrandHeader() {
-    Column(Modifier.fillMaxWidth().waveHeader(ribbons = true)) {
-        Column(Modifier.padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(top = 12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                WaveMark(PesaDesignTokens.compactWordmarkLogoSize)
-                Text("PesaTrack", color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            }
-            Text("Welcome back", Modifier.padding(top = 28.dp).semantics { heading() }, color = PesaDesignTokens.waveOnHeader,
-                style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
-            Text("Enter your PIN to continue", color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.bodyMedium)
+private fun LockBrandHeader(arrive: Modifier) {
+    val drawWaves = LocalDensity.current.fontScale <= 1.35f
+    val strength = if (isWaveDark()) 0.62f else 1f
+    val navy = if (isWaveDark()) PesaDesignTokens.waveHeaderDark else PesaDesignTokens.waveHeader
+    Column(Modifier.fillMaxWidth().heightIn(min = lockHeaderHeight()).waveHeader()
+        .drawBehind { if (drawWaves) lockWaves(0f, size.height, navy, strength) },
+        verticalArrangement = Arrangement.SpaceBetween) {
+        Row(Modifier.padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(top = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            WaveMark(PesaDesignTokens.compactWordmarkLogoSize)
+            Text("PesaTrack", color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
         }
-        WaveCurveEdge()
+        Column {
+            Column(Modifier.padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(top = 28.dp)) {
+                Text("Welcome back", arrive.semantics { heading() }, color = PesaDesignTokens.waveOnHeader,
+                    style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+                Text("Enter your PIN to continue", arrive, color = PesaDesignTokens.waveOnHeaderMuted, style = MaterialTheme.typography.bodyMedium)
+            }
+            WaveCurveEdge()
+        }
     }
 }
 

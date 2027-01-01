@@ -14,10 +14,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 
 /** Pages with a navy header on screen. Two pages overlap while one tab replaces another. */
 internal object WaveStatusBar {
@@ -59,9 +62,9 @@ internal fun Modifier.waveHeader(ribbons: Boolean = false, fadeFrom: Float = 0.4
 
 /** The page's rounded top edge, laid over the bottom of the header. */
 @Composable
-internal fun WaveSheetEdge() = Box(Modifier.fillMaxWidth().height(PesaDesignTokens.heroRadius).background(
+internal fun WaveSheetEdge(radius: androidx.compose.ui.unit.Dp = PesaDesignTokens.heroRadius) = Box(Modifier.fillMaxWidth().height(radius).background(
     MaterialTheme.colorScheme.background,
-    RoundedCornerShape(topStart = PesaDesignTokens.heroRadius, topEnd = PesaDesignTokens.heroRadius)))
+    RoundedCornerShape(topStart = radius, topEnd = radius)))
 
 /** First-run pages meet the header in a curve instead of [WaveSheetEdge]. Drawn on a 390 by 50 board. */
 @Composable
@@ -79,6 +82,51 @@ internal fun WaveCurveEdge() {
             close()
         }, page)
     })
+}
+
+/** The unlock header: almost half the screen, as far as the keypad under it allows. */
+@Composable
+internal fun lockHeaderHeight(): androidx.compose.ui.unit.Dp {
+    val screen = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp
+    val least = PesaDesignTokens.lockHeaderHeight
+    if (LocalDensity.current.fontScale > 1.35f) return least
+    return (screen - 490).dp.coerceIn(least, maxOf(least, (screen * 0.44f).dp))
+}
+
+/** The title and the sheet's curve stay under the waves. */
+private val lockWavesClear = 125.dp
+
+/** Each wave's edge, as parts of the waves' height: at the left, two pulls, at the right. Highest first. */
+private val lockWaveEdges = listOf(
+    floatArrayOf(.52f, .64f, .34f, .18f), floatArrayOf(.55f, .74f, .52f, .36f), floatArrayOf(.58f, .84f, .70f, .54f),
+    floatArrayOf(.62f, .94f, .86f, .72f), floatArrayOf(.66f, 1.05f, 1.00f, .86f), floatArrayOf(.80f, 1.17f, 1.08f, .98f))
+
+/**
+ * The unlock header's layered waves, each filling down from its edge; the last one is the navy under the title.
+ * [top] is where the header starts and [header] its height. [arrived] says how far wave by wave has swept up into
+ * place from the lower left: 0 is still off the screen.
+ */
+internal fun DrawScope.lockWaves(top: Float, header: Float, navy: Color, strength: Float, arrived: (Int) -> Float = { 1f }) = clipRect {
+    val tall = header - lockWavesClear.toPx()
+    val below = floatArrayOf(size.height * .9f, size.height * 1.5f, size.height * 1.35f, size.height * 2f)
+    val colors = PesaDesignTokens.waveRibbons
+    val fills = listOf(colors[0].first to colors[0].second, colors[1].first to colors[0].second, colors[1],
+        colors[2].first to colors[1].second, colors[2], navy to navy)
+    lockWaveEdges.forEachIndexed { index, edge ->
+        val shown = arrived(index)
+        if (shown <= 0f) return@forEachIndexed
+        val y = FloatArray(4) { below[it] + (top + edge[it] * tall - below[it]) * shown }
+        val path = Path().apply {
+            moveTo(0f, y[0])
+            cubicTo(size.width * .3f, y[1], size.width * .65f, y[2], size.width, y[3])
+            lineTo(size.width, size.height)
+            lineTo(0f, size.height)
+            close()
+        }
+        // Solid over the navy, so one wave never shows through the next.
+        val (from, to) = fills[index]
+        drawPath(path, Brush.horizontalGradient(listOf(lerp(navy, from, strength), lerp(navy, to, strength))))
+    }
 }
 
 /** Drawn on a 390 by 300 board and stretched to the header. */

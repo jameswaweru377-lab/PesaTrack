@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.*
@@ -80,6 +81,7 @@ fun AccountDetailsRedesignScreen(
     var filter by rememberSaveable { mutableStateOf(AccountFilter.ALL) }
     var showAll by rememberSaveable { mutableStateOf(false) }
     var correcting by rememberSaveable { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
     var movingAway by rememberSaveable { mutableStateOf(false) }
     var removing by rememberSaveable { mutableStateOf(false) }
     var hidden by balanceMaskState()
@@ -110,7 +112,17 @@ fun AccountDetailsRedesignScreen(
         barActions = { IconButton({ hidden = !hidden }) {
             Icon(if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                 stringResource(if (hidden) R.string.plan_show_amounts else R.string.plan_hide_amounts), tint = PesaDesignTokens.waveOnHeader)
-        } }, beside = if (account == null) null else { -> AccountProviderMark(account.name) },
+        }
+            if (account != null) Box {
+                IconButton({ menu = true }) { Icon(Icons.Rounded.MoreVert, stringResource(R.string.acc_more), tint = PesaDesignTokens.waveOnHeader) }
+                DropdownMenu(menu, { menu = false }) {
+                    DropdownMenuItem({ Text(stringResource(R.string.acc_correct)) }, { menu = false; correcting = true })
+                    if (account.type != AccountType.CASH) DropdownMenuItem(
+                        { Text(stringResource(if (data?.putAway == true) R.string.acc_bring_back else R.string.acc_archive)) },
+                        { menu = false; movingAway = true })
+                }
+            }
+        }, beside = if (account == null) null else { -> AccountProviderMark(account.name) },
         scene = if (service == null) null else { -> WaveScene(R.drawable.services_jar) }) {
         if (error) item {
             Column {
