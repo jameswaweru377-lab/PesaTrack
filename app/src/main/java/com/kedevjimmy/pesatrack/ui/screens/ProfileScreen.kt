@@ -32,6 +32,7 @@ fun ProfileScreen(
     onGoalsClick: () -> Unit = {},
     onHistoricalImportClick: () -> Unit = {},
     onMoneyCheckClick: () -> Unit = {},
+    onLearntNamesClick: () -> Unit = {},
     homeCache: HomeScreenCache? = null,
     onPlanClick: () -> Unit = {},
     onPayCycleClick: () -> Unit = {},
@@ -73,7 +74,7 @@ fun ProfileScreen(
         "about" -> ProfileAboutPage(scaffoldPadding, back, open)
         "privacy" -> PrivacyPage(scaffoldPadding, back, open)
         "archive" -> StatementArchivePrivacyPage(scaffoldPadding, back)
-        "access" -> MoneyAccessPage(scaffoldPadding, back, onHistoricalImportClick, onMoneyCheckClick)
+        "access" -> MoneyAccessPage(scaffoldPadding, back, onHistoricalImportClick, onMoneyCheckClick, onLearntNamesClick)
         "policy" -> LegalInformationPage(scaffoldPadding, back, LegalNotice.PRIVACY)
         "terms" -> LegalInformationPage(scaffoldPadding, back, LegalNotice.TERMS)
         "financial_notice" -> LegalInformationPage(scaffoldPadding, back, LegalNotice.FINANCIAL)

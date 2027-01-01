@@ -57,8 +57,21 @@ import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 internal data class LoanFace(val key: String, val name: String, val line: String, val owedMinor: Long?, val onOpen: () -> Unit)
 
 @Composable
-private fun loanDay(atMs: Long): String =
+internal fun loanDay(atMs: Long): String =
     planDate(atMs, if (planDate(atMs, "yyyy") == planDate(System.currentTimeMillis(), "yyyy")) "d MMMM" else "d MMMM yyyy")
+
+/** The search that sits on the navy top of a page. */
+@Composable
+internal fun HeaderSearch(query: String, onQuery: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val focus = LocalFocusManager.current
+    OutlinedTextField(query, onQuery, modifier.fillMaxWidth(), singleLine = true, shape = MaterialTheme.shapes.medium,
+        placeholder = { Text(hint) }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
+        trailingIcon = if (query.isEmpty()) null else { { IconButton({ onQuery("") }) { Icon(Icons.Rounded.Close, stringResource(R.string.find_clear)) } } },
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions { focus.clearFocus() },
+        colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = scheme.background, unfocusedContainerColor = scheme.background,
+            unfocusedBorderColor = Color.Transparent))
+}
 
 /** Who borrowed? A search, and before one the people it is most likely to be. */
 @Composable
@@ -67,18 +80,12 @@ internal fun FindLoansPeople(
     onBack: () -> Unit, statements: LazyListScope.() -> Unit
 ) {
     val scheme = MaterialTheme.colorScheme
-    val focus = LocalFocusManager.current
     val searching = query.trim().length >= 2
     WavePage(stringResource(R.string.find_title), PlanPageHead("", "", ""), PaddingValues(), onBack, null, {}, "find-loans-people", above = {
         Column(Modifier.padding(top = 4.dp, bottom = 8.dp), Arrangement.spacedBy(14.dp)) {
             Text(stringResource(R.string.find_who), Modifier.semantics { heading() }, PesaDesignTokens.waveOnHeader,
                 style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.ExtraBold)
-            OutlinedTextField(query, onQuery, Modifier.fillMaxWidth().testTag("history-query"), singleLine = true, shape = MaterialTheme.shapes.medium,
-                placeholder = { Text(stringResource(R.string.find_hint)) }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                trailingIcon = if (query.isEmpty()) null else { { IconButton({ onQuery("") }) { Icon(Icons.Rounded.Close, stringResource(R.string.find_clear)) } } },
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions { focus.clearFocus() },
-                colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = scheme.background, unfocusedContainerColor = scheme.background,
-                    unfocusedBorderColor = Color.Transparent))
+            HeaderSearch(query, onQuery, stringResource(R.string.find_hint), Modifier.testTag("history-query"))
         }
     }) {
         if (error != null) item(key = "error") { Text(error, color = scheme.error) }
