@@ -4,6 +4,14 @@ _1 January 2027: the buttons on the Payment page no longer move as it opens (fou
 
 The page drew its buttons, then checked whether the payment can be split, and added Split in front of the others. A tap at that moment could open another button's window or do nothing. The check is now part of the page's first read, so every button is there from the start. Which payments can be split has not changed. Not yet checked on a phone.
 
+_1 January 2027: sort payments by name (owner approved the drawing; review branch)_
+
+The Sort button now opens a list of who was paid, most payments first. One answer files every payment to that name, remembers it if "Do the same next time" is on, and can be undone. A business name with a clear word, such as "Petrol" or "Pharmacy", gets a suggested group that is never applied by itself. Money in and other special cases are still asked one at a time, and "Sort one by one" is there for a name that is not always the same thing. Loan and Gift are answered one at a time, so they are not on the list sheet. Not yet checked on a phone.
+
+_1 January 2027: M-Pesa statement PDFs refused over harmless lines (owner reported it; review branch)_
+
+The M-Pesa PDF reader turned a whole statement away when it ended with a page of notes only, printed its headings on the first page only, had a zero-shilling line with a name it did not know, or used Fuliza for anything but Pay Bill, twice in a row, or at the start or end. Those are now read. Every payment must still add up to the printed totals and the balances must still follow on, or nothing is saved. A refusal now says why in plain words, with a short code. Checked with invented statements only, on a computer and on an Android 15 emulator; the owner's own statement has not been tried. Phone acceptance pending.
+
 _1 January 2027: what PesaTrack has learnt (owner approved the drawing; review branch)_
 
 Profile, Money messages has a new row that opens a list of every name the app remembers a spending group for, under its group, with how many payments it sorted and a search. Tapping a name shows those payments, and offers "Change group" and "Forget". A new group applies to new payments only, unless the person picks the ones it sorted too; payments sorted by hand or split never move. Forgetting leaves old payments in Activity as they are. Both can be undone for a few seconds. Saved statements are grouped by what is remembered at the time, so they follow a change straight away, and the page says so when there are any. Bill names are kept elsewhere and are not listed. No stored data format changes. Phone acceptance pending.

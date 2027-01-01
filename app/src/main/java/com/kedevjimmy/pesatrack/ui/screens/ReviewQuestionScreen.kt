@@ -89,7 +89,8 @@ fun ReviewQuestionScreen(
     onTransactionClick: (Long) -> Unit,
     onOtherChecks: () -> Unit,
     readMessages: (Context, StoredTransaction) -> List<TransactionMessageEvidence> =
-        { from, payment -> TransactionMessageEvidenceReader(from).readAll(payment) }
+        { from, payment -> TransactionMessageEvidenceReader(from).readAll(payment) },
+    startKey: String? = null
 ) {
     val context = LocalContext.current
     val store = remember { TransactionStore.get(context) }
@@ -108,7 +109,8 @@ fun ReviewQuestionScreen(
         } catch (cancelled: CancellationException) { throw cancelled
         } catch (_: Exception) { ReviewQueue(loaded = true, failed = true) }
     }
-    val group = nextReviewGroup(queue.groups, skipped)
+    // The name tapped on the list is asked about first.
+    val group = queue.groups.firstOrNull { it.key == startKey && it.key !in skipped } ?: nextReviewGroup(queue.groups, skipped)
     LaunchedEffect(group?.representativeTransactionId, ledger.revision, reload) {
         val id = group?.representativeTransactionId
         if (item?.transaction?.id != id) item = null

@@ -1,19 +1,11 @@
 """Exact, bounded financial ledger proof from yesterday's offline M-Pesa audits.
 
 Rows are in source order (newest first). Never remove or mutate a cash leg.
-A narrowly identified zero-net Fuliza pair is checked separately only when
-BOTH original neighboring timestamp boundaries are disconnected and the wallet
-timeline bypasses the pair exactly. That balance-scope model is provisional.
+Narrowly identified zero-net Fuliza pairs, alone or one after another, are checked
+separately only when they are disconnected from the wallet rows around them and the
+wallet timeline bypasses them exactly. That balance-scope model is provisional.
 """
 from decimal import Decimal
-from collections import defaultdict
-import re
-
-ZERO_EVENT_LABELS = {
-    "m-shwari loan request",
-    "m-shwari lock withdraw to savings",
-    "m-shwari lock activate and save from savings",
-}
 
 
 def _label(value):
@@ -34,9 +26,7 @@ def _is_fuliza_pair(rows):
             and credit["balance"] == credit["delta"]
             and debit["balance"] == 0
             and "overdraft of credit party" in _label(credit["description"])
-            and "fuliza" in _label(debit["description"])
-            and ("paybill" in _label(debit["description"])
-                 or "pay bill" in _label(debit["description"])))
+            and "fuliza" in _label(debit["description"]))
 
 
 def _orders(block):
@@ -99,8 +89,6 @@ def reconcile(rows):
     if any(a["when"] < b["when"] for a, b in zip(rows, rows[1:])):
         raise ValueError("source_timestamp_order")
     infos = [r for r in rows if r["delta"] == 0]
-    if any(_label(r["description"]) not in ZERO_EVENT_LABELS for r in infos):
-        raise ValueError("unknown_zero_informational_event")
 
     # Never use receipt as a financial-row deduplication key.
     groups = []
@@ -147,17 +135,23 @@ def reconcile(rows):
 
     options = [_orders(block) for block in blocks]
     exceptions = []
-    for i in range(1, len(blocks) - 1):
-        block = blocks[i]
-        if len(block) != 2 or block[0]["receipt"] != block[1]["receipt"]:
-            continue
-        group = by_receipt[block[0]["receipt"]]
-        if (_is_fuliza_pair(group) and not _linked(options[i-1], options[i])
-                and not _linked(options[i], options[i+1])
-                and _linked(options[i-1], options[i+1])):
-            exceptions.append(i)
-    if any(b-a <= 1 for a,b in zip(exceptions, exceptions[1:])):
-        raise ValueError("overlapping_fuliza_exceptions")
+
+    def own_balance_pair(block):
+        return (len(block) == 2 and block[0]["receipt"] == block[1]["receipt"]
+                and _is_fuliza_pair(by_receipt[block[0]["receipt"]]))
+
+    at = 0
+    while at < len(blocks):
+        end = at
+        while end < len(blocks) and own_balance_pair(blocks[end]):
+            end += 1
+        # At either end of the statement there is a wallet row on one side only.
+        if end > at and (at > 0 or end < len(blocks)) and (
+                at == 0 or not _linked(options[at-1], options[at])) and (
+                end == len(blocks) or not _linked(options[end-1], options[end])) and (
+                at == 0 or end == len(blocks) or _linked(options[at-1], options[end])):
+            exceptions.extend(range(at, end))
+        at = max(end, at + 1)
 
     removed = set(exceptions)
     active = [block for i, block in enumerate(blocks) if i not in removed]
@@ -174,9 +168,8 @@ def reconcile(rows):
             compatible = (info["balance"] == path[same][1]
                           or any(unit["balance"] == info["balance"] for unit in active[same]))
         else:
-            between = next((i for i in range(len(active)-1)
-                            if active[i][0]["when"] > info["when"] > active[i+1][0]["when"]), -1)
-            compatible = between >= 0 and info["balance"] == path[between][1]
+            newer = sum(block[0]["when"] > info["when"] for block in active)
+            compatible = info["balance"] == (path[newer-1][1] if newer else closing)
         if not compatible:
             raise ValueError("informational_balance_mismatch")
 
