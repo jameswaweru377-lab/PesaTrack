@@ -30,6 +30,7 @@ HEADERS = ("receiptno", "completiontime", "details", "transactionstatus",
            "paidin", "withdrawn", "balance")
 MONEY = re.compile(r"-?\d{1,3}(?:,\d{3})*(?:\.\d{1,2})?\Z|-?\d+(?:\.\d{1,2})?\Z")
 RECEIPT = re.compile(r"[A-Za-z0-9]{10}\Z")
+RECEIPT_IN_TEXT = re.compile(r"\b(?=[A-Z0-9]*[0-9])(?=[A-Z0-9]*[A-Z])[A-Z0-9]{10}\b")
 DATETIMES = ("%Y-%m-%d %H:%M:%S", "%d/%m/%Y %H:%M:%S",
              "%d-%m-%Y %H:%M:%S", "%d/%m/%y %H:%M:%S")
 EAT = timezone(timedelta(hours=3))
@@ -158,22 +159,33 @@ def _crop_grid(page, rectangles, require_time_budget):
     return extracted
 
 
-def _physical_rows(page, require_time_budget):
-    """Require exactly one physically evidenced detailed table per page."""
+def _physical_rows(page, require_time_budget, known_columns=None):
+    """Require exactly one physically evidenced detailed table per page.
+
+    A page with no such table and no receipt, such as a closing note, has no rows.
+    The printed totals still have to equal every row read, so nothing can go missing.
+    """
     matches = []
+    seven_columns_seen = False
     for table in page.find_tables(table_settings=TABLE_SETTINGS):
         if len(table.columns) != 7:
             continue
+        seven_columns_seen = True
         raw = [list(row.cells) for row in table.rows]
         if any(len(row) != 7 or any(c is None for c in row) for row in raw):
             continue
         fast = _extract_table_grid_once(page, raw)
         extracted = fast[0] if fast is not None else _crop_grid(
             page, raw, require_time_budget)
+        columns = [raw[0][0][0]] + [rect[2] for rect in raw[0]]
+        continues = known_columns is not None and all(
+            abs(a - b) <= 2 for a, b in zip(columns, known_columns))
 
         def find_header(cells):
-            return [i for i, row in enumerate(cells)
-                    if tuple(_norm(cell) for cell in row) == HEADERS]
+            found = [i for i, row in enumerate(cells)
+                     if tuple(_norm(cell) for cell in row) == HEADERS]
+            # The same columns carried over from an earlier page need no second heading.
+            return found or ([-1] if continues else [])
 
         header_rows = find_header(extracted)
         # Keep the established crop-based path as a compatibility fallback for
@@ -221,11 +233,12 @@ def _physical_rows(page, require_time_budget):
                     _compact(row[0])) for row in values):
                 continue
             source_chars = _validate_source_chars(page, values, rectangles)
-        matches.append((values, rectangles, source_chars))
+        matches.append((values, source_chars, columns))
+    if not matches and not seven_columns_seen and not RECEIPT_IN_TEXT.search(page.extract_text() or ""):
+        return [], 0, known_columns
     if len(matches) != 1:
         raise ValueError("physical_seven_column_table_not_unique")
-    values, rectangles, source_chars = matches[0]
-    return values, source_chars
+    return matches[0]
 
 def _summary(page):
     """Independently read Safaricom's physical three-column summary table."""
@@ -283,9 +296,10 @@ def extract_bytes(raw: bytes, password: str | None = None):
             raise ValueError("unsupported_document_page_count")
         categories, official = _summary(document.pages[0])
         require_time_budget()
+        columns = None
         for page_no, page in enumerate(document.pages, 1):
             require_time_budget()
-            grid, chars = _physical_rows(page, require_time_budget)
+            grid, chars, columns = _physical_rows(page, require_time_budget, columns)
             require_time_budget()
             source_chars += chars
             for row_num, cells in enumerate(grid, 1):
@@ -365,11 +379,17 @@ def inspect_pdf(base64_pdf: str, password: str = "") -> str:
         allowed = {
             "physical_seven_column_table_not_unique", "official_statement_summary_not_unique",
             "detailed_totals_mismatch_official_summary", "cell_character_inventory_mismatch",
-            "source_timestamp_order", "unknown_zero_informational_event",
+            "source_timestamp_order", "no_source_rows", "unsupported_document_page_count",
+            "invalid_source_money", "invalid_source_money_precision", "unsupported_source_datetime",
+            "noncontiguous_or_invalid_receipt", "timestamp_block_limit", "timestamp_candidate_limit",
+            "timestamp_internal_balance", "wallet_endpoint_net_mismatch", "no_cash_rows",
             "wallet_chain_ambiguous_or_disconnected", "invalid_or_oversize_pdf",
             "source_row_limit", "ambiguous_cash_leg", "invalid_source_row_semantics",
             'local_review_timeout',
             "informational_balance_mismatch", "crossing_physical_cell",
+            "missing_table_cell", "empty_table_body", "invalid_physical_grid", "nonmonotonic_grid",
+            "unowned_source_character", "missing_financial_movements", "wallet_chain_nonunique",
+            "financial_row_limit",
         }
         from pdf_opening_error import requires_password
         category = ("pdf_password_rejected" if requires_password(exc)
