@@ -740,6 +740,7 @@ fun TransactionDetailScreen(
                     current.relationType == TransactionStore.RELATION_REFUND -> stringResource(R.string.det_not_income)
                     kind == PaymentKind.OUT -> spending?.let { stringResource(R.string.det_month, KesMoneyFormat.amount(it),
                         planDate(current.occurredAtEpochMs, if (sameYear) "MMMM" else "MMMM yyyy")) }.orEmpty()
+                    current.category == TransactionCategory.SAVINGS.name -> stringResource(R.string.det_not_income)
                     current.category == TransactionCategory.INCOME.name && receivableLinks[current.id] == null -> stringResource(R.string.det_counted_in)
                     else -> ""
                 }, !learningBusy, Modifier.padding(vertical = 10.dp)) { showCategoryPicker = true }

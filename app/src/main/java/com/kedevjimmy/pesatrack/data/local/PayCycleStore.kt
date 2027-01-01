@@ -382,6 +382,7 @@ class PayCycleStore private constructor(context: Context) {
               AND r.enabled = 1
               AND t.direction = ?
               AND t.review_state != ?
+              AND t.$IS_PAY
             ORDER BY t.occurred_at_epoch_ms ASC, t.id ASC
             """.trimIndent(),
             arrayOf(MoneyDirection.INCOME.name, ReviewState.EXCLUDED.name)
@@ -764,6 +765,8 @@ class PayCycleStore private constructor(context: Context) {
     companion object {
         const val OVERRIDE_FORCE_START = "FORCE_START"
         const val OVERRIDE_ADDITIONAL_INCOME = "ADDITIONAL_INCOME"
+        /** Money from the employer that the person sorted as savings or a loan is not a salary. */
+        internal const val IS_PAY = "category NOT IN ('SAVINGS', 'DEBT_LOAN')"
 
         private const val STATE_ACTIVE = "ACTIVE"
         private const val STATE_CLOSED = "CLOSED"

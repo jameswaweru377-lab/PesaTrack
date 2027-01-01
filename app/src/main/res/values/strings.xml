@@ -420,6 +420,7 @@
     <string name="review_answer_income">Income</string>
     <string name="review_answer_loan">Loan to me</string>
     <string name="review_answer_own_money">My own money</string>
+    <string name="review_answer_my_savings">My savings</string>
     <string name="review_more_categories">More</string>
     <string name="review_choose_category">Choose a category</string>
     <string name="review_ask_later">Not sure, ask me later</string>
@@ -2077,7 +2078,8 @@
     <string name="salary_extra_no">No</string>
     <string name="salary_extra_bonus">Bonus</string>
     <string name="salary_extra_overtime">Overtime</string>
-    <string name="salary_extra_other">Other</string>
+    <string name="salary_extra_other">Other from work</string>
+    <string name="salary_extra_elsewhere">Money from somewhere else? Add it separately.</string>
     <string name="salary_extra_key">Extra</string>
     <string name="salary_total">Total received</string>
     <string name="salary_need_amount">Enter the amount you received.</string>

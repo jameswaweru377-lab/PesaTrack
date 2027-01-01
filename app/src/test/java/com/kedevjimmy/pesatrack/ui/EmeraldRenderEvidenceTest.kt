@@ -961,6 +961,12 @@ open class EmeraldRenderEvidenceTest {
     }
     @Test fun paymentMoneyIn() = paymentPage(payment("Asha Sample", "INCOME", "INCOME", sampleMpesa) {
         put("type", "RECEIVED"); put("amount_minor", 250_000L); put("balance_minor", 1_065_000L) }, "84-money-in", "Asha Sample")
+    @Test fun paymentSavingsPaidBackAreNotCalledIncome() {
+        val id = payment("Sample Chama", "INCOME", "SAVINGS", sampleMpesa) { put("type", "RECEIVED"); put("review_state", "USER_CLASSIFIED") }
+        render { TransactionDetailScreen(PaddingValues(), id, {}) }
+        ready(label(R.string.det_not_income))
+        assertTrue(compose.onAllNodesWithText(label(R.string.det_counted_in)).fetchSemanticsNodes().isEmpty())
+    }
     @Test fun paymentMoved() = paymentPage(payment("M-PESA", "TRANSFER", "TRANSFER", ownBank()) {
         put("type", "OTHER"); put("amount_minor", 500_000L); put("fee_minor", 3_500L); put("linked_account_id", sampleMpesa); put("review_state", "USER_CLASSIFIED") },
         "85-moved-money", label(R.string.det_still_yours))

@@ -12,6 +12,7 @@ enum class IncomeRecognitionReason {
     OWNED_ACCOUNT_MOVEMENT,
     REFUND_OR_REVERSAL,
     LOAN_PRINCIPAL,
+    SAVINGS_RETURNED,
     ASSET_REALLOCATION,
     CASH_DEPOSIT_UNATTRIBUTED,
     PENDING_REVIEW,
@@ -70,6 +71,9 @@ object IncomeRecognitionPolicy {
         }
         if (evidence.category == "DEBT_LOAN") {
             return decided(IncomeRecognitionStatus.NOT_INCOME, IncomeRecognitionReason.LOAN_PRINCIPAL)
+        }
+        if (evidence.category == "SAVINGS") {
+            return decided(IncomeRecognitionStatus.NOT_INCOME, IncomeRecognitionReason.SAVINGS_RETURNED)
         }
         if (evidence.relationType in setOf("INVESTMENT_BUY", "INVESTMENT_SELL")) {
             return decided(IncomeRecognitionStatus.NOT_INCOME, IncomeRecognitionReason.ASSET_REALLOCATION)
