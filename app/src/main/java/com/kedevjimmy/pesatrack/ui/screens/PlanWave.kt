@@ -71,6 +71,7 @@ internal fun PlanWaveBar(title: String, onBack: (() -> Unit)? = null, onPayday: 
         val name = @Composable { modifier: Modifier ->
             Text(title, modifier.semantics { heading() }, color = ink, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
         }
+        if (slim != null && onBack != null) Spacer(Modifier.width(12.dp))
         if (slim != null) SlimTitle(slim.progress, slim.label, slim.figure, slim.onTop) { name(Modifier) }
         else name(Modifier.weight(1f).padding(start = if (onBack != null) 12.dp else 0.dp))
         if (onPayday != null) {

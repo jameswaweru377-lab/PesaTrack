@@ -104,6 +104,14 @@
         <item quantity="one">Paid most often: %1$s, %2$d time</item>
         <item quantity="other">Paid most often: %1$s, %2$d times</item>
     </plurals>
+    <plurals name="find_payments">
+        <item quantity="one">%d payment</item>
+        <item quantity="other">%d payments</item>
+    </plurals>
+    <plurals name="find_gifts_out">
+        <item quantity="one">%d gift left out</item>
+        <item quantity="other">%d gifts left out</item>
+    </plurals>
     <plurals name="home_in_days">
         <item quantity="one">In %d day</item>
         <item quantity="other">In %d days</item>
