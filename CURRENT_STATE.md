@@ -4,6 +4,10 @@ _1 January 2027: bank receipts name payments; Review shows both messages (review
 
 Owner approved the drawing (1 January 2027). A receipt from the receiving bank carrying the same M-Pesa code now names who was paid, for Equity ("KES." with a dot was not read before), I&M and KCB wordings; amount, bank and account number must also match. Review shows M-Pesa's and the bank's messages as drop-downs, closed until tapped, read on demand and never stored. A saved name that is only a bank's account (such as "Equity Paybill Account") is no longer offered for "remember". Older payments are named when messages are next re-read. Own-account transfers and loan lenders are not part of this change. Phone acceptance pending.
 
+_1 January 2027: a bill paid early counts for the next month (owner request; review branch)_
+
+Payments were counted only in the calendar month they were made, so January's rent paid on 31 December was asked for again. A whole extra payment from the last three months now covers the next bill; price differences and fees never add up into a free month, and a missed month is settled first. Not covered: part of a bill paid early, and changing by hand whether a bill was paid. Not yet checked on the phone.
+
 _31 December 2026: the manager thinks the spending on Home (owner approved the drawing)_
 
 The waves behind Money left are faded and the manager's comments are gone: a thought bubble shows what was spent today and in the last 7 days, and his face still follows the day. Add, Sort, Budgets and Reports sit right under the money block, above the bars. With no confirmed payday, a button asks for the salary or the payday, replacing the earlier rule that Home never asks. Presentation only. Not yet checked on the phone.

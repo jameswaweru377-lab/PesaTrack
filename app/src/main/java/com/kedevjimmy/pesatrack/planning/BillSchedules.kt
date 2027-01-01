@@ -145,13 +145,15 @@ class BillSchedules(private val context: Context) {
                     (it.plannedAmountMinor ?: 0L) > 0L &&
                     isExplicitBill(it.id)
             }
+        val ahead = aheadBefore(explicitBillRules, monthStart(now), now)
         return explicitBillRules
             .map { rule ->
                 buildScheduledBill(
                     rule = rule,
                     trusted = trusted,
                     monthReference = now,
-                    candidateBillRules = explicitBillRules
+                    candidateBillRules = explicitBillRules,
+                    ahead = ahead[rule.id] ?: 0L
                 )
             }
             .sortedWith(
@@ -433,21 +435,43 @@ class BillSchedules(private val context: Context) {
                 "weekday:$ruleId"
             )
 
-    /** What was paid towards each of [bills] in the Kenyan calendar month before [now]. */
+    /** What counts towards each of [bills] in the Kenyan calendar month before [now]. */
     fun paidLastMonth(bills: List<ScheduledBill>, now: Long): Map<String, Long> {
-        val month = Calendar.getInstance(LedgerClock.zone).apply {
-            timeInMillis = now
-            set(Calendar.DAY_OF_MONTH, 1)
-            set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
-        }
+        val month = monthStart(now)
         val monthStart = month.timeInMillis
+        val lastMonth = (month.clone() as Calendar).apply { add(Calendar.MONTH, -1) }
         val trusted = TransactionStore.get(context).activitySnapshotBetween(
-            month.apply { add(Calendar.MONTH, -1) }.timeInMillis, monthStart,
-            now, LedgerClock.zone, performMaintenance = false
+            lastMonth.timeInMillis, monthStart, now, LedgerClock.zone, performMaintenance = false
         ).trustedTransactions
         val rules = bills.map { it.rule }
-        return rules.associate { it.id to paidMinor(it, trusted, rules) }
+        val ahead = aheadBefore(rules, lastMonth, now)
+        return rules.associate { it.id to paidMinor(it, trusted, rules) + (ahead[it.id] ?: 0L) }
+    }
+
+    private fun monthStart(at: Long): Calendar = Calendar.getInstance(LedgerClock.zone).apply {
+        timeInMillis = at
+        set(Calendar.DAY_OF_MONTH, 1)
+        set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0); set(Calendar.MILLISECOND, 0)
+    }
+
+    /** What each bill had already been paid ahead when [month] began, from the three months before. */
+    private fun aheadBefore(rules: List<SmartRule>, month: Calendar, now: Long): Map<String, Long> {
+        if (rules.isEmpty()) return emptyMap()
+        val starts = (3 downTo 0).map { back ->
+            (month.clone() as Calendar).apply { add(Calendar.MONTH, -back) }.timeInMillis
+        }
+        val trusted = TransactionStore.get(context).activitySnapshotBetween(
+            starts.first(), starts.last(), now, LedgerClock.zone, performMaintenance = false
+        ).trustedTransactions
+        return rules.associate { rule ->
+            val config = config(rule.id)
+            val each = rule.plannedAmountMinor ?: 0L
+            rule.id to BillAdvancePolicy.ahead(starts.zipWithNext { from, to ->
+                each * occurrenceDates(config, from).size to paidMinor(
+                    rule, trusted.filter { it.occurredAtEpochMs >= from && it.occurredAtEpochMs < to }, rules)
+            }, each)
+        }
     }
 
     private fun paidMinor(
@@ -465,7 +489,8 @@ class BillSchedules(private val context: Context) {
         trusted:
             List<StoredTransaction>,
         monthReference: Long,
-        candidateBillRules: List<SmartRule>
+        candidateBillRules: List<SmartRule>,
+        ahead: Long
     ): ScheduledBill {
         val config = config(rule.id)
         val occurrenceDates =
@@ -479,7 +504,7 @@ class BillSchedules(private val context: Context) {
         val expected =
             planned *
                 occurrenceDates.size
-        val paid = paidMinor(rule, trusted, candidateBillRules)
+        val paid = paidMinor(rule, trusted, candidateBillRules) + ahead
         val remaining =
             (expected - paid)
                 .coerceAtLeast(0L)
