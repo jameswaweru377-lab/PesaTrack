@@ -1,5 +1,7 @@
 package com.kedevjimmy.pesatrack.ingestion
 
+import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
+
 data class TransactionMessageEvidence(
     val sender: String,
     val body: String,
@@ -14,7 +16,7 @@ internal const val NEAR_MS = 120_000L
 
 /** The whole shillings as a bank may write them, with and without a comma. */
 internal fun amountTexts(amountMinor: Long): Set<String> =
-    (amountMinor / 100).let { setOf(String.format(java.util.Locale.US, "%,d", it), it.toString()) }
+    KesMoneyFormat.number(amountMinor).substringBefore('.').let { setOf(it, it.replace(",", "")) }
 
 /** Whether an SMS or a notification made this record, so a message is worth looking for. */
 internal fun cameFromMessage(sourceKind: String): Boolean {
