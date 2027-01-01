@@ -716,23 +716,11 @@ fun HomeScreen(
         mutableStateOf(stateCache?.investmentsFor(ledgerUpdateState.revision))
     }
     var showInvestments by remember { mutableStateOf(false) }
-    var showHomeMonthPicker by remember { mutableStateOf(false) }
-    var selectedHomeMonthOffset by remember { mutableStateOf(0) }
     val historyDayKey = remember {
         java.util.Calendar.getInstance().run {
             get(java.util.Calendar.YEAR) * 1000 + get(java.util.Calendar.DAY_OF_YEAR)
         }
     }
-    val cachedHistory = remember(stateCache, ledgerUpdateState.revision, historyDayKey) {
-        stateCache?.historyFor(ledgerUpdateState.revision, 0, historyDayKey)
-    }
-    var pastMonthSnapshot by remember {
-        mutableStateOf<ActivityLedgerSnapshot?>(cachedHistory?.selected)
-    }
-    var finishedMonthOffset by remember {
-        mutableStateOf<Int?>(if (cachedHistory != null) 0 else null)
-    }
-    var historicalLoadFailed by remember { mutableStateOf(false) }
     LaunchedEffect(ledgerUpdateState.revision) {
         val revision = ledgerUpdateState.revision
         val existing = stateCache?.investmentsFor(revision)
@@ -749,68 +737,34 @@ fun HomeScreen(
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { observedPositions = null }
     }
-    LaunchedEffect(selectedHomeMonthOffset, ledgerUpdateState.revision, historyDayKey) {
+    // Money habits on Profile compares this month with the same days of the one before.
+    LaunchedEffect(ledgerUpdateState.revision, historyDayKey) {
         val requestedRevision = ledgerUpdateState.revision
-        val requestedOffset = selectedHomeMonthOffset
-        val cached = stateCache?.historyFor(requestedRevision, requestedOffset, historyDayKey)
-        if (cached != null) {
-            pastMonthSnapshot = cached.selected
-            finishedMonthOffset = requestedOffset
-            historicalLoadFailed = false
-            return@LaunchedEffect
-        }
-        finishedMonthOffset = null
-        historicalLoadFailed = false
+        if (stateCache?.historyFor(requestedRevision, 0, historyDayKey) != null) return@LaunchedEffect
         try {
-            val historical = withContext(Dispatchers.IO) {
+            val previous = withContext(Dispatchers.IO) {
                 val today = java.util.Calendar.getInstance()
-                val monthStart = (today.clone() as java.util.Calendar).apply {
+                val priorStart = (today.clone() as java.util.Calendar).apply {
                     set(java.util.Calendar.DAY_OF_MONTH, 1)
+                    add(java.util.Calendar.MONTH, -1)
                     set(java.util.Calendar.HOUR_OF_DAY, 0)
                     set(java.util.Calendar.MINUTE, 0)
                     set(java.util.Calendar.SECOND, 0)
                     set(java.util.Calendar.MILLISECOND, 0)
-                    add(java.util.Calendar.MONTH, -selectedHomeMonthOffset)
                 }
-                val next = (monthStart.clone() as java.util.Calendar).apply {
-                    add(java.util.Calendar.MONTH, 1)
-                }
-                val end = if (selectedHomeMonthOffset == 0)
-                    today.timeInMillis + 1L else next.timeInMillis
-                val priorStart = (monthStart.clone() as java.util.Calendar).apply {
-                    add(java.util.Calendar.MONTH, -1)
-                }
-                val priorEnd = if (selectedHomeMonthOffset == 0) {
-                    (priorStart.clone() as java.util.Calendar).apply {
-                        set(java.util.Calendar.DAY_OF_MONTH,
-                            minOf(today.get(java.util.Calendar.DAY_OF_MONTH),
-                                getActualMaximum(java.util.Calendar.DAY_OF_MONTH)))
-                        set(java.util.Calendar.HOUR_OF_DAY,
-                            today.get(java.util.Calendar.HOUR_OF_DAY))
-                        set(java.util.Calendar.MINUTE, today.get(java.util.Calendar.MINUTE))
-                        set(java.util.Calendar.SECOND, today.get(java.util.Calendar.SECOND))
-                    }.timeInMillis + 1L
-                } else monthStart.timeInMillis
-                val previous = transactionStore.activitySnapshotBetween(
-                    priorStart.timeInMillis, priorEnd, performMaintenance = false
-                )
-                val selected = if (selectedHomeMonthOffset == 0) null
-                else transactionStore.activitySnapshotBetween(
-                    monthStart.timeInMillis, end, performMaintenance = false
-                )
-                selected to previous
+                val priorEnd = (priorStart.clone() as java.util.Calendar).apply {
+                    set(java.util.Calendar.DAY_OF_MONTH, minOf(today.get(java.util.Calendar.DAY_OF_MONTH),
+                        getActualMaximum(java.util.Calendar.DAY_OF_MONTH)))
+                    set(java.util.Calendar.HOUR_OF_DAY, today.get(java.util.Calendar.HOUR_OF_DAY))
+                    set(java.util.Calendar.MINUTE, today.get(java.util.Calendar.MINUTE))
+                    set(java.util.Calendar.SECOND, today.get(java.util.Calendar.SECOND))
+                }.timeInMillis + 1L
+                transactionStore.activitySnapshotBetween(priorStart.timeInMillis, priorEnd, performMaintenance = false)
             }
-            if (LedgerUpdateBus.state.value.revision != requestedRevision ||
-                selectedHomeMonthOffset != requestedOffset) return@LaunchedEffect
-            pastMonthSnapshot = historical.first
-            finishedMonthOffset = requestedOffset
-            stateCache?.saveHistory(requestedRevision, requestedOffset, historyDayKey,
-                HomeHistorySnapshots(historical.first, historical.second))
+            if (LedgerUpdateBus.state.value.revision != requestedRevision) return@LaunchedEffect
+            stateCache?.saveHistory(requestedRevision, 0, historyDayKey, HomeHistorySnapshots(null, previous))
         } catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) {
-            pastMonthSnapshot = null
-            historicalLoadFailed = true
-        }
+        catch (_: Exception) { }
     }
 
     if (!homeLoaded) {
@@ -841,22 +795,6 @@ fun HomeScreen(
                 it.heldIds
             }
             .toSet()
-    val recentCanonicalTransactions =
-        activitySnapshot.trustedTransactions
-            .asSequence()
-            .filter {
-                it.reviewState !=
-                    ReviewState.EXCLUDED.name
-            }
-            .filter {
-                it.id !in
-                    heldDuplicateIds
-            }
-            .sortedByDescending {
-                it.occurredAtEpochMs
-            }
-            .take(5)
-            .toList()
     val balanceNow = System.currentTimeMillis()
     val currentAccountMoney = VerifiedAccountBalancePolicy.planAccounts(
         balanceAccounts, confirmedAccountIds, accountBalanceSnapshots, balanceNow
@@ -907,33 +845,7 @@ fun HomeScreen(
         )
     }
 
-    val homeConfigurationLocale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-    val selectedCalendar = remember(selectedHomeMonthOffset) {
-        Calendar.getInstance().apply {
-            set(Calendar.DAY_OF_MONTH, 1)
-            add(Calendar.MONTH, -selectedHomeMonthOffset)
-        }
-    }
-    val selectedMonthText = monthLabel(selectedCalendar.timeInMillis)
-    val chosenActivity = if(selectedHomeMonthOffset == 0) activitySnapshot
-        else if(finishedMonthOffset == selectedHomeMonthOffset) pastMonthSnapshot
-        else null
     if (addingEntry) ManualEntrySheet(onDismiss = { addingEntry = false }, onChanged = { refresh() })
-    // The last month stays on screen while a new one is read; it is only drawn when its total still matches.
-    var homeMonth by remember { mutableStateOf<HomeMonth?>(null) }
-    LaunchedEffect(chosenActivity, receivableShares) {
-        val snapshot = chosenActivity ?: return@LaunchedEffect
-        try {
-            homeMonth = withContext(Dispatchers.IO) { readHomeMonth(context.applicationContext, snapshot) }
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            homeMonth = null
-        }
-    }
-    val selectedSpending = chosenActivity?.summary?.let { summary ->
-        RecordedOutflowPolicy.available(summary.spentMinor, summary.feesMinor)
-    }
     var homeDays by remember { mutableStateOf<List<HomeDay>?>(null) }
     var homeDaysFailed by remember { mutableStateOf(false) }
     LaunchedEffect(activitySnapshot, receivableShares) {
@@ -947,30 +859,18 @@ fun HomeScreen(
             homeDaysFailed = true
         }
     }
+    var homeWeek by remember { mutableStateOf<HomeWeek?>(null) }
+    LaunchedEffect(homeDays) {
+        val days = homeDays ?: return@LaunchedEffect
+        try {
+            homeWeek = withContext(Dispatchers.IO) { readHomeWeek(context.applicationContext, days, heldDuplicateIds.toSet()) }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            homeWeek = null
+        }
+    }
     var showMoneyLeft by remember { mutableStateOf(false) }
-    if(showHomeMonthPicker) AlertDialog(
-        onDismissRequest={showHomeMonthPicker=false},
-        title={Text("Choose month")},
-        text={
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement=Arrangement.spacedBy(4.dp)) {
-                (0..8).forEach { offset ->
-                    val c=Calendar.getInstance().apply {
-                        set(Calendar.DAY_OF_MONTH,1)
-                        add(Calendar.MONTH,-offset)
-                    }
-                    TextButton(onClick={
-                        selectedHomeMonthOffset=offset
-                        showHomeMonthPicker=false
-                    },modifier=Modifier.fillMaxWidth()){
-                        Text(monthLabel(c.timeInMillis))
-                    }
-                }
-                Text(stringResource(R.string.home_month_meaning), style=MaterialTheme.typography.bodySmall,
-                    color=MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        },
-        confirmButton={TextButton(onClick={showHomeMonthPicker=false}){Text("Close")}}
-    )
     if(showInvestments) HomeInvestmentsDialog(
         positions=observedPositions.orEmpty(),
         onDismiss={showInvestments=false}
@@ -1022,8 +922,10 @@ fun HomeScreen(
                 days == 0 -> stringResource(R.string.money_left_payday_today)
                 else -> planDate(window.endEpochMs, "EEE d MMMM") + ", " + pluralStringResource(R.plurals.home_days_to_go, days, days)
             },
-            amount = salaryRule?.plannedAmountMinor?.let(KesMoneyFormat::amount) ?: stringResource(R.string.home_not_set),
-            isSalary = true
+            amount = salaryRule?.plannedAmountMinor?.let(KesMoneyFormat::amount)
+                ?: stringResource(if (salaryRule == null) R.string.home_add_salary else R.string.home_not_set),
+            isSalary = true,
+            amountIsAction = salaryRule == null
         )
     })
     val hiddenSections = hiddenHomeSections()
@@ -1095,8 +997,6 @@ fun HomeScreen(
                 }
             }
         }
-        val showUpcoming = HomeSection.UPCOMING.name !in hiddenSections
-        val nextDue = upcomingReferenceItems.firstOrNull().takeIf { showUpcoming }
         billQuestion?.let { asked ->
             item(key = "home-bill-question") {
                 val answer = { yes: Boolean ->
@@ -1109,28 +1009,19 @@ fun HomeScreen(
                     { answer(true) }, { answer(false) })
             }
         }
-        if (nextDue != null) item(key = "home-next") {
-            val nextBill = upcomingBills.minByOrNull { it.nextDueEpochMs ?: Long.MAX_VALUE }
-            HomeNextDue(nextDue, balancesHidden,
-                if (nextDue.isSalary) onSalaryClick else ({ if (nextBill == null) onBillsClick() else markingNextBill = nextBill }))
+        val accounts = homeAccounts(accountBalanceSnapshots.filter { it.accountId !in archivedBalanceAccounts })
+        if (accounts.isNotEmpty()) item(key = "home-accounts") { HomeAccounts(accounts, balancesHidden, onAccountsClick) }
+        if (HomeSection.UPCOMING.name !in hiddenSections) item(key = "home-upcoming") {
+            HomeUpcoming(balancesHidden, upcomingReferenceItems, onPlanClick, { index ->
+                val bill = upcomingBills.sortedBy { it.nextDueEpochMs ?: Long.MAX_VALUE }.getOrNull(index)
+                if (bill == null) onBillsClick() else markingNextBill = bill
+            }, onSalaryClick)
         }
-        if (HomeSection.MONTH.name !in hiddenSections) item(key = "home-month") {
-            val sameYear = selectedCalendar.get(Calendar.YEAR) == Calendar.getInstance().get(Calendar.YEAR)
-            HomeMonthSection(planDate(selectedCalendar.timeInMillis, if (sameYear) "MMMM" else "MMMM yyyy"),
-                selectedSpending, homeMonth, balancesHidden) { showHomeMonthPicker = true }
-        }
-        val notSorted = chosenActivity?.trustedTransactions.orEmpty().filter { it.isNotSorted() }
-            .map { it.amountMinor - (receivableShares[it.id]?.lentMinor ?: 0L) }.filter { it > 0L }
-        if (HomeSection.MONTH.name !in hiddenSections && notSorted.isNotEmpty()) item(key = "home-not-sorted") {
-            HomeNotSorted(notSorted.sum(), notSorted.size, balancesHidden, onAttentionClick)
-        }
-        // The first one is already on its card above.
-        val later = upcomingReferenceItems.drop(1)
-        if (showUpcoming && (later.isNotEmpty() || upcomingReferenceItems.isEmpty())) item(key = "home-upcoming") {
-            HomeUpcoming(balancesHidden, later, onPlanClick, onBillsClick, onSalaryClick)
+        if (HomeSection.MONTH.name !in hiddenSections) item(key = "home-week") {
+            HomeWeekCard(homeDays, homeWeek, balancesHidden, onReportsClick)
         }
         if (HomeSection.RECENT.name !in hiddenSections) item(key = "brown-recent") {
-            BrownHomeRecent(recentCanonicalTransactions, onTransactionClick, onActivityClick, balancesHidden)
+            BrownHomeRecent(homeWeek?.latest.orEmpty(), onTransactionClick, onActivityClick, balancesHidden)
         }
     }
 }

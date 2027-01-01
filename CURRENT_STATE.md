@@ -4,6 +4,10 @@ _1 January 2027: payments read from a bank's message show that message (owner re
 
 A payment sent straight from Equity or another bank has no M-Pesa code at the start of its message, so the app saved it without one and then never looked for its message in Review or in the details. It now looks for the references saved with the payment, the bank's own and M-Pesa's, as whole words with the same amount. A bank message with no reference is found by its amount and the time it arrived, and never guessed when two fit. A reversal that only mentions the payment is not shown as its message. If nothing is found, Review says so. Messages are still read only from trusted senders, on demand, and never copied. No saved payment changed. Phone acceptance pending.
 
+_1 January 2027: A fuller Home (owner approved the drawing)_
+
+Under the four buttons Home now shows each everyday account and how old its balance is, one Coming up card for bills and payday, the last 7 days (total, a bar a day, where it went, unsorted money) and the latest three payments of the past 90 days, so nothing goes blank on the first of a month. The month card, its month picker and the separate not-sorted and next-bill cards are gone from Home; Reports still has months. A missing or old balance is said in words beside Money left. Not yet checked on the phone.
+
 _1 January 2027: a smoother opening that ends on the PIN page (owner approved a video; review branch)_
 
 Each ribbon is now one unbroken swirl into the middle. The logo turns out of it, the name joins it, then the logo unravels into the header's three waves. Only once they rest does the page fade in under them, without moving, and the PIN page's words and keypad fade in on top. The PIN header is a little taller, so the curve no longer slices its waves, and the lock window no longer grows in. The opening takes 3 seconds (2.55 before); a tap still skips it. Nothing about the lock changed. Not yet seen on a phone.

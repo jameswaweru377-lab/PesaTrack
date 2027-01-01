@@ -250,11 +250,8 @@
     <string name="home_short_by">Short by</string>
     <string name="home_see_accounts">See your accounts</string>
     <!-- What the finance manager says. -->
-    <string name="home_month_where">Where %1$s went</string>
     <string name="home_change_month">Choose another month</string>
-    <string name="home_month_nothing">Nothing spent yet.</string>
     <string name="home_month_adjustment">Refunds and other changes</string>
-    <string name="home_month_meaning">This is what you spent after refunds, plus fees. Money you lent, money moved between your own accounts and investments are not in it.</string>
     <string name="home_not_sorted">Not sorted</string>
     <string name="home_fees">Fees</string>
     <plurals name="home_to_sort"><item quantity="one">%1$d to sort</item><item quantity="other">%1$d to sort</item></plurals>
@@ -359,7 +356,7 @@
     <string name="saying_patience_meaning">Patience brings good things</string>
     <string name="saying_records" translatable="false">Mali bila daftari hupotea bila habari</string>
     <string name="saying_records_meaning">Wealth without a record is lost without a trace</string>
-    <string name="home_recent_empty">No recorded activity this month</string>
+    <string name="home_recent_empty">No recorded activity yet</string>
     <string name="home_safe_bills">Bills before payday</string>
     <string name="money_left_bills_month">Unpaid bills this month</string>
     <string name="money_left_set_aside">Set aside</string>
@@ -455,12 +452,6 @@
     <string name="review_spent_same">%1$s, no change</string>
     <string name="review_same_next_time">Do the same for %1$s next time</string>
     <string name="review_cannot_lend">This payment already has a split or a loan record, or cannot be lent money.</string>
-    <string name="home_unsorted_amount">%1$s not sorted</string>
-    <plurals name="home_unsorted_count">
-        <item quantity="one">%1$d payment, counted above</item>
-        <item quantity="other">%1$d payments, counted above</item>
-    </plurals>
-    <string name="home_unsorted_sort">Sort</string>
     <string name="review_answer_paying_back">Paying me back</string>
     <string name="review_repay_title">Who is paying you back?</string>
     <string name="review_repay_owes">%1$s owes %2$s</string>
@@ -2017,7 +2008,6 @@
         <item quantity="one">%d day to payday</item>
         <item quantity="other">%d days to payday</item>
     </plurals>
-    <string name="home_next_bill">Next bill, %1$s</string>
     <string name="home_month_all">See everything</string>
     <string name="home_month_less">Show less</string>
     <string name="home_thought_today">%1$s today</string>
@@ -2168,4 +2158,16 @@
     <string name="home_pill_payday">Payday %1$s</string>
     <string name="plan_about_per_day">About %1$s a day. %2$s.</string>
     <string name="plan_road_month_end">MONTH END</string>
+    <string name="home_accounts_title">Where your money is</string>
+    <string name="home_accounts_open">Accounts</string>
+    <string name="home_as_of_today">today</string>
+    <string name="home_as_of_yesterday">yesterday</string>
+    <string name="home_week_title">Last 7 days</string>
+    <string name="home_week_less">%1$s less than the week before</string>
+    <string name="home_week_more">%1$s more than the week before</string>
+    <string name="home_week_same">The same as the week before</string>
+    <string name="home_week_nothing">Nothing spent in these days.</string>
+    <string name="home_bar_today">Today</string>
+    <string name="home_no_balance">No balance</string>
+    <string name="home_balance_doubt">A balance is missing or old</string>
 </resources>

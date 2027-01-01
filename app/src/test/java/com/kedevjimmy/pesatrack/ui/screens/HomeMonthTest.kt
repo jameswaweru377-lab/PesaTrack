@@ -60,17 +60,27 @@ class HomeMonthTest {
         assertNull(month(mapOf("A" to Long.MAX_VALUE, "B" to 1L, "OTHER" to 1L), 5L))
     }
 
+    /** Seven made-up days with everything spent on the last. */
+    private fun week(total: Long) = homeDayStarts(System.currentTimeMillis()).dropLast(1).mapIndexed { index, start ->
+        HomeDay(start, if (index == HOME_DAYS - 1) total else 0L, 0L, emptyList(), true)
+    }
+
+    @Test fun theWeekSaysHowItComparesWithTheOneBefore() {
+        compose.setContent { PesaTrackTheme { Column { HomeWeekCard(week(900_000L), HomeWeek(null, 1_130_000L, emptyList()), false) {} } } }
+        compose.onNodeWithText("KES 2,300 less than the week before", useUnmergedTree = true).assertExists()
+    }
+
     @Test fun theSectionShowsItsRowsAndHidesThemOnRequest() {
         var hidden by mutableStateOf(false)
         var opened = false
         val month = month(mapOf("RENT" to 1_750_000L, "OTHER" to 150_000L), 1_935_000L, fees = 35_000L)
-        compose.setContent { PesaTrackTheme { Column { HomeMonthSection("December", 1_935_000L, month, hidden) { opened = true } } } }
+        compose.setContent { PesaTrackTheme { Column { HomeWeekCard(week(1_935_000L), HomeWeek(month, null, emptyList()), hidden) { opened = true } } } }
         compose.onNodeWithText("Fees", useUnmergedTree = true).assertDoesNotExist()
         compose.onNodeWithText("See everything").performClick()
         listOf("KES 19,350", "17,500", "1,500", "350", "rent", "Not sorted", "Fees").forEach {
             compose.onNodeWithText(it, useUnmergedTree = true).assertExists()
         }
-        compose.onNodeWithText("Where December went", useUnmergedTree = true).performClick()
+        compose.onNodeWithText("Reports").performClick()
         assertTrue(opened)
         compose.runOnIdle { hidden = true }
         listOf("KES 19,350", "17,500", "1,500", "350", "rent").forEach {
@@ -81,7 +91,7 @@ class HomeMonthTest {
 
     @Test fun rowsOfAnotherMonthAreNeverShownUnderThisTotal() {
         val old = month(mapOf("RENT" to 1_750_000L), 1_750_000L)
-        compose.setContent { PesaTrackTheme { Column { HomeMonthSection("November", 900_000L, old, false) {} } } }
+        compose.setContent { PesaTrackTheme { Column { HomeWeekCard(week(900_000L), HomeWeek(old, null, emptyList()), false) {} } } }
         compose.onNodeWithText("KES 9,000", useUnmergedTree = true).assertExists()
         compose.onNodeWithText("rent", useUnmergedTree = true).assertDoesNotExist()
     }

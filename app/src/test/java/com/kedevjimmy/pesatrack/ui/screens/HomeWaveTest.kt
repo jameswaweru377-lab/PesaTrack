@@ -69,7 +69,7 @@ class HomeWaveTest {
     @Test fun beforeTheUsualDaysItSaysAboutHowMuchADay() {
         show(known.copy(payday = window, stage = com.kedevjimmy.pesatrack.domain.rules.SalaryStage.WAITING))
         compose.onNodeWithText("About KES 3,100 a day").assertExists()
-        compose.onNodeWithText("Payday 25 to 28 Jan").assertExists()
+        compose.onNodeWithText("Payday 25 to 28 Jan").assertDoesNotExist()
     }
 
     @Test fun onceItIsDueOrLateThereIsNoDailyAmount() {
