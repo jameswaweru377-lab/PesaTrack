@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: one bad message no longer stops the rest (audit finding R1; owner asked for it; review branch)_
+
+If one message could not be saved, reading stopped there and started at the same message next time, so nothing after it was read. That message is now set aside and the rest are saved. Only its inbox number and time are kept, never its text. Home and "Does it add up?" show it, and a scan says how many there were. Each app update reads the last 200 days again, and a message saved then leaves the list. Reading still stops, and starts there again, when the phone is full, the database cannot be used, a permission is gone, or 20 messages fail in a row. "Add it" is not offered for a message set aside, because a later save would count it twice. Not yet checked on a phone.
+
 _1 January 2027: M-Pesa balances that do not add up, and messages not read (audit finding M2; owner asked for it; review branch)_
 
 M-Pesa states the balance in most messages. The app now compares those balances with the saved payments for the last 30 days. When money left or came in without a record, Home shows a small card, which opens "Does it add up?". That page shows how much is missing, between which two times, and any message from that time that could not be read. "Add it" saves the missing amount as one M-Pesa payment with the name the person gives. "Mark as sorted" only hides the question. The page also lists other money messages that were not read, and it is always reachable from Profile, Money messages. Message text stays in the phone's inbox and is never copied into the ledger. It stays quiet around Fuliza, reversals and payments still in question, because the balance is not certain there. Not yet checked on a phone.

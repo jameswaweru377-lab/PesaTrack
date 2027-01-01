@@ -49,14 +49,17 @@ internal fun rememberHomeMoneyCheck(revision: Long, ready: Boolean): MoneyCheck?
         delay(800)
         check = try { readMoneyCheck(context) } catch (cancelled: CancellationException) { throw cancelled } catch (_: Exception) { null }
     }
-    return check?.takeIf { it.gaps.isNotEmpty() }
+    return check?.takeIf { found -> found.gaps.isNotEmpty() || found.skipped.any { it.setAside } }
 }
 
 @Composable
-internal fun HomeMoneyCheckCard(gaps: List<BalanceGap>, hidden: Boolean, onOpen: () -> Unit) = SoftCard(onClick = onOpen) {
+internal fun HomeMoneyCheckCard(found: MoneyCheck, hidden: Boolean, onOpen: () -> Unit) = SoftCard(onClick = onOpen) {
     val scheme = MaterialTheme.colorScheme
+    val gaps = found.gaps
+    val notSaved = found.skipped.count { it.setAside }
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(if (gaps.size == 1) stringResource(R.string.check_home_one, gapAmount(gaps.single(), hidden))
+        Text(if (gaps.isEmpty()) pluralStringResource(R.plurals.check_not_saved, notSaved, notSaved)
+            else if (gaps.size == 1) stringResource(R.string.check_home_one, gapAmount(gaps.single(), hidden))
             else pluralStringResource(R.plurals.check_home_many, gaps.size, gaps.size),
             color = scheme.onSurface, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         Text(stringResource(R.string.check_home_line), color = scheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
@@ -104,7 +107,7 @@ fun MoneyCheckScreen(padding: PaddingValues, onBack: () -> Unit) {
         if (near.isNotEmpty()) {
             item { PlanPageHeading(stringResource(R.string.check_gaps)) }
             items(near.entries.toList(), key = { it.key.key }) { (gap, messages) ->
-                GapCard(gap, messages, hidden, if (found!!.canAdd) ({ adding = gap }) else null) { hide(gap.key); messages.forEach { hide(it.key) } }
+                GapCard(gap, messages, hidden, if (found!!.canAdd && messages.none { it.setAside }) ({ adding = gap }) else null) { hide(gap.key); messages.forEach { hide(it.key) } }
             }
         }
         if (others.isNotEmpty()) {
@@ -171,6 +174,7 @@ private fun MessageWords(message: SkippedMessage, hidden: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.check_message, message.sender, planDate(message.atEpochMs, WHEN)), color = MaterialTheme.colorScheme.onSurface,
             style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        if (message.setAside) Quiet(stringResource(R.string.check_set_aside))
         if (open) SelectionContainer { Text(message.body, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
         else TextButton({ open = true }, Modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)) { Text(stringResource(R.string.check_show)) }
     }

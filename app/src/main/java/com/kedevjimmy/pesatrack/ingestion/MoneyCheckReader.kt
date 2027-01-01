@@ -1,6 +1,7 @@
 package com.kedevjimmy.pesatrack.ingestion
 
 import android.content.Context
+import android.provider.BaseColumns
 import android.provider.Telephony
 import com.kedevjimmy.pesatrack.data.local.AccountStore
 import com.kedevjimmy.pesatrack.data.local.CanonicalStoreLock
@@ -18,8 +19,9 @@ import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
 import com.kedevjimmy.pesatrack.domain.rules.*
 import kotlin.math.abs
 
-/** A money message nothing could read. The text stays in the phone's inbox and is never saved here. */
-data class SkippedMessage(val sender: String, val body: String, val atEpochMs: Long, val balanceMinor: Long?) {
+/** A money message nothing could read, or one that was read but could not be saved ([setAside]). The text stays in the phone's inbox and is never saved here. */
+data class SkippedMessage(val sender: String, val body: String, val atEpochMs: Long, val balanceMinor: Long?,
+    val setAside: Boolean = false) {
     val key: String get() = "msg:$atEpochMs:${body.hashCode()}"
 }
 
@@ -43,7 +45,8 @@ class MoneyCheckReader(context: Context) {
         val read = SmsAccessConsentStore.canRead(app)
         val skipped = if (read) skipped(since, isCancelled) else emptyList()
         val (stated, loose, uncertain) = synchronized(CanonicalStoreLock.monitor) { Triple(stated(since), loose(since), uncertain(since)) }
-        val balances = stated + skipped.mapNotNull { message -> message.balanceMinor?.let { StatedBalance(message.atEpochMs, it, 0L) } }
+        val balances = stated + skipped.filter { it.atEpochMs >= since }
+            .mapNotNull { message -> message.balanceMinor?.let { StatedBalance(message.atEpochMs, it, 0L) } }
         val done = hidden.all.keys
         return MoneyCheck(BalanceChain.gaps(balances, loose, uncertain).filter { it.key !in done }.sortedByDescending { it.toEpochMs },
             skipped.filter { it.key !in done }.sortedByDescending { it.atEpochMs }, read, balances.size,
@@ -110,27 +113,36 @@ class MoneyCheckReader(context: Context) {
         val rules = RuleStore.get(app).listRules(enabledOnly = true)
         val accounts = AccountStore.get(app).listAccounts()
         val store = TransactionStore.get(app)
+        val kept = SetAsideMessages(app)
+        // One that was set aside is shown however old it is.
+        val older = kept.ids().take(MAX_MESSAGES).joinToString(",")
         val found = mutableListOf<SkippedMessage>()
         SelectiveSmsInboxReader(app).scan(
-            selection = "${Telephony.Sms.DATE} >= ?", selectionArgs = arrayOf(since.toString()),
+            selection = "${Telephony.Sms.DATE} >= ? OR ${BaseColumns._ID} IN ($older)", selectionArgs = arrayOf(since.toString()),
             sortOrder = "${Telephony.Sms.DATE} DESC", isCancelled = isCancelled
         ) { row, _ ->
             val sender = row.sender?.trim().orEmpty()
             val body = row.body?.trim().orEmpty()
             if (sender.isNotEmpty() && body.isNotEmpty() && row.receivedAtEpochMs > 0L &&
                 SkippedMessagePolicy.code(body)?.let(store::findByTransactionCode) == null) {
-                val reading = SkippedMessagePolicy.unread(sender, body)
-                if (reading != null && PartnerReceipt.parse(sender, body) == null && !PartnerReceipt.confirmsWalletPayment(sender, body) &&
-                    SmartRuleEngine.matchNotification(sender, body, rules) == null &&
+                val setAside = kept.has(row.id, row.receivedAtEpochMs)
+                val reading = if (setAside) null else unread(sender, body)
+                val skipped = setAside || reading != null && PartnerReceipt.parse(sender, body) == null &&
+                    !PartnerReceipt.confirmsWalletPayment(sender, body) && SmartRuleEngine.matchNotification(sender, body, rules) == null &&
                     OwnAccountTransferDetector.matchConfiguredNotification(sender, body, accounts) == null &&
-                    reading.transactionCode?.let(store::findByTransactionCode) == null) {
-                    found += SkippedMessage(sender, body, TransactionDateResolver.resolve(reading.occurredAtText, row.receivedAtEpochMs),
-                        SkippedMessagePolicy.mpesaBalance(sender, body))
-                }
+                    reading.transactionCode?.let(store::findByTransactionCode) == null
+                if (skipped) found += SkippedMessage(sender, body, TransactionDateResolver.resolve(reading?.occurredAtText, row.receivedAtEpochMs),
+                    SkippedMessagePolicy.mpesaBalance(sender, body), setAside)
             }
             found.size < MAX_MESSAGES
         }
         return found
+    }
+
+    /** One message that breaks the reader must not hide the others. If it was never saved, the importer has set it aside. */
+    private fun unread(sender: String, body: String) = try { SkippedMessagePolicy.unread(sender, body) } catch (failure: Exception) {
+        if (!SetAsideMessages.isAboutOneMessage(failure)) throw failure
+        null
     }
 
     companion object {
