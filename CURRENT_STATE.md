@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: finding loans, redrawn (owner approved the drawing; review branch)_
+
+"Find loans and repayments" is now four pages: pick the person, tick the loans you sent, tick what they paid back, then check and save. Payments are grouped by phone number, and payments without a number join the same full name only when that name has one number. Two people who share a name stay apart. Nothing starts ticked. "Tick all" ticks the payments that are surely theirs, and unticking one of those marks it as a gift, which is now remembered for money they sent as well as money you sent. Each payment shows its own message, read from the phone only while it is on screen and never saved, or its line from a statement. A tap opens the whole message and lets you count only part of the payment. Payments found only in a PDF still have to be added to Activity first. The sums, the ledger and the database version are unchanged. Phone acceptance pending.
+
 _1 January 2027: adverts no longer choose the category (audit finding M4; owner asked for the next fixes; review branch)_
 
 M-Pesa puts adverts such as "Buy airtime and data bundles" after the balance. The app searched the whole message, so money from a friend or a supermarket payment could be filed as Phone and data. It now reads only the part before the new balance or transaction cost. Payments saved earlier with the wrong category are not changed. Not yet checked on a phone.
