@@ -4,6 +4,10 @@ _1 January 2027: M-Pesa balances that do not add up, and messages not read (audi
 
 M-Pesa states the balance in most messages. The app now compares those balances with the saved payments for the last 30 days. When money left or came in without a record, Home shows a small card, which opens "Does it add up?". That page shows how much is missing, between which two times, and any message from that time that could not be read. "Add it" saves the missing amount as one M-Pesa payment with the name the person gives. "Mark as sorted" only hides the question. The page also lists other money messages that were not read, and it is always reachable from Profile, Money messages. Message text stays in the phone's inbox and is never copied into the ledger. It stays quiet around Fuliza, reversals and payments still in question, because the balance is not certain there. Not yet checked on a phone.
 
+_1 January 2027: two spending cards on Home (owner approved the drawing; review branch)_
+
+The finance manager and his thought bubble left the full Home header. Two cards of one size stand there: spent today and in the last 7 days, and this month and this year. The text is the size the bubble had. His face stays in the small bar that appears while scrolling. Month and year use the same totals as Activity. Until they are read the card shows "…", and a total that cannot be added up says "Unavailable". "Last 7 days" can be more than "this month" early in a month, because it counts days before it. Phone acceptance pending.
+
 _1 January 2027: bill reminders cross the month end (audit finding P1; owner asked for the next fixes; review branch)_
 
 Rent due on the 1st used to be mentioned only on the day, because the reminder looked at the current month alone. It now looks into next month too, and leaves out a bill already paid ahead. A bill that was mentioned and then missed gets one follow-up, within three days: "Rent not paid yet?", which also says to mark it as paid if it was paid another way. A payment up to a tenth below the usual amount counts as paid for that follow-up. Bill days follow Kenya on any phone. Not yet checked on a phone.

@@ -15,14 +15,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -59,6 +56,18 @@ internal fun readHomeDays(context: Context, nowMs: Long = System.currentTimeMill
         ).trustedTransactions
         homeDays(rows, starts, store::trustedRefundOriginal, { shares[it]?.lentMinor ?: 0L }, debts::sumFeesBetween)
     }
+}
+
+/** Spent since the month and the year began. Null is unknown. */
+internal data class HomeSpent(val monthMinor: Long?, val yearMinor: Long?)
+
+/** The same totals Activity gives for this month and this year. */
+internal fun readHomeSpent(context: Context, nowMs: Long = System.currentTimeMillis()): HomeSpent {
+    val store = TransactionStore.get(context)
+    fun total(period: ActivityTickerPeriod) = activityTickerRange(period, nowMs, LedgerClock.zone).let { range ->
+        activityTickerMoneyOut(store.activitySnapshotBetween(range.startEpochMs, range.endEpochMsExclusive, nowMs, LedgerClock.zone, performMaintenance = false).summary)
+    }
+    return HomeSpent(total(ActivityTickerPeriod.MONTH), total(ActivityTickerPeriod.YEAR))
 }
 
 internal fun homeDayName(startMs: Long, locale: Locale, pattern: String = "EEEE d MMM"): String =
@@ -120,10 +129,10 @@ internal fun managerLine(data: HomeSafeHeroData, days: List<HomeDay>?, hidden: B
     }
 }
 
-/** Money left and the manager's thought over faint waves, then the [actions]. */
+/** Money left and what was spent over faint waves, then the [actions]. */
 @Composable
 internal fun HomeMoneyHero(
-    data: HomeSafeHeroData, days: List<HomeDay>?, daysFailed: Boolean, hidden: Boolean,
+    data: HomeSafeHeroData, days: List<HomeDay>?, daysFailed: Boolean, spent: HomeSpent?, hidden: Boolean,
     onOpen: () -> Unit, hasSalary: Boolean = false, onSalary: () -> Unit = {},
     question: (@Composable () -> Unit)? = null, actions: @Composable () -> Unit = {}
 ) = Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -132,18 +141,7 @@ internal fun HomeMoneyHero(
         .waveHeader(ribbons = true, strength = 0.35f)) {
         HomeMoneyLeft(data, hidden, onOpen, hasSalary, onSalary)
         question?.let { Box(Modifier.padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(bottom = 18.dp)) { it() } }
-        val thinking = days != null || daysFailed
-        Row(Modifier.fillMaxWidth().padding(horizontal = PesaDesignTokens.screenHorizontalPadding)
-            // Small dots from his head to the bubble, so the figures read as his thought.
-            .drawBehind {
-                if (thinking) listOf(Triple(74, 66, 3), Triple(87, 77, 5), Triple(103, 85, 7)).forEach { (x, up, radius) ->
-                    drawCircle(PesaDesignTokens.thought, radius.dp.toPx(), Offset(x.dp.toPx(), size.height - up.dp.toPx()))
-                }
-            },
-            horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.Bottom) {
-            ManagerHead(managerLine(data, days, hidden).face)
-            if (thinking) ThoughtBubble(days, hidden, Modifier.weight(1f, fill = false).padding(bottom = 18.dp))
-        }
+        if (days != null || daysFailed) SpentCards(days, spent, hidden)
     }
     Box(Modifier.padding(horizontal = PesaDesignTokens.screenHorizontalPadding)) { actions() }
 }
@@ -230,29 +228,37 @@ private fun HomePill(text: String) = Text(text,
     Modifier.background(PesaDesignTokens.waveHeaderBar, CircleShape).padding(horizontal = 12.dp, vertical = 5.dp),
     color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.labelMedium)
 
-/** The manager's head and shoulders, with whatever he holds up, straight on the waves. */
+/** What went out today and this week, and since the month and the year began. [spent] is null until it has been read. */
 @Composable
-private fun ManagerHead(face: ManagerFace) =
-    Box(Modifier.size(96.dp, 76.dp).clipToBounds().clearAndSetSemantics {}) {
-        Manager(face, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true), 96.dp)
-    }
-
-/** What went out today and in the last seven days. */
-@Composable
-private fun ThoughtBubble(days: List<HomeDay>?, hidden: Boolean, modifier: Modifier) {
+private fun SpentCards(days: List<HomeDay>?, spent: HomeSpent?, hidden: Boolean) {
     val unknown = stringResource(R.string.money_left_unknown)
     val shown = { minor: Long? -> if (minor == null) unknown else if (hidden) HOME_MASK else KesMoneyFormat.number(minor) }
-    Column(modifier.width(IntrinsicSize.Max).background(PesaDesignTokens.thought, RoundedCornerShape(PesaDesignTokens.chipRadius))
-        .semantics(mergeDescendants = true) {}.padding(start = 18.dp, end = 18.dp, top = 10.dp, bottom = 10.dp)) {
-        ThoughtLine(stringResource(R.string.home_thought_today, shown(days?.lastOrNull()?.spentMinor)), shown(days?.lastOrNull()?.spentMinor))
-        HorizontalDivider(Modifier.padding(vertical = 6.dp), color = PesaDesignTokens.thoughtLine)
-        ThoughtLine(stringResource(R.string.home_thought_week, shown(days?.let(::homeWeekSpent))), shown(days?.let(::homeWeekSpent)))
+    val later = { minor: Long? -> if (spent == null) "…" else shown(minor) }
+    val space = Modifier.fillMaxWidth().padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(bottom = 18.dp)
+    val recent = @Composable { modifier: Modifier ->
+        SpentCard(modifier, R.string.home_spent_today to shown(days?.lastOrNull()?.spentMinor), R.string.home_spent_week to shown(days?.let(::homeWeekSpent)))
+    }
+    val longer = @Composable { modifier: Modifier ->
+        SpentCard(modifier, R.string.home_spent_month to later(spent?.monthMinor), R.string.home_spent_year to later(spent?.yearMinor))
+    }
+    if (planLargeText()) Column(space, Arrangement.spacedBy(10.dp)) { recent(Modifier.fillMaxWidth()); longer(Modifier.fillMaxWidth()) }
+    else Row(space.height(IntrinsicSize.Min), Arrangement.spacedBy(10.dp)) {
+        recent(Modifier.weight(1f).fillMaxHeight()); longer(Modifier.weight(1f).fillMaxHeight())
     }
 }
 
+@Composable
+private fun SpentCard(modifier: Modifier, first: Pair<Int, String>, second: Pair<Int, String>) =
+    Column(modifier.background(PesaDesignTokens.thought, RoundedCornerShape(PesaDesignTokens.chipRadius))
+        .semantics(mergeDescendants = true) {}.padding(horizontal = 12.dp, vertical = 10.dp)) {
+        SpentLine(stringResource(first.first, first.second), first.second)
+        HorizontalDivider(Modifier.padding(vertical = 6.dp), color = PesaDesignTokens.thoughtLine)
+        SpentLine(stringResource(second.first, second.second), second.second)
+    }
+
 /** [line] with its [amount] written larger. */
 @Composable
-private fun ThoughtLine(line: String, amount: String) {
+private fun SpentLine(line: String, amount: String) {
     val big = MaterialTheme.typography.titleMedium.toSpanStyle().copy(fontWeight = FontWeight.ExtraBold)
     Text(buildAnnotatedString {
         append(line)
@@ -261,7 +267,7 @@ private fun ThoughtLine(line: String, amount: String) {
     }, color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.bodySmall)
 }
 
-/** Decoration: everything he says is written in the bubble. */
+/** Decoration: the figure beside him says the same. */
 @Composable
 internal fun Manager(face: ManagerFace, modifier: Modifier, width: Dp = 148.dp) =
     Box(modifier.size(width, width * (202f / 148f)).clearAndSetSemantics {}) {
