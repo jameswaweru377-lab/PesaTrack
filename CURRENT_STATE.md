@@ -3,6 +3,9 @@
 _1 January 2027: Activity and Accounts polished (owner approved the drawings)_
 
 Activity's bars name their days and carry a rounded amount, with the biggest one lit; weeks still to come keep their place without an amount. Money in, Moved and Fees are always shown, replacing "Show breakdown" with its comparison and balance. The filters are All, Out, In, Moved and Review; M-Pesa, Fees and money in to sort moved behind the filter button. Review carries a count, or "!" when only unsorted received money waits, replacing the incoming-funds card. Payments take two lines in one card per day, and arrows step through weeks, months, years and pay cycles. Accounts splits the known total into what can be used and what is saved, says how many balances are known, puts services inside one M-Pesa card, and shows banks with cash, debts and the other links in short boxes. Money between own accounts this month uses the same records as the page it opens. Presentation only. Phone acceptance pending.
+_1 January 2027: a bill paid early counts for the next month (owner request; review branch)_
+
+Payments were counted only in the calendar month they were made, so January's rent paid on 31 December was asked for again. A whole extra payment from the last three months now covers the next bill; price differences and fees never add up into a free month, and a missed month is settled first. Not covered: part of a bill paid early, and changing by hand whether a bill was paid. Not yet checked on the phone.
 
 _31 December 2026: the manager thinks the spending on Home (owner approved the drawing)_
 

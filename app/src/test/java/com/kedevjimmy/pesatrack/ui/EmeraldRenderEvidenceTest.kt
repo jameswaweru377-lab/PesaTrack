@@ -86,6 +86,15 @@ open class EmeraldRenderEvidenceTest {
     /** Stores kept for the whole run would otherwise hand this test's database to the next class. */
     @org.junit.After fun leaveNothingBehind() = com.kedevjimmy.pesatrack.ingestion.resetIngestionStores()
 
+    /** Keeps a recent made-up payment inside this month, in the same order, on the first days of a month. */
+    private fun thisMonth(at: Long): Long {
+        val start = java.util.Calendar.getInstance().apply {
+            set(java.util.Calendar.DAY_OF_MONTH, 1); set(java.util.Calendar.HOUR_OF_DAY, 0)
+            set(java.util.Calendar.MINUTE, 0); set(java.util.Calendar.SECOND, 0); set(java.util.Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        return if (at >= start) at else start + (at - (start - 40 * 86_400_000L)) / 100_000
+    }
+
     private fun fixture(): Long {
         val consent = AccountOwnershipConsentStore(context)
         val wallet = consent.createOwnedAccount("Example M-Pesa wallet", AccountType.MOBILE_WALLET)
@@ -97,13 +106,13 @@ open class EmeraldRenderEvidenceTest {
         accounts.updateDetails(bank.id, "SYNTHETIC001", 8120000, now + 1000)
         accounts.updateDetails(savings.id, "SYNTHETIC002", 2500000, now + 1000)
         val store = EverydayMoneyStore(context)
-        store.addEntry("visual-fixture-in", wallet.id, 13500000, now - 86400000,
+        store.addEntry("visual-fixture-in", wallet.id, 13500000, thisMonth(now - 86400000),
             "Example income", TransactionCategory.INCOME.name, true)
-        store.addEntry("visual-fixture-out", wallet.id, 485000, now,
+        store.addEntry("visual-fixture-out", wallet.id, 485000, thisMonth(now),
             "Example supermarket", TransactionCategory.GROCERIES.name, false)
-        store.addEntry("visual-fixture-bills", wallet.id, 390000, now - 2 * 86400000L,
+        store.addEntry("visual-fixture-bills", wallet.id, 390000, thisMonth(now - 2 * 86400000L),
             "Example electricity", TransactionCategory.ELECTRICITY.name, false)
-        store.addEntry("visual-fixture-transport", bank.id, 225000, now - 4 * 86400000L,
+        store.addEntry("visual-fixture-transport", bank.id, 225000, thisMonth(now - 4 * 86400000L),
             "Example bus", TransactionCategory.TRANSPORT.name, false)
         BudgetStore.get(context).save(TransactionCategory.GROCERIES.name, 2200000)
         BudgetStore.get(context).save(TransactionCategory.TRANSPORT.name, 1500000)
@@ -433,7 +442,8 @@ open class EmeraldRenderEvidenceTest {
         return id
     }
     private fun entry(token: String, account: String, amount: Long, days: Long, name: String, category: TransactionCategory, income: Boolean = false) =
-        EverydayMoneyStore(context).addEntry(token, account, amount, daysAgo(days) - 3_600_000, name, category.name, income)
+        EverydayMoneyStore(context).addEntry(token, account, amount,
+            (daysAgo(days) - 3_600_000).let { if (days < 28) thisMonth(it) else it }, name, category.name, income)
     private fun sql(statement: String) = PesaTrackDatabase.get(context).writableDatabase.execSQL(statement)
     private fun invest(ticker: String, shares: Long, days: Long, stage: com.kedevjimmy.pesatrack.domain.interpretation.SemanticInvestmentStage, code: String) {
         val span = com.kedevjimmy.pesatrack.domain.interpretation.MessageSpan(0, 1)

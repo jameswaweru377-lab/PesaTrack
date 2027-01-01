@@ -6,6 +6,8 @@ import android.content.Context
 import com.kedevjimmy.pesatrack.domain.model.SmartRule
 import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
 import com.kedevjimmy.pesatrack.ingestion.resetIngestionStores
+import com.kedevjimmy.pesatrack.planning.BillSchedules
+import java.time.Instant
 import com.kedevjimmy.pesatrack.planning.ScheduledBill
 import java.util.concurrent.TimeUnit
 import org.junit.After
@@ -36,6 +38,7 @@ class MoneyLeftCommitmentsTest {
         resetIngestionStores()
         app.deleteDatabase("pesatrack.db")
         app.getSharedPreferences("salary_forecast_inputs", Context.MODE_PRIVATE).edit().clear().commit()
+        app.getSharedPreferences("bill_schedules", Context.MODE_PRIVATE).edit().clear().commit()
     }
 
     private fun commitment(id: String, category: TransactionCategory, remaining: Long) =
@@ -143,6 +146,26 @@ class MoneyLeftCommitmentsTest {
         assertEquals(0L, paidLastMonth())
         payment("last-month", now - TimeUnit.DAYS.toMillis(20), 120_000L)
         assertEquals(120_000L, paidLastMonth())
+    }
+
+    @Test fun aBillPaidEarlyIsNotAskedForAgainNextMonth() {
+        app.getSharedPreferences("bill_schedules", Context.MODE_PRIVATE).edit()
+            .putBoolean("bill:water", true).putString("cadence:water", "MONTHLY").putInt("day:water", 5).commit()
+        PesaTrackDatabase.get(app).writableDatabase.insertOrThrow("smart_rules", null, ContentValues().apply {
+            put("id", "water"); put("name", "Fictional Water"); put("category", "WATER")
+            put("direction", "EXPENSE"); put("preset", "OTHER_RECURRING"); put("planned_amount_minor", 200_000L)
+            put("created_at_epoch_ms", 1L); put("updated_at_epoch_ms", 1L)
+        })
+        // December's water, then January's a day before the month ends (times in Kenya).
+        payment("early-1", Instant.parse("2026-12-05T09:00:00Z").toEpochMilli(), 200_000L)
+        payment("early-2", Instant.parse("2026-12-31T09:00:00Z").toEpochMilli(), 200_000L)
+        val january = Instant.parse("2027-01-01T09:00:00Z").toEpochMilli()
+        val bill = BillSchedules(app).list(january).single()
+        assertEquals(0L, bill.remainingMinor)
+        assertEquals(200_000L, bill.paidMinor)
+        // February is still asked for.
+        val february = Instant.parse("2027-02-02T09:00:00Z").toEpochMilli()
+        assertEquals(200_000L, BillSchedules(app).list(february).single().remainingMinor)
     }
 
     private fun payment(code: String, at: Long, amount: Long) {
