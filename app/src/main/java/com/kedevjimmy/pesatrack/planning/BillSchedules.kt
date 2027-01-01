@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.planning
 
+import com.kedevjimmy.pesatrack.domain.model.ReviewState
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -33,6 +34,12 @@ data class BillScheduleConfig(
     val dueDayOfWeek: Int?,
     val reminders: Boolean
 )
+
+data class BillQuestion(
+    val rule: SmartRule, val transactionId: Long, val payee: String, val amountMinor: Long, val paymentKey: String
+)
+
+private const val DAY_MS = 86_400_000L
 
 data class ScheduledBill(
     val rule: SmartRule,
@@ -445,7 +452,9 @@ class BillSchedules(private val context: Context) {
         ).trustedTransactions
         val rules = bills.map { it.rule }
         val ahead = aheadBefore(rules, lastMonth, now)
-        return rules.associate { it.id to paidMinor(it, trusted, rules) + (ahead[it.id] ?: 0L) }
+        return rules.associate {
+            it.id to counted(it, lastMonth.timeInMillis, paidMinor(it, trusted, rules) + (ahead[it.id] ?: 0L))
+        }
     }
 
     private fun monthStart(at: Long): Calendar = Calendar.getInstance(LedgerClock.zone).apply {
@@ -468,21 +477,96 @@ class BillSchedules(private val context: Context) {
             val config = config(rule.id)
             val each = rule.plannedAmountMinor ?: 0L
             rule.id to BillAdvancePolicy.ahead(starts.zipWithNext { from, to ->
-                each * occurrenceDates(config, from).size to paidMinor(
-                    rule, trusted.filter { it.occurredAtEpochMs >= from && it.occurredAtEpochMs < to }, rules)
+                each * occurrenceDates(config, from).size to counted(rule, from, paidMinor(
+                    rule, trusted.filter { it.occurredAtEpochMs >= from && it.occurredAtEpochMs < to }, rules))
             }, each)
         }
     }
 
     private fun paidMinor(
         rule: SmartRule, trusted: List<StoredTransaction>, candidates: List<SmartRule>
-    ): Long = trusted.filter {
-        it.direction == MoneyDirection.EXPENSE.name && BillPaymentMatchingPolicy.matches(
-            transactionRuleId = it.ruleId, rule = rule, counterparty = it.counterparty,
-            counterpartyPhone = it.counterpartyPhone, amountMinor = it.amountMinor,
-            candidateBills = candidates
-        )
-    }.sumOf { it.amountMinor }
+    ): Long {
+        val otherNames = prefs.getStringSet("names:${rule.id}", emptySet()).orEmpty()
+        return trusted.filter {
+            it.direction == MoneyDirection.EXPENSE.name && (BillPaymentMatchingPolicy.matches(
+                transactionRuleId = it.ruleId, rule = rule, counterparty = it.counterparty,
+                counterpartyPhone = it.counterpartyPhone, amountMinor = it.amountMinor,
+                candidateBills = candidates
+            ) || (it.ruleId.isNullOrBlank() && payeeKey(it.counterparty) in otherNames))
+        }.sumOf { it.amountMinor }
+    }
+
+    private fun payeeKey(name: String?): String = name.orEmpty().trim().lowercase().replace(Regex("\\s+"), " ")
+
+    private fun markKey(ruleId: String, at: Long): String = monthStart(at).let {
+        "mark:$ruleId:${it.get(Calendar.YEAR)}-${it.get(Calendar.MONTH) + 1}"
+    }
+
+    /** [paid] plus what the person said by hand about that month, in whole bills. */
+    private fun counted(rule: SmartRule, month: Long, paid: Long): Long =
+        (paid + prefs.getInt(markKey(rule.id, month), 0) * (rule.plannedAmountMinor ?: 0L)).coerceAtLeast(0L)
+
+    /** "Already paid": one more of this month's bills counts as paid. No money moves. */
+    fun markPaid(ruleId: String, now: Long = System.currentTimeMillis()) = mark(ruleId, now, 1)
+
+    /** "Not paid": as many are taken back as it takes for one to be asked for again. */
+    fun markNotPaid(bill: ScheduledBill, now: Long = System.currentTimeMillis()) {
+        val each = bill.rule.plannedAmountMinor?.takeIf { it > 0L } ?: return
+        val over = bill.paidMinor - (bill.expectedMinor - each)
+        if (over > 0L) mark(bill.rule.id, now, -((over + each - 1L) / each).toInt())
+    }
+
+    private fun mark(ruleId: String, now: Long, steps: Int) {
+        val key = markKey(ruleId, now)
+        prefs.edit().putInt(key, prefs.getInt(key, 0) + steps).apply()
+        LedgerUpdateBus.notifyChanged()
+    }
+
+    /**
+     * One recent payment close to an unpaid bill, sent to a name the app does not know for it. Near the
+     * end of a month the next month's bill is asked about too, because people pay early.
+     */
+    fun question(now: Long = System.currentTimeMillis()): BillQuestion? {
+        val bills = list(now)
+        if (bills.isEmpty()) return null
+        val recent = TransactionStore.get(context).activitySnapshotBetween(
+            now - 10 * DAY_MS, now + 1L, now, LedgerClock.zone, performMaintenance = false
+        ).trustedTransactions.sortedByDescending { it.occurredAtEpochMs }
+        val said = prefs.getStringSet("not_a_bill", emptySet()).orEmpty()
+        val rules = bills.map { it.rule }
+        val nextMonth = monthStart(now).apply { add(Calendar.MONTH, 1) }.timeInMillis
+        for (bill in bills) {
+            val each = bill.rule.plannedAmountMinor ?: continue
+            val next = occurrenceDates(config(bill.rule.id), nextMonth).firstOrNull()
+            val wanted = bill.expectedMinor + if (next != null && next - now <= 10 * DAY_MS) each else 0L
+            if (bill.paidMinor >= wanted) continue
+            val payment = recent.firstOrNull {
+                it.direction == MoneyDirection.EXPENSE.name && it.ruleId.isNullOrBlank() &&
+                    !it.counterparty.isNullOrBlank() && it.fingerprintKey() !in said &&
+                    it.amountMinor in (each - each / 10)..(each + each / 10) &&
+                    (it.reviewState != ReviewState.USER_CLASSIFIED.name || it.category == bill.rule.category.name) &&
+                    rules.none { rule -> paidMinor(rule, listOf(it), rules) > 0L }
+            } ?: continue
+            return BillQuestion(bill.rule, payment.id, payment.counterparty.orEmpty(), payment.amountMinor, payment.fingerprintKey())
+        }
+        return null
+    }
+
+    /** Yes links the payment to the bill and keeps the name for next time; no stops asking about it. */
+    fun answer(question: BillQuestion, yes: Boolean) {
+        if (yes) {
+            val key = "names:${question.rule.id}"
+            prefs.edit().putStringSet(key, prefs.getStringSet(key, emptySet()).orEmpty() + payeeKey(question.payee)).apply()
+            if (!TransactionStore.get(context).applyRuleToTransaction(question.transactionId, question.rule))
+                LedgerUpdateBus.notifyChanged()
+        } else {
+            prefs.edit().putStringSet("not_a_bill", prefs.getStringSet("not_a_bill", emptySet()).orEmpty() + question.paymentKey).apply()
+            LedgerUpdateBus.notifyChanged()
+        }
+    }
+
+    // A row id can be reused after a restore; the time and amount cannot point at another payment.
+    private fun StoredTransaction.fingerprintKey(): String = "$occurredAtEpochMs:$amountMinor"
 
     private fun buildScheduledBill(
         rule: SmartRule,
@@ -504,7 +588,7 @@ class BillSchedules(private val context: Context) {
         val expected =
             planned *
                 occurrenceDates.size
-        val paid = paidMinor(rule, trusted, candidateBillRules) + ahead
+        val paid = counted(rule, monthReference, paidMinor(rule, trusted, candidateBillRules) + ahead)
         val remaining =
             (expected - paid)
                 .coerceAtLeast(0L)

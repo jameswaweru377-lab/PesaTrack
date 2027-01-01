@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: "Already paid", "Not paid" and "Was this your rent?" (owner approved the drawing; review branch)_
+
+Tapping a bill on Bills, or the next bill on Home, lets the person say it is paid or not paid; no payment is added or removed. When a recent payment is within a tenth of an unpaid bill and goes to a name the app does not know for it, Home asks once; yes links the payment and remembers the name. Marks and names live with the bill schedules, which the app's own backup does not include. Not yet checked on the phone.
+
 _1 January 2027: Home and Activity changes after the phone check (owner request)_
 
 Activity opens on Week, which is now the seven days ending today, each bar with its amount; the Review page still opens on the month, and Reports keeps its calendar week. Money spent is red in the payment list, and the filters are boxes set a little higher. Home has less space above Money left, the manager's box has plain rounded corners, and the seven bars with their day sheet are gone, since Activity shows those days. A test holds Home's seven-day figure equal to Activity's week. Presentation only. Phone acceptance pending.

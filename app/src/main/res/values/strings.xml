@@ -2036,5 +2036,16 @@
     <string name="home_thought_today">%1$s today</string>
     <string name="home_thought_week">%1$s in the last 7 days</string>
     <string name="home_add_salary">Add salary to see how much a day</string>
+    <string name="bill_already_paid">Already paid</string>
+    <string name="bill_not_paid">Not paid</string>
+    <string name="bill_mark_money">Nothing is added to or taken from your money.</string>
+    <string name="bill_paid_detail">%1$s, counted as paid this month</string>
+    <string name="bill_edit">Edit bill</string>
+    <string name="bill_see_all">See all bills</string>
+    <string name="bill_ask_sent">You sent %1$s to %2$s</string>
+    <string name="bill_ask_title">Was this your %1$s?</string>
+    <string name="bill_ask_yes">Yes, it\'s %1$s</string>
+    <string name="bill_ask_no">No</string>
+    <string name="bill_ask_remember">Yes also remembers this name for next time.</string>
     <string name="home_confirm_payday">Confirm your payday to see how much a day</string>
 </resources>

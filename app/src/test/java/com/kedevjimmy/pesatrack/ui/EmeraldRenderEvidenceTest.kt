@@ -1149,6 +1149,20 @@ open class EmeraldRenderEvidenceTest {
         listOf(4, 12, 20, 28, 36, 44, 52, 62, 72, 80, 88, 100).forEach { frame -> compose.runOnIdle { now.value = frame / 100f; dark.value = false }; // The first moments are one plain blue, so they hold few colours.
             capture("93-opening-$frame-light", colours = 2); compose.runOnIdle { dark.value = true }; capture("93-opening-$frame-dark", colours = 2) }
     }
+    @Test fun billQuestionCardPicture() {
+        render { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
+            com.kedevjimmy.pesatrack.ui.screens.BillQuestionCard("Rent", "KES 15,000", "Example Caretaker", {}, {})
+        } }
+        ready("Was this your Rent?")
+        captureModes("125-bill-question")
+    }
+    @Test fun billMarkSheetPicture() {
+        render { androidx.compose.material3.Surface {
+            com.kedevjimmy.pesatrack.ui.screens.BillMarkContent("Rent", "KES 15,000", false, {}, "See all bills", {}, {})
+        } }
+        ready("Already paid")
+        captureModes("126-bill-already-paid")
+    }
     // A short screen, so Home still scrolls far enough with its amounts hidden.
     @org.robolectric.annotation.Config(qualifiers = "+h560dp")
     @Test fun slimHeader() {
@@ -1230,7 +1244,9 @@ open class EmeraldRenderEvidenceTest {
         compose.waitUntil(20_000) { compose.onAllNodesWithText(label(R.string.slide_done)).fetchSemanticsNodes().isEmpty() }
         assertTrue("Sliding never opens the payment", opened.isEmpty())
         // The list draws the three payments again without a group.
-        list.performScrollToNode(hasText("Example Duka", substring = true) and hasText("Uncategorized", substring = true))
+        compose.waitUntil(20_000) { runCatching {
+            list.performScrollToNode(hasText("Example Duka", substring = true) and hasText("Uncategorized", substring = true))
+        }.isSuccess }
         compose.waitUntil(20_000) { compose.onAllNodes(hasText("Example Duka", substring = true) and hasText("Shopping", substring = true) and hasClickAction()).fetchSemanticsNodes().isEmpty() &&
             compose.onAllNodes(hasText("Example Duka", substring = true) and hasText("Uncategorized", substring = true) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         list.performScrollToNode(hasText("Example Duka", substring = true))
