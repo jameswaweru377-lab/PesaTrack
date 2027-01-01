@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: sort payments by name (owner approved the drawing; review branch)_
+
+The Sort button now opens a list of who was paid, most payments first. One answer files every payment to that name, remembers it if "Do the same next time" is on, and can be undone. A business name with a clear word, such as "Petrol" or "Pharmacy", gets a suggested group that is never applied by itself. Money in and other special cases are still asked one at a time, and "Sort one by one" is there for a name that is not always the same thing. Loan and Gift are answered one at a time, so they are not on the list sheet. Not yet checked on a phone.
+
 _1 January 2027: M-Pesa statement PDFs refused over harmless lines (owner reported it; review branch)_
 
 The M-Pesa PDF reader turned a whole statement away when it ended with a page of notes only, printed its headings on the first page only, had a zero-shilling line with a name it did not know, or used Fuliza for anything but Pay Bill, twice in a row, or at the start or end. Those are now read. Every payment must still add up to the printed totals and the balances must still follow on, or nothing is saved. A refusal now says why in plain words, with a short code. Checked with invented statements only, on a computer and on an Android 15 emulator; the owner's own statement has not been tried. Phone acceptance pending.
