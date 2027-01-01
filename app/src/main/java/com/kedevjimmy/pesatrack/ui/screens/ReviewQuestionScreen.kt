@@ -1,6 +1,9 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import android.content.Context
+import com.kedevjimmy.pesatrack.data.local.verifiedPayee
+import com.kedevjimmy.pesatrack.domain.ingestion.FinancialSmsSenderPolicy
+import com.kedevjimmy.pesatrack.ingestion.readAll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -63,8 +66,10 @@ private data class ReviewQueue(val groups: List<ReviewGroup> = emptyList(), val 
     val failed: Boolean = false)
 
 /** The transaction shown for the current group, with what the answers need to know about it. */
+private val accountPaid = Regex("""for\s+account\s+([A-Z0-9]{3,32})""", RegexOption.IGNORE_CASE)
+
 private data class ReviewItem(val transaction: StoredTransaction, val suggestedCategoryId: String?,
-    val confirmedTransfer: Boolean, val accountName: String?, val message: TransactionMessageEvidence? = null)
+    val confirmedTransfer: Boolean, val accountName: String?, val messages: List<TransactionMessageEvidence> = emptyList())
 
 /** Waiting for "only this one" or "remember for matches" on a spending category. */
 private data class PendingMemory(val item: StoredTransaction, val categoryId: String,
@@ -82,8 +87,8 @@ fun ReviewQuestionScreen(
     onBack: () -> Unit,
     onTransactionClick: (Long) -> Unit,
     onOtherChecks: () -> Unit,
-    readMessage: (Context, StoredTransaction) -> TransactionMessageEvidence? =
-        { from, payment -> TransactionMessageEvidenceReader(from).read(payment).message }
+    readMessages: (Context, StoredTransaction) -> List<TransactionMessageEvidence> =
+        { from, payment -> TransactionMessageEvidenceReader(from).readAll(payment) }
 ) {
     val context = LocalContext.current
     val store = remember { TransactionStore.get(context) }
@@ -111,10 +116,10 @@ fun ReviewQuestionScreen(
         catch (_: Exception) { null }
         // The question shows at once; the message joins it when it has been found.
         val shown = item ?: return@LaunchedEffect
-        val message = try { withContext(Dispatchers.IO) { readMessage(context, shown.transaction) } }
+        val messages = try { withContext(Dispatchers.IO) { readMessages(context, shown.transaction) } }
         catch (cancelled: CancellationException) { throw cancelled }
-        catch (_: Exception) { null }
-        item = shown.copy(message = message)
+        catch (_: Exception) { emptyList() }
+        item = shown.copy(messages = messages)
     }
     val progress = if (queue.loaded && !queue.failed && group != null)
         reviewProgress(answered, queue.groups, skipped) else null
@@ -366,9 +371,17 @@ private fun ReviewQuestionBody(
         ReviewQuestionKind.OTHER -> R.string.review_question_other
     })
     // Without a message there is no name to show; the question says what happened.
-    ReviewTransactionCard(transaction, group.label, if (unseen) null else group.label, question,
-        group.transactionCount, kind == ReviewQuestionKind.MONEY_IN)
-    current.message?.let { ReviewMessageCard(it) }
+    val name = transaction.paymentDisplayName() ?: group.label
+    val paidAccount = current.messages.firstNotNullOfOrNull { accountPaid.find(it.body)?.groupValues?.get(1) }
+    val bankMessage = current.messages.firstOrNull { FinancialSmsSenderPolicy.normalize(it.sender) != "MPESA" }
+    ReviewTransactionCard(transaction, name, if (unseen) null else name, question,
+        group.transactionCount, kind == ReviewQuestionKind.MONEY_IN,
+        detail = paidAccount?.let { stringResource(R.string.review_paid_account, it) },
+        source = bankMessage?.takeIf { transaction.verifiedPayee != null }
+            ?.let { stringResource(R.string.review_name_from, it.sender) })
+    current.messages.forEach { message ->
+        ReviewMessageCard(message, listOfNotNull(transaction.transactionCode, paidAccount, transaction.verifiedPayee))
+    }
     when (kind) {
         ReviewQuestionKind.MONEY_IN -> ReviewMoneyInAnswers(
             ownMoneyAllowed = canMarkOwnTransfer(transaction) && !current.confirmedTransfer,

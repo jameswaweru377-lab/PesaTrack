@@ -2,6 +2,7 @@ package com.kedevjimmy.pesatrack.ui.screens
 
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
+import com.kedevjimmy.pesatrack.data.local.verifiedPayee
 import com.kedevjimmy.pesatrack.domain.model.MpesaService
 import com.kedevjimmy.pesatrack.domain.model.MpesaTransactionType
 
@@ -30,6 +31,4 @@ private fun StoredTransaction.joinedName(): String? {
 }
 
 internal fun StoredTransaction.paymentDisplayName(): String? = joinedName() ?:
-    evidenceLabel?.takeIf {
-        evidenceSource == "verified_paybill_receipt" && evidenceConfidence == "HIGH" && it.isNotBlank()
-    } ?: paymentTitle(type, counterparty)
+    verifiedPayee ?: paymentTitle(type, counterparty)
