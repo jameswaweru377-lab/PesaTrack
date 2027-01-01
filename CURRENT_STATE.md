@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: a smoother opening that ends on the PIN page (owner approved a video; review branch)_
+
+Each ribbon is now one unbroken swirl into the middle. The logo turns out of it, the name joins it, then the logo unravels into the header's three waves. Only once they rest does the page fade in under them, without moving, and the PIN page's words and keypad fade in on top. The PIN header is a little taller, so the curve no longer slices its waves, and the lock window no longer grows in. The opening takes 3 seconds (2.55 before); a tap still skips it. Nothing about the lock changed. Not yet seen on a phone.
+
 _1 January 2027: the Payment page fits one screen (owner chose drawing 1, "One screen"; review branch)_
 
 The street picture is gone. The top shows the amount, who it went to, when and from which account. An unsorted payment asks "What was it for?" first, and the Save button appears with the first choice. Split, Note, Slip and Fix are four small buttons. Details or Message, Paid before, "Which account paid?" and "What is not right?" open from the bottom, so nothing waits at the end of a long page. "Paid before" now counts every earlier payment going the same way, not only those among the newest 250 records. The group line gives the total for the month the payment was made in, in Nairobi time. A payment still waiting to be sorted has no Slip button, as before. No saved record or the database layout is changed. Phone acceptance pending.
