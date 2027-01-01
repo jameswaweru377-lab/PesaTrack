@@ -1348,6 +1348,25 @@ open class EmeraldRenderEvidenceTest {
         compose.onNodeWithText(mpesa).assertExists()
         assertEquals("A ledger change does not read the inbox again", 1, reads.get())
     }
+    @Test fun sortByName() {
+        var n = 0
+        fun add(name: String, times: Int, direction: String = "EXPENSE") = repeat(times) {
+            n++
+            payment(name, direction, "UNCATEGORIZED", sampleMpesa) {
+                put("fingerprint", "by-name-$n"); put("transaction_code", "BYNAME$n")
+                if (direction == "INCOME") put("review_state", "NEEDS_REVIEW")
+            }
+        }
+        add("Sample Foods", 5); add("Sample Petrol Station", 4); add("Sample Person", 3); add("Example Sender", 1, "INCOME")
+        render { com.kedevjimmy.pesatrack.ui.screens.SortByNamePage(PaddingValues(), {}, {}, {}) }
+        ready("Sample Foods")
+        captureModes("150-sort-by-name")
+        compose.runOnIdle { dark.value = false }
+        compose.onNodeWithText(label(R.string.name_choose)).performScrollTo().performClick()
+        ready(label(R.string.name_usual))
+        capture("151-sort-name-sheet", overlay = true)
+    }
+
     @Test fun reviewMoneyIn() {
         payment("Example Sender", "INCOME", "UNCATEGORIZED", sampleMpesa) { put("review_state", "NEEDS_REVIEW") }
         render { com.kedevjimmy.pesatrack.ui.screens.ReviewQuestionScreen(PaddingValues(), {}, {}, {}) }

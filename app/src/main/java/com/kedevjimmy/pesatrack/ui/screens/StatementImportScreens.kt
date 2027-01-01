@@ -87,7 +87,7 @@ private fun readStatement(c:Context,uri:Uri):String {
  var accounts by remember {mutableStateOf<List<MoneyAccount>>(emptyList())};var accountId by rememberSaveable {mutableStateOf("")}
  var rows by remember {mutableStateOf<List<StatementRow>>(emptyList())};var preview by remember {mutableStateOf<List<EverydayMoneyStore.Preview>>(emptyList())}
  var sourcePdfUri by remember {mutableStateOf<Uri?>(null)}
- var sourcePdfProviderKey by remember {mutableStateOf("SAFARICOM_MPESA")}
+ var sourcePdfProviderKey by rememberSaveable {mutableStateOf("SAFARICOM_MPESA")}
  var sourcePdfPassword by remember {mutableStateOf("")}
  var pdfPasswordWrong by remember {mutableStateOf(false)}
  var stagedPdf by remember {mutableStateOf<OfflineMpesaPdfReader.Prepared?>(null)}
