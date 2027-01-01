@@ -1838,7 +1838,8 @@ class TransactionStore private constructor(context: Context) {
                     representativeTransactionId = latest.id,
                     transactionCount = items.size,
                     totalMinor = items.checkedMoneySumOf(StoredTransaction::amountMinor),
-                    latestEpochMs = items.maxOf(StoredTransaction::occurredAtEpochMs)
+                    latestEpochMs = items.maxOf(StoredTransaction::occurredAtEpochMs),
+                    ids = items.map(StoredTransaction::id)
                 )
             }
 

@@ -1,8 +1,8 @@
 # PesaTrack Current State
 
-_31 December 2026: update check says why it failed (review branch)_
+_1 January 2027: sort payments by name (owner approved the drawing; review branch)_
 
-When Check for updates fails, PesaTrack now says why: GitHub limiting checks from the network (it allows 60 an hour per network, and a mobile network's address is often shared by many phones), another GitHub error with its code, a secure-connection problem, or no connection. The app keeps GitHub's last answer and asks only whether it changed, which GitHub does not count against that limit. No permission, money, database or backup change. Phone acceptance pending.
+The Sort button now opens a list of who was paid, most payments first. One answer files every payment to that name, remembers it if "Do the same next time" is on, and can be undone. A business name with a clear word, such as "Petrol" or "Pharmacy", gets a suggested group that is never applied by itself. Money in and other special cases are still asked one at a time, and "Sort one by one" is there for a name that is not always the same thing. Loan and Gift are answered one at a time, so they are not on the list sheet. Not yet checked on a phone.
 
 _1 January 2027: M-Pesa statement PDFs refused over harmless lines (owner reported it; review branch)_
 
@@ -103,6 +103,10 @@ Activity's bars name their days and carry a rounded amount, with the biggest one
 _1 January 2027: a bill paid early counts for the next month (owner request; review branch)_
 
 Payments were counted only in the calendar month they were made, so January's rent paid on 31 December was asked for again. A whole extra payment from the last three months now covers the next bill; price differences and fees never add up into a free month, and a missed month is settled first. Not covered: part of a bill paid early, and changing by hand whether a bill was paid. Not yet checked on the phone.
+
+_31 December 2026: update check says why it failed (review branch)_
+
+When Check for updates fails, PesaTrack now says why: GitHub limiting checks from the network (it allows 60 an hour per network, and a mobile network's address is often shared by many phones), another GitHub error with its code, a secure-connection problem, or no connection. The app keeps GitHub's last answer and asks only whether it changed, which GitHub does not count against that limit. No permission, money, database or backup change. Phone acceptance pending.
 
 _31 December 2026: the manager thinks the spending on Home (owner approved the drawing)_
 

@@ -118,7 +118,9 @@ internal class TransactionCategoryDecisions(private val context: Context) {
         val direction = categoryStore.directionFor(canonicalId, MoneyDirection.EXPENSE)
         val unsorted = { id: Long -> store.getById(id)?.takeIf {
             it.direction == MoneyDirection.EXPENSE.name && it.relationType == null && it.reviewState != ReviewState.EXCLUDED.name &&
-                categoryStore.canonicalId(it.category) == TransactionCategory.UNCATEGORIZED.name
+                (categoryStore.canonicalId(it.category) == TransactionCategory.UNCATEGORIZED.name ||
+                    // "Other" the app picked by itself is still nobody's answer.
+                    it.category == TransactionCategory.OTHER.name && it.reviewState != ReviewState.USER_CLASSIFIED.name)
         } }
         val teacher = if (remember) ids.firstNotNullOfOrNull { id -> unsorted(id)?.takeIf { offersCategoryMemory(it, canonicalId, direction) } } else null
         // Before the transaction below: a refusal here must not undo the answers themselves.
@@ -136,6 +138,18 @@ internal class TransactionCategoryDecisions(private val context: Context) {
     }
 
     class SortedOne(val undo: SortUndo, val onlyThis: Boolean)
+
+    /** [classifyTogether] for the sort-by-name list, keeping what everything said before so one tap can be undone. */
+    fun sortTogether(ids: List<Long>, categoryId: String, remember: Boolean): SortedOne = synchronized(CanonicalStoreLock.monitor) {
+        val first = ids.firstNotNullOfOrNull { store.getById(it) }
+        // Remembering also sorts this name's payments that were not on the list, so Undo covers those too.
+        val also = if (!remember || first == null) emptyList() else store.categoryLearningCandidates().filter {
+            RememberedCategoryMatchPolicy.matches(first.counterparty, first.counterpartyPhone, it.counterparty, it.counterpartyPhone)
+        }.map { it.id }
+        var remembered = false
+        val undo = SortUndo.around(context, ids + also) { remembered = classifyTogether(ids, categoryId, remember) }
+        SortedOne(undo, onlyThis = remember && !remembered)
+    }
 
     /**
      * One tap after sliding. With [remember] the other unsorted payments to that name get the same group.
