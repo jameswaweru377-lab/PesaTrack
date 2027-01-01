@@ -1021,7 +1021,7 @@ fun HomeScreen(
                 }
             }
         }
-        moneyCheck?.let { found -> item(key = "home-money-check") { HomeMoneyCheckCard(found.gaps, balancesHidden, onMoneyCheckClick) } }
+        moneyCheck?.let { found -> item(key = "home-money-check") { HomeMoneyCheckCard(found, balancesHidden, onMoneyCheckClick) } }
         billQuestion?.let { asked ->
             item(key = "home-bill-question") {
                 val answer = { yes: Boolean ->

@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: one bad message no longer stops the rest (audit finding R1; owner asked for it; review branch)_
+
+If one message could not be saved, reading stopped there and started at the same message next time, so nothing after it was read. That message is now set aside and the rest are saved. Only its inbox number and time are kept, never its text. Home and "Does it add up?" show it, and a scan says how many there were. Each app update reads the last 200 days again, and a message saved then leaves the list. Reading still stops, and starts there again, when the phone is full, the database cannot be used, a permission is gone, or 20 messages fail in a row. "Add it" is not offered for a message set aside, because a later save would count it twice. Not yet checked on a phone.
+
 _1 January 2027: money you received is no longer counted as sent (owner reported it on Find loans; review branch)_
 
 A saved category rule for a person, or sorting their payment into a spending group, turned money they sent you into spending. It then showed under "You sent" on Find loans and counted in spending. A rule now never turns a payment round, sorting money that arrived keeps it as money in, and payments already saved this way are put right when Home or Activity next loads. A group chosen by hand is kept. Payments already linked to a loan are left for the person to review. Bank messages that do not say which way the money went are unchanged. Not yet checked on a phone.

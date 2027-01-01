@@ -40,7 +40,9 @@ data class HistoricalImportResult(
     val cancelled: Boolean = false,
     val resumed: Boolean = false,
     val ledgerTransactionsAdded: Int = 0,
-    val otherFinancialRecordsAdded: Int = 0
+    val otherFinancialRecordsAdded: Int = 0,
+    /** Messages that could not be saved. The rest were still read. */
+    val setAside: Int = 0
 )
 
 class HistoricalSmsImporter(
@@ -141,6 +143,9 @@ class HistoricalSmsImporter(
         var stateRefreshed = 0
         var pendingReview = 0
         var cancelled = false
+        val setAsideMessages = SetAsideMessages(context)
+        var setAside = 0
+        var failedInARow = 0
 
         val selection: String
         val selectionArgs: Array<String>
@@ -227,11 +232,6 @@ class HistoricalSmsImporter(
                 val address = row.sender?.trim()
                 val body = row.body?.trim()
                 val smsDate = row.receivedAtEpochMs
-
-                lastProcessedSmsDate =
-                    smsDate
-                lastProcessedSmsId =
-                    smsId
 
                 var processingFailed = false
                 try {
@@ -386,13 +386,24 @@ class HistoricalSmsImporter(
                         duplicates += 1
                     }
                 } catch (failure: Throwable) {
-                    // A failed SMS must be retried after a restart. Never
-                    // move the checkpoint past an uncommitted row.
                     processingFailed = true
-                    throw failure
+                    failedInARow += 1
+                    if (!SetAsideMessages.isAboutOneMessage(failure) || failedInARow >= SetAsideMessages.MOST_IN_A_ROW) throw failure
+                    setAsideMessages.add(smsId, smsDate)
+                    setAside += 1
                 } finally {
+                    if (!processingFailed && !body.isNullOrBlank()) {
+                        failedInARow = 0
+                        setAsideMessages.remove(smsId)
+                    }
+                    // Until a message is saved again, the failures may not be about one message. The checkpoint
+                    // waits before them, so a restart reads them again.
+                    if (failedInARow == 0) {
+                        lastProcessedSmsDate = smsDate
+                        lastProcessedSmsId = smsId
+                    }
                     if (
-                        !processingFailed &&
+                        failedInARow == 0 &&
                         mode ==
                             HistoricalImportMode
                                 .IMPORT &&
@@ -481,7 +492,8 @@ class HistoricalSmsImporter(
             cancelled = cancelled,
             resumed = resumed,
             ledgerTransactionsAdded = recordTotals.ledgerTransactions,
-            otherFinancialRecordsAdded = recordTotals.otherFinancialRecords
+            otherFinancialRecordsAdded = recordTotals.otherFinancialRecords,
+            setAside = setAside
         )
     }
 
