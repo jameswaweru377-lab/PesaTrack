@@ -750,6 +750,44 @@ open class EmeraldRenderEvidenceTest {
         ready(label(R.string.find_nothing_saved))
         captureModes("134-find-check", overlay = true)
     }
+    @Test fun learntNamesPages() {
+        accountsFixture()
+        val mpesa = AccountStore.get(context).listAccounts(true).first { it.type == AccountType.MOBILE_WALLET }.id
+        val decisions = com.kedevjimmy.pesatrack.ui.screens.TransactionCategoryDecisions(context)
+        listOf("Kwa Sample Cafe" to TransactionCategory.EATING_OUT, "Mary Example" to TransactionCategory.EATING_OUT, "Sample Supermarket" to TransactionCategory.GROCERIES,
+            "Example Greens" to TransactionCategory.GROCERIES, "Example Shuttle" to TransactionCategory.TRANSPORT).forEachIndexed { index, (name, group) ->
+            repeat(4 + index) { entry("invented-learnt-$index-$it", mpesa, 20_000L + 5_000L * it, 3L + 9 * it, name, TransactionCategory.OTHER) }
+            sql("UPDATE transactions SET review_state = 'NEEDS_REVIEW', rule_id = NULL WHERE counterparty = '$name'")
+            val first = TransactionStore.get(context).categoryLearningCandidates().last { it.counterparty == name }.id
+            check(!decisions.sortOne(first, group.name, remember = true)!!.onlyThis)
+        }
+        render { com.kedevjimmy.pesatrack.ui.screens.LearntNamesScreen(androidx.compose.foundation.layout.PaddingValues(), {}, {}) }
+        ready(context.resources.getQuantityString(R.plurals.learnt_names, 5, 5))
+        captureModes("140-learnt-names")
+        compose.runOnIdle { dark.value = false }
+        compose.onNodeWithTag("learnt-names").performScrollToNode(hasAnyDescendant(hasText("Mary Example")))
+        compose.onNode(hasText("Mary Example") and hasClickAction()).performScrollTo().performClick()
+        val change = hasText(label(R.string.learnt_change)) and hasClickAction()
+        compose.waitUntil(20_000) { compose.onAllNodes(change and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
+        captureModes("141-learnt-name", overlay = true)
+        compose.runOnIdle { dark.value = false }
+        compose.onNode(change).performScrollTo().performClick()
+        ready(label(R.string.learnt_only_new))
+        compose.onNode(hasText("Family", substring = true) and isSelectable()).performScrollTo().performClick()
+        captureModes("142-learnt-change", overlay = true)
+        compose.runOnIdle { dark.value = false }
+        compose.onNode(hasText(label(R.string.check_save)) and hasClickAction()).performScrollTo().performClick()
+        compose.waitUntil(20_000) { compose.onAllNodesWithText(label(R.string.slide_undo)).fetchSemanticsNodes().isNotEmpty() }
+        captureModes("143-learnt-done")
+    }
+    @Test fun learntNamesEmptyAndFailed() {
+        val failed = mutableStateOf(false)
+        render { com.kedevjimmy.pesatrack.ui.screens.LearntNamesPage(if (failed.value) null else emptyList(), failed.value, "", {}, androidx.compose.foundation.layout.PaddingValues(), {}, {}, {}, {}) }
+        captureModes("144-learnt-empty")
+        compose.runOnIdle { dark.value = false; failed.value = true }
+        compose.onNodeWithText(label(R.string.planning_again)).assertExists()
+        compose.onNodeWithText(label(R.string.learnt_none)).assertDoesNotExist()
+    }
     @Test fun accountsLenderPage() {
         accountsFixture()
         render { DebtsScreen(PaddingValues(), {}) }
