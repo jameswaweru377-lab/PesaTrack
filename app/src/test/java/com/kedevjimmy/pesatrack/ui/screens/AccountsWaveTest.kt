@@ -117,13 +117,23 @@ class AccountsWaveTest {
         assertEquals(recent, TransactionStore.get(context).lastMovedAt()[bank.id])
     }
 
-    @Test fun debtsLeanOnlyByWhatIsKnown() {
-        assertEquals(0f, debtTilt(0, 0), 0f)
-        assertEquals(1f, debtTilt(500, 0), 0f)
-        assertEquals(-0.5f, debtTilt(500, 1_000), 0.001f)
-        assertEquals(0, debtCoins(0, 500))
-        assertEquals(1, debtCoins(1, 1_000_000))
-        assertEquals(5, debtCoins(1_000, 10))
+    @Test fun theBarIsDrawnOnlyWhenBothPartsAreKnownAndAddUp() {
+        val split = balanceSplit(2_665_000, 820_000)!!
+        assertEquals(BalanceSplit(1_845_000, 820_000), split)
+        assertEquals("The two parts are the total", 2_665_000L, split.useMinor + split.savedMinor)
+        assertNull("Savings could not be read", balanceSplit(2_665_000, null))
+        assertNull("Nothing is saved", balanceSplit(2_665_000, 0))
+        assertNull("Everything is saved", balanceSplit(500, 500))
+        assertNull("An overdraft elsewhere is not a share", balanceSplit(300, 500))
+    }
+
+    @Test fun savingsInsideMpesaUseAShortName() {
+        assertEquals("Lock Savings", insideMpesaName("M-Shwari Lock Savings"))
+        assertEquals("M-Shwari", insideMpesaName("M-Shwari"))
+        assertEquals("KCB M-Pesa", insideMpesaName("KCB M-Pesa"))
+    }
+
+    @Test fun onlyKnownDebtsAreAdded() {
         fun person(left: Long?) = ReceivablePerson("p$left", "Sample", null, left, null)
         assertEquals(OwedTotals(700, 2, 1), owedTotals(listOf(person(500), person(200), person(0), person(null))))
         assertEquals(OwedTotals(null, 0, 1), owedTotals(listOf(person(null))))

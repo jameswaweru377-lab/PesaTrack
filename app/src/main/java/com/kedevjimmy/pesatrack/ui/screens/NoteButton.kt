@@ -1,13 +1,18 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
@@ -28,6 +33,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -42,10 +48,17 @@ import com.kedevjimmy.pesatrack.ui.theme.PesaDesignTokens
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun NoteButton(title: String, lines: List<String>, warning: Boolean, modifier: Modifier = Modifier,
-    tint: Color = PesaDesignTokens.waveOnHeaderMuted) {
+    tint: Color = PesaDesignTokens.waveOnHeaderMuted, label: String? = null) {
     var open by remember { mutableStateOf(false) }
     val icon = if (warning) Icons.Rounded.Warning else Icons.Outlined.Info
-    IconButton({ open = true }, modifier.size(PesaDesignTokens.minimumTouchTarget)) {
+    if (label != null) Box(modifier.heightIn(min = PesaDesignTokens.minimumTouchTarget)
+        .clickable(onClickLabel = title, role = Role.Button) { open = true }, contentAlignment = Alignment.Center) {
+        Row(Modifier.background(PesaDesignTokens.waveTrack, CircleShape).padding(horizontal = 12.dp, vertical = 6.dp),
+            Arrangement.spacedBy(6.dp), Alignment.CenterVertically) {
+            Icon(icon, null, Modifier.size(16.dp), tint = PesaDesignTokens.waveSun)
+            Text(label, color = PesaDesignTokens.waveSun, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+        }
+    } else IconButton({ open = true }, modifier.size(PesaDesignTokens.minimumTouchTarget)) {
         Icon(icon, title, Modifier.size(20.dp), tint = if (warning) PesaDesignTokens.waveSun else tint)
     }
     if (open) ModalBottomSheet(onDismissRequest = { open = false }) {

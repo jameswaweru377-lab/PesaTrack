@@ -365,7 +365,7 @@ fun PesaTrackApp(
                     onInvestments = { navController.navigate("investments") },
                     onPutAway = { navController.navigate("put-away") },
                     onActivity = { navController.navigate("account-activity") },
-                    onTransactionClick = { id -> navController.navigate("transaction-detail/$id") }
+                    onServices = { navController.navigate("mpesa-services") }
                 )
             }
         }

@@ -2,6 +2,7 @@ package com.kedevjimmy.pesatrack.domain.model
 
 import java.math.BigDecimal
 import java.math.BigInteger
+import java.math.RoundingMode
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.util.Locale
@@ -34,7 +35,7 @@ object KesMoneyFormat {
      */
     fun amountWithCents(minor: Long): String =
         (if (minor < 0L) "${MINUS}KES " else "KES ") +
-            format(BigInteger.valueOf(minor), "#,##0.00").removePrefix(MINUS)
+            format(BigDecimal(BigInteger.valueOf(minor), 2), "#,##0.00").removePrefix(MINUS)
 
     /** The amount with a leading `+` when positive, for movements and adjustments. */
     fun signed(minor: Long): String = signed(BigInteger.valueOf(minor))
@@ -45,12 +46,27 @@ object KesMoneyFormat {
     /** Number only, without the currency, for compact chart labels. */
     fun number(minor: Long): String = number(BigInteger.valueOf(minor))
 
-    private fun number(minor: BigInteger): String =
-        format(minor, if (minor.mod(HUNDRED).signum() == 0) "#,##0" else "#,##0.00")
+    /**
+     * Rounded for the top of a chart bar only: `540`, `14.2K`, `1.5M`. The exact
+     * amount must be given beside it or to a screen reader.
+     */
+    fun short(minor: Long): String {
+        val shillings = BigDecimal(BigInteger.valueOf(minor), 2)
+        val size = shillings.abs()
+        val (by, mark) = when {
+            size < BigDecimal("999.5") -> 0 to ""
+            size < BigDecimal("999950") -> 3 to "K"
+            else -> 6 to "M"
+        }
+        return format(shillings.movePointLeft(by).setScale(if (by == 0) 0 else 1, RoundingMode.HALF_UP), "#,##0.#") + mark
+    }
 
-    private fun format(minor: BigInteger, pattern: String): String =
+    private fun number(minor: BigInteger): String =
+        format(BigDecimal(minor, 2), if (minor.mod(HUNDRED).signum() == 0) "#,##0" else "#,##0.00")
+
+    private fun format(shillings: BigDecimal, pattern: String): String =
         DecimalFormat(pattern, DecimalFormatSymbols(Locale.ENGLISH).apply { minusSign = MINUS[0] })
-            .format(BigDecimal(minor, 2))
+            .format(shillings)
 
     private val HUNDRED = BigInteger.valueOf(100L)
 }

@@ -14,8 +14,9 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.HorizontalDivider
@@ -61,11 +62,21 @@ internal val brownActivityFilters = listOf(
 internal val brownActivityPrimaryFilters = brownActivityFilters.take(3)
 internal val brownActivityAdvancedFilters = brownActivityFilters.drop(3)
 
+internal data class ActivityChip(val label: Int, val key: String)
+
 internal val brownActivityWaveFilters = listOf(
-    BrownActivityFilter("All", "All"), BrownActivityFilter("Money out", "Money Out"),
-    BrownActivityFilter("Money in", "Money In"), BrownActivityFilter("To review", "Needs Review"),
-    BrownActivityFilter("M-Pesa", "M-Pesa"), BrownActivityFilter("Fees", "Fees")
+    ActivityChip(R.string.activity_chip_all, "All"), ActivityChip(R.string.activity_chip_out, "Money Out"),
+    ActivityChip(R.string.activity_chip_in, "Money In"), ActivityChip(R.string.activity_moved, "Transfers"),
+    ActivityChip(R.string.activity_chip_review, "Needs Review")
 )
+
+/** The mark on Review: how many wait, "!" when only unsorted received money does, or nothing. */
+internal fun activityReviewBadge(unresolvedMinor: Long, reviewCount: Int): String? = when {
+    reviewCount > 99 -> "99+"
+    reviewCount > 0 -> "$reviewCount"
+    unresolvedMinor > 0L -> "!"
+    else -> null
+}
 
 internal fun brownActivityFilterKey(label: String): String? =
     brownActivityFilters.firstOrNull { it.label == label }?.key
@@ -109,10 +120,11 @@ internal fun BrownActivityBar(
 @Composable
 internal fun BrownActivityPeriod(
     month: String, payCycleMode: Boolean, period: ReportPeriod,
-    onSelectPeriod: (ReportPeriod) -> Unit, onChooseMonth: () -> Unit, onCycle: () -> Unit
+    onSelectPeriod: (ReportPeriod) -> Unit, onChooseMonth: () -> Unit, onCycle: () -> Unit,
+    onEarlier: (() -> Unit)?, onLater: (() -> Unit)?
 ) {
     Column(Modifier.fillMaxWidth().waveHeader()
-        .padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(bottom = 8.dp),
+        .padding(horizontal = PesaDesignTokens.screenHorizontalPadding).padding(bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(PesaDesignTokens.compactGap)) {
         val large = androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.35f
         Surface(shape = RoundedCornerShape(PesaDesignTokens.controlRadius), color = PesaDesignTokens.waveTrack) {
@@ -134,21 +146,25 @@ internal fun BrownActivityPeriod(
                 }
             }
         }
-        ActivityDateSelector(month, onChooseMonth)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            val choose = stringResource(R.string.activity_v2_choose_period, month)
+            Box(Modifier.weight(1f).heightIn(min = PesaDesignTokens.minimumTouchTarget)
+                .clickable(role = Role.Button, onClick = onChooseMonth).semantics { contentDescription = choose },
+                contentAlignment = Alignment.CenterStart) {
+                Text(month, color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            }
+            ActivityPeriodArrow(Icons.Rounded.ChevronLeft, R.string.activity_earlier, onEarlier)
+            ActivityPeriodArrow(Icons.Rounded.ChevronRight, R.string.activity_later, onLater)
+        }
     }
 }
 
 @Composable
-private fun ActivityDateSelector(month: String, onChooseMonth: () -> Unit) {
-    val chooseDescription = stringResource(R.string.activity_v2_choose_period, month)
-    Row(Modifier.fillMaxWidth().heightIn(min = PesaDesignTokens.minimumTouchTarget)
-        .clickable(role = Role.Button, onClick = onChooseMonth).semantics { contentDescription = chooseDescription },
-        verticalAlignment = Alignment.CenterVertically) {
-        Text(month, Modifier.weight(1f, fill = false), color = PesaDesignTokens.waveOnHeaderMuted,
-            style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-        Icon(Icons.Rounded.ExpandMore, null, Modifier.size(24.dp), tint = PesaDesignTokens.waveOnHeaderMuted)
+private fun ActivityPeriodArrow(icon: androidx.compose.ui.graphics.vector.ImageVector, label: Int, onClick: (() -> Unit)?) =
+    IconButton({ onClick?.invoke() }, Modifier.size(PesaDesignTokens.minimumTouchTarget), enabled = onClick != null) {
+        Icon(icon, stringResource(label), Modifier.size(24.dp),
+            tint = PesaDesignTokens.waveOnHeader.copy(alpha = if (onClick != null) 1f else .4f))
     }
-}
 
 @Composable
 private fun BrownActivityPeriodPill(label: String, selected: Boolean, onClick: () -> Unit,
@@ -245,20 +261,21 @@ private fun BrownActivityInlineSearch(query: String, onQuery: (String) -> Unit) 
 }
 
 @Composable
-internal fun BrownActivitySegmentedFilters(selected: String, reviewCount: Int, onSelect: (String) -> Unit) {
-    val p = homeColors()
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+internal fun BrownActivitySegmentedFilters(selected: String, reviewBadge: String?, onSelect: (String) -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         brownActivityWaveFilters.forEach { tab ->
             val active = selected == tab.key
             Box(Modifier.widthIn(min = PesaDesignTokens.minimumTouchTarget).heightIn(min = PesaDesignTokens.minimumTouchTarget)
                 .selectable(active, role = Role.Tab, onClick = { onSelect(tab.key) }), contentAlignment = Alignment.Center) {
-                Surface(color = if (active) p.coffee else p.white,
-                    shape = RoundedCornerShape(percent = 50),
-                    border = if (active) null else BorderStroke(1.dp, p.outline)) {
-                    Box(Modifier.heightIn(min = 36.dp).padding(horizontal = 14.dp, vertical = 4.dp),
-                        contentAlignment = Alignment.Center) {
-                        Text(if (tab.key == "Needs Review" && reviewCount > 0) "${tab.label} $reviewCount" else tab.label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                            color = if (active) MaterialTheme.colorScheme.onPrimary else p.ink)
+                Row(Modifier.clip(RoundedCornerShape(percent = 50)).background(if (active) scheme.primary else scheme.surfaceVariant)
+                    .widthIn(min = PesaDesignTokens.minimumTouchTarget).heightIn(min = 40.dp).padding(horizontal = 12.dp, vertical = 4.dp),
+                    Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally), Alignment.CenterVertically) {
+                    Text(stringResource(tab.label), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold,
+                        color = if (active) scheme.onPrimary else scheme.onSurface)
+                    if (tab.key == "Needs Review" && reviewBadge != null) Box(Modifier.background(PesaDesignTokens.waveSun, RoundedCornerShape(percent = 50))
+                        .defaultMinSize(20.dp, 20.dp).padding(horizontal = 5.dp), contentAlignment = Alignment.Center) {
+                        Text(reviewBadge, color = PesaDesignTokens.receiptInk, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.ExtraBold)
                     }
                 }
             }

@@ -499,7 +499,7 @@ open class EmeraldRenderEvidenceTest {
         render { AccountsScreen(PaddingValues()) }
         ready("Equity")
         captureModes("40-accounts")
-        lower("41-accounts-scale", label(R.string.acc_owed))
+        lower("41-accounts-debts", label(R.string.acc_owed))
         lower("42-accounts-asleep", label(R.string.acc_still_use))
         compose.onNodeWithText(label(R.string.acc_still_use)).performScrollTo().performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText(label(R.string.acc_still_use)).fetchSemanticsNodes().isEmpty() }
@@ -1121,16 +1121,27 @@ open class EmeraldRenderEvidenceTest {
         ready(label(R.string.review_answer_other))
         captureModes("130-review-money-in")
     }
-    @Test fun activityBreakdownOpen() {
+    @Test fun activityPeriodsAndFilters() {
         fixture()
-        render { PesaTrackApp(themeMode = if (dark.value) ThemeMode.DARK else ThemeMode.LIGHT,
-            onThemeModeChange = {}, setupComplete = true, onSetupComplete = {}) }
-        compose.onNode((hasText(label(R.string.nav_activity)) or hasContentDescription(label(R.string.nav_activity))) and hasClickAction()).performClick()
-        ready(label(R.string.activity_v2_show_breakdown))
-        compose.onNodeWithText(label(R.string.activity_v2_show_breakdown)).performClick()
-        ready(label(R.string.activity_v2_money_out))
-        compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(label(R.string.activity_v2_money_out)))
-        captureModes("131-activity-breakdown")
+        val wallet = AccountStore.get(context).listAccounts().first().id
+        repeat(6) { payment("Example Duka ${it + 1}", "EXPENSE", "SHOPPING", wallet) { put("fingerprint", "polish-$it"); put("transaction_code", "POLISH$it") } }
+        render { ActivityScreen(PaddingValues(), onTransactionClick = {}) }
+        ready(label(R.string.activity_v2_income))
+        compose.onNodeWithContentDescription(label(R.string.activity_later)).assertIsNotEnabled()
+        compose.onNodeWithContentDescription(label(R.string.activity_earlier)).performClick()
+        compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription(label(R.string.activity_later)) and isEnabled()).fetchSemanticsNodes().size == 1 }
+        compose.onNodeWithContentDescription(label(R.string.activity_later)).performClick()
+        listOf(R.string.activity_v2_week to "132-activity-week", R.string.activity_v2_year to "133-activity-year").forEach { (period, name) ->
+            compose.runOnIdle { dark.value = false }
+            ready(label(period))
+            compose.onNodeWithText(label(period)).performClick()
+            ready(label(R.string.activity_v2_income))
+            captureModes(name)
+        }
+        compose.runOnIdle { dark.value = false }
+        compose.onNodeWithContentDescription("Advanced filters and tools").performClick()
+        compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(hasText("M-Pesa"))
+        captureModes("131-activity-filters")
     }
     @Test fun openingFrames() {
         val now = mutableStateOf(0f)
@@ -1177,8 +1188,9 @@ open class EmeraldRenderEvidenceTest {
         captureModes("118-activity-slim")
         compose.runOnIdle { dark.value = false }
         // The filters stay within reach under the bar.
-        compose.onNodeWithText("Money in").assertIsDisplayed().performClick()
-        ready("Example income")
+        compose.onNodeWithText(label(R.string.activity_chip_in)).assertIsDisplayed().performClick()
+        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Example Duka", substring = true)).fetchSemanticsNodes().isEmpty() }
+        list.performScrollToNode(hasText("Example income", substring = true))
     }
     @Test fun slideToSort() {
         fixture()
@@ -1218,8 +1230,9 @@ open class EmeraldRenderEvidenceTest {
         compose.waitUntil(20_000) { compose.onAllNodesWithText(label(R.string.slide_done)).fetchSemanticsNodes().isEmpty() }
         assertTrue("Sliding never opens the payment", opened.isEmpty())
         // The list draws the three payments again without a group.
-        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Example Duka", substring = true) and hasText("Shopping") and hasClickAction()).fetchSemanticsNodes().isEmpty() &&
-            compose.onAllNodes(hasText("Example Duka", substring = true) and hasText("Uncategorized") and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
+        list.performScrollToNode(hasText("Example Duka", substring = true) and hasText("Uncategorized", substring = true))
+        compose.waitUntil(20_000) { compose.onAllNodes(hasText("Example Duka", substring = true) and hasText("Shopping", substring = true) and hasClickAction()).fetchSemanticsNodes().isEmpty() &&
+            compose.onAllNodes(hasText("Example Duka", substring = true) and hasText("Uncategorized", substring = true) and hasClickAction()).fetchSemanticsNodes().isNotEmpty() }
         list.performScrollToNode(hasText("Example Duka", substring = true))
         row().performClick()
         compose.runOnIdle { assertEquals("Tapping still does", 1, opened.size) }

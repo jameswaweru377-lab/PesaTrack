@@ -96,12 +96,15 @@ internal fun owedTotals(people: List<ReceivablePerson>): OwedTotals {
         people.count { it.outstandingMinor == null })
 }
 
-/** From -1, all owed to the person, to 1, all owed by them. */
-internal fun debtTilt(oweMinor: Long, owedMinor: Long): Float {
-    val heavier = maxOf(oweMinor, owedMinor)
-    return if (heavier <= 0L) 0f else ((oweMinor.toDouble() - owedMinor.toDouble()) / heavier).toFloat().coerceIn(-1f, 1f)
+/** The known total in two parts that add up to it. */
+internal data class BalanceSplit(val useMinor: Long, val savedMinor: Long)
+
+/** Null when a part is missing, so a bar is never drawn for a split that is not known or has only one side. */
+internal fun balanceSplit(totalMinor: Long, savedMinor: Long?): BalanceSplit? {
+    val saved = savedMinor?.takeIf { it > 0L } ?: return null
+    val use = CheckedMoney.orNull { CheckedMoney.subtract(totalMinor, saved) }?.takeIf { it > 0L } ?: return null
+    return BalanceSplit(use, saved)
 }
 
-/** One to five coins, so a small debt still shows. */
-internal fun debtCoins(minor: Long, otherMinor: Long): Int =
-    if (minor <= 0L) 0 else kotlin.math.ceil(minor.toDouble() / maxOf(minor, otherMinor) * 5).toInt().coerceIn(1, 5)
+/** The name on a small card inside M-Pesa, where "M-Shwari Lock Savings" does not fit. */
+internal fun insideMpesaName(raw: String): String = shortAccountName(raw).let { it.removePrefix("M-Shwari ").ifBlank { it } }
