@@ -80,6 +80,11 @@ internal data class HomeSafeHeroData(
     val dailyMinor: Long? get() = perDayMinor?.takeIf { it > 0L && !short && !anyDay && (daysToPayday ?: daysLeftInMonth ?: 0) > 0 }
 }
 
+/** Whole days until the usual days begin, 0 once they have. Null for one confirmed day, which is counted down already, and when it is late. */
+internal fun daysToUsualPayday(window: ExpectedPayWindow, stage: SalaryStage?, nowMs: Long): Int? =
+    if (stage == SalaryStage.LATE || planDay(window.startEpochMs) == planDay(window.endEpochMs)) null
+    else (planDay(window.startEpochMs) - planDay(nowMs)).toInt().coerceAtLeast(0)
+
 internal const val HOME_MASK = "••••••"
 
 internal enum class ManagerFace { HAPPY, WORRIED, EYES_CLOSED }

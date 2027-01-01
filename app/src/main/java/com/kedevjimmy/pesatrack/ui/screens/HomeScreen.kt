@@ -213,6 +213,7 @@ fun HomeScreen(
     onTransactionClick: (Long) -> Unit = {},
     onPlanClick: () -> Unit = {},
     onAccountsClick: () -> Unit = {},
+    onAccountClick: (String) -> Unit = {},
     onSalaryClick: () -> Unit = {},
     onBillsClick: () -> Unit = {},
     onGoalsClick: () -> Unit = {},
@@ -871,6 +872,7 @@ fun HomeScreen(
         }
     }
     var showMoneyLeft by remember { mutableStateOf(false) }
+    var heldAccountId by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     if(showInvestments) HomeInvestmentsDialog(
         positions=observedPositions.orEmpty(),
         onDismiss={showInvestments=false}
@@ -913,6 +915,8 @@ fun HomeScreen(
         )
     } + listOfNotNull((moneyLeft.payday ?: salary?.window)?.let { window ->
         val days = moneyLeft.daysToPayday
+        val usualSalary = salaryRule?.plannedAmountMinor?.takeIf { it > 0L }
+        val wait = daysToUsualPayday(window, stage, balanceNow)
         ReferenceUpcomingEntry(
             title = stringResource(R.string.home_payday),
             whenText = when {
@@ -922,10 +926,17 @@ fun HomeScreen(
                 days == 0 -> stringResource(R.string.money_left_payday_today)
                 else -> planDate(window.endEpochMs, "EEE d MMMM") + ", " + pluralStringResource(R.plurals.home_days_to_go, days, days)
             },
-            amount = salaryRule?.plannedAmountMinor?.let(KesMoneyFormat::amount)
-                ?: stringResource(if (salaryRule == null) R.string.home_add_salary else R.string.home_not_set),
+            amount = when {
+                usualSalary != null -> KesMoneyFormat.amount(usualSalary)
+                salaryRule == null -> stringResource(R.string.home_add_salary)
+                // The days are known and only the amount is not, so the row counts down instead.
+                wait == null -> ""
+                wait == 0 -> stringResource(R.string.home_any_day)
+                else -> pluralStringResource(R.plurals.home_in_days, wait, wait)
+            },
             isSalary = true,
-            amountIsAction = salaryRule == null
+            amountIsAction = salaryRule == null,
+            amountIsWords = usualSalary == null
         )
     })
     val hiddenSections = hiddenHomeSections()
@@ -943,6 +954,7 @@ fun HomeScreen(
     if (showMoneyLeft) HomeMoneyLeftSheet(moneyLeft, balancesHidden,
         onSetAside = if (cycleSnapshot.cycle != null) ({ showMoneyLeft = false; showProtectionDialog = true }) else null,
         onAccounts = { showMoneyLeft = false; onAccountsClick() }, onDismiss = { showMoneyLeft = false })
+    balanceAccounts.firstOrNull { it.id == heldAccountId }?.let { HeldAccountSheet(it, { onAccountClick(it.id) }) { heldAccountId = null } }
     val homeList = rememberLazyListState()
     val slimHome = LocalSlimHome.current
     if (slimHome != null) {
@@ -1010,7 +1022,7 @@ fun HomeScreen(
             }
         }
         val accounts = homeAccounts(accountBalanceSnapshots.filter { it.accountId !in archivedBalanceAccounts })
-        if (accounts.isNotEmpty()) item(key = "home-accounts") { HomeAccounts(accounts, balancesHidden, onAccountsClick) }
+        if (accounts.isNotEmpty()) item(key = "home-accounts") { HomeAccounts(accounts, balancesHidden, onAccountsClick, onAccountClick) { heldAccountId = it } }
         if (HomeSection.UPCOMING.name !in hiddenSections) item(key = "home-upcoming") {
             HomeUpcoming(balancesHidden, upcomingReferenceItems, onPlanClick, { index ->
                 val bill = upcomingBills.sortedBy { it.nextDueEpochMs ?: Long.MAX_VALUE }.getOrNull(index)

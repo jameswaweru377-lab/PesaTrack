@@ -19,6 +19,12 @@ internal fun shortAccountName(raw: String): String = compactAccountLabel(raw)
     .replace(Regex("(?i)^co-operative$"), "Co-op")
     .trim()
 
+/** "Equity Bank" for a small card. Two accounts at one bank keep the end of their numbers. */
+internal fun cardAccountNames(names: List<String>): List<String> {
+    val short = names.map { compactAccountLabel(it).replace(Regex("\\s*···.*$"), "").replace(Regex("(?i)^co-operative\\b"), "Co-op").trim() }
+    return short.mapIndexed { index, name -> if (short.count { it.equals(name, true) } > 1) compactAccountLabel(names[index]) else name }
+}
+
 internal fun isMpesaWallet(name: String, type: AccountType): Boolean =
     type == AccountType.MOBILE_WALLET && (name.contains("M-Pesa", true) || name.contains("Mpesa", true)) && !name.contains("KCB", true)
 

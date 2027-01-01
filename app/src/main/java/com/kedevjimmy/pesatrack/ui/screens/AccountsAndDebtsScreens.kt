@@ -23,12 +23,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.ui.res.stringResource
 import com.kedevjimmy.pesatrack.R
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material.icons.rounded.Calculate
-import androidx.compose.material.icons.rounded.Inventory2
 import androidx.compose.material.icons.rounded.Savings
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Visibility
@@ -152,6 +152,7 @@ fun AccountsScreen(
     var breakdown by remember { mutableStateOf(false) }
     var balanceDialogAccountId by rememberSaveable { mutableStateOf<String?>(null) }
     var putAwayId by rememberSaveable { mutableStateOf<String?>(null) }
+    var heldId by rememberSaveable { mutableStateOf<String?>(null) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val accountStore = remember { AccountStore.get(context) }
@@ -260,12 +261,15 @@ fun AccountsScreen(
         } finally { accountsLoading = false }
     }
     val title = stringResource(R.string.nav_accounts)
+    val list = rememberLazyListState()
+    val slim = rememberSlimFigure(list, "plan-page-head", stringResource(R.string.acc_all),
+        if (!accountsLoaded) null else balanceSummary.totalMinor?.let { if (amountsHidden) PLAN_MASK else KesMoneyFormat.amount(it) })
     val actions: @Composable RowScope.() -> Unit = {
-        IconButton(onClick = { amountsHidden = !amountsHidden }) {
+        IconButton(onClick = { amountsHidden = !amountsHidden }, modifier = Modifier.slimButton(slim.progress)) {
             Icon(if (amountsHidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                 stringResource(if (amountsHidden) R.string.plan_show_amounts else R.string.plan_hide_amounts), tint = PesaDesignTokens.waveOnHeader)
         }
-        IconButton(onClick = onAddAccount) { Icon(Icons.Rounded.Add, stringResource(R.string.acc_add), tint = PesaDesignTokens.waveOnHeader) }
+        IconButton(onClick = onAddAccount, modifier = Modifier.slimButton(slim.progress)) { Icon(Icons.Rounded.Add, stringResource(R.string.acc_add), tint = PesaDesignTokens.waveOnHeader) }
     }
     val lines = accountDisplayLines(presentations)
     val sleepers = remember(presentations, evidence, extras) {
@@ -275,7 +279,7 @@ fun AccountsScreen(
     }
     val split = if (accountsLoaded && !amountsHidden) accountsSplit(balanceSummary, evidence) else null
     WavePage(title, accountsHead(balanceSummary, split, accountsLoaded), scaffoldPadding, null, null, {}, "accounts-page",
-        barActions = actions, scene = split?.let { { BalanceSplitBar(it) } }) {
+        barActions = actions, scene = split?.let { { BalanceSplitBar(it) } }, state = list, slim = slim) {
         if (accountsError) item {
             Column {
                 Text(stringResource(R.string.acc_failed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.titleSmall)
@@ -304,7 +308,7 @@ fun AccountsScreen(
             val fund = extras.positions.filter { investmentTicker(it.label) == "ZIIDI" && inside.none { line -> line.name == MpesaService.ZIIDI.title } }.map { WalletCard("Ziidi", invested, onInvestments) }
             MpesaWallet(mpesa, fund + inside.map { line ->
                 WalletCard(insideMpesaName(line.name), line.balanceMinor?.let { shownMoney(it, amountsHidden) } ?: noBalance) { open(line) }
-            }, amountsHidden, { open(mpesa) }, { addBalance(mpesa) }, onServices)
+            }, amountsHidden, { open(mpesa) }, { addBalance(mpesa) }, onServices) { heldId = mpesa.accountId }
         }
         val rest = lines - inside.toSet() - setOfNotNull(mpesa)
         val (banks, others) = rest.partition { it.type == AccountType.BANK || it.type == AccountType.CASH }
@@ -324,13 +328,14 @@ fun AccountsScreen(
                                     else balanceSource(line.balanceMinor, line.quality, line.observedAt),
                                     line.balanceMinor?.let { shownMoney(it, amountsHidden) }.orEmpty(), line.name, index == rows.lastIndex,
                                     action = if (line.balanceMinor == null) stringResource(R.string.svc_add_short) to { addBalance(line) } else null,
-                                    actionSays = stringResource(R.string.acc_add_balance)) { open(line) }
+                                    actionSays = stringResource(R.string.acc_add_balance), onHold = { heldId = line.accountId }) { open(line) }
                             }
                         }
                     }
                 }
             }
         }
+        if (archivedAccounts.isNotEmpty()) item(key = "accounts-archived") { ArchivedAccountsCard(archivedAccounts.map { it.name }, onPutAway) }
         item(key = "accounts-debts") {
             Column {
                 PlanPageHeading(stringResource(R.string.acc_debts))
@@ -345,8 +350,6 @@ fun AccountsScreen(
                         ?: stringResource(R.string.acc_investments_empty)),
                 ProfileItem(Icons.Rounded.SwapHoriz, stringResource(R.string.acc_moved_short), "", onActivity,
                     extras.movedMinor?.let { stringResource(R.string.acc_this_month, shownMoney(it, amountsHidden)) }),
-                ProfileItem(Icons.Rounded.Inventory2, stringResource(R.string.acc_put_away), "", onPutAway,
-                    archivedAccounts.size.takeIf { it > 0 }?.toString()),
                 ProfileItem(Icons.Rounded.Calculate, stringResource(R.string.acc_adds_up), "", { breakdown = true }))
         }
         items(sleepers, key = { "asleep-${it.account.id}" }) { sleeper ->
@@ -358,6 +361,7 @@ fun AccountsScreen(
     }
     if (breakdown) BalanceOverview(balanceSummary, evidence, archivedAccounts.map { it.name }, amountsHidden) { breakdown = false }
     balanceDialogAccountId?.let { accountId -> AccountBalanceCheckSheet(accountId) { balanceDialogAccountId = null } }
+    presentations.flatMap { it.group.accounts }.firstOrNull { it.id == heldId }?.let { HeldAccountSheet(it, { onAccountClick(it.id) }) { heldId = null } }
     sleepers.firstOrNull { it.account.id == putAwayId }?.let { PutAwayDialog(it.account, putAway = true) { putAwayId = null } }
 }
 

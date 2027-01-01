@@ -57,23 +57,28 @@ internal fun planDate(atMs: Long, pattern: String): String =
 /** The navy top of Plan. It stays on screen while the page scrolls. */
 @Composable
 internal fun PlanWaveBar(title: String, onBack: (() -> Unit)? = null, onPayday: (() -> Unit)? = null,
-    actions: @Composable RowScope.() -> Unit = {}) {
+    slim: SlimFigure? = null, actions: @Composable RowScope.() -> Unit = {}) {
     val ink = PesaDesignTokens.waveOnHeader
     var hidden by balanceMaskState()
-    Row(Modifier.fillMaxWidth().waveHeader().padding(horizontal = PesaDesignTokens.screenHorizontalPadding, vertical = 8.dp)
+    val button = if (slim == null) Modifier else Modifier.slimButton(slim.progress)
+    Row(Modifier.fillMaxWidth().waveHeader().then(if (slim == null) Modifier else Modifier.slimBar(slim.progress))
+        .padding(horizontal = PesaDesignTokens.screenHorizontalPadding, vertical = 8.dp)
         .heightIn(min = PesaDesignTokens.minimumTouchTarget), verticalAlignment = Alignment.CenterVertically) {
         if (onBack != null) FilledIconButton(onClick = onBack, modifier = Modifier.size(PesaDesignTokens.minimumTouchTarget),
             colors = IconButtonDefaults.filledIconButtonColors(containerColor = ink, contentColor = PesaDesignTokens.waveHeader)) {
             Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.plan_back))
         }
-        Text(title, Modifier.weight(1f).padding(start = if (onBack != null) 12.dp else 0.dp).semantics { heading() }, color = ink,
-            style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        val name = @Composable { modifier: Modifier ->
+            Text(title, modifier.semantics { heading() }, color = ink, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+        }
+        if (slim != null) SlimTitle(slim.progress, slim.label, slim.figure, slim.onTop) { name(Modifier) }
+        else name(Modifier.weight(1f).padding(start = if (onBack != null) 12.dp else 0.dp))
         if (onPayday != null) {
-            IconButton(onClick = { hidden = !hidden }) {
+            IconButton(onClick = { hidden = !hidden }, modifier = button) {
                 Icon(if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                     stringResource(if (hidden) R.string.plan_show_amounts else R.string.plan_hide_amounts), tint = ink)
             }
-            IconButton(onClick = onPayday) {
+            IconButton(onClick = onPayday, modifier = button) {
                 Icon(Icons.Rounded.CalendarMonth, stringResource(R.string.plan_change_payday), tint = ink)
             }
         }
