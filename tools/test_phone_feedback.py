@@ -34,4 +34,4 @@ class PhoneFeedback(unittest.TestCase):
             self.assertIn(token, editor)
         self.assertIn('if (upcomingBills.size > 1)', source('BillsReferenceScreen'))
         self.assertIn('GoalJarsPage(', source('GoalReferenceScreen'))
-        self.assertIn('if (tab == "Overview") PlanSubPage(', source('SalaryScreen'))
+        self.assertIn('SalarySetupPage(', source('SalaryScreen'))
