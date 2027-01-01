@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: M-Pesa statement PDFs refused over harmless lines (owner reported it; review branch)_
+
+The M-Pesa PDF reader turned a whole statement away when it ended with a page of notes only, printed its headings on the first page only, had a zero-shilling line with a name it did not know, or used Fuliza for anything but Pay Bill, twice in a row, or at the start or end. Those are now read. Every payment must still add up to the printed totals and the balances must still follow on, or nothing is saved. A refusal now says why in plain words, with a short code. Checked with invented statements only, on a computer and on an Android 15 emulator; the owner's own statement has not been tried. Phone acceptance pending.
+
 _1 January 2027: one bad message no longer stops the rest (audit finding R1; owner asked for it; review branch)_
 
 If one message could not be saved, reading stopped there and started at the same message next time, so nothing after it was read. That message is now set aside and the rest are saved. Only its inbox number and time are kept, never its text. Home and "Does it add up?" show it, and a scan says how many there were. Each app update reads the last 200 days again, and a message saved then leaves the list. Reading still stops, and starts there again, when the phone is full, the database cannot be used, a permission is gone, or 20 messages fail in a row. "Add it" is not offered for a message set aside, because a later save would count it twice. Not yet checked on a phone.
