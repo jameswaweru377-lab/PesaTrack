@@ -1,10 +1,20 @@
 package com.kedevjimmy.pesatrack.domain.rules
 
+import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
+import com.kedevjimmy.pesatrack.domain.model.MpesaTransactionType
 import com.kedevjimmy.pesatrack.domain.model.ParsedMpesaTransaction
 import com.kedevjimmy.pesatrack.domain.model.SmartRule
 import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
 
 object SmartRuleEngine {
+    /** A rule may name a payment, never turn it round: money that arrived is not spending, money sent is not income. */
+    fun fits(rule: SmartRule, type: MpesaTransactionType): Boolean = when (type) {
+        MpesaTransactionType.RECEIVED, MpesaTransactionType.DEPOSIT -> rule.direction != MoneyDirection.EXPENSE
+        MpesaTransactionType.SENT_MONEY, MpesaTransactionType.PAY_BILL, MpesaTransactionType.BUY_GOODS,
+        MpesaTransactionType.AIRTIME -> rule.direction != MoneyDirection.INCOME
+        else -> true
+    }
+
     fun categorize(
         transaction: ParsedMpesaTransaction,
         rules: List<SmartRule>
@@ -20,7 +30,7 @@ object SmartRuleEngine {
             counterparty = transaction.counterparty,
             counterpartyPhone = transaction.counterpartyPhone,
             amountMinor = transaction.amountMinor,
-            rules = rules.filter { !SalaryEvidencePolicy.isSalary(it) || SalaryEvidencePolicy.accepts(transaction) }
+            rules = rules.filter { fits(it, transaction.type) && (!SalaryEvidencePolicy.isSalary(it) || SalaryEvidencePolicy.accepts(transaction)) }
         )
 
     fun matchTransaction(
