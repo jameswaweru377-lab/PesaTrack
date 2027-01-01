@@ -309,6 +309,11 @@ fun HomeScreen(
     LaunchedEffect(ledgerUpdateState.revision) {
         salaryPromptDeferredUntil = preferences.getLong("salary_prompt_deferred_until", 0L)
     }
+    var markingNextBill by remember { mutableStateOf<ScheduledBill?>(null) }
+    var billQuestion by remember { mutableStateOf<com.kedevjimmy.pesatrack.planning.BillQuestion?>(null) }
+    LaunchedEffect(ledgerUpdateState.revision) {
+        billQuestion = withContext(Dispatchers.IO) { runCatching { billSchedules.question() }.getOrNull() }
+    }
     var showManualSalaryDialog by remember {
         mutableStateOf(false)
     }
@@ -1139,6 +1144,12 @@ fun HomeScreen(
             slimHome.toTop = { scope.launch { homeList.animateScrollToItem(0) } }
         }
     }
+    markingNextBill?.let { bill ->
+        BillMarkSheet(planBillFriendlyName(bill.rule.displayLabel ?: bill.rule.name),
+            if (balancesHidden) HOME_MASK else KesMoneyFormat.amount(bill.remainingMinor), false,
+            { homeScope.launch(Dispatchers.IO) { billSchedules.markPaid(bill.rule.id) } },
+            stringResource(R.string.bill_see_all), onBillsClick, { markingNextBill = null })
+    }
     LazyColumn(
         state = homeList,
         modifier = Modifier.padding(scaffoldPadding)
@@ -1169,8 +1180,22 @@ fun HomeScreen(
         }
         val showUpcoming = HomeSection.UPCOMING.name !in hiddenSections
         val nextDue = upcomingReferenceItems.firstOrNull().takeIf { showUpcoming }
+        billQuestion?.let { asked ->
+            item(key = "home-bill-question") {
+                val answer = { yes: Boolean ->
+                    billQuestion = null
+                    homeScope.launch(Dispatchers.IO) { billSchedules.answer(asked, yes) }
+                    Unit
+                }
+                BillQuestionCard(planBillFriendlyName(asked.rule.displayLabel ?: asked.rule.name),
+                    if (balancesHidden) HOME_MASK else KesMoneyFormat.amount(asked.amountMinor), asked.payee,
+                    { answer(true) }, { answer(false) })
+            }
+        }
         if (nextDue != null) item(key = "home-next") {
-            HomeNextDue(nextDue, balancesHidden, if (nextDue.isSalary) onSalaryClick else onBillsClick)
+            val nextBill = upcomingBills.minByOrNull { it.nextDueEpochMs ?: Long.MAX_VALUE }
+            HomeNextDue(nextDue, balancesHidden,
+                if (nextDue.isSalary) onSalaryClick else ({ if (nextBill == null) onBillsClick() else markingNextBill = nextBill }))
         }
         if (HomeSection.MONTH.name !in hiddenSections) item(key = "home-month") {
             val sameYear = selectedCalendar.get(Calendar.YEAR) == Calendar.getInstance().get(Calendar.YEAR)

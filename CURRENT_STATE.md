@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: "Already paid", "Not paid" and "Was this your rent?" (owner approved the drawing; review branch)_
+
+Tapping a bill on Bills, or the next bill on Home, lets the person say it is paid or not paid; no payment is added or removed. When a recent payment is within a tenth of an unpaid bill and goes to a name the app does not know for it, Home asks once; yes links the payment and remembers the name. Marks and names live with the bill schedules, which the app's own backup does not include. Not yet checked on the phone.
+
 _1 January 2027: Activity and Accounts polished (owner approved the drawings)_
 
 Activity's bars name their days and carry a rounded amount, with the biggest one lit; weeks still to come keep their place without an amount. Money in, Moved and Fees are always shown, replacing "Show breakdown" with its comparison and balance. The filters are All, Out, In, Moved and Review; M-Pesa, Fees and money in to sort moved behind the filter button. Review carries a count, or "!" when only unsorted received money waits, replacing the incoming-funds card. Payments take two lines in one card per day, and arrows step through weeks, months, years and pay cycles. Accounts splits the known total into what can be used and what is saved, says how many balances are known, puts services inside one M-Pesa card, and shows banks with cash, debts and the other links in short boxes. Money between own accounts this month uses the same records as the page it opens. Presentation only. Phone acceptance pending.

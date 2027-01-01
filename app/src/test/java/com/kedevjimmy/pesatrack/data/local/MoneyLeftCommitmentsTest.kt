@@ -168,6 +168,72 @@ class MoneyLeftCommitmentsTest {
         assertEquals(200_000L, BillSchedules(app).list(february).single().remainingMinor)
     }
 
+    private fun waterBill() {
+        app.getSharedPreferences("bill_schedules", Context.MODE_PRIVATE).edit()
+            .putBoolean("bill:water", true).putString("cadence:water", "MONTHLY").putInt("day:water", 5).commit()
+        PesaTrackDatabase.get(app).writableDatabase.insertOrThrow("smart_rules", null, ContentValues().apply {
+            put("id", "water"); put("name", "Fictional Water"); put("category", "WATER")
+            put("counterparty_exact", "Fictional Water")
+            put("direction", "EXPENSE"); put("preset", "OTHER_RECURRING"); put("planned_amount_minor", 200_000L)
+            put("created_at_epoch_ms", 1L); put("updated_at_epoch_ms", 1L)
+        })
+    }
+
+    @Test fun markingABillPaidOrNotPaidMovesNoMoney() {
+        waterBill()
+        val bills = BillSchedules(app)
+        val at = Instant.parse("2027-01-03T09:00:00Z").toEpochMilli()
+        fun bill() = bills.list(at).single()
+        bills.markPaid("water", at)
+        assertEquals(0L, bill().remainingMinor)
+        bills.markNotPaid(bill(), at)
+        assertEquals(200_000L, bill().remainingMinor)
+        // Paid twice over: "Not paid" still leaves this month's one to pay.
+        bills.markPaid("water", at)
+        bills.markPaid("water", at)
+        bills.markNotPaid(bill(), at)
+        assertEquals(200_000L, bill().remainingMinor)
+        assertEquals(0, TransactionStore.get(app).recent().size)
+    }
+
+    @Test fun aPaymentToANewNameIsAskedAboutAndThenRemembered() {
+        waterBill()
+        val bills = BillSchedules(app)
+        val at = Instant.parse("2027-01-03T09:00:00Z").toEpochMilli()
+        fun send(code: String, name: String, amount: Long, time: Long) {
+            PesaTrackDatabase.get(app).writableDatabase.insertOrThrow("transactions", null, ContentValues().apply {
+                put("transaction_code", code); put("fingerprint", code); put("type", "SEND_MONEY")
+                put("amount_minor", amount); put("fee_minor", 0L); put("counterparty", name)
+                put("occurred_at_epoch_ms", time); put("received_at_epoch_ms", time); put("created_at_epoch_ms", time)
+                put("source_kind", "historical_sms"); put("direction", "EXPENSE"); put("category", "OTHER")
+                put("review_state", "AUTO_CLASSIFIED")
+            })
+        }
+        send("far", "Someone Else", 900_000L, at - 2000)
+        assertNull(bills.question(at))
+        send("near", "Example Caretaker", 205_000L, at - 1000)
+        val asked = requireNotNull(bills.question(at))
+        assertEquals("Example Caretaker", asked.payee)
+        bills.answer(asked, true)
+        assertNull(bills.question(at))
+        assertEquals(0L, bills.list(at).single().remainingMinor)
+        // Next month the same name pays the bill without being asked about.
+        val february = Instant.parse("2027-02-03T09:00:00Z").toEpochMilli()
+        send("again", "Example Caretaker", 200_000L, february - 1000)
+        assertNull(bills.question(february))
+        assertEquals(0L, bills.list(february).single().remainingMinor)
+    }
+
+    @Test fun sayingNoStopsTheQuestionForThatPayment() {
+        waterBill()
+        val bills = BillSchedules(app)
+        val at = Instant.parse("2027-01-03T09:00:00Z").toEpochMilli()
+        PesaTrackDatabase.get(app).writableDatabase.execSQL("INSERT INTO transactions (transaction_code, fingerprint, type, amount_minor, fee_minor, counterparty, occurred_at_epoch_ms, received_at_epoch_ms, created_at_epoch_ms, source_kind, direction, category, review_state) VALUES ('n', 'n', 'SEND_MONEY', 200000, 0, 'Example Friend', ${at - 1000}, ${at - 1000}, ${at - 1000}, 'historical_sms', 'EXPENSE', 'OTHER', 'AUTO_CLASSIFIED')")
+        bills.answer(requireNotNull(bills.question(at)), false)
+        assertNull(bills.question(at))
+        assertEquals(200_000L, bills.list(at).single().remainingMinor)
+    }
+
     private fun payment(code: String, at: Long, amount: Long) {
         PesaTrackDatabase.get(app).writableDatabase.insertOrThrow("transactions", null, ContentValues().apply {
             put("transaction_code", code); put("fingerprint", code); put("type", "PAY_BILL")
