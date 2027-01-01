@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_1 January 2027: cash taken from or given to an agent is read (owner confirmed "Withdraw Ksh" on their phone; review branch)_
+
+M-Pesa words these as "Withdraw Ksh… from 123456 - agent" and "Give Ksh… cash to agent". The app only knew "withdrawn from M-PESA at" and "deposited into your M-PESA", so it skipped them without a word, and the balance and Money left stayed too high. Both are now a move between M-Pesa and Cash: not spending and not income, with the transaction cost counted as a fee. The reading needs the confirmation and the new balance, so an advert or a failed request is not enough. Messages missed before are read by the repair that already runs once after an app update, up to 200 days back and never earlier than the person's own import. The owner has no deposit message, so that wording comes from eight public projects that agree (owner decision); see `docs/message-corpus-sources.md`.
+
 _1 January 2027: waves sweep into a tall unlock header, and the fingerprint prompt opens by itself (owner sent a reference video and asked to merge)_
 
 After the logo and name, layered waves sweep up from the lower left into a header of up to 44% of the screen and the page rises under them; the PIN page draws the same header. This replaces the logo unravelling into three waves. The opening takes 3.3 s. With fingerprint set up, Android's prompt now opens once each time the lock comes up; "Use PIN" leaves it closed and the button reopens it. How the lock accepts a PIN or fingerprint is unchanged. Not checked on a phone.
