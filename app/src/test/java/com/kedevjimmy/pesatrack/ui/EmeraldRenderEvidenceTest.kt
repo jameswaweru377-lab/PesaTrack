@@ -121,7 +121,7 @@ open class EmeraldRenderEvidenceTest {
         return TransactionStore.get(context).recent().first { it.counterparty == "Example supermarket" }.id
     }
 
-    private fun render(screen: @Composable () -> Unit) {
+    protected fun render(screen: @Composable () -> Unit) {
         compose.setContent {
             val density = LocalDensity.current
             val configuration = Configuration(LocalConfiguration.current).apply { if (narrowLargeText) fontScale = 2f }
@@ -155,14 +155,18 @@ open class EmeraldRenderEvidenceTest {
         compose.runOnIdle { dark.value = true }
         capture("$name-dark", overlay)
     }
-    private fun ready(text: String) {
+    protected fun ready(text: String) {
+        val shown = { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
         if (narrowLargeText) {
-            try { compose.waitUntil(3000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() } }
-            catch (_: ComposeTimeoutException) {
-                compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(text, substring = true))
-            }
-        } else compose.waitUntil(20_000) { compose.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+            // Text that loads on screen is left where it is; only text still missing is looked for by scrolling.
+            try { compose.waitUntil(3000) { shown() } }
+            catch (_: ComposeTimeoutException) { compose.waitUntil(20_000) { shown() || scrolledTo(text) } }
+        } else compose.waitUntil(20_000) { shown() }
     }
+    /** False while the page is still loading: there is nothing to scroll yet, or the text is not in it. */
+    private fun scrolledTo(text: String) =
+        try { compose.onAllNodes(hasScrollAction()).onFirst().performScrollToNode(hasText(text, substring = true)); true }
+        catch (_: AssertionError) { false }
 
     @Test fun welcome() {
         val talk = mutableIntStateOf(0)
@@ -1587,5 +1591,21 @@ open class EmeraldRenderEvidenceTest {
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class EmeraldNarrowEvidenceTest : EmeraldRenderEvidenceTest() {
     override val narrowLargeText = true
+
+    /** A busy computer can take longer than three seconds to load a page; until then there is nothing to scroll. */
+    @Test fun readyWaitsForAPageThatLoadsSlowly() {
+        val loaded = mutableStateOf(false)
+        render {
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { Thread.sleep(4_000) }
+                loaded.value = true
+            }
+            if (loaded.value) androidx.compose.foundation.lazy.LazyColumn {
+                items(60) { androidx.compose.material3.Text("Row $it") }
+            }
+        }
+        ready("Row 59")
+        compose.onNodeWithText("Row 59").assertIsDisplayed()
+    }
     override val evidenceSuffix = "-360dp-2x"
 }
