@@ -21,7 +21,8 @@ class EverydayMoneyStore(context:Context) {
   AccountStore.get(app).listAccounts().filter {AccountDisplayPolicy.isConfirmedOwned(it,confirmed) || it.id==AccountStore.DEFAULT_CASH_ID}
  }
  private fun requireOwned(id:String):MoneyAccount=ownedAccounts().firstOrNull {it.id==id} ?: error("Choose one of your accounts.")
- fun addEntry(token:String,accountId:String,amount:Long,date:Long,label:String,category:String,income:Boolean):Boolean = synchronized(CanonicalStoreLock.monitor) {
+ /** [withdrawalId] says which withdrawal a cash payment came from. Refusing it saves nothing. */
+ fun addEntry(token:String,accountId:String,amount:Long,date:Long,label:String,category:String,income:Boolean,withdrawalId:Long?=null):Boolean = synchronized(CanonicalStoreLock.monitor) {
   require(token.isNotBlank())
   requireOwned(accountId);require(amount>0 && date>0 && date<=System.currentTimeMillis()) {"Check the amount and date."}
   require(label.trim().length in 1..200){"Add a short description."}
@@ -45,9 +46,28 @@ class EverydayMoneyStore(context:Context) {
     db.update("transactions",ContentValues().apply {put("category",cat.id)},"id = ?",arrayOf(id.toString()))
     EvidenceJournalStore.observe(db,"MANUAL",accountId,token,accountId,
       if(income)amount else -amount,date,null,id,"CREATED")
+    if(withdrawalId!=null)CashUseStore(app).tie(db,id,withdrawalId)
    }
    db.setTransactionSuccessful();added
   } finally {db.endTransaction();LedgerUpdateBus.notifyChanged()}
+ }
+ /** Puts right what was said about cash from a withdrawal. The same payment keeps its place and its note. */
+ fun changeCashUse(id:Long,amount:Long,date:Long,label:String,category:String) = synchronized(CanonicalStoreLock.monitor) {
+  val cash=CashUseStore(app);val withdrawal=requireNotNull(cash.withdrawalOf(id)){"This is not cash you recorded here."}
+  require(amount>0 && date>0 && date<=System.currentTimeMillis()) {"Check the amount and date."}
+  require(label.trim().length in 1..200){"Add a short description."}
+  val cat=CategoryStore.get(app).find(category)?.takeIf {it.budgetable} ?: error("Choose a spending category.")
+  cash.requireFree(id)
+  val db=database.writableDatabase;db.beginTransaction()
+  try {
+   db.update("transactions",ContentValues().apply {put("amount_minor",amount);put("occurred_at_epoch_ms",date);put("counterparty",label.trim());put("category",cat.id)},"id = ?",arrayOf(id.toString()))
+   // What was typed is the evidence, so the corrected answer replaces it.
+   db.delete("evidence_observations","source_kind='MANUAL' AND id IN (SELECT observation_id FROM evidence_links WHERE transaction_id = ?)",arrayOf(id.toString()))
+   EvidenceJournalStore.observe(db,"MANUAL",AccountStore.DEFAULT_CASH_ID,UUID.randomUUID().toString(),AccountStore.DEFAULT_CASH_ID,-amount,date,null,id,"CREATED")
+   cash.tie(db,id,withdrawal)
+   PayCycleStore.get(app).rebuild()
+   db.setTransactionSuccessful()
+  } finally {db.endTransaction()};LedgerUpdateBus.notifyChanged()
  }
  fun allocations(id:Long):List<MoneyPart> = synchronized(CanonicalStoreLock.monitor) {
   database.readableDatabase.rawQuery("SELECT category,amount_minor FROM transaction_allocations WHERE transaction_id = ? ORDER BY position",arrayOf(id.toString())).use {c->buildList {while(c.moveToNext())add(MoneyPart(c.getString(0),c.getLong(1)))}}

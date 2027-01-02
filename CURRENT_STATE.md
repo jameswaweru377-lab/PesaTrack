@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_2 January 2027: say what withdrawn cash was used for (owner approved the drawing; review branch)_
+
+The page of a withdrawal to Cash now asks what the cash was used for. Each answer has a group, an amount, a day and a name if wanted, and is saved as its own cash payment tied to that withdrawal. Only those payments count as spending. The withdrawal stays a move between your own accounts, its fee counts as before, and what nobody explained stays "still in cash". Answers can never add up to more than was withdrawn, and each can be changed or removed. Activity shows what is left on a withdrawal once one answer is saved, and Add entry can say which withdrawal the cash came from, but never picks one itself. Database version 42 adds one table, `cash_uses`, which holds only the tie; no existing record changes and older backups restore with it empty. Not yet checked on a phone.
+
 _2 January 2027: clear business names are filed by themselves (owner approved; review branch)_
 
 A till or paybill payment to a business whose name says what it sells (supermarket, butchery, meat, pharmacy, restaurant, petrol station, school and the like) is now given that group, in new messages, in payments saved earlier that were still unsorted, and in statements. The payment page says "Guessed from the name". Money sent to a person is never guessed, and your own answers always win. No database change. Phone acceptance pending.

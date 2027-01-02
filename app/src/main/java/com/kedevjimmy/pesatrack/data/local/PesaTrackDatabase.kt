@@ -46,6 +46,7 @@ internal class PesaTrackDatabase(context: Context) : SQLiteOpenHelper(
         PayrollJournalSchema.statements.forEach { db.execSQL(it) }
         EvidenceJournalSchema.create(db)
         createFingerprintConflictsTable(db)
+        createCashUsesTable(db)
         seedDefaultAccounts(db)
         createIndexes(db)
         createTriggers(db)
@@ -512,6 +513,7 @@ internal class PesaTrackDatabase(context: Context) : SQLiteOpenHelper(
         if (oldVersion < 39) PayrollJournalSchema.statements.forEach { db.execSQL(it) }
         if (oldVersion < 40) EvidenceJournalSchema.create(db)
         if (oldVersion < 41) createFingerprintConflictsTable(db)
+        if (oldVersion < 42) createCashUsesTable(db)
 
         createIndexes(db)
         createTriggers(db)
@@ -827,6 +829,16 @@ internal class PesaTrackDatabase(context: Context) : SQLiteOpenHelper(
             )
             """.trimIndent()
         )
+    }
+
+    /** Which withdrawal a cash payment came from. The payment holds the amount, so it is never kept twice. */
+    private fun createCashUsesTable(db: SQLiteDatabase) {
+        db.execSQL("CREATE TABLE IF NOT EXISTS cash_uses (spending_id INTEGER PRIMARY KEY, withdrawal_id INTEGER NOT NULL, " +
+            "FOREIGN KEY(spending_id) REFERENCES transactions(id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED, " +
+            "FOREIGN KEY(withdrawal_id) REFERENCES transactions(id) ON DELETE CASCADE DEFERRABLE INITIALLY DEFERRED)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS idx_cash_uses_withdrawal ON cash_uses(withdrawal_id)")
+        db.execSQL("CREATE TRIGGER IF NOT EXISTS trg_delete_cash_uses AFTER DELETE ON transactions " +
+            "BEGIN DELETE FROM cash_uses WHERE spending_id = OLD.id OR withdrawal_id = OLD.id; END")
     }
 
     private fun createFingerprintConflictsTable(db: SQLiteDatabase) {
@@ -1799,6 +1811,6 @@ internal class PesaTrackDatabase(context: Context) : SQLiteOpenHelper(
 
         private const val DATABASE_NAME = "pesatrack.db"
         /** Raising this requires an entry in BackupSchemaCompatibility.tablesAddedInSchema. */
-        internal const val DATABASE_VERSION = 41
+        internal const val DATABASE_VERSION = 42
     }
 }

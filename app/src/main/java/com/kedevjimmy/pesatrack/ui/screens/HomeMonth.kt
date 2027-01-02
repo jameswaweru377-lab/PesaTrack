@@ -196,7 +196,7 @@ private fun DayBars(days: List<HomeDay>) {
 
 /** Decoration: every amount is written under it. */
 @Composable
-private fun MonthBar(parts: List<Pair<Long, Color>>) {
+internal fun MonthBar(parts: List<Pair<Long, Color>>) {
     val total = parts.sumOf { it.first.toDouble() }
     Row(Modifier.fillMaxWidth().height(12.dp).clip(MaterialTheme.shapes.medium), horizontalArrangement = Arrangement.spacedBy(3.dp)) {
         parts.forEach { (amount, color) ->
