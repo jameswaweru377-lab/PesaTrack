@@ -1,5 +1,8 @@
 package com.kedevjimmy.pesatrack.ui.screens
 
+import com.kedevjimmy.pesatrack.domain.learning.clearNameClue
+import com.kedevjimmy.pesatrack.domain.rules.KenyanTransactionRecognizer
+
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -718,6 +721,8 @@ fun TransactionDetailScreen(
                 PaymentGroupRow(if (unsorted) stringResource(R.string.det_not_sorted) else categoryLabel, when {
                     current.reviewState == ReviewState.EXCLUDED.name -> stringResource(R.string.det_not_counted)
                     current.relationType == TransactionStore.RELATION_REFUND -> stringResource(R.string.det_not_income)
+                    current.evidenceSource == KenyanTransactionRecognizer.NAME_GUESS && current.reviewState == ReviewState.AUTO_CLASSIFIED.name &&
+                        clearNameClue(current.counterparty.orEmpty())?.name == current.category -> stringResource(R.string.det_name_guess)
                     kind == PaymentKind.OUT -> spending?.let { stringResource(R.string.det_month, KesMoneyFormat.amount(it),
                         planDate(current.occurredAtEpochMs, if (sameYear) "MMMM" else "MMMM yyyy")) }.orEmpty()
                     current.category == TransactionCategory.SAVINGS.name -> stringResource(R.string.det_not_income)
