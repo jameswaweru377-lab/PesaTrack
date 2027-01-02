@@ -2067,6 +2067,11 @@
         <item quantity="one">Sort this name</item>
         <item quantity="other">Sort the %1$d names</item>
     </plurals>
+    <string name="stm_undoing">Undoing…</string>
+    <plurals name="stm_sorting">
+        <item quantity="one">Sorting %1$d payment into %2$s…</item>
+        <item quantity="other">Sorting %1$d payments into %2$s…</item>
+    </plurals>
     <plurals name="stm_saved_as">
         <item quantity="one">%1$d payment saved as %2$s</item>
         <item quantity="other">%1$d payments saved as %2$s</item>

@@ -35,10 +35,9 @@ class StatementReceiptEvidenceReader(context: Context) {
                    evidence_source,related_transaction_id,fee_minor,
                    fuliza_financed_minor,fuliza_access_fee_minor,fuliza_event_code,
                    (EXISTS(SELECT 1 FROM debt_events d WHERE d.linked_transaction_id=transactions.id)
-                    OR EXISTS(SELECT 1 FROM transactions other
-                        WHERE other.related_transaction_id=transactions.id
-                           OR (transactions.transaction_code IS NOT NULL AND
-                               other.reversal_of_code=transactions.transaction_code))) AS special_cash
+                    OR EXISTS(SELECT 1 FROM transactions other WHERE other.related_transaction_id=transactions.id)
+                    OR (transactions.transaction_code IS NOT NULL AND transactions.transaction_code IN
+                        (SELECT reversal_of_code FROM transactions WHERE reversal_of_code IS NOT NULL))) AS special_cash
                    FROM transactions WHERE transaction_code IN ($marks)
                      AND (LOWER(source_kind) LIKE '%sms%' OR LOWER(source_kind) LIKE '%notification%')
                      AND LOWER(source_kind) NOT LIKE '%manual%'

@@ -1364,6 +1364,14 @@ open class EmeraldRenderEvidenceTest {
     }
     @Test fun statementsWent() { val shelf = statements(); render { StatementWentPage(shelf, StatementRoute.Went(), 2026, StatementRange.SIX_MONTHS, {}, PaddingValues(), {}, {}) }; ready(label(R.string.stm_by_name)); captureModes("81-went") }
     @Test fun statementsName() { val shelf = statements(); render { StatementNamePage(shelf, "SAMPLE HOMES", null, false, false, { _, _ -> null }, PaddingValues(), {}, {}, {}) {} }; ready(label(R.string.stm_tap_saves)); captureModes("82-name") }
+    @Test fun statementsSorting() {
+        val shelf = statements()
+        render { androidx.compose.foundation.layout.Box {
+            StatementNamePage(shelf, "SAMPLE HOMES", null, true, false, { _, _ -> null }, PaddingValues(), {}, {}, {}, "GROCERIES") {}
+            WorkingNote("Sorting 40 payments into Groceries…", androidx.compose.ui.Modifier.align(androidx.compose.ui.Alignment.BottomCenter).padding(bottom = 78.dp))
+        } }
+        captureModes("82-name-sorting")
+    }
     @Test fun statementsMonth() { val shelf = statements(); render { StatementMonthPage(shelf, "2026-09", PaddingValues(), {}, {}, {}) }; ready(label(R.string.stm_you_spent)); captureModes("83-month") }
     @Test fun statementsBank() {
         val shelf = statements(); val bank = shelf.accounts.entries.first { "Equity" in it.value }.key

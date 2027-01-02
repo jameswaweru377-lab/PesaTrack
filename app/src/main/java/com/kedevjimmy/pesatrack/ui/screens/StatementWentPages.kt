@@ -155,12 +155,12 @@ internal data class SortAnswer(val lines: List<StatementLine>, val categoryId: S
 
 /**
  * Everything paid to one name, and what it was for. Each tap on a group saves at once. [line] is set when a person came to
- * change one line alone, and nothing else then changes with it.
+ * change one line alone, and nothing else then changes with it. [savingAs] is the group being saved right now.
  */
 @Composable
 internal fun StatementNamePage(shelf: StatementShelf, name: String, line: StatementLine?, busy: Boolean, problem: Boolean,
     findInActivity: suspend (List<StatementLine>, String) -> Triple<StatementLine, Long, Int>?, padding: PaddingValues, onBack: () -> Unit, onNext: (() -> Unit)?,
-    go: (StatementRoute) -> Unit, onSave: (SortAnswer) -> Unit) {
+    go: (StatementRoute) -> Unit, savingAs: String? = null, onSave: (SortAnswer) -> Unit) {
     val hidden by balanceMaskState()
     val session = line?.key ?: name
     val lines = remember(shelf, session) { line?.let { one -> shelf.lines.filter { it.key == one.key } } ?: shelf.lines.filter { it.outMinor > 0L && StatementShelfPolicy.nameOf(it.description) == name } }
@@ -198,9 +198,9 @@ internal fun StatementNamePage(shelf: StatementShelf, name: String, line: Statem
         if (problem) item(key = "error") { ProfileHint(stringResource(R.string.stm_not_saved), Icons.Rounded.PriorityHigh) }
         item(key = "question") {
             if (groups.isEmpty()) ProfileHint(stringResource(R.string.stm_cannot_group))
-            else GroupQuestion(shown, before?.takeIf { chosen == null }?.let(labels::getValue), chosen, !busy, { id ->
+            else GroupQuestion(shown, before?.takeIf { chosen == null && savingAs == null }?.let(labels::getValue), savingAs ?: chosen, !busy, { id ->
                 if (id != chosen) onSave(SortAnswer(asked, id, line == null && shelf.kinds[id] == "EXPENSE"))
-            }, if (all || shown.size == groups.size) null else ({ all = true }), hint = stringResource(R.string.stm_tap_saves), ownMove = stringResource(R.string.stm_my_account))
+            }, if (all || shown.size == groups.size) null else ({ all = true }), hint = stringResource(R.string.stm_tap_saves), ownMove = stringResource(R.string.stm_my_account), working = savingAs != null)
         }
         if (groups.isNotEmpty() && asked.size < lines.size) item(key = "others") { QuietText(pluralStringResource(R.plurals.stm_only_waiting, asked.size, asked.size)) }
         match?.let { (each, id, matches) -> item(key = "activity") {
