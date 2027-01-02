@@ -178,6 +178,8 @@ internal object DuplicateCashRoleSafety {
         "investment_events" to "linked_transaction_id",
         "personal_receivable_events" to "linked_transaction_id",
         "transaction_allocations" to "transaction_id",
+        "cash_uses" to "spending_id",
+        "cash_uses" to "withdrawal_id",
         "liability_payment_decisions" to "transaction_id",
         "pay_cycles" to "start_transaction_id",
         "cycle_protections" to "cycle_start_transaction_id",

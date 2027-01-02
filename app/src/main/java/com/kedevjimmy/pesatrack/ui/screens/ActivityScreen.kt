@@ -279,6 +279,7 @@ fun ActivityScreen(
         catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { receivableLinks = emptyMap() }
     }
+    val cashLeft = rememberCashLeft(ledgerUpdateState.revision)
     val currentMonthEpochMs = remember {
         monthStart(System.currentTimeMillis())
     }
@@ -1497,6 +1498,7 @@ fun ActivityScreen(
                                         accountName = accountName,
                                         modifier = slide,
                                         justSorted = sort.done?.id == transaction.id,
+                                        cashLeftMinor = cashLeft[transaction.id],
                                         onClick = { onTransactionClick(transaction.id) }
                                     )
                                 }

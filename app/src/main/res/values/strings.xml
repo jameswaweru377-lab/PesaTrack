@@ -2440,4 +2440,31 @@
     <string name="learnt_forgotten">%1$s is forgotten</string>
     <string name="learnt_unchanged">Old payments in Activity did not change</string>
     <string name="learnt_undo_failed">Nothing was put back.</string>
+    <!-- Cash from a withdrawal -->
+    <string name="cash_left">%1$s still in cash</string>
+    <string name="cash_left_line">Say what you used it for. What you do not use stays yours.</string>
+    <string name="cash_all_used">All of this cash is used</string>
+    <string name="cash_used">%1$s used</string>
+    <string name="cash_still">Still in cash</string>
+    <string name="cash_question">What did you use it for?</string>
+    <string name="cash_add">Add what you used</string>
+    <string name="cash_page">Used from cash</string>
+    <string name="cash_of">of %1$s</string>
+    <string name="cash_how_much">How much</string>
+    <string name="cash_all">All of it, %1$s</string>
+    <string name="cash_too_much">You have %1$s left from this withdrawal</string>
+    <string name="cash_what">What or who (optional)</string>
+    <string name="cash_when">When</string>
+    <string name="cash_that_day">That day</string>
+    <string name="cash_other_day">Other day</string>
+    <string name="cash_save">Save</string>
+    <string name="cash_failed">Could not save. Nothing was changed.</string>
+    <string name="cash_remove">Remove this</string>
+    <string name="cash_remove_title">Remove this spending?</string>
+    <string name="cash_remove_line">%1$s goes back to your cash.</string>
+    <string name="cash_keep">Keep it</string>
+    <string name="cash_withdrawn_on">From cash withdrawn</string>
+    <string name="cash_which">Which cash?</string>
+    <string name="cash_which_none">Not from a withdrawal</string>
+    <string name="cash_which_row">%1$s, %2$s left</string>
 </resources>
