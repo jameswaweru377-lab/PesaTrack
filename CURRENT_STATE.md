@@ -4,6 +4,10 @@ _2 January 2027: clear business names are filed by themselves (owner approved; r
 
 A till or paybill payment to a business whose name says what it sells (supermarket, butchery, meat, pharmacy, restaurant, petrol station, school and the like) is now given that group, in new messages, in payments saved earlier that were still unsorted, and in statements. The payment page says "Guessed from the name". Money sent to a person is never guessed, and your own answers always win. No database change. Phone acceptance pending.
 
+_2 January 2027: Fuliza lines in M-Pesa statements (owner reported it; review branch)_
+
+M-Pesa statements name Fuliza as "OD Loan Repayment" and "OverDraft of Credit Party". Both are now read as Fuliza repaid and borrowed, not as a payment to sort or as ordinary money in, whatever they were sorted as before. No database change. Not checked on a phone or against a real statement file.
+
 _2 January 2027: sorting in Statements answers at once (owner reported it; review branch)_
 
 Tapping a group on a name with many payments showed nothing until everything was saved, which took up to a minute on the owner's phone. The tapped group is now marked straight away, a message says how many payments are being sorted and into what, and the other groups wait until it is done. The wait itself is shorter: the payments are saved together, names are looked up instead of each line being compared with every remembered name, and two searches no longer read every payment once for each payment. With 2,970 invented lines on a computer, a tap took about 6 seconds before and under 1 second now. The results are the same. The time on a phone has not been measured. No database change. Phone acceptance pending.

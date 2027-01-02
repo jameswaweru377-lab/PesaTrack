@@ -60,14 +60,15 @@ object StatementFinancialPolicy {
         Regex("(?i)^(?:received\\s+from|funds\\s+received\\s+from)\\s+")
     )
     private val lenders = listOf(
-        "FULIZA" to Regex("(?i)\\bFULIZA\\b"),
+        // M-Pesa's statement calls Fuliza an "OD Loan" and an "OverDraft of Credit Party".
+        "FULIZA" to Regex("(?i)\\b(?:FULIZA|OD\\s+LOAN|OVERDRAFT\\s+OF\\s+CREDIT\\s+PARTY)\\b"),
         "M-Shwari" to Regex("(?i)\\bM[-\\s]?SHWARI\\b"),
         "KCB M-Pesa Loan" to Regex("(?i)\\bKCB[-\\s]?M[-\\s]?PESA\\s+LOAN\\b"),
         "Branch" to Regex("(?i)\\bBRANCH\\s+LOAN\\b"),
         "Tala" to Regex("(?i)\\bTALA\\s+LOAN\\b")
     )
     private val loanRepay = Regex("(?i)\\b(?:loan\\s+repay(?:ment)?|repay(?:ment)?\\s+(?:of\\s+)?loan|loan\\s+payment|pay\\s+(?:your\\s+)?outstanding|(?:fuliza|m[-\\s]?shwari)\\s+repay(?:ment)?)\\b")
-    private val loanDraw = Regex("(?i)\\b(?:loan\\s+(?:disbursement|drawdown|advanced|credited)|borrowed|loan\\s+proceeds|(?:fuliza|m[-\\s]?shwari)\\s+(?:disbursement|drawdown))\\b")
+    private val loanDraw = Regex("(?i)\\b(?:loan\\s+(?:disbursement|drawdown|advanced|credited)|borrowed|loan\\s+proceeds|(?:fuliza|m[-\\s]?shwari)\\s+(?:disbursement|drawdown)|overdraft\\s+of\\s+credit\\s+party)\\b")
     private val loanFee = Regex("(?i)\\b(?:loan\\s+(?:fee|interest|penalty)|fuliza\\s+(?:fee|interest))\\b")
     private val saving = Regex("(?i)\\b(?:M[-\\s]?SHWARI\\s+LOCK|SAVINGS?\\s+(?:DEPOSIT|WITHDRAWAL|TRANSFER)|DEPOSIT\\s+TO\\s+SAVINGS?)\\b")
     private val transfer = Regex("(?i)\\b(?:OWN\\s+(?:ACCOUNT|WALLET)|SELF[-\\s]?TRANSFER|BANK[-\\s]?TO[-\\s]?M[-\\s]?PESA|M[-\\s]?PESA[-\\s]?TO[-\\s]?BANK|TRANSFER\\s+(?:TO|FROM)\\s+(?:EQUITY|KCB|CO[-\\s]?OP)\\s+(?:BANK|ACCOUNT)|TRANSFER\\s+(?:TO|FROM)\\s+OWN\\s+(?:EQUITY|KCB|CO[-\\s]?OP)\\s+(?:BANK\\s+)?ACCOUNT)\\b")
