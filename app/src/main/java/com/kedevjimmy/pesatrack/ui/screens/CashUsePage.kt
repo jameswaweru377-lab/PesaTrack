@@ -124,7 +124,7 @@ private fun CashTiles(groups: List<Pair<String, String>>, chosen: String?, enabl
     ReviewTileGrid(groups.size + if (onMore == null) 0 else 1, if (planLargeText()) 2 else 3) { index, tile ->
         val group = groups.getOrNull(index)
         if (group != null) GroupTile(group.second, categoryIconVisual(group.second).icon, categoryTint(group.second), group.first == chosen, enabled, tile, 68.dp) { onChoose(group.first) }
-        else onMore?.let { GroupTile(stringResource(R.string.det_more), Icons.Rounded.Add, MaterialTheme.colorScheme.primary, false, enabled, tile, 68.dp, it) }
+        else onMore?.let { GroupTile(stringResource(R.string.det_more), Icons.Rounded.Add, MaterialTheme.colorScheme.primary, false, enabled, tile, 68.dp, onChoose = it) }
     }
 
 /** A day is picked without a time, so on the day of the withdrawal it can look earlier than the cash itself. */
