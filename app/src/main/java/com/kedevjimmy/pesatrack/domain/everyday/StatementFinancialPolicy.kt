@@ -1,5 +1,7 @@
 package com.kedevjimmy.pesatrack.domain.everyday
 
+import com.kedevjimmy.pesatrack.domain.learning.clearNameClue
+
 import java.util.Calendar
 import java.util.Locale
 import java.util.TimeZone
@@ -201,7 +203,7 @@ object StatementFinancialPolicy {
                 fuel.containsMatchIn(description) -> "TRANSPORT"
                 utility.containsMatchIn(description) -> "ELECTRICITY"
                 restaurant.containsMatchIn(description) -> "EATING_OUT"
-                else -> null
+                else -> clearNameClue(description)?.name
             }
             if (category != null)
                 return result(StatementFlow.EXPENSE, category, "Merchant suggestion")

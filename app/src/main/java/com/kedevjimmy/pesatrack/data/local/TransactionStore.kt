@@ -2245,7 +2245,28 @@ class TransactionStore private constructor(context: Context) {
             .apply()
     }
 
+    /** Once: payments saved before clear business names were filed by themselves. */
+    private fun ensureClearNamesFiled() {
+        val preferences = appContext.getSharedPreferences("pesatrack_preferences", Context.MODE_PRIVATE)
+        if (preferences.getBoolean(CLEAR_NAME_FILING_KEY, false)) return
+        var changed = false
+        allTransactions().forEach { stored ->
+            if (stored.category != TransactionCategory.UNCATEGORIZED.name || stored.direction != MoneyDirection.EXPENSE.name ||
+                stored.reviewState != ReviewState.AUTO_CLASSIFIED.name || stored.ruleId != null) return@forEach
+            val guess = KenyanTransactionRecognizer.fromName(stored.toParsedTransaction()) ?: return@forEach
+            val values = ContentValues().apply {
+                put("category", guess.category.name)
+                put("evidence_source", guess.evidenceSource)
+                put("evidence_confidence", guess.evidenceConfidence?.name)
+            }
+            changed = database.writableDatabase.update("transactions", values, "id = ?", arrayOf(stored.id.toString())) > 0 || changed
+        }
+        if (changed) PayCycleStore.get(appContext).rebuild()
+        preferences.edit().putBoolean(CLEAR_NAME_FILING_KEY, true).apply()
+    }
+
     private fun ensureBuiltInRecognitionReconciled() {
+        ensureClearNamesFiled()
         val preferences = appContext.getSharedPreferences(
             "pesatrack_preferences",
             Context.MODE_PRIVATE
@@ -4503,6 +4524,7 @@ class TransactionStore private constructor(context: Context) {
             "mirror_transaction_reconciliation_v3"
         private const val BUILT_IN_RECOGNITION_RECONCILIATION_KEY =
             "built_in_recognition_reconciliation_v2"
+        private const val CLEAR_NAME_FILING_KEY = "clear_name_filing_v1"
         private const val SEMANTIC_REVIEW_RECONCILIATION_KEY =
             "semantic_review_reconciliation_v1"
         private const val REFUND_RECONCILIATION_KEY =
