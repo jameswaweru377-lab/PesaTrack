@@ -4,6 +4,7 @@ import com.kedevjimmy.pesatrack.domain.intelligence.EntityIntelligence
 import com.kedevjimmy.pesatrack.domain.intelligence.EntityKind
 import com.kedevjimmy.pesatrack.domain.intelligence.EntityMatchConfidence
 import com.kedevjimmy.pesatrack.domain.intelligence.EntityResolution
+import com.kedevjimmy.pesatrack.domain.learning.clearNameClue
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.domain.model.MpesaTransactionType
 import com.kedevjimmy.pesatrack.domain.model.ParsedMpesaTransaction
@@ -91,11 +92,11 @@ object KenyanTransactionRecognizer {
             )
         }
 
-        val resolved = entity ?: return null
+        val resolved = entity ?: return fromName(parsed)
         val profile = resolved.entity
         val category =
             profile.defaultCategory
-                ?: return null
+                ?: return fromName(parsed)
 
         val outgoingPayment =
             parsed.type ==
@@ -118,6 +119,16 @@ object KenyanTransactionRecognizer {
             category = category,
             entity = resolved
         )
+    }
+
+    const val NAME_GUESS = "name_guess"
+
+    /** Only a business paid by till or paybill: a person's name says nothing about what was bought. */
+    fun fromName(parsed: ParsedMpesaTransaction): BuiltInTransactionClassification? {
+        if (parsed.type != MpesaTransactionType.BUY_GOODS && parsed.type != MpesaTransactionType.PAY_BILL) return null
+        val category = clearNameClue(parsed.counterparty.orEmpty()) ?: return null
+        return BuiltInTransactionClassification(MoneyDirection.EXPENSE, category, evidenceSource = NAME_GUESS,
+            evidenceConfidence = EvidenceConfidence.LIKELY)
     }
 
     private fun classification(

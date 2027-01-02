@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_2 January 2027: clear business names are filed by themselves (owner approved; review branch)_
+
+A till or paybill payment to a business whose name says what it sells (supermarket, butchery, meat, pharmacy, restaurant, petrol station, school and the like) is now given that group, in new messages, in payments saved earlier that were still unsorted, and in statements. The payment page says "Guessed from the name". Money sent to a person is never guessed, and your own answers always win. No database change. Phone acceptance pending.
+
 _2 January 2027: Fuliza lines in M-Pesa statements (owner reported it; review branch)_
 
 M-Pesa statements name Fuliza as "OD Loan Repayment" and "OverDraft of Credit Party". Both are now read as Fuliza repaid and borrowed, not as a payment to sort or as ordinary money in, whatever they were sorted as before. No database change. Not checked on a phone or against a real statement file.
