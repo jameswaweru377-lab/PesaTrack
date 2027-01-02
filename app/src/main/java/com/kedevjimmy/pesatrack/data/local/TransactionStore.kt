@@ -1587,8 +1587,9 @@ class TransactionStore private constructor(context: Context) {
             .flatMap { it.heldIds }
             .toSet()
 
-        val effective = monthTransactions.filter { item ->
-            accountingEligible(item, reversedIds, possibleDuplicateIds)
+        val effective = monthTransactions.mapNotNull { item ->
+            item.takeIf { accountingEligible(it, emptySet(), possibleDuplicateIds) }
+                ?.let { if (it.id in reversedIds) it.keptFee() else it }
         }
         val confirmedOwnedAccountIds = HistoricalIncomeOwnershipReader(appContext)
             .confirmedAccountIds()

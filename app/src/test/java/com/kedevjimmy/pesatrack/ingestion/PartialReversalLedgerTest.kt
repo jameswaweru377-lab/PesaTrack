@@ -104,10 +104,28 @@ class PartialReversalLedgerTest {
         assertEquals(60_000L, spent())
     }
 
-    @Test fun aFullReversalStillCountsAsNothingSpent() {
+    @Test fun aFullReversalCountsAsNothingSpentButItsFeeIsKept() {
         paid(); cameBack("1,000.00", "TST77REV01", 5)
-        assertEquals(0L, spent())
-        assertEquals(0, month().summary.needsReviewCount)
+        val summary = month().summary
+        assertEquals(0L, summary.spentMinor)
+        assertEquals(0L, summary.incomeMinor)
+        assertEquals(0L, summary.transferMinor)
+        assertEquals(1_300L, summary.feesMinor)
+        assertEquals(-1_300L, summary.netMinor)
+        assertEquals(0, summary.needsReviewCount)
+        val report = ReportsInsightsReader(context).load(ReportPeriod.MONTH, paidAt)
+        assertEquals(1_300L, report.totalWithFees)
+        assertTrue("No empty payment is listed", report.reviewCandidates.none { it.isExpense })
+        assertEquals(1_300L, BudgetReadRepository(context).monthSpending(0).values.sum())
+        val rows = month().trustedTransactions
+        assertEquals(-1_300L, activityDesign3DailyNet(dayStart(paidAt), rows))
+        assertEquals(AccountFlow(0L, 1_300L), accountFlow(rows, wallet, paidAt, paidAt + 3_600_000L))
+    }
+
+    @Test fun aPaymentLeftOutKeepsItsFeeOutToo() {
+        paid(); cameBack("1,000.00", "TST77REV01", 5)
+        db.execSQL("UPDATE transactions SET review_state = 'EXCLUDED' WHERE transaction_code = 'TST77PAY01'")
+        assertEquals(0L, month().summary.feesMinor)
     }
 
     @Test fun whatFitsNoPaymentIsAskedAboutOnceAndChangesNoTotal() {
@@ -137,7 +155,12 @@ class PartialReversalLedgerTest {
         assertEquals("Nothing to ask about a payment already left out", 0, month().summary.needsReviewCount)
     }
 
-    @Test fun theSalaryCycleAgrees() {
+    private fun left(): Long {
+        PayCycleStore.get(context).rebuild()
+        return PayCycleStore.get(context).snapshot(paidAt + 3_600_000L).availableToLiveMinor
+    }
+
+    private fun startSalary(): Long {
         db.insertOrThrow("smart_rules", null, ContentValues().apply {
             put("id", "sample-salary"); put("name", "Sample wages"); put("category", "INCOME"); put("direction", "INCOME")
             put("starts_pay_cycle", 1); put("created_at_epoch_ms", paidAt); put("updated_at_epoch_ms", paidAt)
@@ -150,13 +173,19 @@ class PartialReversalLedgerTest {
             put("category", "INCOME"); put("review_state", "AUTO_CLASSIFIED"); put("account_id", wallet)
             put("rule_id", "sample-salary"); put("cycle_override", "FORCE_START")
         })
-        fun left(): Long {
-            PayCycleStore.get(context).rebuild()
-            return PayCycleStore.get(context).snapshot(paidAt + 3_600_000L).availableToLiveMinor
-        }
-        val start = left()
+        return left()
+    }
+
+    @Test fun theSalaryCycleAgrees() {
+        val start = startSalary()
         paid(); assertEquals(start - 101_300L, left())
         cameBack("400.00", "TST77REV01", 5); assertEquals(start - 61_300L, left())
         cameBack("600.00", "TST77REV02", 9); assertEquals(start - 1_300L, left())
+    }
+
+    @Test fun theSalaryCycleKeepsTheFeeOfAFullReversal() {
+        val start = startSalary()
+        paid(); cameBack("1,000.00", "TST77REV01", 5)
+        assertEquals(start - 1_300L, left())
     }
 }

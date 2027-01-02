@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_2 January 2027: the M-Pesa fee still counts when a payment is reversed in full (audit finding M6; owner approved; review branch)_
+
+A full reversal took the payment out of spending and its fee with it. The fee now stays counted, on the day of the payment, in fees, its group, Reports, Accounts and the salary cycle; the payment itself is still not spending. This follows a press report of Safaricom's customer care, not Safaricom's own pages, so the owner should compare it with a real reversal. Nothing saved is rewritten, so old months with a reversed payment show slightly higher fees. Not yet checked on the owner's phone.
+
 _2 January 2027: part of a payment that comes back is taken off spending (audit finding M6; owner approved; review branch)_
 
 When only part of an M-Pesa payment was reversed, the whole payment stayed in spending, and the salary cycle did the opposite and counted none of it. The part that came back now counts like a refund, on the day it came back, in spending, its group, budgets, Reports, Accounts and the salary cycle. Several parts can add up to the whole payment, never more. The reversal must name the same M-Pesa code, come after the payment and be on the same account. A reversal that fits no payment is asked about in Review instead of being ignored, and "Leave it out of my totals" closes it. Nothing saved is rewritten, so old months with such a reversal show lower spending. Not yet checked on the owner's phone.

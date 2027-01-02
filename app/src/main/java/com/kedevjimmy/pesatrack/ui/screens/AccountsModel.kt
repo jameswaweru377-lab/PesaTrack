@@ -6,6 +6,7 @@ import com.kedevjimmy.pesatrack.data.local.AccountStore
 import com.kedevjimmy.pesatrack.data.local.ReceivablePerson
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
+import com.kedevjimmy.pesatrack.data.local.isKeptFee
 import com.kedevjimmy.pesatrack.domain.model.AccountType
 import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
 import com.kedevjimmy.pesatrack.domain.model.MoneyAccount
@@ -71,7 +72,7 @@ internal fun accountFlow(rows: List<StoredTransaction>, accountId: String, fromM
             (it.linkedAccountId == accountId && it.accountId != accountId && it.direction == MoneyDirection.TRANSFER.name)
     }
     val out = month.filter { it.accountId == accountId && it.type != MpesaTransactionType.REVERSAL.name &&
-        (it.direction == MoneyDirection.EXPENSE.name || it.direction == MoneyDirection.TRANSFER.name) }
+        (it.direction == MoneyDirection.EXPENSE.name || it.direction == MoneyDirection.TRANSFER.name || it.isKeptFee) }
     val inMinor = CheckedMoney.orNull { CheckedMoney.sum(into.asSequence().map { it.amountMinor }) } ?: return null
     val outMinor = CheckedMoney.orNull { CheckedMoney.sum(out.asSequence().map {
         CheckedMoney.add(if (it.linkedAccountId == accountId) 0L else it.amountMinor, it.feeMinor) }) } ?: return null
