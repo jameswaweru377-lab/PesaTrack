@@ -387,7 +387,7 @@ private fun ReviewQuestionBody(
     val paidAccount = messages?.firstNotNullOfOrNull { accountPaid.find(it.body)?.groupValues?.get(1) }
     val bankMessage = messages?.firstOrNull { FinancialSmsSenderPolicy.normalize(it.sender) != "MPESA" }
     ReviewTransactionCard(transaction, name, if (unseen) null else name, question,
-        group.transactionCount, kind == ReviewQuestionKind.MONEY_IN,
+        group.transactionCount, reversal || kind == ReviewQuestionKind.MONEY_IN,
         detail = paidAccount?.let { stringResource(R.string.review_paid_account, it) },
         source = bankMessage?.takeIf { transaction.verifiedPayee != null }
             ?.let { stringResource(R.string.review_name_from, it.sender) })
