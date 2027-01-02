@@ -69,6 +69,7 @@ internal fun BrownActivityRow(
     accountName: String?,
     modifier: Modifier = Modifier,
     justSorted: Boolean = false,
+    cashLeftMinor: Long? = null,
     onClick: () -> Unit
 ) {
     val p = homeColors()
@@ -109,6 +110,8 @@ internal fun BrownActivityRow(
                     debtLink?.active == true && debtLink.kind == "REPAID" -> "Repayment"
                     item.relationType == TransactionStore.RELATION_DEBT_REPAYMENT || item.category == TransactionCategory.INVESTMENT.name ->
                         categories.labelFor(categoryId)
+                    direction == MoneyDirection.TRANSFER && cashLeftMinor != null && !balanceMaskState().value ->
+                        if (cashLeftMinor > 0L) stringResource(R.string.cash_left, KesMoneyFormat.amount(cashLeftMinor)) else stringResource(R.string.cash_all_used)
                     direction == MoneyDirection.TRANSFER -> "Transfer"
                     else -> categories.labelFor(categoryId)
                 }

@@ -18,10 +18,8 @@ import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.CallSplit
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.ReceiptLong
@@ -581,6 +579,16 @@ fun TransactionDetailScreen(
         return
     }
 
+    // Zero is a new answer; anything else is the one being put right.
+    var cashUse by rememberSaveable(transactionId) { mutableStateOf<Long?>(null) }
+    var cashGroup by rememberSaveable(transactionId) { mutableStateOf<String?>(null) }
+    val cash = detail.cash
+    val changing = cash?.uses?.firstOrNull { it.id == cashUse }
+    if (cash != null && cashUse != null && (cashUse == 0L || changing != null)) {
+        CashUsePage(cash, changing, cashGroup, detail.cashGroups, scaffoldPadding) { saved -> cashUse = null; if (saved) refresh() }
+        return
+    }
+
     // Something typed in or worked out never had a message, so nothing is missing.
     val source = transactionSourceLabel(current.sourceKind)
     val hasMessage = messageEvidence?.message != null || source in setOf("SMS record", "Notification")
@@ -592,6 +600,7 @@ fun TransactionDetailScreen(
             kind == PaymentKind.IN -> R.string.det_came_into
             else -> R.string.det_paid_from
         }), here ?: stringResource(R.string.det_not_known), detail.account?.let { { onAccountClick(it.id) } }))
+        detail.cashFrom?.let { from -> add(PaymentFact(stringResource(R.string.cash_withdrawn_on), planDate(from.occurredAtEpochMs, if (sameYear) "d MMMM" else "d MMM yyyy")) { onTransactionClick(from.id) }) }
         detail.linkedAccount?.let { add(PaymentFact(stringResource(R.string.det_reached), shortAccountName(it.name)) { onAccountClick(it.id) }) }
         if (kind == PaymentKind.MOVED && there == null && name != null) add(PaymentFact(stringResource(if (arrival) R.string.slip_from else R.string.slip_to), name))
         if (!incoming) add(PaymentFact(stringResource(if (kind == PaymentKind.MOVED) R.string.det_fee_moved else R.string.det_fee), KesMoneyFormat.amount(current.feeMinor)))
@@ -696,7 +705,9 @@ fun TransactionDetailScreen(
         listOfNotNull(correctionResult, learnedMessage).forEach { item { ProfileHint(it, Icons.Rounded.Check) } }
         if (pendingCategoryId == null) learningError?.let { item { ProfileHint(it, Icons.Rounded.Close) } }
 
-        if (kind == PaymentKind.MOVED) item(key = "still-yours") {
+        if (cash != null) item(key = "cash") {
+            WithdrawnCashCard(cash, detail.cashGroups, { cashGroup = it; cashUse = 0L }) { cashUse = it }
+        } else if (kind == PaymentKind.MOVED) item(key = "still-yours") {
             SoftCard {
                 Icon(Icons.Rounded.Check, null, tint = planGood())
                 CardWords(stringResource(if (repaysLoan) R.string.det_loan_less else R.string.det_still_yours),
@@ -771,26 +782,6 @@ fun TransactionDetailScreen(
                 annotation.note.takeIf(String::isNotBlank)?.let { PaymentLink(Icons.Rounded.Edit, open, stringResource(R.string.det_note), it) { showAnnotationDialog = true } }
             ))
         }
-    }
-}
-
-private fun sourceIcon(sourceKind: String): ImageVector = when (transactionSourceLabel(sourceKind)) {
-    "Statement" -> Icons.Rounded.Description
-    "Manual entry" -> Icons.Rounded.Keyboard
-    else -> Icons.Rounded.Sms
-}
-
-/** The purchase a refund belongs to, and what that does to the totals. */
-@Composable
-private fun RefundLinkCard(original: StoredTransaction?, group: String) = SoftCard {
-    Icon(Icons.Rounded.SwapHoriz, null, tint = MaterialTheme.colorScheme.primary)
-    Column(Modifier.weight(1f)) {
-        val trusted = original != null && original.reviewState != ReviewState.NEEDS_REVIEW.name && original.reviewState != ReviewState.EXCLUDED.name
-        Text(stringResource(R.string.det_refund), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-        Text(if (trusted) stringResource(R.string.det_refund_line, group) else stringResource(R.string.det_refund_check),
-            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-        original?.let { Text(stringResource(R.string.det_refund_first, it.counterparty ?: stringResource(R.string.det_the_shop), KesMoneyFormat.amount(it.amountMinor)),
-            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
     }
 }
 

@@ -22,6 +22,10 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.Description
+import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.Sms
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
@@ -320,5 +324,25 @@ internal fun MessageBubble(read: TransactionMessageEvidenceResult?, caption: Str
                 }
             }
         }
+    }
+}
+
+internal fun sourceIcon(sourceKind: String): ImageVector = when (transactionSourceLabel(sourceKind)) {
+    "Statement" -> Icons.Rounded.Description
+    "Manual entry" -> Icons.Rounded.Keyboard
+    else -> Icons.Rounded.Sms
+}
+
+/** The purchase a refund belongs to, and what that does to the totals. */
+@Composable
+internal fun RefundLinkCard(original: StoredTransaction?, group: String) = SoftCard {
+    Icon(Icons.Rounded.SwapHoriz, null, tint = MaterialTheme.colorScheme.primary)
+    Column(Modifier.weight(1f)) {
+        val trusted = original != null && original.reviewState != ReviewState.NEEDS_REVIEW.name && original.reviewState != ReviewState.EXCLUDED.name
+        Text(stringResource(R.string.det_refund), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text(if (trusted) stringResource(R.string.det_refund_line, group) else stringResource(R.string.det_refund_check),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+        original?.let { Text(stringResource(R.string.det_refund_first, it.counterparty ?: stringResource(R.string.det_the_shop), KesMoneyFormat.amount(it.amountMinor)),
+            color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
     }
 }
