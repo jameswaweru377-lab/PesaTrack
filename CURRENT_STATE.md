@@ -2,7 +2,11 @@
 
 _2 January 2027: when each account was last checked (owner approved the drawing; review branch)_
 
-Accounts says when each balance was last compared with the bank: green within 30 days, amber after that, or "Not checked yet". Where the balance came from moved to the account's own page. That page asks one question a day, such as "Does your bank show 48,200?". Yes saves a check. No takes the real balance, shows the difference before saving, and never records it as spending or income by itself. A missing amount can be added as a payment dated just before the check, so the checked balance does not move. A balance typed again within 30 minutes replaces the one before it. Past checks are listed, and what PesaTrack had at the time is worked out from the ledger, so a payment read or added later explains its part. Nothing can be confirmed while amounts are hidden. Every balance typed before this change counts as a check. No stored data format changes. Phone acceptance pending.
+Accounts says when each balance was last compared with the bank: green within 30 days, amber after that, or "Not checked yet". Where the balance came from moved to the account's own page. That page asks one question a day, such as "Does your bank show 48,200?". Yes saves a check. No takes the real balance, and shows the difference before saving. A lower balance is never recorded as spending by itself. A higher one is recorded as money in that arrived without a message, as before, for Review to ask about (not for M-Pesa). A missing amount can be added as a payment dated just before the check, so the checked balance does not move. A balance typed again within 30 minutes replaces the one before it. Past checks are listed, and what PesaTrack had at the time is worked out from the ledger, so a payment read or added later explains its part. Nothing can be confirmed while amounts are hidden. Every balance typed before this change counts as a check. No stored data format changes. Phone acceptance pending.
+
+_2 January 2027: Fuliza lines in M-Pesa statements (owner reported it; review branch)_
+
+M-Pesa statements name Fuliza as "OD Loan Repayment" and "OverDraft of Credit Party". Both are now read as Fuliza repaid and borrowed, not as a payment to sort or as ordinary money in, whatever they were sorted as before. No database change. Not checked on a phone or against a real statement file.
 
 _2 January 2027: sorting in Statements answers at once (owner reported it; review branch)_
 
