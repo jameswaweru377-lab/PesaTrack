@@ -38,9 +38,9 @@ internal class StatementOriginalMessageEvidenceReader(context: Context) {
                        OR EXISTS(SELECT 1 FROM personal_receivable_events p WHERE p.linked_transaction_id=transactions.id)
                        OR EXISTS(SELECT 1 FROM transaction_allocations a WHERE a.transaction_id=transactions.id)
                        OR EXISTS(SELECT 1 FROM payday_snapshots p WHERE p.salary_transaction_id=transactions.id)
-                       OR EXISTS(SELECT 1 FROM transactions r WHERE r.related_transaction_id=transactions.id OR
-                           (transactions.transaction_code IS NOT NULL AND
-                            r.reversal_of_code=transactions.transaction_code))) AS linked_cash_role
+                       OR EXISTS(SELECT 1 FROM transactions r WHERE r.related_transaction_id=transactions.id)
+                       OR (transactions.transaction_code IS NOT NULL AND transactions.transaction_code IN
+                           (SELECT reversal_of_code FROM transactions WHERE reversal_of_code IS NOT NULL))) AS linked_cash_role
                    FROM transactions
                    WHERE account_id IN ($marks)
                      AND occurred_at_epoch_ms >= ? AND occurred_at_epoch_ms < ?

@@ -42,7 +42,7 @@ class StatementCategoryBridge(context: Context) {
 
     fun learnedFor(
         description: String,
-        memories: List<StatementCategoryMemoryPolicy.Memory>
+        memories: StatementCategoryMemoryPolicy.Remembered
     ): String? = StatementCategoryMemoryPolicy.learnedFor(description, memories)
 
     /**

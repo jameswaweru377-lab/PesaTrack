@@ -65,6 +65,7 @@ internal fun StatementIntelligenceDashboard(onDismiss: () -> Unit, padding: Padd
     var failed by remember { mutableStateOf(false) }
     var importing by remember { mutableStateOf(startImport) }
     var saving by remember { mutableStateOf(false) }
+    var sorting by remember { mutableStateOf<SortAnswer?>(null) }
     var problem by remember { mutableStateOf(false) }
     var saved by remember { mutableStateOf<SavedNote?>(null) }
     var undoFailed by remember { mutableStateOf(false) }
@@ -85,7 +86,10 @@ internal fun StatementIntelligenceDashboard(onDismiss: () -> Unit, padding: Padd
         catch (_: Exception) { failed = true }
     }
     val year = chosenYear ?: shelf?.months?.maxOfOrNull { it.key }?.take(4)?.toInt() ?: now.take(4).toInt()
-    LaunchedEffect(shelf, year) {
+    // Only the first page shows this, and it is slow to work out, so it never runs while names are being sorted.
+    val atShelf = stack.size == 1
+    LaunchedEffect(shelf, year, atShelf) {
+        if (!atShelf) return@LaunchedEffect
         pending = if (shelf?.papers.isNullOrEmpty()) false else try {
             withContext(Dispatchers.IO) { twinQuestions(StatementMatchDecisionStore(context).read(year), TransferReconciliationStore(context).read(year)).any { it.answer == null } }
         } catch (e: CancellationException) { throw e } catch (_: Exception) { false }
@@ -109,11 +113,12 @@ internal fun StatementIntelligenceDashboard(onDismiss: () -> Unit, padding: Padd
                 saved = note; shelf = read
             } catch (e: CancellationException) { throw e }
             catch (_: Exception) { if (saved == null) problem = true else undoFailed = true; refreshed++ }
-            finally { saving = false }
+            finally { saving = false; sorting = null }
         }
     }
     fun save(answer: SortAnswer) {
-        saved = null
+        if (saving) return
+        saved = null; sorting = answer
         change {
             val before = reader.sort(answer.lines, answer.categoryId, answer.remember, answer.inActivity)
             if (answer.inActivity != null) LedgerUpdateBus.notifyChanged()
@@ -138,9 +143,9 @@ internal fun StatementIntelligenceDashboard(onDismiss: () -> Unit, padding: Padd
             is StatementRoute.Bank -> StatementBankPage(here, route.account, year, ::showYear, range, ::showRange, now, padding, ::back, { importing = true }, ::go)
             is StatementRoute.Went -> StatementWentPage(here, route, year, range, ::showRange, padding, ::back, ::go)
             is StatementRoute.Name -> StatementNamePage(here, route.names[route.at], null, saving, problem, match, padding, ::back,
-                if (route.at == route.names.lastIndex) null else ({ swap(route.copy(at = route.at + 1)) }), ::go, ::save)
+                if (route.at == route.names.lastIndex) null else ({ swap(route.copy(at = route.at + 1)) }), ::go, sorting?.categoryId, ::save)
             is StatementRoute.Regroup -> line(route.line)?.let { each ->
-                StatementNamePage(here, each.title(), each, saving, problem, match, padding, ::back, null, ::go, ::save)
+                StatementNamePage(here, each.title(), each, saving, problem, match, padding, ::back, null, ::go, sorting?.categoryId, ::save)
             } ?: LaunchedEffect(route) { back() }
             is StatementRoute.Month -> StatementMonthPage(here, route.key, padding, ::back, { swap(StatementRoute.Month(it)) }, ::go)
             is StatementRoute.Lines -> StatementLinesPage(here, route, padding, ::back, ::go)
@@ -160,13 +165,14 @@ internal fun StatementIntelligenceDashboard(onDismiss: () -> Unit, padding: Padd
         }
     }
 
-    saved?.let { note ->
-        Box(Modifier.fillMaxSize()) {
-            LearntNote(pluralStringResource(R.plurals.stm_saved_as, note.lines, note.lines, if (note.categoryId == "TRANSFER") stringResource(R.string.stm_my_account) else here?.labels?.get(note.categoryId).orEmpty()), null, undoFailed,
-                // Clear of the button under the page.
-                Modifier.align(Alignment.BottomCenter).padding(bottom = padding.calculateBottomPadding() + 78.dp), { saved = null; undoFailed = false },
-                note.undo?.let { before -> { change { reader.undo(before); null } } })
-        }
+    val group = @Composable { id: String -> if (id == "TRANSFER") stringResource(R.string.stm_my_account) else here?.labels?.get(id).orEmpty() }
+    val note = saved
+    if (saving || note != null) Box(Modifier.fillMaxSize()) {
+        // Clear of the button under the page.
+        val place = Modifier.align(Alignment.BottomCenter).padding(bottom = padding.calculateBottomPadding() + 78.dp)
+        if (saving) WorkingNote(sorting?.let { pluralStringResource(R.plurals.stm_sorting, it.lines.size, it.lines.size, group(it.categoryId)) } ?: stringResource(R.string.stm_undoing), place)
+        else if (note != null) LearntNote(pluralStringResource(R.plurals.stm_saved_as, note.lines, note.lines, group(note.categoryId)), null, undoFailed, place, { saved = null; undoFailed = false },
+            note.undo?.let { before -> { change { reader.undo(before); null } } })
     }
     if (importing) StatementImportSheet(onDismiss = { importing = false; refreshed++ }, onChanged = { refreshed++ }, statementOnly = true)
     removing?.let { paper ->
