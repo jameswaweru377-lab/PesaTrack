@@ -1617,6 +1617,7 @@
     <string name="det_moved_label">Moved between your accounts</string>
     <string name="det_when">%1$s, %2$s</string>
     <string name="det_change">Change</string>
+    <string name="det_name_guess">Guessed from the name</string>
     <string name="det_not_sorted">Not sorted yet</string>
     <string name="det_counted_in">Counted as money in</string>
     <string name="det_not_counted">Left out of your totals</string>
