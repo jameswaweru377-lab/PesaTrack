@@ -34,6 +34,7 @@ import com.kedevjimmy.pesatrack.domain.model.ReviewState
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import com.kedevjimmy.pesatrack.domain.rules.LedgerClock
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
+import com.kedevjimmy.pesatrack.data.local.isKeptFee
 import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
 import com.kedevjimmy.pesatrack.domain.model.KesMoneyFormat
 import com.kedevjimmy.pesatrack.domain.rules.MoneyLeft
@@ -109,7 +110,7 @@ internal fun readHomeWeek(context: Context, days: List<HomeDay>, held: Set<Long>
         val starts = homeDayStarts(nowMs)
         val latest = store.activitySnapshotBetween(starts.last() - LATEST_DAYS * DAY_MS, starts.last(), nowMs,
             LedgerClock.zone, performMaintenance = false).trustedTransactions
-            .filter { it.reviewState != ReviewState.EXCLUDED.name && it.id !in held }
+            .filter { it.reviewState != ReviewState.EXCLUDED.name && it.id !in held && !it.isKeptFee }
             .sortedByDescending { it.occurredAtEpochMs }.take(3)
         HomeWeek(month, previous, latest)
     }

@@ -478,7 +478,6 @@ class PayCycleStore private constructor(context: Context) {
 
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(0)
-                if (id in reversals.reversed) continue
                 val amount = cursor.getLong(1)
                 val fee = cursor.getLong(2)
                 val direction = cursor.getString(3)
@@ -489,6 +488,8 @@ class PayCycleStore private constructor(context: Context) {
                     if (cursor.isNull(6)) null else cursor.getLong(6)
 
                 fees = CheckedMoney.add(fees, fee)
+                // M-Pesa keeps the fee when a payment comes back.
+                if (id in reversals.reversed) continue
 
                 when {
                     relationType == TransactionStore.RELATION_REFUND &&

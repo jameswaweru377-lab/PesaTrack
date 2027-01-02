@@ -1,5 +1,6 @@
 package com.kedevjimmy.pesatrack.data.local
 
+import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
 import com.kedevjimmy.pesatrack.domain.model.ReviewState
 
 data class StoredTransaction(
@@ -39,6 +40,13 @@ data class StoredTransaction(
     val relationType: String? = null,
     val relatedTransactionId: Long? = null
 )
+
+/** What is left of a payment that came back in full: M-Pesa keeps its fee, and nothing else of it counts. */
+internal fun StoredTransaction.keptFee(): StoredTransaction? = takeIf { it.feeMinor > 0L }?.copy(
+    amountMinor = 0L, direction = MoneyDirection.NEUTRAL.name, relationType = null, relatedTransactionId = null)
+
+internal val StoredTransaction.isKeptFee: Boolean
+    get() = direction == MoneyDirection.NEUTRAL.name && amountMinor == 0L && feeMinor > 0L
 
 data class LedgerSnapshot(
     val transactionCount: Int,
