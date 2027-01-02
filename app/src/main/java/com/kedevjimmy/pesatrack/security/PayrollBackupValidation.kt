@@ -62,7 +62,8 @@ internal object BackupSchemaCompatibility {
         38 to listOf("account_ownership_consents", "owned_transfer_review_decisions"),
         39 to listOf("payroll_records", "payroll_lines"),
         40 to listOf("evidence_observations", "evidence_links", "evidence_link_audit"),
-        41 to listOf("fingerprint_conflicts")
+        41 to listOf("fingerprint_conflicts"),
+        42 to listOf("cash_uses")
     )
 
     val newestDescribedSchema: Int get() = tablesAddedInSchema.keys.max()

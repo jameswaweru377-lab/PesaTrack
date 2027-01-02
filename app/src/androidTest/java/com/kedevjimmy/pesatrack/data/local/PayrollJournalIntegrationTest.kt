@@ -90,6 +90,7 @@ class PayrollJournalIntegrationTest {
         for(version in 34..38) {
             val old=EncryptedBackupFixture.rewrite(exported,password) {payload ->
                 payload.addProperty("schemaVersion",version);val t=payload.getAsJsonObject("tables")
+                t.remove("fingerprint_conflicts");t.remove("cash_uses")
                 t.remove("payroll_records");t.remove("payroll_lines")
                 t.remove("evidence_observations");t.remove("evidence_links");t.remove("evidence_link_audit")
                 if(version<38){t.remove("account_ownership_consents");t.remove("owned_transfer_review_decisions")}
@@ -98,7 +99,7 @@ class PayrollJournalIntegrationTest {
                 if(version<35){t.remove("transaction_allocations");t.remove("flexible_budget_options");t.remove("statement_import_entries")}
             }
             PayrollJournalStore(context).save(draft(),true)
-            assertEquals(41,manager.previewEncryptedBytes(old,password).schemaVersion)
+            assertEquals(PesaTrackDatabase.DATABASE_VERSION,manager.previewEncryptedBytes(old,password).schemaVersion)
             manager.restoreEncryptedBytes(old,password);assertTrue(PayrollJournalStore(context).records().isEmpty());assertCash(account)
         }
     }

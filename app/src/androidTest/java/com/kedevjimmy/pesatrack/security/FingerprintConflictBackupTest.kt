@@ -70,6 +70,7 @@ class FingerprintConflictBackupTest {
         val older = EncryptedBackupFixture.rewrite(manager.exportEncryptedBytes(password), password) { payload ->
             payload.addProperty("schemaVersion", 40)
             payload.getAsJsonObject("tables").remove("fingerprint_conflicts")
+            payload.getAsJsonObject("tables").remove("cash_uses")
         }
         manager.restoreEncryptedBytes(older, password)
         assertEquals(0, count("fingerprint_conflicts"))

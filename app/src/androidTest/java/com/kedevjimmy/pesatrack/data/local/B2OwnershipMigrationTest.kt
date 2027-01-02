@@ -67,6 +67,7 @@ class B2OwnershipMigrationTest {
             val old = EncryptedBackupFixture.rewrite(exported, password) { payload ->
                 payload.addProperty("schemaVersion", version)
                 val tables = payload.getAsJsonObject("tables")
+                tables.remove("fingerprint_conflicts"); tables.remove("cash_uses")
                 tables.remove("payroll_records"); tables.remove("payroll_lines")
                 tables.remove("evidence_observations"); tables.remove("evidence_links"); tables.remove("evidence_link_audit")
                 tables.remove("account_ownership_consents"); tables.remove("owned_transfer_review_decisions")
@@ -75,7 +76,7 @@ class B2OwnershipMigrationTest {
                 if (version < 35) { tables.remove("transaction_allocations"); tables.remove("flexible_budget_options"); tables.remove("statement_import_entries") }
             }
             AccountOwnershipConsentStore(context).recordConsent(account.id, true)
-            assertEquals(41, manager.previewEncryptedBytes(old, password).schemaVersion)
+            assertEquals(PesaTrackDatabase.DATABASE_VERSION, manager.previewEncryptedBytes(old, password).schemaVersion)
             manager.restoreEncryptedBytes(old, password)
             assertTrue("Legacy restore cannot fabricate B2 consent", AccountOwnershipConsentStore(context).confirmedRevisions().isEmpty())
             assertTrue(AccountStore.get(context).listAccounts().any { it.id == account.id })

@@ -4,6 +4,22 @@ _2 January 2027: part of a payment that comes back is taken off spending (audit 
 
 When only part of an M-Pesa payment was reversed, the whole payment stayed in spending, and the salary cycle did the opposite and counted none of it. The part that came back now counts like a refund, on the day it came back, in spending, its group, budgets, Reports, Accounts and the salary cycle. Several parts can add up to the whole payment, never more. The reversal must name the same M-Pesa code, come after the payment and be on the same account. A reversal that fits no payment is asked about in Review instead of being ignored, and "Leave it out of my totals" closes it. Nothing saved is rewritten, so old months with such a reversal show lower spending. Not yet checked on the owner's phone.
 
+_2 January 2027: when each account was last checked (owner approved the drawing; review branch)_
+
+Accounts says when each balance was last compared with the bank: green within 30 days, amber after that, or "Not checked yet". Where the balance came from moved to the account's own page. That page asks one question a day, such as "Does your bank show 48,200?". Yes saves a check. No takes the real balance, and shows the difference before saving. A lower balance is never recorded as spending by itself. A higher one is recorded as money in that arrived without a message, as before, for Review to ask about (not for M-Pesa). A missing amount can be added as a payment dated just before the check, so the checked balance does not move. A balance typed again within 30 minutes replaces the one before it. Past checks are listed, and what PesaTrack had at the time is worked out from the ledger, so a payment read or added later explains its part. Nothing can be confirmed while amounts are hidden. Every balance typed before this change counts as a check. No stored data format changes. Phone acceptance pending.
+
+_2 January 2027: say what withdrawn cash was used for (owner approved the drawing; review branch)_
+
+The page of a withdrawal to Cash now asks what the cash was used for. Each answer has a group, an amount, a day and a name if wanted, and is saved as its own cash payment tied to that withdrawal. Only those payments count as spending. The withdrawal stays a move between your own accounts, its fee counts as before, and what nobody explained stays "still in cash". Answers can never add up to more than was withdrawn, and each can be changed or removed. Activity shows what is left on a withdrawal once one answer is saved, and Add entry can say which withdrawal the cash came from, but never picks one itself. Database version 42 adds one table, `cash_uses`, which holds only the tie; no existing record changes and older backups restore with it empty. Not yet checked on a phone.
+
+_2 January 2027: clear business names are filed by themselves (owner approved; review branch)_
+
+A till or paybill payment to a business whose name says what it sells (supermarket, butchery, meat, pharmacy, restaurant, petrol station, school and the like) is now given that group, in new messages, in payments saved earlier that were still unsorted, and in statements. The payment page says "Guessed from the name". Money sent to a person is never guessed, and your own answers always win. No database change. Phone acceptance pending.
+
+_2 January 2027: Fuliza lines in M-Pesa statements (owner reported it; review branch)_
+
+M-Pesa statements name Fuliza as "OD Loan Repayment" and "OverDraft of Credit Party". Both are now read as Fuliza repaid and borrowed, not as a payment to sort or as ordinary money in, whatever they were sorted as before. No database change. Not checked on a phone or against a real statement file.
+
 _2 January 2027: sorting in Statements answers at once (owner reported it; review branch)_
 
 Tapping a group on a name with many payments showed nothing until everything was saved, which took up to a minute on the owner's phone. The tapped group is now marked straight away, a message says how many payments are being sorted and into what, and the other groups wait until it is done. The wait itself is shorter: the payments are saved together, names are looked up instead of each line being compared with every remembered name, and two searches no longer read every payment once for each payment. With 2,970 invented lines on a computer, a tap took about 6 seconds before and under 1 second now. The results are the same. The time on a phone has not been measured. No database change. Phone acceptance pending.

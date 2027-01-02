@@ -47,6 +47,11 @@ internal data class TransactionDetailSnapshot(
     val categoryLabels: Map<String, String>,
     val people: List<ReceivablePerson>,
     val receivableLinks: Map<Long, ReceivableActivityLink>,
+    /** Set when this is money that became cash. */
+    val cash: WithdrawnCash?,
+    /** Set when this was paid with cash from a withdrawal. */
+    val cashFrom: StoredTransaction?,
+    val cashGroups: List<Pair<String, String>>,
     /** The money went back to where it came from. */
     val returned: Boolean
 ) {
@@ -63,6 +68,7 @@ internal fun transactionDetailSnapshot(context: Context, id: Long): TransactionD
     val reversals = ReversalAccountingReader.read(PesaTrackDatabase.get(context).readableDatabase)
     val accounts = AccountStore.get(context).listAccounts(enabledOnly = false)
     val confirmedTransfer = OwnedTransferReviewStore(context).isConfirmedPair(id)
+    val cash = if (confirmedTransfer) null else CashUseStore(context).cashFrom(id)
     TransactionDetailSnapshot(
         row = row,
         annotation = TransactionAnnotationStore.get(context).get(id),
@@ -84,6 +90,9 @@ internal fun transactionDetailSnapshot(context: Context, id: Long): TransactionD
         categoryLabels = CategoryStore.get(context).all().associate { it.id to it.label },
         people = PersonalReceivableStore(context).people(),
         receivableLinks = loadReceivableActivityLinks(context),
+        cash = cash,
+        cashFrom = CashUseStore(context).withdrawalOf(id)?.let(store::getById),
+        cashGroups = if (cash == null) emptyList() else CategoryStore.get(context).budgetCategories().map { it.id to it.label },
         returned = id in reversals.reversed
     )
 }
