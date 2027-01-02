@@ -84,11 +84,18 @@ object StatementReceiptEvidence {
         statementAccountId: String,
         receipts: Map<String, List<ActivityReceipt>>,
         memories: List<StatementCategoryMemoryPolicy.Memory>
+    ): String? = categoryFor(statement, statementAccountId, receipts, StatementCategoryMemoryPolicy.Remembered(memories))
+
+    fun categoryFor(
+        statement: StatementActivityLine,
+        statementAccountId: String,
+        receipts: Map<String, List<ActivityReceipt>>,
+        memories: StatementCategoryMemoryPolicy.Remembered
     ): String? {
         val activity = corroborated(
             statement, statementAccountId, receipts[statement.reference].orEmpty()
         ) ?: return null
-        val candidates = memories.filter { sameIdentity(it.name, it.phone, activity) }
+        val candidates = memories.named(activity.counterparty).filter { sameIdentity(it.name, it.phone, activity) }
         if (candidates.isEmpty()) return null
         // No silent choice between conflicting learned categories.
         val uniqueIdentities = candidates.map { memory ->

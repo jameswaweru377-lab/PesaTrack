@@ -16,8 +16,10 @@ object RememberedCategoryMatchPolicy {
         return normalize(name)?.let { "name:$it" }
     }
 
+    private val spaces = Regex("[\\s\\p{Zs}]+")
+
     private fun normalize(value: String?): String? = value
         ?.replace('\u200B', ' ')
-        ?.replace(Regex("[\\s\\p{Zs}]+"), " ")?.trim()
+        ?.replace(spaces, " ")?.trim()
         ?.uppercase(Locale.ROOT)?.takeIf { it.isNotBlank() }
 }

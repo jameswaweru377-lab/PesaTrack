@@ -129,11 +129,9 @@ internal class StatementShelfReader(context: Context) {
             inActivity?.let { (line, activityId) ->
                 StatementCrossCategoryRepository(app).rememberBoth(requireNotNull(line.row), line.accountId, categoryId, activityId)
             }
-            lines.filter { it.key != inActivity?.first?.key }.forEach { line ->
-                if (line.bank) banks.labelLeg(line.sourceId, line.number, categoryId)
-                else wallets.categorize(line.sourceId, line.page, line.number, categoryId,
-                    remember && StatementFinancialPolicy.merchantKey(line.description) != null)
-            }
+            val others = lines.filter { it.key != inActivity?.first?.key }
+            banks.labelLegs(others.filter { it.bank }.associate { (it.sourceId to it.number) to categoryId })
+            wallets.categorize(others.filterNot { it.bank }.map { Triple(it.sourceId, it.page, it.number) }, categoryId, remember)
         } catch (failure: Exception) {
             // All of the lines, or none of them.
             if (inActivity == null) undo(undo)
@@ -143,7 +141,7 @@ internal class StatementShelfReader(context: Context) {
     }
 
     fun undo(before: StatementUndo) {
-        before.bank.forEach { (line, category) -> banks.labelLeg(line.sourceId, line.number, category) }
+        banks.labelLegs(before.bank.entries.associate { (line, category) -> (line.sourceId to line.number) to category })
         wallets.restoreCategories(before.wallet.entries.map { (line, category) -> Triple(line.sourceId, line.page to line.number, category) }, before.names)
     }
 

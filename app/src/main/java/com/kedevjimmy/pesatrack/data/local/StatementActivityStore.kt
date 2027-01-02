@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import com.kedevjimmy.pesatrack.domain.everyday.StatementActivityLine
+import com.kedevjimmy.pesatrack.domain.everyday.StatementFinancialPolicy
 import com.kedevjimmy.pesatrack.domain.everyday.StatementActivityProof
 import com.kedevjimmy.pesatrack.domain.model.AccountType
 import java.nio.ByteBuffer
@@ -485,71 +486,44 @@ class StatementActivityStore(context: Context) {
     }
 
     /**
-     * Verify the exact source row exists before saving its correction. Remember
-     * across statements is opt-in and never mutates canonical SMS transactions.
+     * Gives these rows, each a batch, page and row, one group: all of them or none. Every row is read and checked first.
+     * [remember] also teaches later statements the names that can be told apart. Never changes Activity.
      */
-    fun categorize(
-        batchId: String, page: Int, row: Int, categoryId: String,
-        rememberMerchant: Boolean
-    ) {
-        require(batchId.matches(Regex("[a-f0-9]{64}")))
-        require(page > 0 && row > 0)
-        val category = requireNotNull(CategoryStore.get(app).find(categoryId)) {
-            "Choose a valid PesaTrack category."
-        }
+    fun categorize(rows: List<Triple<String, Int, Int>>, categoryId: String, remember: Boolean) {
+        if (rows.isEmpty()) return
+        val categories = CategoryStore.get(app)
+        val category = requireNotNull(categories.find(categoryId)) { "Choose a valid PesaTrack category." }
         require(category.kind != CategoryKind.SYSTEM)
+        val kinds = categories.all().associate { it.id to it.kind.name }
         val helper = StatementArchiveDb(app)
         try {
             val db = helper.writableDatabase
             db.beginTransaction()
             try {
-                val sourceLine = db.rawQuery(
-                    """SELECT reference, occurred_at, description, paid_in_minor,
-                              withdrawn_minor, balance_minor
-                       FROM statement_activity_lines
-                       WHERE batch_id=? AND page_number=? AND row_number=? LIMIT 1""",
-                    arrayOf(batchId, page.toString(), row.toString())
-                ).use { cursor ->
-                    require(cursor.moveToFirst()) { "Statement row no longer exists." }
-                    StatementActivityLine(
-                        page = page, row = row,
-                        reference = cursor.getString(0),
-                        occurredAt = cursor.getLong(1),
-                        description = cursor.getString(2),
-                        paidInMinor = cursor.getLong(3),
-                        withdrawnMinor = cursor.getLong(4),
-                        balanceMinor = cursor.getLong(5)
-                    )
-                }
-                require(
-                    com.kedevjimmy.pesatrack.domain.everyday.StatementFinancialPolicy
-                        .canAssignCategory(
-                            sourceLine, category.id,
-                            CategoryStore.get(app).all().associate { it.id to it.kind.name }
-                        )
-                ) {
-                    "This transaction has protected financial evidence, or the chosen category conflicts with its direction."
-                }
-                val key = com.kedevjimmy.pesatrack.domain.everyday.StatementFinancialPolicy
-                    .merchantKey(sourceLine.description)
-                require(!rememberMerchant || (key != null && category.kind == CategoryKind.EXPENSE)) {
-                    "Only an identifiable merchant expense may be remembered."
-                }
-                db.insertWithOnConflict(
-                    "statement_category_labels", null, ContentValues().apply {
-                        put("batch_id", batchId)
-                        put("page_number", page)
-                        put("row_number", row)
-                        put("category_id", category.id)
-                    }, SQLiteDatabase.CONFLICT_REPLACE
-                )
-                if (rememberMerchant) {
-                    db.insertWithOnConflict(
-                        "statement_category_rules", null, ContentValues().apply {
-                            put("exact_merchant_key", requireNotNull(key))
-                            put("category_id", category.id)
-                        }, SQLiteDatabase.CONFLICT_REPLACE
-                    )
+                rows.forEach { (batchId, page, row) ->
+                    require(batchId.matches(Regex("[a-f0-9]{64}")) && page > 0 && row > 0)
+                    val line = db.rawQuery(
+                        """SELECT reference, occurred_at, description, paid_in_minor, withdrawn_minor, balance_minor
+                           FROM statement_activity_lines WHERE batch_id=? AND page_number=? AND row_number=? LIMIT 1""",
+                        arrayOf(batchId, page.toString(), row.toString())
+                    ).use { cursor ->
+                        require(cursor.moveToFirst()) { "Statement row no longer exists." }
+                        StatementActivityLine(page, row, cursor.getString(0), cursor.getLong(1), cursor.getString(2),
+                            cursor.getLong(3), cursor.getLong(4), cursor.getLong(5))
+                    }
+                    require(StatementFinancialPolicy.canAssignCategory(line, category.id, kinds)) {
+                        "This transaction has protected financial evidence, or the chosen category conflicts with its direction."
+                    }
+                    db.insertWithOnConflict("statement_category_labels", null, ContentValues().apply {
+                        put("batch_id", batchId); put("page_number", page); put("row_number", row); put("category_id", category.id)
+                    }, SQLiteDatabase.CONFLICT_REPLACE)
+                    val name = if (remember) StatementFinancialPolicy.merchantKey(line.description) else null
+                    if (name != null) {
+                        require(category.kind == CategoryKind.EXPENSE) { "Only an identifiable merchant expense may be remembered." }
+                        db.insertWithOnConflict("statement_category_rules", null, ContentValues().apply {
+                            put("exact_merchant_key", name); put("category_id", category.id)
+                        }, SQLiteDatabase.CONFLICT_REPLACE)
+                    }
                 }
                 db.setTransactionSuccessful()
             } finally { db.endTransaction() }

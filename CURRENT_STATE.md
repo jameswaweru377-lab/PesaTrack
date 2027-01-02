@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_2 January 2027: sorting in Statements answers at once (owner reported it; review branch)_
+
+Tapping a group on a name with many payments showed nothing until everything was saved, which took up to a minute on the owner's phone. The tapped group is now marked straight away, a message says how many payments are being sorted and into what, and the other groups wait until it is done. The wait itself is shorter: the payments are saved together, names are looked up instead of each line being compared with every remembered name, and two searches no longer read every payment once for each payment. With 2,970 invented lines on a computer, a tap took about 6 seconds before and under 1 second now. The results are the same. The time on a phone has not been measured. No database change. Phone acceptance pending.
+
 _1 January 2027: new statement pages, and adding to Activity all at once (owner approved the drawings; review branch)_
 
 The statement pages are redrawn: all banks together, one bank, where the money went, one name and one month. Tapping a group now saves it at once, with Undo; before, it was only chosen and was lost if the page was left. The answer goes only to payments without a group. If part of it cannot be saved, nothing is. A move between two own accounts that both statements prove (same code and amount, opposite sides, within a day) is no longer counted as spending or income. A bank line can now be marked as the person's own move. Saving a new statement can add its missing payments to Activity in one step, and Find loans has one tick for all. Only payments that are not there are ticked. One that is already in Activity cannot be ticked, a likely match is asked about, and every line is checked again when it is saved: all are added, or none. The Loan tile on the drawing is not offered, because a statement line cannot hold a loan. No database change. Phone acceptance pending.
