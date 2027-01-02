@@ -83,7 +83,7 @@ internal data class WalletCard(val name: String, val value: String, val onOpen: 
 
 /** M-Pesa with its balance, and what it holds elsewhere inside the same card. */
 @Composable
-internal fun MpesaWallet(line: AccountDisplayLine, cards: List<WalletCard>, hidden: Boolean, onOpen: () -> Unit, onAddBalance: () -> Unit,
+internal fun MpesaWallet(line: AccountDisplayLine, checked: CheckLine?, cards: List<WalletCard>, hidden: Boolean, onOpen: () -> Unit, onAddBalance: () -> Unit,
     onServices: () -> Unit, onHold: () -> Unit = {}) {
     val type = MaterialTheme.typography
     Surface(Modifier.fillMaxWidth(), color = Color.Transparent, contentColor = Color.White, shape = MaterialTheme.shapes.large) {
@@ -94,7 +94,8 @@ internal fun MpesaWallet(line: AccountDisplayLine, cards: List<WalletCard>, hidd
                 AccountProviderMark(line.name)
                 Column(Modifier.weight(1f)) {
                     Text(shortAccountName(line.name), style = type.titleSmall, fontWeight = FontWeight.Bold)
-                    Text(balanceSource(line.balanceMinor, line.quality, line.observedAt), color = PesaDesignTokens.walletMuted, style = type.bodySmall)
+                    if (checked == null) Text(balanceSource(line.balanceMinor, line.quality, line.observedAt), color = PesaDesignTokens.walletMuted, style = type.bodySmall)
+                    else CheckText(checked.copy(color = PesaDesignTokens.walletMuted))
                 }
                 Icon(Icons.Rounded.ChevronRight, null, tint = PesaDesignTokens.walletMuted)
             }
@@ -167,7 +168,7 @@ internal fun BalanceSplitBar(split: BalanceSplit) = Column(Modifier.fillMaxWidth
 /** A row with a mark, a name with a line under it, and a figure. */
 @Composable
 internal fun AccountRow(name: String, detail: String, value: String, mark: String = name, last: Boolean = false,
-    valueColor: Color = MaterialTheme.colorScheme.onSurface, action: Pair<String, () -> Unit>? = null, actionSays: String? = null,
+    valueColor: Color = MaterialTheme.colorScheme.onSurface, action: Pair<String, () -> Unit>? = null, actionSays: String? = null, checked: CheckLine? = null,
     onHold: (() -> Unit)? = null, onOpen: (() -> Unit)?) {
     val scheme = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
@@ -189,13 +190,19 @@ internal fun AccountRow(name: String, detail: String, value: String, mark: Strin
             AccountProviderMark(mark)
             Column(Modifier.weight(1f)) {
                 Text(name, color = scheme.onSurface, style = type.titleSmall, fontWeight = FontWeight.Bold)
-                Text(detail, color = scheme.onSurfaceVariant, style = type.bodySmall)
+                if (checked == null) Text(detail, color = scheme.onSurfaceVariant, style = type.bodySmall) else CheckText(checked)
                 if (below) figure()
             }
             if (!below) figure()
         }
         if (!last) HorizontalDivider(color = scheme.outlineVariant)
     }
+}
+
+@Composable
+private fun CheckText(line: CheckLine) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    if (line.icon != null) Icon(line.icon, null, Modifier.size(14.dp), tint = line.color)
+    Text(line.text, color = line.color, style = MaterialTheme.typography.bodySmall)
 }
 
 /** The accounts put away, with their logos tucked behind one another. Opens the page that brings them back. */

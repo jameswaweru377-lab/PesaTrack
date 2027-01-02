@@ -602,7 +602,9 @@ open class EmeraldRenderEvidenceTest {
         choices[1].performClick()
         compose.onNodeWithText(context.getString(R.string.acc_put_away_title, "Equity Bank")).assertExists()
         compose.onNode(hasText(label(R.string.acc_archive)) and hasClickAction()).performClick()
-        compose.waitUntil(10_000) { compose.onAllNodesWithText(label(R.string.acc_put_away)).fetchSemanticsNodes().isNotEmpty() }
+        // The row was on screen when it was held, so it is waited for there before looking further down.
+        compose.waitUntil(10_000) { compose.onAllNodesWithText("Equity").fetchSemanticsNodes().isEmpty() }
+        ready(label(R.string.acc_put_away))
         compose.onAllNodesWithText("Equity").assertCountEquals(0)
         compose.onAllNodesWithText(label(R.string.acc_open)).assertCountEquals(0)
         lower("40-accounts-archived", label(R.string.acc_put_away))
@@ -612,6 +614,66 @@ open class EmeraldRenderEvidenceTest {
         lower("42-accounts-asleep", label(R.string.acc_still_use))
         compose.onNodeWithText(label(R.string.acc_still_use)).performScrollTo().performClick()
         compose.waitUntil(10_000) { compose.onAllNodesWithText(label(R.string.acc_still_use)).fetchSemanticsNodes().isEmpty() }
+    }
+    private fun checkedBalance(account: String, balance: Long, days: Long) =
+        sql("INSERT INTO account_balance_observations (observation_key, entity_key, account_id, balance_minor, confidence, observed_at_epoch_ms, source_kind, created_at_epoch_ms) " +
+            "VALUES ('check-$account-$days', 'user-account:$account', '$account', $balance, 'HIGH', ${daysAgo(days)}, 'user_balance_check', ${daysAgo(days)})")
+    private fun accountNamed(part: String) = AccountStore.get(context).listAccounts(true).first { part in it.name }.id
+    @Test fun accountsCheckedList() {
+        val mpesa = accountsFixture()
+        ownedAccount("KENYAN_BANK_KCB", "0120000000000", 90_000)
+        checkedBalance(mpesa, 1_245_000, 5)
+        checkedBalance(accountNamed("Equity"), 4_820_000, 1)
+        checkedBalance(accountNamed("Co-op"), 231_000, 50)
+        render { AccountsScreen(PaddingValues()) }
+        ready(label(R.string.chk_yesterday))
+        ready(label(R.string.chk_never))
+        compose.onNodeWithText(context.getString(R.string.chk_count, 1, 3)).assertExists()
+        compose.onAllNodesWithText(label(R.string.acc_worked_out)).assertCountEquals(0)
+        captureModes("128-accounts-checked")
+    }
+    @Test fun accountsCheckBalance() {
+        accountsFixture()
+        val equity = accountNamed("Equity")
+        checkedBalance(equity, 11_320_000, 40)
+        checkedBalance(equity, 4_820_000, 1)
+        val page = { compose.onAllNodes(hasScrollAction() and SemanticsMatcher.keyIsDefined(androidx.compose.ui.semantics.SemanticsActions.ScrollToIndex)).onFirst() }
+        render { AccountDetailsRedesignScreen(PaddingValues(), equity, {}, {}, {}, {}) }
+        val no = hasText(label(R.string.chk_no)) and hasClickAction()
+        ready(context.getString(R.string.chk_ask, "your bank", "48,200"))
+        captureModes("129-account-check-ask")
+        compose.runOnIdle { dark.value = false }
+        // Hidden amounts can be shown, never agreed to.
+        compose.onNodeWithContentDescription(label(R.string.plan_hide_amounts)).performClick()
+        compose.onAllNodes(no).assertCountEquals(0)
+        page().performScrollToNode(hasText(label(R.string.plan_show_amounts)))
+        compose.onNode(hasText(label(R.string.plan_show_amounts)) and hasClickAction()).performClick()
+        page().performScrollToNode(no)
+        compose.onNode(no).performClick()
+        compose.onNode(hasSetTextAction()).performTextInput("47600")
+        compose.onNodeWithText(context.getString(R.string.chk_less, "600")).assertExists()
+        capture("130-account-check-sheet", overlay = true, colours = 4)
+        compose.onNode(hasText(label(R.string.chk_save)) and hasClickAction()).performScrollTo().performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(label(R.string.chk_today)).fetchSemanticsNodes().isNotEmpty() }
+        captureModes("131-account-checked")
+        compose.runOnIdle { dark.value = false }
+        page().performScrollToNode(hasText(context.getString(R.string.chk_unexplained, "600")))
+        lower("132-account-past-checks", context.getString(R.string.chk_less_had, "600"))
+        page().performScrollToNode(hasText(label(R.string.chk_add_it)))
+        compose.onNode(hasText(label(R.string.chk_add_it)) and hasClickAction()).performClick()
+        compose.waitUntil(10_000) { compose.onAllNodes(hasSetTextAction() and hasText("600")).fetchSemanticsNodes().isNotEmpty() }
+        capture("133-account-check-add", overlay = true, colours = 4)
+    }
+    @Test fun accountsCheckYes() {
+        accountsFixture()
+        val equity = accountNamed("Equity")
+        render { AccountDetailsRedesignScreen(PaddingValues(), equity, {}, {}, {}, {}) }
+        ready(label(R.string.chk_yes))
+        compose.onNode(hasText(label(R.string.chk_yes)) and hasClickAction()).performClick()
+        compose.waitUntil(10_000) { compose.onAllNodesWithText(label(R.string.chk_today)).fetchSemanticsNodes().isNotEmpty() }
+        val checks = com.kedevjimmy.pesatrack.data.local.BalanceChecks(context)
+            .history(AccountStore.get(context).listAccounts(true).single { it.id == equity })
+        assertEquals(0L, checks.single().differenceMinor)
     }
     @Test fun accountsMpesaPage() {
         val id = accountsFixture()
@@ -986,9 +1048,10 @@ open class EmeraldRenderEvidenceTest {
     }
     private fun ownBank(): String = AccountOwnershipConsentStore(context).createOwnedAccount("Example bank", AccountType.BANK).id
     /** Opens one of the page's small buttons or rows. */
-    private fun openMore(text: Int) {
-        compose.onNodeWithTag("transaction-details-list").performScrollToNode(hasText(label(text)))
-        compose.onNode(hasText(label(text)) and hasClickAction()).performClick()
+    private fun openMore(text: Int) = openMore(label(text))
+    private fun openMore(text: String) {
+        compose.onNodeWithTag("transaction-details-list").performScrollToNode(hasText(text))
+        compose.onNode(hasText(text) and hasClickAction()).performClick()
     }
 
     @Test fun paymentScrolledDown() {
@@ -1131,6 +1194,64 @@ open class EmeraldRenderEvidenceTest {
     @Test fun paymentMoved() = paymentPage(payment("M-PESA", "TRANSFER", "TRANSFER", ownBank()) {
         put("type", "OTHER"); put("amount_minor", 500_000L); put("fee_minor", 3_500L); put("linked_account_id", sampleMpesa); put("review_state", "USER_CLASSIFIED") },
         "85-moved-money", label(R.string.det_still_yours))
+    private fun withdrawal() = payment("Sample Agent", "TRANSFER", "TRANSFER", sampleMpesa) {
+        put("type", "WITHDRAWAL"); put("amount_minor", 500_000L); put("fee_minor", 6_900L); put("linked_account_id", "account-cash")
+        put("occurred_at_epoch_ms", System.currentTimeMillis() - 3 * 86_400_000L) }
+    @Test fun withdrawnCashIsAskedAboutAndAddedToItsGroup() {
+        val id = withdrawal()
+        val store = com.kedevjimmy.pesatrack.data.local.CashUseStore(context)
+        paymentPage(id, "88-cash-question", label(R.string.cash_question))
+        compose.runOnIdle { dark.value = false }
+        assertTrue(compose.onAllNodesWithText(label(R.string.det_still_yours)).fetchSemanticsNodes().isEmpty())
+        openMore("Transport")
+        ready(label(R.string.cash_how_much))
+        val page = compose.onNodeWithTag("cash-use-page")
+        compose.onNodeWithText(label(R.string.cash_save)).assertIsNotEnabled()
+        page.performScrollToNode(hasTestTag("cash-amount"))
+        compose.onNodeWithTag("cash-amount").performTextInput("5000.01")
+        compose.onNodeWithText(label(R.string.cash_save)).assertIsNotEnabled()
+        compose.onNodeWithTag("cash-amount").performTextReplacement("4200")
+        page.performScrollToNode(hasTestTag("cash-what"))
+        compose.onNodeWithTag("cash-what").performTextInput("Sample ride")
+        captureModes("88-cash-add")
+        compose.runOnIdle { dark.value = false }
+        compose.onNodeWithText(label(R.string.cash_save)).assertIsEnabled().performClick()
+        compose.waitUntil(20_000) { store.cashFrom(id)?.leftMinor == 80_000L }
+        ready(label(R.string.cash_add))
+        captureModes("88-cash-used")
+        val use = store.cashFrom(id)!!.uses.single()
+        assertTrue(use.category == "TRANSPORT" && use.direction == "EXPENSE" && use.accountId == "account-cash" && use.counterparty == "Sample ride")
+        assertTrue(TransactionStore.get(context).getById(id)?.direction == "TRANSFER")
+        compose.runOnIdle { dark.value = false }
+        compose.onNodeWithTag("transaction-details-list").performScrollToNode(hasText("Sample ride", substring = true))
+        compose.onNode(hasText("Sample ride", substring = true) and hasClickAction()).performClick()
+        ready(label(R.string.cash_how_much))
+        page.performScrollToNode(hasText(label(R.string.cash_remove)))
+        compose.onNodeWithText(label(R.string.cash_remove)).performClick()
+        compose.onNodeWithText(label(R.string.plan_remove)).performClick()
+        compose.waitUntil(20_000) { store.cashFrom(id)?.leftMinor == 500_000L }
+    }
+    @Test fun activityRowSaysWhatIsStillCashUnlessAmountsAreHidden() {
+        val row = TransactionStore.get(context).getById(withdrawal())!!
+        val left = mutableStateOf<Long?>(80_000L)
+        val mask = mutableStateOf(false)
+        render { CompositionLocalProvider(LocalBalanceMask provides mask) {
+            com.kedevjimmy.pesatrack.ui.screens.BrownActivityRow(row, com.kedevjimmy.pesatrack.ui.screens.ActivityGroupPosition.ONLY, null, "M-Pesa", cashLeftMinor = left.value) {} } }
+        ready("KES 800 still in cash")
+        compose.runOnIdle { left.value = 0L }; ready(label(R.string.cash_all_used))
+        compose.runOnIdle { left.value = null }; ready("Transfer")
+        compose.runOnIdle { left.value = 80_000L; mask.value = true }; ready("Transfer")
+        assertTrue(compose.onAllNodesWithText("800", substring = true).fetchSemanticsNodes().isEmpty())
+    }
+    @Test fun addEntryAsksWhichCashAndChoosesNone() {
+        val id = withdrawal()
+        render { com.kedevjimmy.pesatrack.ui.screens.ManualEntrySheet({}, {}) }
+        ready(label(R.string.cash_which_none))
+        capture("88-cash-entry-light", overlay = true)
+        compose.onNodeWithText(label(R.string.cash_which_none)).performScrollTo().performClick()
+        compose.onNode(hasText("5,000", substring = true) and hasClickAction()).performClick()
+        assertTrue(com.kedevjimmy.pesatrack.data.local.CashUseStore(context).cashFrom(id)!!.uses.isEmpty())
+    }
     @Test fun paymentWithFuliza() = paymentPage(payment("Sample Mart", "EXPENSE", "SHOPPING", sampleMpesa) {
         put("amount_minor", 150_000L); put("fuliza_financed_minor", 60_000L); put("fuliza_access_fee_minor", 600L); put("fuliza_outstanding_minor", 60_600L) },
         "86-fuliza", label(R.string.det_two_pockets))

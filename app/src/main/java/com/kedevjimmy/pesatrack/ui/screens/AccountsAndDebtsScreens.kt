@@ -57,6 +57,7 @@ import com.kedevjimmy.pesatrack.data.local.ObservedInvestmentPosition
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.data.local.DebtAccountSnapshot
 import com.kedevjimmy.pesatrack.data.local.DebtBalanceQuality
+import com.kedevjimmy.pesatrack.data.local.BalanceChecks
 import com.kedevjimmy.pesatrack.data.local.DebtStore
 import com.kedevjimmy.pesatrack.data.local.FinancialUnderstandingStore
 import com.kedevjimmy.pesatrack.data.local.LedgerUpdateBus
@@ -116,7 +117,8 @@ class DebtsScreenCache {
 /** What Accounts shows beside the balances. A null part could not be read. */
 internal data class AccountsExtras(val positions: List<ObservedInvestmentPosition> = emptyList(), val movedMinor: Long? = null,
     val owe: DebtTotals? = null, val owed: OwedTotals? = null,
-    val lastMoved: Map<String, Long> = emptyMap(), val stillUsed: Map<String, Long> = emptyMap())
+    val lastMoved: Map<String, Long> = emptyMap(), val stillUsed: Map<String, Long> = emptyMap(),
+    val checked: Map<String, Long>? = null)
 
 private fun readAccountsExtras(context: Context): AccountsExtras {
     fun <T> part(read: () -> T): T? = try { read() } catch (cancelled: CancellationException) { throw cancelled } catch (failure: Exception) {
@@ -132,7 +134,8 @@ private fun readAccountsExtras(context: Context): AccountsExtras {
         },
         part { debtTotals(DebtStore.get(context).accounts().filter { it.isActive }) },
         part { owedTotals(PersonalReceivableStore(context).people()) }, lastMoved,
-        BalanceAccountVisibility(context).stillUsed(lastMoved.keys))
+        BalanceAccountVisibility(context).stillUsed(lastMoved.keys),
+        part { BalanceChecks(context).lastChecked() })
 }
 
 @Composable
@@ -301,12 +304,16 @@ fun AccountsScreen(
         val mpesa = lines.firstOrNull { isMpesaWallet(it.name, it.type) }
         val inside = if (mpesa == null) emptyList() else lines.filter { isInsideMpesa(it.name) }
         val addBalance = { line: AccountDisplayLine -> balanceDialogAccountId = line.accountId }
+        // Where the balance came from is shown until the checks are read, and where there is no balance to check.
+        val checked = @Composable { line: AccountDisplayLine ->
+            extras.checked?.takeIf { line.balanceMinor != null }?.let { checkLine(it[line.accountId]) }
+        }
         val open = { line: AccountDisplayLine -> line.accountId?.let(onAccountClick); Unit }
         if (mpesa != null) item(key = "accounts-wallet") {
             val invested = stringResource(R.string.acc_invested)
             val noBalance = stringResource(R.string.acc_no_balance)
             val fund = extras.positions.filter { investmentTicker(it.label) == "ZIIDI" && inside.none { line -> line.name == MpesaService.ZIIDI.title } }.map { WalletCard("Ziidi", invested, onInvestments) }
-            MpesaWallet(mpesa, fund + inside.map { line ->
+            MpesaWallet(mpesa, checked(mpesa), fund + inside.map { line ->
                 WalletCard(insideMpesaName(line.name), line.balanceMinor?.let { shownMoney(it, amountsHidden) } ?: noBalance) { open(line) }
             }, amountsHidden, { open(mpesa) }, { addBalance(mpesa) }, onServices) { heldId = mpesa.accountId }
         }
@@ -319,6 +326,11 @@ fun AccountsScreen(
                     PlanPageHeading(stringResource(heading)) {
                         if (heading == R.string.acc_banks) TextButton(onAddAccount) { Text(stringResource(R.string.acc_add_bank), fontWeight = FontWeight.Bold) }
                     }
+                    val checks = extras.checked
+                    val known = rows.filter { it.balanceMinor != null }
+                    if (heading == R.string.acc_banks && known.isNotEmpty() && checks != null) Text(stringResource(R.string.chk_count,
+                        known.count { checkAge(checks[it.accountId], System.currentTimeMillis()) == CheckAge.FRESH }, known.size),
+                        Modifier.padding(bottom = 8.dp), MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                     if (rows.isNotEmpty()) Surface(Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.surfaceVariant, shape = MaterialTheme.shapes.large) {
                         Column(Modifier.padding(horizontal = 14.dp)) {
                             rows.forEachIndexed { index, line ->
@@ -328,7 +340,8 @@ fun AccountsScreen(
                                     else balanceSource(line.balanceMinor, line.quality, line.observedAt),
                                     line.balanceMinor?.let { shownMoney(it, amountsHidden) }.orEmpty(), line.name, index == rows.lastIndex,
                                     action = if (line.balanceMinor == null) stringResource(R.string.svc_add_short) to { addBalance(line) } else null,
-                                    actionSays = stringResource(R.string.acc_add_balance), onHold = { heldId = line.accountId }) { open(line) }
+                                    actionSays = stringResource(R.string.acc_add_balance),
+                                    checked = if (quiet == null) checked(line) else null, onHold = { heldId = line.accountId }) { open(line) }
                             }
                         }
                     }

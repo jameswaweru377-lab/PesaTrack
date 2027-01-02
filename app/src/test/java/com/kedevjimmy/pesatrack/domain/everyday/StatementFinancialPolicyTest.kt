@@ -36,6 +36,19 @@ class StatementFinancialPolicyTest {
         assertEquals(245_000L, StatementFinancialPolicy.totals(listOf(supermarket)).expenseMinor)
     }
 
+    @Test fun mpesaOverdraftLinesAreFulizaWhateverTheyWereSortedAs() {
+        // M-Pesa's statement never says "Fuliza" on these lines.
+        val repaid = classify(line("OD Loan Repayment to 232323 - M-PESA Overdraw", outbound = 30_000L), assigned = "GROCERIES")
+        assertEquals(StatementFlow.DEBT, repaid.flow)
+        assertEquals("FULIZA", repaid.debtProvider)
+        assertEquals(StatementDebtAction.REPAID, repaid.debtAction)
+        val borrowed = classify(line("OverDraft of Credit Party", inbound = 30_000L))
+        assertEquals(StatementFlow.DEBT, borrowed.flow)
+        assertEquals(StatementDebtAction.BORROWED, borrowed.debtAction)
+        assertEquals(StatementShelfPolicy.mark(repaid), StatementMark.LOAN)
+        assertEquals(StatementShelfPolicy.mark(borrowed), StatementMark.LOAN)
+    }
+
     @Test fun cashWithdrawalAndArbitraryOutgoingCannotBecomeSpending() {
         val money = classify(line("Cash withdrawal agent 1102", outbound = 250_000L))
         assertEquals(StatementFlow.UNKNOWN, money.flow)
