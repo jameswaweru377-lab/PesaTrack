@@ -60,6 +60,7 @@ internal fun transactionDetailSnapshot(context: Context, id: Long): TransactionD
     val store = TransactionStore.get(context)
     val row = store.getById(id) ?: return@synchronized null
     val learning = PersonalLearningStore.get(context)
+    val reversals = ReversalAccountingReader.read(PesaTrackDatabase.get(context).readableDatabase)
     val accounts = AccountStore.get(context).listAccounts(enabledOnly = false)
     val confirmedTransfer = OwnedTransferReviewStore(context).isConfirmedPair(id)
     TransactionDetailSnapshot(
@@ -72,7 +73,7 @@ internal fun transactionDetailSnapshot(context: Context, id: Long): TransactionD
         hasLearningPreference = learning.preferenceFor(row) != null,
         appliedRule = row.ruleId?.let(RuleStore.get(context)::getById),
         linkedRefund = row.takeIf { it.relationType == TransactionStore.RELATION_REFUND }
-            ?.relatedTransactionId?.let(store::getById),
+            ?.relatedTransactionId?.let(store::getById) ?: reversals.partly[id]?.let(store::getById),
         sources = EvidenceJournalStore.sourcesFor(context, id),
         account = accounts.firstOrNull { it.id == row.accountId },
         linkedAccount = accounts.firstOrNull { it.id == row.linkedAccountId },
@@ -83,6 +84,6 @@ internal fun transactionDetailSnapshot(context: Context, id: Long): TransactionD
         categoryLabels = CategoryStore.get(context).all().associate { it.id to it.label },
         people = PersonalReceivableStore(context).people(),
         receivableLinks = loadReceivableActivityLinks(context),
-        returned = id in ReversalAccountingReader.reversedTransactionIds(PesaTrackDatabase.get(context).readableDatabase)
+        returned = id in reversals.reversed
     )
 }

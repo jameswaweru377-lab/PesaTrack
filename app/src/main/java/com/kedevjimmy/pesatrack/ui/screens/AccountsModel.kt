@@ -5,6 +5,7 @@ import java.util.Calendar
 import com.kedevjimmy.pesatrack.data.local.AccountStore
 import com.kedevjimmy.pesatrack.data.local.ReceivablePerson
 import com.kedevjimmy.pesatrack.data.local.StoredTransaction
+import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.domain.model.AccountType
 import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
 import com.kedevjimmy.pesatrack.domain.model.MoneyAccount
@@ -63,12 +64,13 @@ internal data class AccountFlow(val inMinor: Long, val outMinor: Long)
 
 /** What went in and out of one account. A fee leaves the account that sent the money. Null means the sum is too large to trust. */
 internal fun accountFlow(rows: List<StoredTransaction>, accountId: String, fromMs: Long, toMs: Long): AccountFlow? {
-    val month = rows.filter { it.occurredAtEpochMs in fromMs until toMs && it.type != MpesaTransactionType.REVERSAL.name }
+    val month = rows.filter { it.occurredAtEpochMs in fromMs until toMs &&
+        (it.type != MpesaTransactionType.REVERSAL.name || it.relationType == TransactionStore.RELATION_REFUND) }
     val into = month.filter {
-        (it.accountId == accountId && it.direction == MoneyDirection.INCOME.name) ||
+        (it.accountId == accountId && (it.direction == MoneyDirection.INCOME.name || it.type == MpesaTransactionType.REVERSAL.name)) ||
             (it.linkedAccountId == accountId && it.accountId != accountId && it.direction == MoneyDirection.TRANSFER.name)
     }
-    val out = month.filter { it.accountId == accountId &&
+    val out = month.filter { it.accountId == accountId && it.type != MpesaTransactionType.REVERSAL.name &&
         (it.direction == MoneyDirection.EXPENSE.name || it.direction == MoneyDirection.TRANSFER.name) }
     val inMinor = CheckedMoney.orNull { CheckedMoney.sum(into.asSequence().map { it.amountMinor }) } ?: return null
     val outMinor = CheckedMoney.orNull { CheckedMoney.sum(out.asSequence().map {

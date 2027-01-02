@@ -414,6 +414,8 @@
     <string name="review_own_money_from">Which account did it come from?</string>
     <string name="review_own_money_elsewhere">An account not in PesaTrack</string>
     <string name="review_question_money_out">What was this for?</string>
+    <string name="review_question_reversal">A reversal of %1$s does not match any payment here, so your totals have not changed.</string>
+    <string name="review_reversal_leave">Leave it out of my totals</string>
     <string name="review_question_other">How should PesaTrack treat this?</string>
     <string name="review_answer_income">Income</string>
     <string name="review_answer_loan">Loan to me</string>

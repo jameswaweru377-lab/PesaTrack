@@ -52,7 +52,8 @@ class CaptureLedgerReplayTest {
             assertEquals(500L, read().summary.spentMinor)
             assertTrue(post("SAMPLE0002", 500L, at + 2000L, sms))
             assertTrue(post("SAMPLE0003", 200L, at + 3000L, sms, "SAMPLE0001"))
-            assertEquals(1000L, read().summary.spentMinor)
+            // 200 of the first 500 came back.
+            assertEquals(800L, read().summary.spentMinor)
             assertTrue(post("SAMPLE0004", 500L, at + 4000L, sms, "SAMPLE0001"))
             assertFalse(post("SAMPLE0004", 500L, at + 4000L, sms, "SAMPLE0001"))
             assertEquals(500L, read().summary.spentMinor)
