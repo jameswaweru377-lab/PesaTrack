@@ -141,6 +141,16 @@ private fun LearntRow(name: LearntName, showPhone: Boolean, onOpen: () -> Unit) 
 internal fun learntSorted(count: Int): String =
     if (count == 0) stringResource(R.string.learnt_sorted_none) else pluralStringResource(R.plurals.learnt_sorted, count, count)
 
+/** Says what is being saved, in the place where [LearntNote] then says it was. */
+@Composable
+internal fun WorkingNote(title: String, modifier: Modifier) = Surface(modifier.fillMaxWidth().padding(12.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("working-note"),
+    shape = MaterialTheme.shapes.large, color = PesaDesignTokens.waveHeader, shadowElevation = 8.dp) {
+    Row(Modifier.padding(16.dp), Arrangement.spacedBy(14.dp), Alignment.CenterVertically) {
+        CircularProgressIndicator(Modifier.size(22.dp), color = PesaDesignTokens.waveSun, strokeWidth = 3.dp)
+        Text(title, Modifier.weight(1f), color = PesaDesignTokens.waveOnHeader, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+    }
+}
+
 /** Says what changed, with Undo, for a few seconds. Longer for someone who asked their phone for more time. */
 @Composable
 internal fun LearntNote(title: String, line: String?, undoFailed: Boolean, modifier: Modifier, onGone: () -> Unit, onUndo: (() -> Unit)?) {

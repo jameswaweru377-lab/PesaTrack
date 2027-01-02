@@ -1,6 +1,7 @@
 package com.kedevjimmy.pesatrack.data.local
 
 import android.content.Context
+import com.kedevjimmy.pesatrack.domain.everyday.StatementCategoryMemoryPolicy
 import com.kedevjimmy.pesatrack.domain.everyday.StatementClassified
 import com.kedevjimmy.pesatrack.domain.everyday.StatementFinancialPolicy
 import com.kedevjimmy.pesatrack.domain.everyday.StatementHistoryReport
@@ -20,7 +21,7 @@ class StatementReportReader(context: Context) {
         require(selected.map { it.source.accountId }.distinct().size == 1) {
             "Never silently combine multiple statement accounts."
         }
-        val memories = bridge.activityMemories()
+        val memories = StatementCategoryMemoryPolicy.Remembered(bridge.activityMemories())
         val kinds = bridge.categoryKinds()
         val statementRules = store.categoryRules()
         val byBatch = selected.groupBy { it.source.batchId }

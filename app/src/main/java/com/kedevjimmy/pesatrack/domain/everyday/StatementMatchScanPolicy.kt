@@ -42,6 +42,7 @@ object StatementMatchScanPolicy {
         var eligible = 0
         var report = 0
         var protected = 0
+        val remembered = StatementCategoryMemoryPolicy.Remembered(existingMemories)
         for (row in rows) {
             if (categoryId == "INVESTMENT" || categoryId == "TRANSFER") {
                 // Structural categories never learn from a similar name alone.
@@ -100,9 +101,9 @@ object StatementMatchScanPolicy {
             // Receipt-matched identity may classify descriptions that omit
             // the name, but never overrules structural financial evidence.
             val current = StatementCategoryMemoryPolicy.learnedFor(
-                row.entry.description, existingMemories
+                row.entry.description, remembered
             ) ?: StatementReceiptEvidence.categoryFor(
-                row.entry, row.accountId, receiptEvidence, existingMemories
+                row.entry, row.accountId, receiptEvidence, remembered
             ) ?: extracted?.let(statementRules::get)
             if (!StatementCategoryMemoryPolicy.wouldChange(
                     row.batchId, row.entry, categoryId, current,
