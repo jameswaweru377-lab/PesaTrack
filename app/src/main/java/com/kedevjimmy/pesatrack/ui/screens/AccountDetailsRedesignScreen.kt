@@ -42,7 +42,8 @@ import kotlinx.coroutines.withContext
 
 private data class AccountPageData(
     val account: MoneyAccount?, val balance: PaydayAccountSnapshot?, val rows: List<StoredTransaction>,
-    val inside: List<Pair<MoneyAccount, PaydayAccountSnapshot?>>, val hasZiidi: Boolean, val services: MpesaServicesState, val putAway: Boolean
+    val inside: List<Pair<MoneyAccount, PaydayAccountSnapshot?>>, val hasZiidi: Boolean, val services: MpesaServicesState, val putAway: Boolean,
+    val checks: List<BalanceCheckRecord>
 )
 
 internal enum class AccountFilter(val label: Int) {
@@ -81,6 +82,7 @@ fun AccountDetailsRedesignScreen(
     var filter by rememberSaveable { mutableStateOf(AccountFilter.ALL) }
     var showAll by rememberSaveable { mutableStateOf(false) }
     var correcting by rememberSaveable { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var movingAway by rememberSaveable { mutableStateOf(false) }
     var removing by rememberSaveable { mutableStateOf(false) }
@@ -108,7 +110,11 @@ fun AccountDetailsRedesignScreen(
         amount == null -> stringResource(R.string.acc_unknown)
         hidden -> PLAN_MASK
         else -> KesMoneyFormat.amount(amount)
-    }, if (data == null) "" else balanceSource(amount, balance?.quality, balance?.referenceEpochMs)), scaffoldPadding, onBack, null, {}, "account-page",
+    }, when {
+        data == null -> ""
+        amount == null -> balanceSource(null, null, null)
+        else -> checkedHeadLine(data?.checks?.firstOrNull()?.atMs)
+    }), scaffoldPadding, onBack, null, {}, "account-page",
         barActions = { IconButton({ hidden = !hidden }) {
             Icon(if (hidden) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility,
                 stringResource(if (hidden) R.string.plan_show_amounts else R.string.plan_hide_amounts), tint = PesaDesignTokens.waveOnHeader)
@@ -136,8 +142,14 @@ fun AccountDetailsRedesignScreen(
             return@WavePage
         }
         if (account == null) return@WavePage
+        val lastCheck = page.checks.firstOrNull()
+        if (!page.putAway) {
+            item(key = "check") { BalanceQuestion(account, amount, lastCheck, hidden, { hidden = false }) { correcting = true } }
+            if (lastCheck?.missingMinor != null) item(key = "unexplained") { UnexplainedMoney(lastCheck, hidden) { adding = true } }
+        }
         item(key = "facts") {
             Column {
+                if (amount != null && balance?.quality != PaydayBalanceQuality.USER_ENTERED) PlanFactRow(stringResource(R.string.chk_from), balanceSource(amount, balance?.quality, balance?.referenceEpochMs))
                 if (account.type != AccountType.CASH && service == null) AccountNumberRow(account, hidden, onAddAccount)
                 PlanFactRow(stringResource(R.string.acc_kind), service?.let { stringResource(mpesaServiceLine(it)) } ?: accountKind(account.type), last = true)
             }
@@ -165,6 +177,7 @@ fun AccountDetailsRedesignScreen(
                 PlanFactRow(stringResource(R.string.acc_money_out), flow?.let { shownMoney(it.outMinor, hidden) } ?: stringResource(R.string.acc_unknown), last = true)
             }
         }
+        if (page.checks.isNotEmpty()) item(key = "past-checks") { PastChecks(page.checks, hidden) }
         val kept = page.rows.filter { filter.keeps(it, accountId) }
         item(key = "latest") {
             Column {
@@ -200,7 +213,10 @@ fun AccountDetailsRedesignScreen(
         if (service != null) item { SwahiliSaying(R.string.saying_little, R.string.saying_little_meaning) }
         item { Text(stringResource(R.string.acc_not_live), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
     }
-    if (correcting) AccountBalanceCheckSheet(accountId) { correcting = false }
+    if (correcting && account != null) RealBalanceSheet(account, amount, balance?.balanceMinor, hidden) { correcting = false }
+    data?.checks?.firstOrNull()?.takeIf { adding }?.let { check ->
+        ManualEntrySheet({ adding = false }, {}, start = check.missingMinor?.let { EntryStart(accountId, it, check.atMs - 1) })
+    }
     if (movingAway && account != null) PutAwayDialog(account, putAway = data?.putAway == false) { movingAway = false }
     if (removing && service != null) AlertDialog({ removing = false }, title = { Text(stringResource(R.string.acc_not_mine_title, service.title)) },
         text = { Text(stringResource(R.string.acc_not_mine_body)) },
@@ -258,7 +274,7 @@ private fun readAccountPage(context: Context, accountId: String): AccountPageDat
         }.map { it to balances.currentAccountSnapshot(it) },
         main && InvestmentStore.get(context).observedPositions().any { investmentTicker(it.label) == "ZIIDI" },
         if (main) readMpesaServices(context) else MpesaServicesState(),
-        accountId in archived)
+        accountId in archived, account?.let { BalanceChecks(context).history(it) }.orEmpty())
 }
 
 @Composable

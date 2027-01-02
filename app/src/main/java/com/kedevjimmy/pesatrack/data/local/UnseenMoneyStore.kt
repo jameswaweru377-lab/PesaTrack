@@ -169,7 +169,7 @@ class UnseenMoneyStore(context: Context) {
     companion object {
         const val SOURCE_KIND = "unseen_money"
         const val LABEL = "Arrived without a message"
-        private const val CORRECTION_MS = 30L * 60_000L
+        internal const val CORRECTION_MS = 30L * 60_000L
         private fun prefix(accountId: String) = "$SOURCE_KIND|$accountId|"
     }
 }

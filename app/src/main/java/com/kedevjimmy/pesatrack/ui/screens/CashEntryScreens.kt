@@ -110,14 +110,16 @@ import java.nio.charset.CodingErrorAction
  if(importing) StatementImportSheet(onDismiss={importing=false},onChanged=onChanged,
     onPaycheckClick=onPaycheckClick,onOpenStatements=onStatementsClick)
 }
+/** A payment the person is asked to name: where it left from, how much, and a moment it had already left by. */
+internal data class EntryStart(val accountId:String,val amountMinor:Long,val atMs:Long)
 @Composable internal fun ManualEntrySheet(onDismiss:()->Unit,onChanged:()->Unit,
- onImport:(()->Unit)?=null,onPaycheck:(()->Unit)?=null,onStatements:(()->Unit)?=null) {
+ onImport:(()->Unit)?=null,onPaycheck:(()->Unit)?=null,onStatements:(()->Unit)?=null,start:EntryStart?=null) {
  val c=LocalContext.current;val store=remember {EverydayMoneyStore(c)};val scope=rememberCoroutineScope()
  var accounts by remember {mutableStateOf<List<MoneyAccount>>(emptyList())};var categories by remember {mutableStateOf<List<PesaCategory>>(emptyList())}
  var loaded by remember {mutableStateOf(false)};var error by remember {mutableStateOf<String?>(null)}
  LaunchedEffect(Unit){try {withContext(Dispatchers.IO){store.ownedAccounts() to CategoryStore.get(c).budgetCategories()}.let {accounts=it.first;categories=it.second};loaded=true}catch(e:CancellationException){throw e}catch(e:Exception){error="Could not load accounts. Close and try again."}}
- val token=rememberSaveable {UUID.randomUUID().toString()};var accountId by rememberSaveable {mutableStateOf(AccountStore.DEFAULT_CASH_ID)}
- var income by rememberSaveable {mutableStateOf(false)};var amount by rememberSaveable {mutableStateOf("")};var label by rememberSaveable {mutableStateOf("")};var category by rememberSaveable {mutableStateOf(TransactionCategory.OTHER.name)};var date by rememberSaveable {mutableLongStateOf(System.currentTimeMillis())};var busy by remember {mutableStateOf(false)}
+ val token=rememberSaveable {UUID.randomUUID().toString()};var accountId by rememberSaveable {mutableStateOf(start?.accountId ?: AccountStore.DEFAULT_CASH_ID)}
+ var income by rememberSaveable {mutableStateOf(false)};var amount by rememberSaveable {mutableStateOf(start?.let {KesMoneyFormat.number(it.amountMinor).replace(",","")}.orEmpty())};var label by rememberSaveable {mutableStateOf("")};var category by rememberSaveable {mutableStateOf(TransactionCategory.OTHER.name)};var date by rememberSaveable {mutableLongStateOf(start?.atMs ?: System.currentTimeMillis())};var busy by remember {mutableStateOf(false)}
  val columns=if(LocalConfiguration.current.fontScale>1.25f)2 else 3
  var moreCategories by rememberSaveable { mutableStateOf(false) }
  val shortCategories = remember(categories, category) {
