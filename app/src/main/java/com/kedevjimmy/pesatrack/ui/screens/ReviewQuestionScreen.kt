@@ -52,6 +52,8 @@ import com.kedevjimmy.pesatrack.data.local.StoredTransaction
 import com.kedevjimmy.pesatrack.data.local.TransactionStore
 import com.kedevjimmy.pesatrack.data.local.isUnansweredGap
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
+import com.kedevjimmy.pesatrack.domain.model.MpesaTransactionType
+import com.kedevjimmy.pesatrack.domain.model.TransactionCategory
 import com.kedevjimmy.pesatrack.domain.model.UserFacingError
 import com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidence
 import com.kedevjimmy.pesatrack.ingestion.TransactionMessageEvidenceReader
@@ -302,6 +304,7 @@ private fun ReviewQuestion(
         onCategory = { actions.chooseCategory(it.id) },
         onMore = { actions.chooserOpen = true },
         onNotSpending = { actions.answerNotSpending(it, TransactionStore.get(context), context, cannotLend) },
+        onLeaveOut = { actions.classify(TransactionCategory.OTHER.name, MoneyDirection.NEUTRAL) },
         onAskLater = onAskLater, onOpenDetails = onOpenDetails)
     ReviewAnswerDialogs(actions, categoryStore, current.confirmedTransfer)
 }
@@ -366,12 +369,14 @@ private fun ReviewAnswerDialogs(actions: ReviewAnswerActions, categoryStore: Cat
 private fun ReviewQuestionBody(
     current: ReviewItem, messages: List<TransactionMessageEvidence>?, group: ReviewGroup, categoryStore: CategoryStore, busy: Boolean, error: String?,
     onMoneyIn: (MoneyInAnswer) -> Unit, onCategory: (PesaCategory) -> Unit, onMore: () -> Unit,
-    onNotSpending: (NotSpendingAnswer) -> Unit, onAskLater: () -> Unit, onOpenDetails: () -> Unit
+    onNotSpending: (NotSpendingAnswer) -> Unit, onLeaveOut: () -> Unit, onAskLater: () -> Unit, onOpenDetails: () -> Unit
 ) {
     val transaction = current.transaction
     val kind = reviewQuestionKind(transaction.direction)
     val unseen = transaction.isUnansweredGap && current.accountName != null
-    val question = if (unseen) stringResource(R.string.review_question_unseen, formatKesAmount(transaction.amountMinor), current.accountName!!)
+    val reversal = transaction.type == MpesaTransactionType.REVERSAL.name
+    val question = if (reversal) stringResource(R.string.review_question_reversal, formatKesAmount(transaction.amountMinor))
+    else if (unseen) stringResource(R.string.review_question_unseen, formatKesAmount(transaction.amountMinor), current.accountName!!)
     else stringResource(when (kind) {
         ReviewQuestionKind.MONEY_IN -> R.string.review_question_money_in
         ReviewQuestionKind.MONEY_OUT -> R.string.review_question_money_out
@@ -382,7 +387,7 @@ private fun ReviewQuestionBody(
     val paidAccount = messages?.firstNotNullOfOrNull { accountPaid.find(it.body)?.groupValues?.get(1) }
     val bankMessage = messages?.firstOrNull { FinancialSmsSenderPolicy.normalize(it.sender) != "MPESA" }
     ReviewTransactionCard(transaction, name, if (unseen) null else name, question,
-        group.transactionCount, kind == ReviewQuestionKind.MONEY_IN,
+        group.transactionCount, reversal || kind == ReviewQuestionKind.MONEY_IN,
         detail = paidAccount?.let { stringResource(R.string.review_paid_account, it) },
         source = bankMessage?.takeIf { transaction.verifiedPayee != null }
             ?.let { stringResource(R.string.review_name_from, it.sender) })
@@ -393,7 +398,9 @@ private fun ReviewQuestionBody(
             ReviewMessageCard(message, listOfNotNull(transaction.transactionCode, paidAccount, transaction.verifiedPayee))
         }
     }
-    when (kind) {
+    if (reversal) Button(onClick = onLeaveOut, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
+        Text(stringResource(R.string.review_reversal_leave))
+    } else when (kind) {
         ReviewQuestionKind.MONEY_IN -> ReviewMoneyInAnswers(
             ownMoneyAllowed = canMarkOwnTransfer(transaction) && !current.confirmedTransfer,
             enabled = !busy, onAnswer = onMoneyIn)

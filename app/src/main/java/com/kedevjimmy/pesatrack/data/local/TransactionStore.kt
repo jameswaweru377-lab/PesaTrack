@@ -34,6 +34,7 @@ import com.kedevjimmy.pesatrack.domain.rules.OwnTransferEvidence
 import com.kedevjimmy.pesatrack.domain.rules.PlanningPeriodResolver
 import com.kedevjimmy.pesatrack.domain.rules.PossibleDuplicateObservation
 import com.kedevjimmy.pesatrack.domain.rules.PossibleDuplicatePolicy
+import com.kedevjimmy.pesatrack.domain.rules.ReversalMatches
 import com.kedevjimmy.pesatrack.domain.rules.ReviewTriagePolicy
 import com.kedevjimmy.pesatrack.domain.rules.RefundCandidate
 import com.kedevjimmy.pesatrack.domain.rules.RefundMatchingPolicy
@@ -1494,6 +1495,7 @@ class TransactionStore private constructor(context: Context) {
                             it.id in
                                 possibleDuplicateIds
                         }
+                        .plus(reversalsToReview()).distinctBy { it.id }
                 ),
             possibleDuplicates =
                 possibleDuplicates
@@ -1571,13 +1573,15 @@ class TransactionStore private constructor(context: Context) {
             ensureUnseenMoneyRecorded()
         }
 
-        val reversedIds = reversedTransactionIds()
-        val monthTransactions = transactionsBetween(
+        val reversals = reversals()
+        val reversedIds = reversals.reversed
+        val storedTransactions = transactionsBetween(
             startEpochMs = startEpochMs,
             endEpochMsExclusive = endEpochMsExclusive
         )
+        val monthTransactions = storedTransactions.map { it.readAsReversal(reversals) }
         val possibleDuplicates = buildPossibleDuplicateGroups(
-            monthTransactions
+            storedTransactions
         )
         val possibleDuplicateIds = possibleDuplicates
             .flatMap { it.heldIds }
@@ -1808,7 +1812,7 @@ class TransactionStore private constructor(context: Context) {
             BASE_SELECT + " WHERE direction = 'EXPENSE' AND category IN ('UNCATEGORIZED', 'OTHER') AND review_state = 'AUTO_CLASSIFIED'", null
         ).use { cursor -> buildList { while (cursor.moveToNext()) add(cursor.toStoredTransaction()) } }
             .filter { it.isNotSorted() && it.id !in lent.keys }
-        val asked = (reviewAttentionTransactions().filter { it.needsAnswer() } + unnamed).distinctBy { it.id }
+        val asked = (reviewAttentionTransactions().filter { it.needsAnswer() } + reversalsToReview() + unnamed).distinctBy { it.id }
         groupForReview(asked) { items -> items.maxBy(StoredTransaction::amountMinor) }
             .sortedByDescending { group -> asked.first { it.id == group.representativeTransactionId }.amountMinor }
     }
@@ -2409,7 +2413,7 @@ class TransactionStore private constructor(context: Context) {
         val original = getById(originalId) ?: return@synchronized null
         original.takeIf {
             it.direction == MoneyDirection.EXPENSE.name &&
-                accountingEligible(it, reversedTransactionIds(), emptySet())
+                accountingEligible(it, reversals().reversed, emptySet())
         }
     }
 
@@ -2419,10 +2423,27 @@ class TransactionStore private constructor(context: Context) {
         possibleDuplicateIds: Set<Long>
     ): Boolean = item.id !in possibleDuplicateIds &&
         item.id !in reversedIds &&
-        item.type != MpesaTransactionType.REVERSAL.name &&
+        (item.type != MpesaTransactionType.REVERSAL.name || item.relationType == RELATION_REFUND) &&
         item.reviewState != ReviewState.EXCLUDED.name &&
         item.reviewState != ReviewState.NEEDS_REVIEW.name &&
         item.cycleCandidateReason == null
+
+    /** Worked out on every read and never saved: part of a payment that came back counts as a refund of it. */
+    private fun StoredTransaction.readAsReversal(reversals: ReversalMatches): StoredTransaction {
+        if (id in reversals.unplaced) return if (reviewState == ReviewState.AUTO_CLASSIFIED.name)
+            copy(reviewState = ReviewState.NEEDS_REVIEW.name) else this
+        val original = reversals.partly[id]?.let(::getById)
+            ?.takeIf { accountingEligible(it, reversals.reversed, emptySet()) } ?: return this
+        return copy(direction = MoneyDirection.TRANSFER.name, category = original.category,
+            relationType = RELATION_REFUND, relatedTransactionId = original.id)
+    }
+
+    /** Reversals that fit no payment, until the person answers. */
+    private fun reversalsToReview(): List<StoredTransaction> {
+        val reversals = reversals()
+        return reversals.unplaced.mapNotNull { getById(it)?.readAsReversal(reversals) }
+            .filter { it.reviewState == ReviewState.NEEDS_REVIEW.name }
+    }
 
     private fun ensureRefundsReconciled() {
         val preferences = appContext.getSharedPreferences(
@@ -2547,7 +2568,7 @@ class TransactionStore private constructor(context: Context) {
             }
         }
 
-        val reversedIds = reversedTransactionIds()
+        val reversedIds = reversals().reversed
         val trustedCandidates = candidates.filter { candidate ->
             getById(candidate.transactionId)?.let {
                 it.direction == MoneyDirection.EXPENSE.name &&
@@ -4381,8 +4402,7 @@ class TransactionStore private constructor(context: Context) {
             cursor.moveToFirst()
         }
 
-    private fun reversedTransactionIds(): Set<Long> =
-        ReversalAccountingReader.reversedTransactionIds(database.readableDatabase)
+    private fun reversals(): ReversalMatches = ReversalAccountingReader.read(database.readableDatabase)
 
     private fun classify(
         parsed: ParsedMpesaTransaction,

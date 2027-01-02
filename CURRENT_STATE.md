@@ -1,5 +1,9 @@
 # PesaTrack Current State
 
+_2 January 2027: part of a payment that comes back is taken off spending (audit finding M6; owner approved; review branch)_
+
+When only part of an M-Pesa payment was reversed, the whole payment stayed in spending, and the salary cycle did the opposite and counted none of it. The part that came back now counts like a refund, on the day it came back, in spending, its group, budgets, Reports, Accounts and the salary cycle. Several parts can add up to the whole payment, never more. The reversal must name the same M-Pesa code, come after the payment and be on the same account. A reversal that fits no payment is asked about in Review instead of being ignored, and "Leave it out of my totals" closes it. Nothing saved is rewritten, so old months with such a reversal show lower spending. Not yet checked on the owner's phone.
+
 _2 January 2027: when each account was last checked (owner approved the drawing; review branch)_
 
 Accounts says when each balance was last compared with the bank: green within 30 days, amber after that, or "Not checked yet". Where the balance came from moved to the account's own page. That page asks one question a day, such as "Does your bank show 48,200?". Yes saves a check. No takes the real balance, and shows the difference before saving. A lower balance is never recorded as spending by itself. A higher one is recorded as money in that arrived without a message, as before, for Review to ask about (not for M-Pesa). A missing amount can be added as a payment dated just before the check, so the checked balance does not move. A balance typed again within 30 minutes replaces the one before it. Past checks are listed, and what PesaTrack had at the time is worked out from the ledger, so a payment read or added later explains its part. Nothing can be confirmed while amounts are hidden. Every balance typed before this change counts as a check. No stored data format changes. Phone acceptance pending.

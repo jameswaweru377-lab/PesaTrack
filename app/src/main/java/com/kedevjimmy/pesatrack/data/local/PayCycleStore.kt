@@ -2,6 +2,7 @@ package com.kedevjimmy.pesatrack.data.local
 
 import android.content.ContentValues
 import android.content.Context
+import com.kedevjimmy.pesatrack.domain.rules.ReversalMatches
 import com.kedevjimmy.pesatrack.domain.model.CheckedMoney
 import com.kedevjimmy.pesatrack.domain.model.checkedMoneySumOf
 import com.kedevjimmy.pesatrack.domain.model.MoneyDirection
@@ -448,11 +449,9 @@ class PayCycleStore private constructor(context: Context) {
             append("AND review_state != ? ")
             append("AND review_state != ? ")
             append("AND type != ? ")
-            append("AND cycle_candidate_reason IS NULL ")
-            append("AND (transaction_code IS NULL OR transaction_code NOT IN (")
-            append("SELECT reversal_of_code FROM transactions WHERE reversal_of_code IS NOT NULL")
-            append("))")
+            append("AND cycle_candidate_reason IS NULL")
         }
+        val reversals = ReversalAccountingReader.read(database.readableDatabase)
         val args = buildList {
             add(startEpochMs.toString())
             if (endEpochMs != null) add(endEpochMs.toString())
@@ -475,10 +474,11 @@ class PayCycleStore private constructor(context: Context) {
             var spent = 0L
             var fees = 0L
             var savings = 0L
-            var refunds = 0L
+            var refunds = partlyReturned(reversals, startEpochMs, endEpochMs)
 
             while (cursor.moveToNext()) {
                 val id = cursor.getLong(0)
+                if (id in reversals.reversed) continue
                 val amount = cursor.getLong(1)
                 val fee = cursor.getLong(2)
                 val direction = cursor.getString(3)
@@ -532,6 +532,16 @@ class PayCycleStore private constructor(context: Context) {
                 refundsMinor = refunds
             )
         }
+    }
+
+    /** Parts of payments that came back in this cycle, counted like refunds. */
+    private fun partlyReturned(reversals: ReversalMatches, startEpochMs: Long, endEpochMs: Long?): Long {
+        val store = TransactionStore.get(appContext)
+        return CheckedMoney.sum(reversals.partly.asSequence().filter { isTrustedExpense(it.value) }
+            .mapNotNull { store.getById(it.key) }
+            .filter { it.reviewState != ReviewState.NEEDS_REVIEW.name && it.occurredAtEpochMs >= startEpochMs &&
+                (endEpochMs == null || it.occurredAtEpochMs < endEpochMs) }
+            .map { it.amountMinor })
     }
 
     private fun debtFeesForRange(

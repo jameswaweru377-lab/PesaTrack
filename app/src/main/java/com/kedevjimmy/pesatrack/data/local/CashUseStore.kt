@@ -26,7 +26,7 @@ class CashUseStore(context: Context) {
     /** Null when this is not money that became cash. */
     internal fun cashFrom(withdrawalId: Long): WithdrawnCash? = synchronized(CanonicalStoreLock.monitor) {
         val row = transactions.getById(withdrawalId)?.takeIf(::isWithdrawal) ?: return@synchronized null
-        if (withdrawalId in ReversalAccountingReader.reversedTransactionIds(database.readableDatabase)) return@synchronized null
+        if (withdrawalId in ReversalAccountingReader.read(database.readableDatabase).reversed) return@synchronized null
         WithdrawnCash(row, ids("SELECT c.spending_id FROM cash_uses c JOIN transactions s ON s.id = c.spending_id " +
             "WHERE c.withdrawal_id = ? AND $COUNTED ORDER BY s.occurred_at_epoch_ms, s.id", withdrawalId).mapNotNull(transactions::getById))
     }

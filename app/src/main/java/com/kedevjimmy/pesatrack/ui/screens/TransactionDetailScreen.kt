@@ -750,7 +750,9 @@ fun TransactionDetailScreen(
             PaymentLinks(listOf(PaymentLink(Icons.Rounded.AccountBalanceWallet, CategoryIconPalette.internet, accountTitle,
                 stringResource(R.string.det_tap_account)) { panel = PaymentPanel.ACCOUNT }), enabled = !learningBusy)
         }
-        if (current.relationType == TransactionStore.RELATION_REFUND) item(key = "refund") { RefundLinkCard(detail.linkedRefund, detail.categoryLabel(current.category)) }
+        if (current.relationType == TransactionStore.RELATION_REFUND || detail.linkedRefund != null) item(key = "refund") {
+            RefundLinkCard(detail.linkedRefund, detail.categoryLabel((detail.linkedRefund ?: current).category))
+        }
         item(key = "actions") {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 val actions = listOfNotNull(
