@@ -307,42 +307,46 @@ class StatementBankArchiveStore(context: Context) {
      * In particular, an Equity description is not sufficient for shared
      * merchant learning or an own-account transfer assertion.
      */
-    fun labelLeg(sourceId: String, legNumber: Int, categoryId: String?) {
-        require(sourceId.matches(Regex("[a-f0-9]{64}")) && legNumber >= 0) {
-            "Select a valid saved statement row."
-        }
-        val category = categoryId?.let { requested ->
-            requireNotNull(CategoryStore.get(app).find(requested)) {
-                "Choose a valid PesaTrack category."
-            }
+    fun labelLeg(sourceId: String, legNumber: Int, categoryId: String?) = labelLegs(mapOf((sourceId to legNumber) to categoryId))
+
+    /** The same for many rows, each a source and a leg number: all of them or none. */
+    fun labelLegs(labels: Map<Pair<String, Int>, String?>) {
+        if (labels.isEmpty()) return
+        val categories = labels.values.filterNotNull().distinct().associateWith { requested ->
+            requireNotNull(CategoryStore.get(app).find(requested)) { "Choose a valid PesaTrack category." }
         }
         val helper = StatementArchiveDb(app)
         try {
             val db = helper.writableDatabase
             db.beginTransaction()
             try {
-                val movement = db.rawQuery(
-                    "SELECT movement_minor FROM statement_legs_v2 WHERE source_id=? AND leg_number=?",
-                    arrayOf(sourceId, legNumber.toString())
-                ).use { c ->
-                    require(c.moveToFirst()) { "Statement row no longer exists." }
-                    c.getLong(0)
-                }
-                if (category != null) {
-                    require(StatementBankCategoryLabelPolicy.canLabel(movement, category.kind.name)) {
-                        "This bank movement cannot safely use that category."
+                labels.forEach { (leg, categoryId) ->
+                    val (sourceId, legNumber) = leg
+                    require(sourceId.matches(Regex("[a-f0-9]{64}")) && legNumber >= 0) { "Select a valid saved statement row." }
+                    val movement = db.rawQuery(
+                        "SELECT movement_minor FROM statement_legs_v2 WHERE source_id=? AND leg_number=?",
+                        arrayOf(sourceId, legNumber.toString())
+                    ).use { c ->
+                        require(c.moveToFirst()) { "Statement row no longer exists." }
+                        c.getLong(0)
                     }
-                    val inserted = db.insertWithOnConflict(
-                        "statement_category_labels_v2", null, ContentValues().apply {
-                            put("source_id", sourceId)
-                            put("leg_number", legNumber)
-                            put("category_id", category.id)
-                        }, SQLiteDatabase.CONFLICT_REPLACE
-                    )
-                    check(inserted != -1L) { "Could not save the bank statement label." }
-                } else {
-                    db.delete("statement_category_labels_v2", "source_id=? AND leg_number=?",
-                        arrayOf(sourceId, legNumber.toString()))
+                    val category = categoryId?.let(categories::getValue)
+                    if (category != null) {
+                        require(StatementBankCategoryLabelPolicy.canLabel(movement, category.kind.name)) {
+                            "This bank movement cannot safely use that category."
+                        }
+                        val inserted = db.insertWithOnConflict(
+                            "statement_category_labels_v2", null, ContentValues().apply {
+                                put("source_id", sourceId)
+                                put("leg_number", legNumber)
+                                put("category_id", category.id)
+                            }, SQLiteDatabase.CONFLICT_REPLACE
+                        )
+                        check(inserted != -1L) { "Could not save the bank statement label." }
+                    } else {
+                        db.delete("statement_category_labels_v2", "source_id=? AND leg_number=?",
+                            arrayOf(sourceId, legNumber.toString()))
+                    }
                 }
                 db.setTransactionSuccessful()
             } finally { db.endTransaction() }

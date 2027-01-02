@@ -8,6 +8,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.onFirst
@@ -21,6 +22,7 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import com.kedevjimmy.pesatrack.R
 import com.kedevjimmy.pesatrack.data.local.EverydayMoneyStore
+import com.kedevjimmy.pesatrack.data.local.StatementArchiveDb
 import com.kedevjimmy.pesatrack.data.local.FingerprintConflictReviewItem
 import com.kedevjimmy.pesatrack.data.local.PaperState
 import com.kedevjimmy.pesatrack.data.local.PesaTrackDatabase
@@ -116,6 +118,32 @@ class StatementPagesTest {
         compose.waitUntil(20_000) { homes().all { it.mark == StatementMark.UNSORTED } }
         assertTrue("The name is forgotten again", rules.categoryRules().isEmpty())
         assertEquals(0L, activityRows())
+    }
+
+    @Test fun aTapSaysItIsSortingUntilItIsSaved() {
+        samples.saveMpesa(6..9)
+        val count = homes().size
+        val labels = shelf().labels
+        val rent = labels.getValue("RENT")
+        val done = saved(count, "RENT")
+        show { StatementIntelligenceDashboard({}, PaddingValues()) }
+        wait(text(R.string.stm_sort))
+        tap(text(R.string.stm_sort))
+        wait("Sample Homes")
+        if (compose.onAllNodes(hasText(rent) and hasClickAction()).fetchSemanticsNodes().isEmpty()) tap(text(R.string.det_more))
+        // Another writer holds the file, as a slow phone would.
+        val other = StatementArchiveDb(context)
+        other.writableDatabase.beginTransaction()
+        try {
+            tap(rent)
+            compose.onNodeWithTag("working-note").assertExists()
+            compose.onNodeWithText(context.resources.getQuantityString(R.plurals.stm_sorting, count, count, rent)).assertExists()
+            compose.onAllNodes(hasText(rent) and hasClickAction()).onFirst().assertIsSelected().assertIsNotEnabled()
+            compose.onAllNodes(hasText(labels.getValue("GROCERIES")) and hasClickAction()).onFirst().assertIsNotEnabled()
+            assertTrue("Nothing is called saved early", compose.onAllNodesWithText(done).fetchSemanticsNodes().isEmpty())
+        } finally { other.writableDatabase.endTransaction(); other.close() }
+        wait(done)
+        compose.onNodeWithTag("working-note").assertDoesNotExist()
     }
 
     @Test fun aSecondTapCorrectsTheSamePaymentsAndNoOthers() {

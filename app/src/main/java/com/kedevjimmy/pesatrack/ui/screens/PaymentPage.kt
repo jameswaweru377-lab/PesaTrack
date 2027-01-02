@@ -29,6 +29,7 @@ import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
@@ -206,12 +207,12 @@ internal fun PaymentGroupRow(label: String, line: String, enabled: Boolean, modi
 
 /** One answer in a grid of groups. */
 @Composable
-internal fun GroupTile(label: String, icon: ImageVector, tint: Color, chosen: Boolean, enabled: Boolean, modifier: Modifier = Modifier, minHeight: Dp = 80.dp, onChoose: () -> Unit) {
+internal fun GroupTile(label: String, icon: ImageVector, tint: Color, chosen: Boolean, enabled: Boolean, modifier: Modifier = Modifier, minHeight: Dp = 80.dp, working: Boolean = false, onChoose: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
     Surface(modifier.selectable(chosen, enabled = enabled, role = Role.RadioButton, onClick = onChoose), shape = MaterialTheme.shapes.medium,
         color = scheme.surfaceVariant, border = if (chosen) BorderStroke(2.dp, scheme.primary) else null) {
         Column(Modifier.fillMaxWidth().heightIn(min = minHeight).padding(horizontal = 6.dp, vertical = if (minHeight < 80.dp) 8.dp else 12.dp), Arrangement.spacedBy(if (minHeight < 80.dp) 5.dp else 8.dp, Alignment.CenterVertically), Alignment.CenterHorizontally) {
-            Icon(icon, null, Modifier.size(24.dp), tint = tint)
+            if (working) CircularProgressIndicator(Modifier.size(24.dp), color = scheme.primary, strokeWidth = 3.dp) else Icon(icon, null, Modifier.size(24.dp), tint = tint)
             Text(label, color = scheme.onSurface, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
@@ -220,7 +221,7 @@ internal fun GroupTile(label: String, icon: ImageVector, tint: Color, chosen: Bo
 
 /** "What was it for?" with the likeliest groups first. The page's main button saves the choice. */
 @Composable
-internal fun GroupQuestion(groups: List<Pair<String, String>>, suggested: String?, chosenId: String?, enabled: Boolean, onChoose: (String) -> Unit, onMore: (() -> Unit)?, tileHeight: Dp = 80.dp, hint: String? = null, ownMove: String? = null) =
+internal fun GroupQuestion(groups: List<Pair<String, String>>, suggested: String?, chosenId: String?, enabled: Boolean, onChoose: (String) -> Unit, onMore: (() -> Unit)?, tileHeight: Dp = 80.dp, hint: String? = null, ownMove: String? = null, working: Boolean = false) =
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         PlanPageHeading(stringResource(R.string.det_what_for))
         if (hint != null) QuietText(hint)
@@ -229,8 +230,8 @@ internal fun GroupQuestion(groups: List<Pair<String, String>>, suggested: String
         Box(Modifier.selectableGroup()) {
             ReviewTileGrid(groups.size + if (onMore == null) 0 else 1, if (planLargeText()) 2 else 3) { index, tile ->
                 val group = groups.getOrNull(index)
-                if (group == null) onMore?.let { GroupTile(stringResource(R.string.det_more), Icons.Rounded.Add, MaterialTheme.colorScheme.primary, false, enabled, tile, tileHeight, it) }
-                else GroupTile(ownMove?.takeIf { group.first == "TRANSFER" } ?: group.second, categoryIconVisual(group.second).icon, categoryTint(group.second), group.first == chosenId, enabled, tile, tileHeight) { onChoose(group.first) }
+                if (group == null) onMore?.let { GroupTile(stringResource(R.string.det_more), Icons.Rounded.Add, MaterialTheme.colorScheme.primary, false, enabled, tile, tileHeight, onChoose = it) }
+                else GroupTile(ownMove?.takeIf { group.first == "TRANSFER" } ?: group.second, categoryIconVisual(group.second).icon, categoryTint(group.second), group.first == chosenId, enabled, tile, tileHeight, working && group.first == chosenId) { onChoose(group.first) }
             }
         }
     }

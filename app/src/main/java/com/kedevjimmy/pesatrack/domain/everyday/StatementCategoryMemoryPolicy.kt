@@ -12,6 +12,12 @@ import com.kedevjimmy.pesatrack.domain.learning.RememberedCategoryMatchPolicy
 object StatementCategoryMemoryPolicy {
     data class Memory(val name: String?, val phone: String?, val categoryId: String)
 
+    /** The memories by full name, so a long statement is not compared with every one of them line by line. */
+    class Remembered(memories: List<Memory>) {
+        private val byName = memories.groupBy { RememberedCategoryMatchPolicy.key(it.name, null) }
+        fun named(name: String?): List<Memory> = RememberedCategoryMatchPolicy.key(name, null)?.let(byName::get).orEmpty()
+    }
+
     private fun exactName(left: String?, right: String?): Boolean =
         !left.isNullOrBlank() && !right.isNullOrBlank() &&
             RememberedCategoryMatchPolicy.matches(left, null, right, null)
@@ -20,9 +26,11 @@ object StatementCategoryMemoryPolicy {
         IdentityGraphPolicy.normalizeKenyanPhone(memory.phone)
             ?: "NAME-ONLY"
 
-    fun learnedFor(description: String, memories: List<Memory>): String? {
+    fun learnedFor(description: String, memories: List<Memory>): String? = learnedFor(description, Remembered(memories))
+
+    fun learnedFor(description: String, memories: Remembered): String? {
         val extracted = StatementFinancialPolicy.merchantKey(description) ?: return null
-        val matched = memories.filter { exactName(it.name, extracted) }
+        val matched = memories.named(extracted)
         if (matched.isEmpty() || matched.map(::identityKey).distinct().size != 1) return null
         val statementPhone = StatementFinancialPolicy.recipientPhone(description)
         if (statementPhone != null && matched.any {
